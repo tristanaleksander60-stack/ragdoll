@@ -373,6 +373,8 @@ The owner releases after this. It checks what matters on EVERY device, and anyth
 
 **If anything in 1-5 fails: fix it now (cause first), and run the failed part again. The run does not end with a failing check.**
 
+**PC 28 Nov (7), FINAL RELEASE CHECK on PC:** 1. clean start: 0.80.0, 0 errors; 1 warning `[ClientBoot] EventShop is slow` (Studio only: client and server boot together, so `EventBuy` comes late; on a live server it exists before a player joins); PC 60 FPS. 3. money: PassLint clean, 0 id 0 in Shop, Purchases ready. 4. saving: the KOs carried over every Play (10416 -> 10573). 5. release switches: SWAY_PROBE, STRETCH_LOG, PHYSICS_PROBE, XRAY_TEST_HOOK, LEG_JITTER_LOG, NAV_BUMP_LOG, REMOVAL_LOG all false; RunSelfTest false; no test bodies in Workspace; Version 0.80.0 = WHATS_NEW[1]. 2. core loop: this run's captures (holes on skin, X-ray shatter, the dog, the wiggle); machines/vehicles not re-run. Phone/tablet emulator: NOT run (the MCP cannot switch the emulator here): OWNER CHECK on a real phone.
+
 **PC 28 Nov (6), COUNCIL (standard tier: Player Advocate, Systems Engineer, Skeptic, blind, same evidence pack):** all three said **ship AFTER fixes** (not now, no hold). Confidence medium.
 
 | | Ship now | After fixes | Hold |
