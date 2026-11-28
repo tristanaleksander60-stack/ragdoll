@@ -45,10 +45,12 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
    - For a NEW player only, show one small guide line at the top centre during the first 3 minutes or until 3 KOs, whichever comes first.
    - Never over a button; gone after that, for good.
    - Behind `FTUE_LINE_NEW`. The order stays for everyone else.
+   - **DONE (PC 29 Nov), `FTUE_LINE_NEW` ON (FirstVisit):** the flow only runs for a new player; its line (the `Unseen` frame) now shows, and a watcher hides it for good after 180 s or 3 new KOs. Fresh profile + DevTouch + A06: Newcomer true, the line "Knock a ragdoll over! -> follow the glow" at the top centre under the Next pill, clear of every button (capture `ftue_line_new2`); after the first KOs it moved on to "Open WEAPONS for more".
 2. **The first shot into first person (FP_DURING_GUIDE), staged from CODE, not with MCP clicks:**
    - call the same function the SHOOT button calls (or fire the client's shot path with a test body in front), with the fresh profile and `DevTouch`;
    - capture the camera at 0.5 studs, then the eye button out.
-3. **FRIEND_INVITE_MP ON** (the dislikes' confirmed cause B1). The old invite never worked (a server of 1), and the new path falls back to "Could not get there" on a failed teleport, so ON cannot be worse than now. Add it to the Test selv list with 2 accounts.
+   - **DONE (PC 29 Nov):** staged from code: a runtime LocalScript called the game's own `SessionClient.shot()` (the call PokeController makes on a shot) with the fresh profile, DevTouch and the guide on screen: the camera went from 12.5 to 0.5 studs from the head (first person). Capture `first_shot_fp`: the first-person view with the pistol, the guide line "Open WEAPONS for more", and the eye button (the way out) top right.
+3. **FRIEND_INVITE_MP ON** (the dislikes' confirmed cause B1). **ON (PC 29 Nov)** in Config; proven so far: the parser and the client-server round trip (B1); the teleport and the invite with 2 accounts are an OWNER CHECK after the publish. The old invite never worked (a server of 1), and the new path falls back to "Could not get there" on a failed teleport, so ON cannot be worse than now. Add it to the Test selv list with 2 accounts.
 4. **Step 2's rest:** the phone numbers on the A06 profile after the trims; the target is 30+ fps and no hitch over 100 ms.
 5. **Step 4's rest:** the WEAPONS wiggle and the hospital monitor in the phone emulator (captures).
 5b. **THE MAP LOADS ONLY A QUARTER** (owner 29 Nov, a good PC): the INBOX entry "MAP STREAMING". This goes before the gate: it is the first thing a new player sees.

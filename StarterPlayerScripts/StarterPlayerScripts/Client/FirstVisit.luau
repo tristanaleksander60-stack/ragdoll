@@ -135,6 +135,25 @@ local function buildLine(): (ScreenGui, TextLabel)
 	unseen.Visible = false
 	unseen.Size = UDim2.fromScale(1, 1)
 	unseen.Parent = gui
+	-- (FTUE_LINE_NEW, phase B 1: the guide line was hidden for everyone (owner 23 Nov: no clutter), and the blind newcomer
+	-- score named it the lowest point (5.8: "no single goal says shoot the dummy"). This flow only runs for a NEW player,
+	-- so the line shows for them only: during the first 3 minutes or until 3 KOs, whichever comes first; then it goes for
+	-- good. Everyone else still sees no mission line.)
+	if (Config :: any).FTUE_LINE_NEW then
+		unseen.Visible = true
+		local t0 = os.clock()
+		local td0 = (player:GetAttribute("Takedowns") :: number?) or 0
+		task.spawn(function()
+			while unseen.Parent and unseen.Visible do
+				local td = (player:GetAttribute("Takedowns") :: number?) or 0
+				if os.clock() - t0 > 180 or td - td0 >= 3 then
+					unseen.Visible = false
+					break
+				end
+				task.wait(0.5)
+			end
+		end)
+	end
 	pill.Parent = unseen
 	gui.Parent = player:WaitForChild("PlayerGui")
 	return gui, pill
