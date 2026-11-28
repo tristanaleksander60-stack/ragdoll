@@ -262,7 +262,7 @@ function FirstTwo.start()
 		end
 	end
 	-- (T1 part 3: the golden ragdoll: a countdown on the goal line while it runs, then the result)
-	if Config.GOLDEN_RUN then
+	do
 		player:GetAttributeChangedSignal("GoldenUntil"):Connect(function()
 			local untilT = player:GetAttribute("GoldenUntil")
 			if type(untilT) ~= "number" then

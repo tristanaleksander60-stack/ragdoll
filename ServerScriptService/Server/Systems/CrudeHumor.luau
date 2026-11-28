@@ -281,9 +281,6 @@ end
 
 function CrudeHumor.start()
 	local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
-	if not Config.CRUDE_HUMOR then
-		return
-	end
 	on = true
 	task.spawn(function()
 		task.wait(12) -- (the labs are built first)

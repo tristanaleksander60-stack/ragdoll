@@ -82,9 +82,6 @@ end
 
 function BooMask.start()
 	local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
-	if not Config.BOO_MASK then
-		return
-	end
 	local Net = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Net")) :: any
 	Net.event(Net.Names.Boo).OnServerEvent:Connect(function(player: Player, model: unknown)
 		boo(player, model)

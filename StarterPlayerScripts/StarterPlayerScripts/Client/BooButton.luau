@@ -38,9 +38,6 @@ local function target(): Model?
 end
 
 function BooButton.start()
-	if not Config.BOO_MASK then
-		return
-	end
 	local Net = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Net")) :: any
 	local remote = Net.event(Net.Names.Boo)
 	local current: Model? = nil

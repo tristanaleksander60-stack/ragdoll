@@ -92,9 +92,6 @@ end
 
 function GoldenRun.start()
 	local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
-	if not Config.GOLDEN_RUN then
-		return
-	end
 	Players.PlayerAdded:Connect(function(p)
 		task.spawn(run, p)
 	end)

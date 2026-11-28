@@ -674,9 +674,6 @@ end
 -- Builds the lane in a lab (the Playground calls this after the lab stands; origin = the lab floor's middle).
 function Bowling.build(into: Instance, origin: Vector3)
 	local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
-	if not Config.BOWLING then
-		return
-	end
 	local okPlan, Plan = pcall(function()
 		return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("OwnerMapPlan")) :: any
 	end)

@@ -264,7 +264,7 @@ add("Trampoline", { label = "Trampoline", short = "Trampo", kind = "place", cate
 add("SpringPad", { label = "Spring Pad", short = "Spring", kind = "place", category = "Specials", blurb = "Step on it and get FLUNG", glyph = "⏫️", color = rgb(255, 160, 220), cooldown = 0.8, power = 0.7, chaos = 0.5, fx = "Prop", big = true, unlockAt = 200})
 add("Banana", { label = "Banana", kind = "place", category = "Specials", blurb = "Walk on it. Slip. Every time", glyph = "🍌", color = rgb(255, 225, 60), cooldown = 0.5, power = 0.2, chaos = 0.35, fx = "Prop", unlockAt = 25})
 -- (MILD_EXTRAS A2, Config.CRUDE_HUMOR: a toy cloud of cartoon fart gas; ragdolls in it cough, hold their noses and run)
-if (Config :: any).CRUDE_HUMOR then
+do
 	add("FartGun", { label = "Fart Gun", short = "Toot", kind = "place", category = "Specials", blurb = "A green cloud. Everyone runs", glyph = "\u{1F922}", color = rgb(150, 220, 90), cooldown = 1.2, power = 0.1, chaos = 0.4, fx = "Prop", unlockAt = 40 })
 end
 add("Fan", { label = "Fan", kind = "place", category = "Specials", blurb = "A giant fan. Blows them away", glyph = "🌬️", color = rgb(170, 220, 255), cooldown = 1.0, power = 0.3, chaos = 0.5, fx = "Prop", unlockAt = 300})

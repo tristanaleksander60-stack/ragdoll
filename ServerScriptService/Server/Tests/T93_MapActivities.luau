@@ -18,9 +18,6 @@ return {
 	name = "T93_MapActivities",
 	timeout = 20,
 	run = function(): string?
-		if not Config.MAP_ACTIVITIES then
-			return "MAP_ACTIVITIES off (nothing to check)"
-		end
 		local folder = WorldMaps.folder()
 		assert(folder, "no places")
 		local total = 0

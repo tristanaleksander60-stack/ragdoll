@@ -51,9 +51,6 @@ local function wireLift(p: BasePart, to: Vector3)
 end
 
 function MapActivities.wire(p: BasePart)
-	if not Config.MAP_ACTIVITIES then
-		return
-	end
 	if wired[p] then
 		return
 	end
@@ -111,9 +108,6 @@ end
 
 -- Every launcher under `root` (WorldMaps' Places folder).
 function MapActivities.start(root: Instance)
-	if not Config.MAP_ACTIVITIES then
-		return
-	end
 	for _, d in root:GetDescendants() do
 		if d:IsA("BasePart") then
 			MapActivities.wire(d)
