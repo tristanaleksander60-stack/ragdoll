@@ -511,6 +511,29 @@ local function openDetail(item: any)
 			end,
 		})
 	end
+	-- (DEATH_FX: a KO effect shows itself in front of you before you buy it)
+	local offerOf = nil
+	for _, o in Shop.OFFERS do
+		if o.key == item.key then
+			offerOf = o
+		end
+	end
+	if Config.DEATH_FX and offerOf and (offerOf :: any).deathFx then
+		C.Button({
+			name = "Preview",
+			text = "PREVIEW",
+			role = "info",
+			size = UDim2.new(1, 0, 0, 52),
+			layoutOrder = 10,
+			parent = info,
+			onActivated = function()
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if root and root:IsA("BasePart") then
+					(require(Client:WaitForChild("DeathFx")) :: any).play(item.key, root.Position + root.CFrame.LookVector * 8)
+				end
+			end,
+		})
+	end
 	local list = byKey[item.key]
 	local card = list and list[1]
 	detailBuy = C.Button({

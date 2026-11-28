@@ -143,6 +143,7 @@ safe("DoubleEventChip", function() require(Client:WaitForChild("DoubleEventChip"
 safe("NoNeon", function() if (require(Shared:WaitForChild("Config")) :: any).NO_NEON then require(Shared:WaitForChild("NoNeon")).start(4) end end) -- V9-NOW 18: what this screen builds glows no more either
 safe("HitInfo", function() HitInfo.start() end) -- what you are shooting: two lines that add up (round 2, N2; round 3, M2)
 safe("Crosshair", function() Crosshair.start() end) -- with a gun picked: a crosshair and hit marks (round 3, M2)
+safe("DeathFx", function() require(Client:WaitForChild("DeathFx")).start() end) -- RUN step 6: the KO effects for Robux
 safe("TouchShoot", function() require(Client:WaitForChild("TouchShoot")).start() end) -- touch: SHOOT button, centre crosshair, "tap a dummy" (round 5)
 safe("BloodFx", function() require(Client:WaitForChild("BloodFx")).useHoles(BulletHoles) end) -- bodies bleed from their bullet holes
 safe("PlaceMenu", function() PlaceMenu.start() end)

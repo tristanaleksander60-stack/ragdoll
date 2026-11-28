@@ -33,6 +33,9 @@ return {
 			n += 1
 		end
 		for _, o in Shop.OFFERS do
+			if o.deathFx and o.id == 0 and not byKey[o.key] then
+				continue -- (DEATH_FX: not made on the Creator Hub yet, so not sold and no card)
+			end
 			assert(byKey[o.key], "the offer " .. o.key .. " has no card")
 			n += 1
 		end

@@ -1304,6 +1304,19 @@ function credit(player: Player, model: Model, now: number)
 		end
 	end
 	ProgressService.addTakedowns(player, count)
+	-- (DEATH_FX, RUN step 6: the KO effect this player owns, the dearest first, drawn on every screen near the body)
+	if (Config :: any).DEATH_FX and pelvis and pelvis:IsA("BasePart") then
+		local okO, Offer = pcall(require, script.Parent:WaitForChild("OfferService"))
+		if okO then
+			for _, key in { "DeathBlast", "DeathGold", "DeathGhost", "DeathConfetti", "DeathFireworks" } do
+				local okOwn, own = pcall((Offer :: any).owns, player, key)
+				if okOwn and own then
+					remote:FireAllClients("DeathFx", { kind = key, at = pelvis.Position })
+					break
+				end
+			end
+		end
+	end
 	SessionStats.count(player, "takedowns", count)
 	Metrics.takedowns(player, count)
 	ProgressService.goal(player, "Takedowns", 1)

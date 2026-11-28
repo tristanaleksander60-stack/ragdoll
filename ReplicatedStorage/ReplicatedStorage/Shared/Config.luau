@@ -227,6 +227,7 @@ local Config = {
 	HOSP_CLOSE_NOW = true, -- owner 28 Nov: the cross puts the monitor into the arrow at once (the fade kept popping it back for HOLD s) (HospitalCharts.shotStep)
 	FRIEND_INVITE_MP = false, -- DISLIKES 29 Nov B1: start-place servers hold 1 (serverSize 1), so friends never met; INVITE takes you to a shared lab first and the invite carries where to land (LaunchData), the friend goes straight there (PortalService, FriendsUI)
 	CPR_KNEEL_FWD = false, -- realism pass 28 Nov: a kneeling CPR helper slid 2.6 studs back from the chest (hands 3.7 studs short); its lift moves towards the chest as it kneels (ActiveRagdoll MOOD_LEGS)
+	DEATH_FX = true, -- RUN step 6: the 5 kid-safe KO effects for Robux (Shop.OFFERS deathFx, ids 0 until the owner makes them = hidden live; Client/DeathFx, ProgressService.credit)
 	HOLE_POOL_SAFE = true, -- DISLIKES 29 Nov: the top live error (BulletHole Parent locked): a hole is on the spare pile once, and a destroyed one is dropped (BulletHoles)
 	SEAT_STALE_FIX = true, -- DISLIKES 29 Nov: after being put out of a locked seat the client's SeatPart stayed set (speedometer stuck on screen); a stale seat is left properly (VehicleClient)
 	SEAT_NO_AUTO_BUY = true, -- DISLIKES 29 Nov: jumping onto a locked vehicle's seat no longer opens Roblox's buy window by itself (only the Drive prompt does); a notice says how (VehicleService)

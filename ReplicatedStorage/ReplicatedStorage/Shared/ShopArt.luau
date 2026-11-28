@@ -135,6 +135,9 @@ function ShopArt.items(): { Item }
 		if o.key == "LabControls" and not ((Config :: any).BIG_BUTTON or (Config :: any).LAB_CONTROLS_BUTTON) then
 			continue -- (24 Nov 2026: the button it speeds up is gone: not sold)
 		end
+		if o.deathFx and not (require(script.Parent:WaitForChild("DrawnIcons")) :: any).ASSETS["shop_" .. o.key] then
+			continue -- (DEATH_FX: a KO effect gets its card once its picture is uploaded; until then it is not sold)
+		end
 		table.insert(out, {
 			key = o.key,
 			kind = "offer",

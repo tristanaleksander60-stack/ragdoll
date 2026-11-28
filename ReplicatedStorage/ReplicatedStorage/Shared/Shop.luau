@@ -376,6 +376,13 @@ Shop.OFFERS = table.freeze({
 	table.freeze({ key = "MegaTrampoline", kind = "pass", name = "Mega Trampoline", robux = 149, id = 2093254944, gives = "A giant trampoline in your lab", map = true, show = "Trampoline", pitch = "Bounce dummies (and you) sky high", places = { "Plaza", "Site" } }),
 	table.freeze({ key = "GiantFan", kind = "pass", name = "Giant Fan", robux = 179, id = 2093398946, gives = "A giant fan that blows your lab away", map = true, show = "BigFan", pitch = "Blow every dummy across your lab", places = { "Plaza", "Military" } }),
 	table.freeze({ key = "SpiderDeluxe", kind = "pass", name = "Spider Deluxe", robux = 199, id = 2097418264, gives = "A golden spider that spits twice as far", map = true, show = "MSpider", pitch = "Your lab's spider, golden and stronger", places = { "Plaza", "Farm" } }),
+	-- (DEATH_FX, RUN step 6 / ANSWERS 3: five kid-safe effects over a body you knock out; id 0 = hidden live until the owner
+	-- makes the passes on the Creator Hub and sends the ids. Client/DeathFx draws them; ProgressService.credit sends them.)
+	table.freeze({ key = "DeathFireworks", kind = "pass", name = "KO Fireworks", robux = 49, id = 0, gives = "Fireworks burst over every ragdoll you knock out", deathFx = true, pitch = "Celebrate every KO in the sky" }),
+	table.freeze({ key = "DeathConfetti", kind = "pass", name = "KO Confetti", robux = 49, id = 0, gives = "A confetti shower on every ragdoll you knock out", deathFx = true, pitch = "A party for every KO" }),
+	table.freeze({ key = "DeathGhost", kind = "pass", name = "KO Ghost", robux = 79, id = 0, gives = "A friendly ghost floats up from every ragdoll you knock out", deathFx = true, pitch = "Boo! Off it floats" }),
+	table.freeze({ key = "DeathGold", kind = "pass", name = "KO Gold Sparkle", robux = 99, id = 0, gives = "Gold sparkles on every ragdoll you knock out", deathFx = true, pitch = "Every KO shines like gold" }),
+	table.freeze({ key = "DeathBlast", kind = "pass", name = "KO Cartoon POW", robux = 99, id = 0, gives = "A cartoon POW! on every ragdoll you knock out", deathFx = true, pitch = "POW! Like a comic book" }),
 	table.freeze({ key = "BoltCrate", kind = "product", name = "Bolt Crate", robux = 49, id = 3733992403, gives = "500 BOLTS", map = true, show = "Crate", pitch = "500 BOLTS for your next weapons", places = { "Plaza", "City", "Island" } }),
 })
 
