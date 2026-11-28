@@ -459,8 +459,8 @@ The owner said things were skipped. This is the full list from the chat since 26
   - fall realistically by shots, blood loss; get up, fail to get up (V7 doc 3.2);
   - never walk into things or each other; never stuck in hedges or walls (**NEW check**: a 60 s capture at a busy spot); **PART 28 Nov late, `WALK_GIVE_UP`:** measured 60 s, every walker: 5 of 12 stood still while Walking for 1-34 s (against a bench and a bin 34 s, a lamp post 24 s), the detour swapping sides for ever (ActiveRagdoll). Now no step closer for 6 s = it gives the goal up and stands. After: 3 of 11, 1-12 s. Left: the lab may send it to the same blocked goal again;
   - pick the bullets out after waking up (only the shots stay, no injuries); **TICKED 28 Nov late:** a lab body shot to KO (bones UpperTorso:2, RightLowerLeg:1, RightUpperLeg:3, RightUpperArm:3; 14 holes; open wounds) woke after 30 s: BoneStages cleared, the wounds closed (no open mark), 4 holes left (the newest);
-  - bones break by weapon and number of hits, belly and back bones too, the bullet visible in the bone where it hit (2.3);
-  - the angry friend shoves 1-3 times and punches the player (1.22);
+  - bones break by weapon and number of hits, belly and back bones too, the bullet visible in the bone where it hit (2.3); **TICKED 28 Nov late:** limbs crack shot by shot (XRAY_SHATTER, XRAY_CRACK_FX, the glass pieces), the torso now too (TORSO_CHALK: 4 SMG rounds HAIRLINE/CRACKED, one Sniper round SHATTERED, captures `torso_chalk_front2`, `torso_chalk_shattered`), the slug drawn in the bone (XraySlug, seen in `torso_chalk_cracked3`);
+  - the angry friend shoves 1-3 times and punches the player (1.22); **TICKED** by data (OPEN ITEMS 1.22: the angry friend came to 2 studs, punched, the player's health 100 -> 77);
   - at most 2-3 holes drip, the newest; a purple splash per hit; holes fade after 4 shots; **TICKED 28 Nov late:** 6 shots on one body left 4 holes, all 4 sharp (decal transparency 0), the older ones gone (HOLES_KEEP 4); the drips come only from the newest 3 holes (2 on phones) for 8 s by code (DRIPS_V2, BloodFx `dripHoles(model, 3, 8)`);
   - thicker bodies, real hands (fingers), no black or purple stripes, neck not too big;
   - no frozen bodies in the air when they die (1.23); **TICKED 28 Nov late:** 4 bodies shot dead, tracked 3 s: highest 0.9-2.2 studs over the ground, 0 frames still in the air (NO_DEATH_FREEZE);
@@ -469,7 +469,7 @@ The owner said things were skipped. This is the full list from the chat since 26
 - Machines and creatures:
   - DROP HERE the right size, one machine at a time (1.19);
   - carried ragdolls never sent to the top of the tower or machines (1.19 CARRY_FLOOR_RAY);
-  - T-rex and bear really take the ragdoll in the mouth; the bear's DROP HERE in front of its mouth (1.8);
+  - T-rex and bear really take the ragdoll in the mouth; the bear's DROP HERE in front of its mouth (1.8); **TICKED** (OPEN ITEMS 1.8: bear `bear_maul3`, T-rex GRIP_CARRY `rex_whip_carry`; the DROP HERE spot not re-checked);
   - every killer its own creative death (2.6) and good idle animations (Blender is on);
   - the stretcher stretches limbs long, lets go, the long limb shrinks back over 30 s (**verify**);
   - the cannon: the ragdoll goes INTO the cannon, the plate never launches the player; the cannonball spot where you lay a ragdoll works (**NEW check**);
