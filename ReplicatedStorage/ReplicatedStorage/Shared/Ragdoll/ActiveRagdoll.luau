@@ -702,6 +702,20 @@ local CALM_SKIP = { "Ridden", "RideTemp", "RideNoCollide", "InMachine", "GyroRid
 -- it (AlignPosition, LinearVelocity, VectorForce, BodyMover) is switched off, it is stopped, and one line says what
 -- it was, so the cause is in the log.)
 local GAME_LIMP_GUARD = (require(script.Parent.Parent:WaitForChild("Config")) :: any).LIMP_GUARD == true
+-- (STAND_STIFF, the cloud's ANSWERS 3 for the owner's #1 look complaint, the side-to-side sway: a body standing still with
+-- no mood holds its spot and its uprightness harder: the lift reacts at 45 (was 20) and the balance at 85 (was 40), so
+-- small pushes from the legs and the pose die out at once instead of rocking it. Any other state gets the old values.)
+local GAME_STAND_STIFF = (require(script.Parent.Parent:WaitForChild("Config")) :: any).STAND_STIFF == true
+local function standStiff(rig: Rig)
+	local still = rig.state == "Standing" and rig.held == 0 and rig.model:GetAttribute("Mood") == nil and not (rig :: any).seatW
+	local lr, br = if still then 45 else 20, if still then 85 else 40
+	if rig.lift.Responsiveness ~= lr then
+		rig.lift.Responsiveness = lr
+	end
+	if rig.balance.Responsiveness ~= br then
+		rig.balance.Responsiveness = br
+	end
+end
 ActiveRagdoll.limpGuards = 0
 -- (LIMP_REASSEMBLE, the owner's flying KO staged 28 Nov: Buzz shots to the head and chest of a body on the plaza; it went
 -- Out, then rose 405 studs at 1,687 studs/s with NO mover on it and its head 239 studs from its chest: the joints blew
@@ -2638,6 +2652,9 @@ local function update(dt: number)
 		end
 		if GAME_LIMP_GUARD then
 			limpGuard(rig)
+		end
+		if GAME_STAND_STIFF then
+			standStiff(rig)
 		end
 		if GAME_SWAY_PROBE then
 			swayProbe(rig)

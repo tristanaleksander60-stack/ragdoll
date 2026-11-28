@@ -193,6 +193,7 @@ local Config = {
 	TRY_OFF = true, -- TRY is removed completely (owner): no TRY button, no E for it, no "Try X 0/6" goal line, the server ignores a TRY (FirstTwo, LabShowcase, SessionStats)
 	PRESS_HOLD = true, -- the body under the compressor plate is frozen where it lay (anchored, no collision, invisible) while its pancake shows: it is no longer squeezed out up through the plate (the head floating in the press)
 	BOX_SOFT_PLACE = true, -- RUN 0.13: the boxers are only teleported onto their ring spots when a knock sent them over 2 studs off; else they step there (they were teleported before every exchange and swayed back and forth) (BoxingMatch)
+	STAND_STIFF = true, -- the sway (ANSWERS 3): a body standing with no mood: lift Responsiveness 45 (was 20), balance 85 (was 40); other states keep 20/40 (ActiveRagdoll.standStiff)
 	LIMP_REASSEMBLE = true, -- the owner's flying KO staged: a body blew apart (head 239 studs off) and rose 405 studs; when LIMP_GUARD trips, every limb goes back on its joint and the body is laid back where it began to rise (ActiveRagdoll.reassemble)
 	LIMP_GUARD = true, -- council 28 Nov: a limp body that keeps rising over 1 s with no hit/push gets every mover on it switched off and stops; prints [LIMP_GUARD] with what it was (ActiveRagdoll.limpGuard)
 	LIFT_LEASH = true, -- owner 28 Nov "it flies further and further away": an upright, unseated body whose lift points over 12 studs away (a parked or LOD-skipped body the server moved) gets the lift back under it at once, every frame (ActiveRagdoll.update)
