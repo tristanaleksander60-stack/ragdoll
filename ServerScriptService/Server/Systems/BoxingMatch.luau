@@ -292,7 +292,12 @@ local function fight(canvas: BasePart, starter: Player)
 			if side == w then
 				local streak = ((p:GetAttribute("BoxStreak") :: number?) or 0) + 1
 				p:SetAttribute("BoxStreak", streak)
-				lazy("ProgressService").notice(p, "You picked the winner!" .. (if streak > 1 then " Streak " .. streak .. "!" else ""))
+				-- (BOX_PICK_REWARD, ANSWERS 3: no bets of BOLTS (kids, Roblox rules); a right pick earns a small fixed 10 BOLTS)
+				local paid = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).BOX_PICK_REWARD
+					and pcall(function()
+						lazy("EconomyService").give(p, 10)
+					end)
+				lazy("ProgressService").notice(p, "You picked the winner!" .. (if paid then " +10 BOLTS" else "") .. (if streak > 1 then " Streak " .. streak .. "!" else ""))
 			else
 				p:SetAttribute("BoxStreak", 0)
 				lazy("ProgressService").notice(p, names[w] .. " won. Better luck next fight!")
@@ -545,7 +550,12 @@ local function bout(canvas: BasePart, boxers: { Model }, quiet: boolean)
 			if side == w then
 				local streak = ((p:GetAttribute("BoxStreak") :: number?) or 0) + 1
 				p:SetAttribute("BoxStreak", streak)
-				lazy("ProgressService").notice(p, "You picked the winner!" .. (if streak > 1 then " Streak " .. streak .. "!" else ""))
+				-- (BOX_PICK_REWARD, ANSWERS 3: no bets of BOLTS (kids, Roblox rules); a right pick earns a small fixed 10 BOLTS)
+				local paid = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).BOX_PICK_REWARD
+					and pcall(function()
+						lazy("EconomyService").give(p, 10)
+					end)
+				lazy("ProgressService").notice(p, "You picked the winner!" .. (if paid then " +10 BOLTS" else "") .. (if streak > 1 then " Streak " .. streak .. "!" else ""))
 			else
 				p:SetAttribute("BoxStreak", 0)
 				lazy("ProgressService").notice(p, SIDES[w] .. " won. Better luck next fight!")
