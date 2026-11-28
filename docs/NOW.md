@@ -155,3 +155,6 @@ Built this run (v1349-1417): FIXES_27NOV_LATE, MILD EXTRAS A+C3, LAG-FREE 2 item
 - **M4 smaller map:** Python is installed now; the compact plan is ready (cloud). Built in M4.
 - ~~Row 6 new faces~~: done 27 Nov (Pillow installed by the owner; FACES_V2, v1241).
 
+
+## 28 Nov: DOG3 done
+- The v3 German Shepherd is in the game (asset 111266360651397, V3Assets ShepherdV3, `Config.DOG_V3`). Place saved v1473. Left from RUN: the pool-rim CALM_GUARD fling, 4.3 for 5 old switches, V7-2.

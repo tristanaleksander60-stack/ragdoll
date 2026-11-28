@@ -106,7 +106,11 @@ local function whistle(player: Player, house: Vector3)
 	local src = game:GetService("ServerStorage"):FindFirstChild("V3Assets")
 	-- (F10, owner 26 Nov 2026: "ikke en robothund men en schæferhund": V3Assets GermanShepherd, a Creator Store K9 mesh
 	-- (scripts and rig removed), the robot dog only if it is missing.)
-	local template = src and (src:FindFirstChild("GermanShepherd") or src:FindFirstChild("PetRobotDog"))
+	-- (DOG_V3, owner 28 Nov "Ja" to the upload: the Blender v3 German Shepherd (asset 111266360651397, group-owned, 24
+	-- bones, vertex-coloured: real hind legs, paws, muzzle, saddle, bushy tail) in V3Assets as ShepherdV3; the Creator
+	-- Store K9 mesh stays as the fallback.)
+	local useV3 = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).DOG_V3 == true
+	local template = src and ((useV3 and src:FindFirstChild("ShepherdV3")) or src:FindFirstChild("GermanShepherd") or src:FindFirstChild("PetRobotDog"))
 	if not template then
 		return
 	end
@@ -123,7 +127,8 @@ local function whistle(player: Player, house: Vector3)
 		end
 	end
 	local cf, size = m:GetBoundingBox()
-	local lift = size.Y / 2 + (m:GetPivot().Position.Y - cf.Position.Y)
+	-- (a skinned mesh reports its bind bounds, not its standing height: the model can name its lift)
+	local lift = (template:GetAttribute("Lift") :: number?) or (size.Y / 2 + (m:GetPivot().Position.Y - cf.Position.Y))
 	m:PivotTo(CFrame.new(house + Vector3.new(0, lift, 3)))
 	m.Parent = Workspace
 	dogs[player] = { model = m, lift = lift, state = "Follow", target = nil, limb = nil, biteAt = 0, lastBite = 0, lastOrder = os.clock(), house = house }
