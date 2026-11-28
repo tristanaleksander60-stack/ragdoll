@@ -422,9 +422,9 @@ The owner said things were skipped. This is the full list from the chat since 26
   - the angry friend shoves 1-3 times and punches the player (1.22);
   - at most 2-3 holes drip, the newest; a purple splash per hit; holes fade after 4 shots;
   - thicker bodies, real hands (fingers), no black or purple stripes, neck not too big;
-  - no frozen bodies in the air when they die (1.23);
+  - no frozen bodies in the air when they die (1.23); **TICKED 28 Nov late:** 4 bodies shot dead, tracked 3 s: highest 0.9-2.2 studs over the ground, 0 frames still in the air (NO_DEATH_FREEZE);
   - ragdolls at every machine, 3 alive near you, a runner comes when there are 2 (SPAWN_V2);
-  - nobody disappears in your view (0.2, SPAWN_V2).
+  - nobody disappears in your view (0.2, SPAWN_V2). **TICKED 28 Nov late:** 30 s at the spawn, every body within 60 studs in view tracked: 0 vanished;
 - Machines and creatures:
   - DROP HERE the right size, one machine at a time (1.19);
   - carried ragdolls never sent to the top of the tower or machines (1.19 CARRY_FLOOR_RAY);
@@ -434,7 +434,7 @@ The owner said things were skipped. This is the full list from the chat since 26
   - the cannon: the ragdoll goes INTO the cannon, the plate never launches the player; the cannonball spot where you lay a ragdoll works (**NEW check**);
   - bowling: the ragdoll curls up fast and flies into the pins (the hook);
   - the washer: in and out through the door (0.6);
-  - boxing: drop one in, an opponent runs in, they fight to the death; 2 ragdolls start a fight within 15 s of joining (**verify** BOXING_V2);
+  - boxing: drop one in, an opponent runs in, they fight to the death; 2 ragdolls start a fight within 15 s of joining (**verify** BOXING_V2); **PART 28 Nov late, `BOX_EARLY`:** measured the first punch 35.1 s after the character spawned. Causes: an 8-15 s wait, the first fighter's walk (~94 studs) and the opponent's walk; and at PlayerAdded the character did not exist yet, so a shorter wait found no root and gave up for good. Now: it waits for the character, then 2-4 s, retries every 2 s for 20 s if no body stands yet, and the first fighter starts in its corner. First punch 21.5 s, then 15.2 s after spawn (it varies with the opponent's run). Teleporting the opponent too broke the fight (no fight in 40 s), so that was taken out again;
   - the shark tank: the shark is in the water, not in the concrete; a thrown ragdoll swims or drowns; the water is visible through the glass but not drawn through it (**NEW check**);
   - the cave: a real hill and entrance, no black flat wall, no puddle over the land (**verify** caveV2);
   - the chicken is not by the spawn; something that hooks people is (**NEW check**);
@@ -444,7 +444,7 @@ The owner said things were skipped. This is the full list from the chat since 26
   - no building inside a hill (0.8); paths connect to things; nothing on the paths (lamps, props); the aquarium not half in a wall or the spawn;
   - trees: you can walk through them; none in front of the weapon range's door (**NEW check**);
   - the stairs work indoors too; the path wall has an opening;
-  - the water button removed, the water always on (**verify**);
+  - the water button removed, the water always on (**verify**); **TICKED 28 Nov late:** no prompt or sign with "water" in the world, 12 water parts present;
   - the flower beds are real beds, not flickering circles (**NEW check**);
   - the parking lot: each vehicle straight over its plaque (1.19);
   - no orange boxes; banners clear of the arch; the plant faces the path (1.14-1.16).

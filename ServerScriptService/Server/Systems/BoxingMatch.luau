@@ -695,7 +695,18 @@ local function backgroundFight(player: Player)
 		return
 	end
 	backgroundDone[player] = true
-	task.wait(8 + math.random() * 7)
+	-- (BOX_EARLY, owner ledger "2 ragdolls start a fight within 15 s of joining": measured, the first punch came 35 s
+	-- after the character spawned (8-15 s wait, then a walk to the ring, then the opponent's walk). Now 2-4 s and the
+	-- first fighter runs.)
+	local early = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).BOX_EARLY
+	if early then
+		-- (it is called on PlayerAdded, before the character exists: wait for it, or the short wait finds no root)
+		local t0 = os.clock()
+		while player.Parent and not (player.Character and player.Character:FindFirstChild("HumanoidRootPart")) and os.clock() - t0 < 30 do
+			task.wait(0.5)
+		end
+	end
+	task.wait(if early then 2 + math.random() * 2 else 8 + math.random() * 7)
 	if player:GetAttribute("PerfLevel") == 0 then
 		return -- (LAG-FREE 2 item 1: a struggling device gets no background fight)
 	end
@@ -713,20 +724,43 @@ local function backgroundFight(player: Player)
 			end
 		end
 	end
-	if not ring then
+	local a = if ring then opponentFor(ring, nil) else nil
+	-- (BOX_EARLY: this early the lab's bodies may not stand yet; try again every 2 s for 20 s instead of giving up)
+	local tries = 0
+	while early and not a and tries < 10 and player.Parent do
+		tries += 1
+		task.wait(2)
+		ring, best = nil, 400
+		root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			for _, d in pg:GetDescendants() do
+				if d.Name == "RingCanvas" and d:IsA("BasePart") and not busy[d] then
+					local dist = (d.Position - root.Position).Magnitude
+					if dist < best then
+						ring, best = d, dist
+					end
+				end
+			end
+		end
+		a = if ring then opponentFor(ring, nil) else nil
+	end
+	if not ring or not a then
 		return
 	end
 	local canvas = ring :: BasePart
-	local a = opponentFor(canvas, nil)
-	if not a then
-		return
-	end
 	-- the first one walks up to the red side and climbs in; the fight then fetches its opponent
 	busy[canvas] = true
 	hold(a, 1)
 	local center = canvas.Position
 	local side = center - canvas.CFrame.RightVector * (canvas.Size.X / 2 + 4)
 	a:SetAttribute("Home", side)
+	if early then
+		-- (the player is at the spawn, ~100 studs off: the first fighter starts in its corner instead of a long walk)
+		a:SetAttribute("Pace", 2)
+		pcall(function()
+			a:PivotTo(CFrame.new(side + Vector3.new(0, 3, 0)))
+		end)
+	end
 	local t0 = os.clock()
 	while os.clock() - t0 < 15 do
 		local pe = pelvis(a)
