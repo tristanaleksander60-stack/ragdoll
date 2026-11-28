@@ -10,7 +10,44 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
 5. **Stopping and long plans.** Runs ended on "needs the owner" and the PC read a 1,000-line plan. **Rule:** never stop until every open item is DONE or LEFT (klar.md); this file stays short: done items move to the archive.
 
 ## 0. RUN ORDER (written 28 Nov late for the next /klar; do EXACTLY these steps, in this order, and do not stop until step 12 is done)
-Steps 1-11 each end with: commit, push, the State line in this file (DONE + capture + quality-score, or LEFT + the exact reason after 2 real tries). Already DONE this day and NOT to be redone: animations back (`RAGDOLL_V7 = false`), the flying KO (LIMP_REASSEMBLE), STAND_STIFF, LIFT_LEASH, X-ray meshes/crack/shatter/glass, COUNTDOWN_SEEN, WEAPONS_KO_COUNT, HOSPITAL_RIGHT2, the wheelchair, the bike/speedometers, DROWN_CARTOON, the 3 badges, the HUD labels.
+
+### NEXT /klar STARTS HERE (cloud, 29 Nov; overview for the owner; read this before the steps)
+**Where we are:**
+- Phase A: published by the owner as 0.80.1, with steps 2-4 inside it.
+- Steps 1, 1a, 1b and 3: done.
+- Steps 2 and 4: PART.
+- Step 5: started. CPR and getting up were LEFT after only 2 tries; the rule is now 4 tries, each a different way.
+- The newcomer score was **5.8**; the bar is 9. Phase B has NOT had its own gate yet.
+
+**Do these in exactly this order:**
+
+**Phase B, to 0.80.2 (the newcomer, 5.8 -> 9+):**
+1. **The guide line for new players (the score's lowest point, T4 guidance).** The owner's 23 Nov order "no mission line on the screen" was about clutter for everyone. Answer (cloud, best for players and the owner's "first minutes" goal):
+   - For a NEW player only, show one small guide line at the top centre during the first 3 minutes or until 3 KOs, whichever comes first.
+   - Never over a button; gone after that, for good.
+   - Behind `FTUE_LINE_NEW`. The order stays for everyone else.
+2. **The first shot into first person (FP_DURING_GUIDE), staged from CODE, not with MCP clicks:**
+   - call the same function the SHOOT button calls (or fire the client's shot path with a test body in front), with the fresh profile and `DevTouch`;
+   - capture the camera at 0.5 studs, then the eye button out.
+3. **FRIEND_INVITE_MP ON** (the dislikes' confirmed cause B1). The old invite never worked (a server of 1), and the new path falls back to "Could not get there" on a failed teleport, so ON cannot be worse than now. Add it to the Test selv list with 2 accounts.
+4. **Step 2's rest:** the phone numbers on the A06 profile after the trims; the target is 30+ fps and no hitch over 100 ms.
+5. **Step 4's rest:** the WEAPONS wiggle and the hospital monitor in the phone emulator (captures).
+6. **The phase B PUBLISH GATE:** the newcomer score again (2 blind reviewers, the mean) must be 9+, or the next lowest point gets fixed (up to 4 rounds). Then publish 0.80.2. The PC cannot save or publish by itself (save_place is refused), so write ONE Danish line in the chat: "Fase B klar: tryk Alt+P (Publish) i Studio". Do NOT wait; go on.
+
+**Phase C, to 0.80.3 (realism, step 5):**
+1. **CPR, tries 3 and 4.** The cause is measured: the kneel slides the pelvis 2.6 studs back because the lift keeps its old X/Z. While the mood is CPR, set the lift's target X/Z to the kneel spot (or anchor the pelvis there). Capture from the side: the hands on the chest, the compressions you can see.
+2. **Getting up:** stage a real knock-down from code (the ragdoll button's function, or 3 hard hits through `VitalsService.wound`), then capture the get-up from the side.
+3. **The run:** a side capture.
+4. **Bandage, plaster and holes on the phone:** captures.
+5. quality-score on every capture, 9+ each (else its switch OFF). Then the gate, and 0.80.3.
+
+**Phase D, to 0.80.4:** steps 6 (the 5 death effects), 7 (BOX_PICK_REWARD and the unproven items), 8 (the open items 1.8, 2.3, 2.6, 2.7, 2.5, 1.12, 1.7) and 9 (the ledger), then the gate.
+
+**Phase E, to 0.81.0:** steps 10 (smoke), 11 (council) and 12 (the final release check), then the gate and the ONE final message.
+
+Update this block's "Where we are" at every gate.
+
+Steps 1-11 each end with: commit, push, the State line in this file (DONE + capture + quality-score, or LEFT + the exact reason after 4 real tries, each a different way, and its switch OFF). Already DONE this day and NOT to be redone: animations back (`RAGDOLL_V7 = false`), the flying KO (LIMP_REASSEMBLE), STAND_STIFF, LIFT_LEASH, X-ray meshes/crack/shatter/glass, COUNTDOWN_SEEN, WEAPONS_KO_COUNT, HOSPITAL_RIGHT2, the wheelchair, the bike/speedometers, DROWN_CARTOON, the 3 badges, the HUD labels.
 1. **Preflight** (klar.md section 2).
 1a. **PHONE DETECTION (owner 29 Nov, the hit card 3rd time):** the INBOX entry "HIT CARD ON PHONES": prove PHONE_HIT_CARD_TOUCH, measure, then `Shared/Device` for all 36 tests (phase A).
    - **State (PC 28 Nov evening): DONE for the hit card, the 36-place rewrite LEFT by measurement.** `PHONE_HIT_CARD_TOUCH` pushed (Config 167593, HitInfo 18804, equal to the disk) and proven in the phone emulator, which reports touch AND keyboard AND mouse (the Android case): 5 shots on a body, the card never showed (capture `hitcard_phone_off`); PC without touch keeps the old path. Measured first (step 2 of the entry): in the 320-visit sample only 1 of 226 touch visits reported a keyboard, and 0 of them had a phone-sized screen, so the 36 old tests treat almost no live phone as a PC. A `Shared/Device` rewrite of 32 files is not worth its risk now (no patch stacking); the hit card rule covers the case that was seen.

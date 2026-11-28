@@ -20,11 +20,12 @@ argument-hint: "[optional: what the owner wants first]"
 5. One Play: read the output and fix every error first.
 
 ## 3. Work through EVERYTHING, without stopping
+**Start at RUN.md section 0 "NEXT /klar STARTS HERE"**: it says which phase and step you are in. Never skip a phase's PUBLISH GATE: a phase ends with its gate, then the next phase starts.
 Do `RUN.md` section 0 "RUN ORDER", steps 1-12, in that order, in its 5 phases; after EACH phase pass its PUBLISH GATE, publish both places by yourself (RELEASE.md, never restart servers) and go straight on (the INBOX, section 4 and the ledger give the details for each step). Do NOT stop in between: the owner checks only when everything is done. You own each bug end to end (RUN.md section 1): reproduce it, measure it, find the cause, fix it, prove it; the cloud does not fix bugs for you during a run. For each item:
 1. **Find the exact cause in the code** (the file, the function and why) and write it in the item's State.
 2. **Build the fix behind a Config switch.** Every remote through `Net`. The server decides. No plain-part art for anything visible (a Blender model with the quality gate, or a malware-checked Creator Store model).
 3. **Push into Studio** (length check) and run one Play.
-4. **Prove it:** a capture from the angle the item names, on PC AND in the phone emulator. If the capture does not show it working, it is not done: find the real cause and go again. After 2 failed tries, mark it LEFT with what you found and go on to the next item.
+4. **Prove it:** a capture from the angle the item names, on PC AND in the phone emulator. If the capture does not show it working, it is not done: find the real cause and go again. After 4 failed tries (the 9/10 loop), switch it OFF and mark it LEFT with what you found and go on to the next item.
 5. **Record it:** commit, push, and set the State (`DONE` plus the capture's line, or `LEFT` plus the reason).
 6. **Pull again** (`git pull --rebase`): the cloud may have added items or code. Run the preflight for any new cloud code, then continue.
 
@@ -36,7 +37,7 @@ Do `RUN.md` section 0 "RUN ORDER", steps 1-12, in that order, in its 5 phases; a
 
 **These are NOT reasons to stop (the owner was woken at night by a run that stopped for them, 28 Nov):**
 - "The rest needs the owner's test" / "OWNER CHECK": an OWNER CHECK item is noted and you go straight on to the next item. It never ends a run.
-- "It could not be staged in a test": STAGE IT FROM CODE. Call the module function, set the attribute, raise a chance to 1 for the test, spawn the body where you need it (see "How to stage" in RUN.md). Only after 2 real staging tries may it be LEFT, with what you tried.
+- "It could not be staged in a test": STAGE IT FROM CODE. Call the module function, set the attribute, raise a chance to 1 for the test, spawn the body where you need it (see "How to stage" in RUN.md). Only after 4 real staging tries, each a DIFFERENT way (module call, attribute, chance 1, spawned body), may it be LEFT, with what you tried.
 - "Batch closed for this run": nothing is closed while anything later in RUN.md is open. Go on.
 - "Needs a cloud fix": write the finding in the State, then go on to the next item; pull every 30 minutes for the cloud's fix.
 - Before you write the final message, count the items that are not DONE or LEFT. If the count is above 0, you are not finished: go back to work.
