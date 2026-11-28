@@ -524,6 +524,7 @@ The owner said things were skipped. This is the full list from the chat since 26
   - no orange boxes; banners clear of the arch; the plant faces the path (1.14-1.16).
 - Vehicles:
   - you are never kicked out of a car while driving (**NEW check**); launch pads launch cars (`PAD_CARS`); vehicles never poke through things (wheelchairs through the ground);
+    - **"wheelchairs through the ground": PART (PC 29 Nov).** Parked: the 3 lab wheelchairs' lowest point 0.01 under the ground ray (flush), every wheel 0.00-0.01. Driving could not be staged: seated by the server's Sit, the chair keeps 1 anchored part and MaxSpeed 0 and did not move on W (MCP keys) in 5 s; whether a chair sat in by the prompt drives and stays on the ground is an OWNER CHECK.
     - **"launch pads launch cars": TICKED (PC 29 Nov).** The lab car (no driver) put 14 studs east of the BIG pad at 40 studs/s west: LaunchPads took it 0.42 s later and it rose 27.1 studs. Capture `pad_cars2`: the car high in the air over the brick wall, the 3 pads below. With a driver (the car on the driver's screen) the server takes it over for 0.6 s: OWNER CHECK in a real drive.
   - the bicycle: you face forward, never fly over it, no car sound; riders sit right (1.6); the motorbike never stuck (1.24);
   - the 5 vehicle passes prompt the right ids (1.19).
