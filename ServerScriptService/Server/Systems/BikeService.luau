@@ -153,6 +153,9 @@ local function ride(car: any, owner: Player, rider: Model)
 		end
 	end
 	car.model:SetAttribute("Ridden", true)
+	if car.body.Anchored then
+		car.body.Anchored = false -- (BIKE_PARKED: a parked bike is anchored in its bay; a rider takes it off)
+	end
 	car.seat.Disabled = true
 	local prompt = body:FindFirstChild("Drive")
 	if prompt and prompt:IsA("ProximityPrompt") then

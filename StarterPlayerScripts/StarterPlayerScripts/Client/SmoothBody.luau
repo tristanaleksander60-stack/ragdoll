@@ -385,6 +385,7 @@ function stick(body: Body, inst: Instance)
 			return
 		end
 		B.stuck[inst] = rec
+		B.v7Dirty = true
 		weld.Enabled = false
 		inst.Anchored = true
 	end)
@@ -432,6 +433,7 @@ local function scanProps(body: Body)
 						and (not other:IsDescendantOf(body.model) or other.Name == "FilmPhone" or other:GetAttribute("HandProp") == true)
 						and not STICK_NAMES[other.Name] and other:GetAttribute("OnSkin") ~= true then
 						B.props[other] = { hand = hand, joint = j, rotRel = hand.CFrame.Rotation:Inverse() * other.CFrame.Rotation, anchored = other.Anchored }
+						B.v7Dirty = true
 						j.Enabled = false
 						other.Anchored = true
 					end
@@ -443,6 +445,9 @@ end
 local function releaseProps(body: Body)
 	local B = body :: any
 	for prop, rec in B.props or {} do
+		if rec.v7weld then
+			rec.v7weld:Destroy()
+		end
 		if prop.Parent then
 			prop.Anchored = rec.anchored
 			if rec.joint.Parent then
@@ -462,6 +467,9 @@ local function placeProps(body: Body, parts: { BasePart }, cframes: { CFrame })
 	for prop, rec in props do
 		if not prop.Parent or not rec.joint.Parent or not rec.hand.Parent then
 			-- (the server let go or the prop is gone: give it back as it was)
+			if rec.v7weld then
+				rec.v7weld:Destroy()
+			end
 			if prop.Parent then
 				prop.Anchored = rec.anchored
 			end
@@ -469,13 +477,40 @@ local function placeProps(body: Body, parts: { BasePart }, cframes: { CFrame })
 		else
 			local boneCf = bc and bc[rec.hand.Name]
 			local g = gripOff(rec.hand.Name)
-			if boneCf and g then
+			if rec.v7weld then
+				-- (V7_WELD: carried by the hand's weld)
+			elseif boneCf and g then
 				local at = boneCf * g
-				table.insert(parts, prop)
-				table.insert(cframes, CFrame.new(at.Position) * (at.Rotation * rec.rotRel))
+				local cf = CFrame.new(at.Position) * (at.Rotation * rec.rotRel)
+				if V7_WELD and (body :: any).v7 then
+					prop.CFrame = cf
+					rec.v7weld = weldLocal(prop, rec.hand)
+				else
+					table.insert(parts, prop)
+					table.insert(cframes, cf)
+				end
 			end
 		end
 	end
+end
+-- V7_WELD (owner 28 Nov: "their head does not hang on the body when they walk", "they still don't hold the phone").
+-- The cause: under RAGDOLL_V7 the ENGINE draws the skin from the physics parts every frame, but the round head, the props
+-- in the hand, the holes and the bandages were moved by drive(), which runs every frame only for bodies near and in front
+-- of the camera; the others are drawn at FAR_RATE (15 a second), so on a walking body these lagged behind the skin: the
+-- head came off the neck, the phone trailed the hand. Under V7 each drawn bone sits at a FIXED offset from its physics
+-- part, so once placed they are now WELDED (on this screen) to that part and the engine carries them every frame, at no
+-- Lua cost.
+local V7_WELD = (Config :: any).V7_WELD == true
+local function weldLocal(inst: BasePart, to: BasePart): WeldConstraint
+	local w = Instance.new("WeldConstraint")
+	w.Name = "V7Weld"
+	w.Part0 = to
+	w.Part1 = inst
+	w.Parent = inst
+	inst.Massless = true
+	inst.CanCollide = false
+	inst.Anchored = false
+	return w
 end
 local function unstickAll(body: Body)
 	local B = body :: any
@@ -484,6 +519,9 @@ local function unstickAll(body: Body)
 		B.stickConn = nil
 	end
 	for inst, rec in B.stuck or {} do
+		if rec.v7weld then
+			rec.v7weld:Destroy()
+		end
 		if inst.Parent and rec.limb.Parent then
 			inst.CFrame = rec.limb.CFrame * rec.off
 			inst.Anchored = false
@@ -550,6 +588,20 @@ end
 
 local function drop(body: Body)
 	unstickAll(body)
+	do
+		local B = body :: any
+		for _, key in { "meshWeld", "ballWeld" } do
+			local w = B[key]
+			if w then
+				local part = w.Part1
+				w:Destroy()
+				B[key] = nil
+				if part and part.Parent then
+					part.Anchored = true -- (V7_WELD undone: the pooled mesh and the ball are placed by code again)
+				end
+			end
+		end
+	end
 	local whole = v7Detach(body)
 	local fg = (body :: any).faceGui
 	if fg and fg.Parent then
@@ -926,7 +978,13 @@ end
 local function drive(body: Body)
 	local headCf: CFrame? = nil
 	local mesh = body.mesh
-	mesh.CFrame = body.pelvis.CFrame * body.meshOff
+	if not (body :: any).meshWeld then
+		mesh.CFrame = body.pelvis.CFrame * body.meshOff
+		if V7_WELD and (body :: any).v7 then
+			-- (V7_IDLE: the skinned mesh rides on the pelvis; its bones are already on the physics parts)
+			(body :: any).meshWeld = weldLocal(mesh, body.pelvis)
+		end
+	end
 	-- (LAG-FREE 2 item 3: one table per body, cleared each draw, not a new one every frame)
 	local cfs: { CFrame } = (body :: any).cfs
 	if cfs then
@@ -978,10 +1036,19 @@ local function drive(body: Body)
 			table.clear(parts)
 			table.clear(cframes)
 			B1.movParts, B1.movCFs = parts, cframes
+			local toWeld = B1.toWeld or {}
+			table.clear(toWeld)
+			B1.toWeld = toWeld
+			local weldNow = V7_WELD and B1.v7
 			for inst, rec in stuck do
 				if not inst.Parent then
 					stuck[inst] = nil
+				elseif (rec :: any).v7weld then
+					-- (V7_WELD: welded to its part after its first placement; the engine carries it)
 				else
+					if weldNow then
+						table.insert(toWeld, inst)
+					end
 					local at = B1.drawn[rec.limb]
 					local r: any = rec
 					if r.ball then
@@ -1075,6 +1142,13 @@ local function drive(body: Body)
 			if #parts > 0 then
 				Workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
 			end
+			for _, inst in toWeld do
+				local rec: any = stuck[inst]
+				local to = if rec and rec.ball then rec.ball else rec and rec.limb
+				if rec and to and to.Parent and inst.Parent and not rec.v7weld then
+					rec.v7weld = weldLocal(inst, to)
+				end
+			end
 		end
 	end
 	if HAND_PROPS and (body :: any).props then
@@ -1094,7 +1168,13 @@ local function drive(body: Body)
 		if not B.ballOff then
 			B.ballOff = headCf:Inverse() * (d0Head(body) * CFrame.new(0, HEAD_LIFT, 0))
 		end
-		ball.CFrame = headCf * B.ballOff
+		if not B.ballWeld then
+			ball.CFrame = headCf * B.ballOff
+			local headPart = body.model:FindFirstChild("Head")
+			if V7_WELD and B.v7 and headPart and headPart:IsA("BasePart") then
+				B.ballWeld = weldLocal(ball, headPart) -- (V7_WELD: the head rides on the neck every frame)
+			end
+		end
 	end
 end
 
@@ -1271,8 +1351,30 @@ local function step(dt: number)
 			B.sleptDrawn = nil
 		end
 		body.acc += dt
+		-- (V7_IDLE, owner 28 Nov: "ragdolls are still laggy; lag is our number 1 killer". Under RAGDOLL_V7 the engine draws
+		-- the skin and, with V7_WELD, carries the mesh, the head, props, holes and bandages by welds: drive() has nothing
+		-- left to do once they are placed. It now runs only when something new arrived (a hole, a wrap, a prop), so a
+		-- walking or standing body costs no Lua per frame; fingers still pose for the near ones.)
+		if V7_WELD and B.v7 and B.meshWeld and (B.ballWeld ~= nil or body.ball == nil) and not B.v7Dirty then
+			if near and HAND_POSES then
+				poseFingers(body, body.acc)
+			end
+			body.acc = 0
+			continue
+		end
 		if near or farTick or B.sleptDrawn then
 			drive(body)
+			if V7_WELD and B.v7 then
+				-- (V7_IDLE: clean again once every stuck item is welded)
+				local left = false
+				for _, rec in B.stuck or {} do
+					if not rec.v7weld then
+						left = true
+						break
+					end
+				end
+				B.v7Dirty = left
+			end
 			if near then
 				poseFingers(body, body.acc)
 			end

@@ -645,6 +645,9 @@ local function setOwner(car: Car)
 end
 
 local function home(car: Car)
+	if car.body.Anchored and car.seat.Occupant ~= nil then
+		car.body.Anchored = false
+	end
 	car.body.AssemblyLinearVelocity = Vector3.zero
 	car.body.AssemblyAngularVelocity = Vector3.zero
 	car.model:PivotTo(car.home)
@@ -1129,7 +1132,23 @@ function VehicleService.start()
 			end
 			if car.model:GetAttribute("Ridden") == true then
 				car.idleSince, car.badSince = now, 0 -- (a ragdoll rides it: BikeService)
+				if car.body.Anchored then
+					car.body.Anchored = false
+				end
 				continue
+			end
+			-- (BIKE_PARKED, owner 28 Nov: "make the bike stay where it should". A two-wheeler parked loose tipped over and
+			-- rolled out of its bay. Now a bicycle or motorbike standing in its bay with nobody on it is anchored there,
+			-- upright; it is let go the moment someone sits on it, and it goes back to its bay after IDLE_RESET s unused.)
+			if (Config :: any).BIKE_PARKED and (car.kind == "Bicycle" or car.kind == "Bike") then
+				local atHome = (car.body.Position - car.home.Position).Magnitude < 2
+				if car.seat.Occupant == nil and atHome and not car.body.Anchored then
+					car.model:PivotTo(car.home)
+					car.body.Anchored = true
+				elseif car.seat.Occupant ~= nil and car.body.Anchored then
+					car.body.Anchored = false
+					setOwner(car)
+				end
 			end
 			local p = car.body.Position
 			local away = p - car.origin

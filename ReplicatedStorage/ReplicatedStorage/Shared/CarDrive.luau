@@ -14,6 +14,7 @@ local CarDrive = {}
 
 CarDrive.STEER_RATE = 4 -- steer units a second
 CarDrive.TURN_FULL = 12 -- studs/s at which the turn is at full strength
+CarDrive.REVERSE_TURN = true -- backing up turns fully from TURN_FULL / 3 (slow reverse speeds barely turned)
 CarDrive.BRAKE = 2.5 -- times the accel when pressing against the way you roll
 CarDrive.KMH_PER_STUD = 1.0 -- km/h per stud/s (1 stud is about 0.28 m: 0.28 x 3.6)
 
@@ -34,6 +35,12 @@ function CarDrive.step(spec: Spec, along: number, steerNow: number, throttle: nu
 		newSteer = 0
 	end
 	local strength = math.clamp(math.abs(newAlong) / CarDrive.TURN_FULL, 0, 1) * (if newAlong >= 0 then 1 else -1)
+	if CarDrive.REVERSE_TURN and newAlong < 0 then
+		-- (REVERSE_TURN, owner 28 Nov: "make it so you can reverse and turn at the same time": reversing is slow (the
+		-- bicycle 12, the wheelchairs 8), so it never reached the speed of a full turn and barely turned; backing up it
+		-- now turns fully from a third of TURN_FULL, the nose swinging the way a real reversing car's does)
+		strength = -math.clamp(math.abs(newAlong) / (CarDrive.TURN_FULL / 3), 0, 1)
+	end
 	local yawRate = -newSteer * spec.turn * strength
 	return newAlong, newSteer, yawRate
 end

@@ -222,6 +222,11 @@ local function buildExtras(r: Ride)
 		table.insert(r.extras, p)
 	end
 	piece("CockpitColumn", Vector3.new(0.16, 0.16, 0.9), center * CFrame.new(0, 0, -0.5), Color3.fromRGB(30, 30, 34))
+	-- (ONE_SPEEDO, owner 28 Nov: "there are 2 speedometers": the round gauge (Speedometer) is the one; the dash panel's
+	-- "0 km/h" showed too, floating in the third-person view)
+	if (Config :: any).ONE_SPEEDO then
+		return
+	end
 	-- The speedometer: a small lit panel on the dash, right of the wheel.
 	local dash = piece("CockpitDash", Vector3.new(0.5, 0.24, 0.05), center * CFrame.new(0.85, 0.05, -0.4), Color3.fromRGB(14, 16, 20))
 	local gui = Instance.new("SurfaceGui")

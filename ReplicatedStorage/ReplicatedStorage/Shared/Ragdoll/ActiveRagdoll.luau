@@ -405,6 +405,43 @@ local function applyPose(rig: Rig, pose: Poses.Pose)
 	end
 end
 
+-- SERVER_GAIT (owner 28 Nov: "they have no walk animation, they are completely stiff"). The walk cycle (real R15 walk and
+-- run clips) is drawn by Client/DummyLife on the screen that SIMULATES the body: only there do joint targets move the
+-- physics legs. A body the SERVER simulates (visitors, the crowd, bodies in machines or sent off by the near cap, any
+-- body whose player left) had nobody stepping its legs: it slid along stiff. Now, on the server only, a moving upright
+-- body gets a plain walk cycle on its hips, knees and shoulders, timed by the distance it really covers (no sliding).
+local GAME_SERVER_GAIT = (require(script.Parent.Parent:WaitForChild("Config")) :: any).SERVER_GAIT == true
+local IS_SERVER = game:GetService("RunService"):IsServer()
+local function serverGait(rig: Rig, dt: number)
+	local R: any = rig
+	local v = rig.pelvis.AssemblyLinearVelocity
+	local speed = Vector3.new(v.X, 0, v.Z).Magnitude
+	R.gaitSpeed = (R.gaitSpeed or 0) + (speed - (R.gaitSpeed or 0)) * (1 - math.exp(-8 * dt))
+	local running = R.gaitSpeed > 9
+	local stride = if running then 9.4 else 4.7
+	R.gaitPhase = ((R.gaitPhase or 0) + R.gaitSpeed * dt / stride) % 1
+	local amount = math.clamp(R.gaitSpeed / 2.5, 0, 1)
+	local p = R.gaitPhase * math.pi * 2
+	local s, c = math.sin(p), math.cos(p)
+	local swing = (if running then 38 else 26) * amount
+	local function set(name: string, x: number)
+		local j = rig.joints[name]
+		if j and not rig.broken[name] then
+			j.Transform = CFrame.Angles(math.rad(x), 0, 0)
+		end
+	end
+	set("RightHip", swing * s)
+	set("LeftHip", -swing * s)
+	set("RightKnee", -(8 + (if running then 50 else 32) * math.max(0, -s)) * amount)
+	set("LeftKnee", -(8 + (if running then 50 else 32) * math.max(0, s)) * amount)
+	set("RightAnkle", 6 * c * amount)
+	set("LeftAnkle", -6 * c * amount)
+	set("RightShoulder", -swing * 0.7 * s)
+	set("LeftShoulder", swing * 0.7 * s)
+	set("RightElbow", (12 + 10 * math.max(0, s)) * amount)
+	set("LeftElbow", (12 + 10 * math.max(0, -s)) * amount)
+end
+
 local function isAirborne(rig: Rig): boolean
 	local hit = Workspace:Raycast(rig.pelvis.Position, Vector3.new(0, -AIR_CLEARANCE, 0), rig.rayParams)
 	return hit == nil
@@ -2209,6 +2246,9 @@ local function updateMoving(rig: Rig, dt: number)
 		end
 	end
 	rig.drive.VectorVelocity = rig.heading * rig.speed * ts
+	if GAME_SERVER_GAIT and IS_SERVER and state ~= "Crawling" and rig.model:GetAttribute("Mood") == nil then
+		serverGait(rig, dt) -- (SERVER_GAIT: a body the server simulates steps its legs too)
+	end
 	if (GameConfig :: any).PHYSICS_PROBE and rig.model:GetAttribute("IsDummy") == true then
 		-- (PHYSICS_DEEP probe, off by default: the body moving AGAINST its own drive (pushed back), with why)
 		local v = rig.pelvis.AssemblyLinearVelocity
@@ -2271,7 +2311,11 @@ local function updateMoving(rig: Rig, dt: number)
 		-- (owner 27 Nov late, 3rd time: "de læner sig virkelig mærkeligt bagud nogle gange og går". UPRIGHT_WALK: a slowing
 		-- body leaned BACK up to 0.1 rad (accel < 0); a walking person never does. The lean is now only forward: a small one
 		-- that grows with the speed (a walk ~2 deg, a run ~6 deg), plus a little more while speeding up.)
-		local want = if (GameConfig :: any).UPRIGHT_WALK
+		-- (WALK_LEAN_SMALL, owner 28 Nov: "they lean forward" now. The forward lean grew to 0.1 rad (6 deg) at a run plus
+		-- up to 0.05 more speeding up, and the chest followed it (ChestBalance): it read as a stoop. Now a walk is upright
+		-- (under 1 deg) and a run leans at most 2 deg; no extra lean for speeding up.)
+		local want = if (GameConfig :: any).WALK_LEAN_SMALL then math.clamp((rig.speed - 6) * 0.004, 0, 0.035)
+			elseif (GameConfig :: any).UPRIGHT_WALK
 			then math.clamp(rig.speed * 0.008, 0, 0.1) + math.clamp(accel * 0.008, 0, 0.05)
 			else math.clamp(accel * 0.012, -0.1, 0.14)
 		R.lean = (R.lean or 0) + (want - (R.lean or 0)) * (1 - math.exp(-6 * dt))

@@ -1070,6 +1070,11 @@ local function entranceRow(into: Instance, o: Vector3, top: number)
 			if driveable and price ~= nil then
 				s.label.Text = if price > 0 then ("R$ " .. tostring(price)) else "FREE"
 				s.label.TextColor3 = if price > 0 then Color3.fromRGB(120, 230, 120) else Color3.fromRGB(255, 255, 255)
+			elseif (VS.PASSES[s.id] or 0) == 0 and not (VS.SOON and VS.SOON[s.id]) and VS.PASSES[s.id] ~= nil then
+				-- (FREE_PLAQUE, owner's capture 28 Nov: the FREE bicycle's plaque said SOON: a kind with no pass that is not
+				-- on the SOON list is free to ride)
+				s.label.Text = "FREE"
+				s.label.TextColor3 = Color3.fromRGB(255, 255, 255)
 			end
 		end
 	end)
