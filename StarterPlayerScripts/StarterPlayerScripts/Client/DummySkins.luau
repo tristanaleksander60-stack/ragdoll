@@ -1416,13 +1416,25 @@ function DummySkins.setXray(on: boolean)
 			for i = 1, math.min(#list, XRAY_ALL_MAX) do
 				want[list[i].model] = true
 			end
+			-- (XRAY_LITE, the toggle's spike: every body's refresh (wounds, tint, wraps, the glass) ran in ONE frame for up
+			-- to 16 bodies; now two bodies a frame, from a copy of the list)
+			local todo: { { any } } = {}
 			for model, fn in refreshers do
+				table.insert(todo, { model, fn })
+			end
+			local done = 0
+			for _, pair in todo do
+				local model, fn = pair[1], pair[2]
 				local should = want[model] == true
-				if (xrayAll[model] == true) ~= should then
+				if (xrayAll[model] == true) ~= should and refreshers[model] == fn then
 					xrayAll[model] = if should then true else nil
 					pcall(skull, model, should)
 					if model.Parent then
 						pcall(fn)
+					end
+					done += 1
+					if XRAY_LITE and done % 2 == 0 then
+						task.wait()
 					end
 				end
 			end
