@@ -1980,6 +1980,7 @@ local GAME_NO_FREEZE = (require(script.Parent.Parent:WaitForChild("Config")) :: 
 local GAME_MOOD_LEGS = (require(script.Parent.Parent:WaitForChild("Config")) :: any).MOOD_LEGS == true -- (F86)
 local KNEEL_MOODS: { [string]: boolean } = { Mourn = true, CPR = true, CPRFast = true, CPRSlam = true, CPROne = true, Check = true, Breath = true, WrapHigh = true, WrapMid = true, WrapLow = true }
 local KNEEL_DROP = 1.3 -- studs the pelvis goes down for a kneel (the knee on the ground)
+local KNEEL_FWD = 2.6 -- (CPR_KNEEL_FWD) studs the pelvis slides back as it kneels: the lift goes that far towards the chest
 -- (F72: how far a body-sized box (2.2 wide, knee to chest) can go in this direction before it meets something solid
 -- that is not a ragdoll; the look-ahead grows with the speed. math.huge = clear.)
 local function clearAhead(rig: Rig, direction: Vector3, groundY: number, reach: number): number
@@ -2742,10 +2743,31 @@ local function update(dt: number)
 						end
 						local e = w * w * (3 - 2 * w)
 						local p = rig.lift.Position
-						rig.lift.Position = Vector3.new(p.X, moodRig.kneelGround + rig.standOffset - KNEEL_DROP * e, p.Z)
+						local x, z = p.X, p.Z
+						-- (CPR_KNEEL_FWD, realism pass 28 Nov, measured: the helper reached 1.6 studs from the chest, but as it knelt
+						-- the pelvis slid ~2.6 studs back, so the hands ended 3.7 studs short of the chest. While it kneels for CPR
+						-- (a HomeLook = the chest), the lift's ground point moves towards the chest by that slide, from where it
+						-- started to kneel, and goes back as it stands.)
+						if (GameConfig :: any).CPR_KNEEL_FWD then
+							local look = rig.model:GetAttribute("HomeLook")
+							local cpr = type(mood) == "string" and string.sub(mood, 1, 3) == "CPR"
+							if moodRig.kneelBase == nil and w > 0 then
+								moodRig.kneelBase = Vector3.new(p.X, 0, p.Z)
+							end
+							local base = moodRig.kneelBase
+							if base and typeof(look) == "Vector3" and (cpr or moodRig.kneelFwd) then
+								local to = Vector3.new(look.X, 0, look.Z) - base
+								local fwd = if to.Magnitude > 0.1 then to.Unit * math.min(KNEEL_FWD, math.max(0, to.Magnitude - 0.6)) else Vector3.zero
+								moodRig.kneelFwd = cpr or nil
+								x, z = base.X + fwd.X * e, base.Z + fwd.Z * e
+							end
+						end
+						rig.lift.Position = Vector3.new(x, moodRig.kneelGround + rig.standOffset - KNEEL_DROP * e, z)
 						moodRig.kneelSet = w > 0 or nil
 						if w <= 0 then
 							moodRig.kneelGround = nil
+							moodRig.kneelBase = nil
+							moodRig.kneelFwd = nil
 						end
 					end
 				end
