@@ -327,6 +327,22 @@ The owner releases after this. It checks what matters on EVERY device, and anyth
 
 **If anything in 1-5 fails: fix it now (cause first), and run the failed part again. The run does not end with a failing check.**
 
+**PC 28 Nov (6), COUNCIL (standard tier: Player Advocate, Systems Engineer, Skeptic, blind, same evidence pack):** all three said **ship AFTER fixes** (not now, no hold). Confidence medium.
+
+| | Ship now | After fixes | Hold |
+|---|---|---|---|
+| Kids on phones | 3-5 | 7-8 | 3-5 |
+| Stability | 3-6 | 7-8 | 5-6 |
+| Phone performance | 3-4 | 6-7 | 4-5 |
+| Hygiene | 7-8 | 8-9 | 6-8 |
+
+The same 3 fixes from all seats:
+1. **Real-phone FPS** with 9 bodies and V7 off; if it is under about 30, lower the phone cap to 5-6.
+2. **A hand test of the paths automation cannot press:** grab and carry, the shop and a purchase prompt, the time dial, swimming, steering, first person on a weapon pick; plus a save, leave and rejoin.
+3. **The pool-rim fling** (one CALM_GUARD line, a walker at PoolRim/Bench by the RagdollBowling watch spot) and the sway log noise (SWAY_PROBE is now off).
+
+The Skeptic's point was taken: the proofs from the V7-on day are stale. With V7 off, the walk, CPR, the held paper, heads, bandages and holes are re-captured (`paper_v7_off`, `walk_v7_off`, `cpr_v7_off`, `wrap_v7_off`, `holes_v7_off`: a hole on the upper arm's skin, purple blood, "Chest (Rib): BROKEN"). Items 1 and 2 need the owner's phone and hands. Item 3's fling cause is not yet found, so it stays open for the next run.
+
 **PC 28 Nov (4), FINAL RELEASE CHECK run (v1467):**
 - **0. The cloud items:** MOURN_RETRY, WRAP_AXIS and STRETCH_HOLD_DOWN are PROVEN (see 0.9, 0.11 and the ledger). WALK_SMOOTH is NOT met: about 26 Walking SWAY lines in 5 min. The numbers are in its line above, and it is LEFT for the cloud.
 - **1. Clean start (phone emulator; the MCP cannot switch to tablet or console, and the PC view is the same Studio):**
