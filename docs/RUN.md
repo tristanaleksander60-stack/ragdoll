@@ -530,6 +530,7 @@ The owner said things were skipped. This is the full list from the chat since 26
   - the 5 vehicle passes prompt the right ids (1.19).
 - UI and phone:
   - phone first; the hotbar small until tapped; no keybind letters on the phone (J on the gift); no "Multipla"; REVIVE centred over Shop and Weapon; icons centred, no overlap; no 3D turning icons (1.20);
+    - **TICKED from this run's phone captures (A06, PC 29 Nov):** `guide_glow_phone` and `ftue_line_new2`: the gift shows no key letter (the PC capture `guide_glow_pc3` has the J, the phone none); the button reads "Online" (`guide_glow_phone`; the earlier "Multipla" was the Studio artifact); the hotbar is 4 small slots; `first_shot_fp`: REVIVE sits centred over the Shop/Weapon pair (its middle ~x100 against the pair's ~x101 of 705), no icon overlaps.
   - notices centred and clean (1.21); no floating words anywhere (1.24);
   - first person on a weapon pick and a shot; V leaves it even holding a weapon; the eye button on the phone (1.2);
   - the time dial chips work (not stuck on 2x); build mode has a DONE button on every device (1.19);
