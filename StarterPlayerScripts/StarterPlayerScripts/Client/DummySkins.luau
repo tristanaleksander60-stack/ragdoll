@@ -312,6 +312,7 @@ local MARROW = Color3.fromRGB(96, 44, 40)
 -- toes have no knuckles, a rib is 2 rods, and the limbs are built a couple a frame instead of all in one.)
 local XCfg = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
 local XRAY_LITE = XCfg.XRAY_LITE == true
+local XRAY_MESH_BONES = XCfg.XRAY_MESH_BONES == true
 -- (XRAY_SHATTER, owner 28 Nov: "you must SEE the bones being smashed". With GORE off every mark was cleared, so the bone
 -- never broke. Now the shots chip it away bit by bit, kid-safe: ivory with grey shadow in the gaps, never red.)
 local XRAY_SOFT_BREAK = XCfg.XRAY_SHATTER == true and XCfg.GORE == false
@@ -400,6 +401,31 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 		p.Parent = folder
 		return p
 	end
+	-- (XRAY_MESH_BONES, the owner's bone spec 28 Nov: "every bone a mesh". The Blender bones (ReplicatedStorage
+	-- XrayAssets: XLongBone, XHand, XFoot, XRibcage, XPelvis; group assets) stand in for a WHOLE bone: one MeshPart
+	-- instead of slices, flares and knuckles, or the torso's ~40 rods and knobs. A bone with shots in it keeps the
+	-- slices, so it still chips away shot by shot. Each mesh is welded like the parts and named XrayBone, so SmoothBody
+	-- carries it on the drawn limb the same way.)
+	local function meshBit(name: string, s: Vector3, at: CFrame): BasePart?
+		local lib = if XRAY_MESH_BONES then ReplicatedStorage:FindFirstChild("XrayAssets") else nil
+		local tpl = lib and lib:FindFirstChild(name)
+		if not (tpl and tpl:IsA("MeshPart")) then
+			return nil
+		end
+		local p = tpl:Clone()
+		p.Name = "XrayBone"
+		p:SetAttribute("Of", limb.Name)
+		p.Size = s
+		p.Color = BONE
+		p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.Anchored, p.CastShadow = false, false, false, true, false, false
+		p.CFrame = skin.CFrame * at
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = limb
+		w.Part1 = p
+		w.Parent = p
+		p.Parent = folder
+		return p
+	end
 	local turn = CFrame.Angles(0, 0, math.rad(90)) -- (a cylinder's axis is X: along the limb)
 	-- F59 (owner: "Gør så man kan se skud på knoglen i maven/ryggen"; Config.XRAY_TORSO): the torso gets a real cartoon
 	-- skeleton instead of one straight bone, built in the limb's own frame (front = -Z): in the chest the spine (7
@@ -423,7 +449,12 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 			return bit(Enum.PartType.Cylinder, Vector3.new(len + r * 0.6, r, r), at(CFrame.lookAt((a + b) / 2, b) * CFrame.Angles(0, math.rad(90), 0)), colour or BONE)
 		end
 		local spineZ = if key == "UpperTorso" then D * 0.26 else D * 0.2
-		if key == "UpperTorso" then
+		local chest = key == "UpperTorso"
+		local meshDone = XRAY_MESH_BONES
+			and meshBit(if chest then "XRibcage" else "XPelvis", Vector3.new(W * 0.95, Hh * (if chest then 0.98 else 0.9), D * (if chest then 0.86 else 0.8)), at(CFrame.new(0, if chest then 0 else -Hh * 0.05, if chest then D * 0.02 else 0))) ~= nil
+		if meshDone then
+			-- (XRAY_MESH_BONES: the whole ribcage or pelvis in one mesh; the slugs still go in below)
+		elseif key == "UpperTorso" then
 			for k = 0, 6 do
 				local y = Hh * (0.46 - k * 0.153)
 				knob(Vector3.new(W * 0.11, Hh * 0.1, D * 0.15), Vector3.new(0, y, spineZ), if k % 2 == 0 then BONE else BONE_END)
@@ -549,6 +580,18 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 	local function bone(x: number, z: number, t: number, length: number, knuckle: number)
 		local half = length / 2
 		local step = length * 0.94 / SLICES
+		if XRAY_MESH_BONES and key ~= "Hand" and key ~= "Foot" then
+			local whole = true
+			for kk = 1, SLICES do
+				if gone(x, -length * 0.47 + (kk - 0.5) * step, step) > 0 then
+					whole = false
+					break
+				end
+			end
+			if whole and meshBit("XLongBone", Vector3.new(t * 2.2, length * 0.98, t * 1.1), CFrame.new(x, 0, z)) then
+				return -- (a whole bone: one mesh)
+			end
+		end
 		local small = XRAY_LITE and (key == "Hand" or key == "Foot")
 		local k = 0
 		while k < SLICES do
@@ -613,6 +656,17 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 		bone(-thick * 0.32, 0, thick * 1.0, len, 1.15)
 		bone(thick * 0.92, 0, thick * 0.42, len * 0.92, 0.95)
 	elseif key == "Hand" or key == "Foot" then
+		local meshed = false
+		if XRAY_MESH_BONES and #marks == 0 then
+			if key == "Hand" then
+				meshed = meshBit("XHand", Vector3.new(size.X * 0.85, len * 0.98, size.Z * 0.45), CFrame.new()) ~= nil
+			elseif size.Z >= size.Y then
+				meshed = meshBit("XFoot", Vector3.new(size.X * 0.8, size.Y * 0.7, size.Z * 0.92), CFrame.new()) ~= nil
+			else
+				meshed = meshBit("XFoot", Vector3.new(size.X * 0.8, size.Z * 0.7, size.Y * 0.92), CFrame.Angles(math.rad(90), 0, 0)) ~= nil
+			end
+		end
+		if not meshed then
 		local n = if key == "Hand" then 4 else 5
 		for k = 1, n do
 			local x = (k - (n + 1) / 2) * thick * 0.72
@@ -622,6 +676,7 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 		for k = 1, 5 do -- (the little wrist or ankle bones)
 			bit(Enum.PartType.Block, Vector3.new(thick * 0.75, thick * 0.62, thick * 0.65),
 				CFrame.new((k - 3) * thick * 0.52, len * 0.31 + (k % 2) * thick * 0.4, rng:NextNumber(-0.2, 0.2) * thick), BONE_END, true)
+		end
 		end
 	else
 		bone(0, 0, thick * 1.08, len, 1.2)

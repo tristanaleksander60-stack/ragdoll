@@ -1,0 +1,47 @@
+{
+ "XLongBone": {
+  "tris": 700,
+  "size_xyz": [
+   0.479,
+   0.233,
+   1.974
+  ],
+  "render_error": "bpy_struct: item.attr = val: expected a string enum, not tuple"
+ },
+ "XHand": {
+  "tris": 1000,
+  "size_xyz": [
+   0.617,
+   0.179,
+   0.778
+  ],
+  "render_error": "bpy_struct: item.attr = val: expected a string enum, not tuple"
+ },
+ "XFoot": {
+  "tris": 898,
+  "size_xyz": [
+   0.374,
+   0.914,
+   0.189
+  ],
+  "render_error": "bpy_struct: item.attr = val: expected a string enum, not tuple"
+ },
+ "XRibcage": {
+  "tris": 1600,
+  "size_xyz": [
+   0.998,
+   0.823,
+   1.207
+  ],
+  "render_error": "bpy_struct: item.attr = val: expected a string enum, not tuple"
+ },
+ "XPelvis": {
+  "tris": 999,
+  "size_xyz": [
+   1.02,
+   0.546,
+   0.659
+  ],
+  "render_error": "bpy_struct: item.attr = val: expected a string enum, not tuple"
+ }
+}
