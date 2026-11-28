@@ -164,6 +164,7 @@ local Config = {
 	V6_EVERYONE = true, -- FIXES_28NOV 13: no old block bodies in view: the crowd people wear the v6 body tinted by role (CrowdTint), and phones draw 20 v6 bodies within 100 studs (was 12 within 80) (SmoothBody, CrowdService)
 	NO_CROWD = true, -- FIXES_28NOV 12: at most 3 ragdolls at one spot (10 studs) and 4 in any 20 x 20 cell: extras pick a new spot every 3 s; spreadSpot skips full spots (Lab)
 	XRAY_LITE = true, -- X-ray lag (owner 28 Nov): whole bone runs are one cylinder, no finger knuckles, 2 rods a rib, limbs built ~2 a frame (it built 4,176 Parts in one 916 ms frame) (DummySkins.xrayBone)
+	XRAY_CRACK_FX = true, -- the bone spec: each new hit on a limb showing in X-ray plays a dry crack (rising in pitch) and a puff of white chalk dust where the round went in (DummySkins.crackFx)
 	XRAY_SHATTER = true, -- owner 28 Nov "see the bones smashed": with GORE off the shots still chip the bone away bit by bit (ivory and grey, never red), and each new hit keeps the limb's X-ray showing (DummySkins)
 	XRAY_CALM = true, -- FIXES_28NOV 9: a calm X-ray: the v6 body dark navy at 0.6 see-through, pale ivory bones, the face hidden, no glowing outline on a shot limb (SmoothBody, DummySkins)
 	PARKING_STRAIGHT = true, -- FIXES_28NOV 7: the vehicle row in straight bays, left to right, each as wide as its vehicle + 2.5, the vehicle centred, its plaque on the kerb in front of it; the bicycle in its own bay (LabLayout10, LabOwnerMap)

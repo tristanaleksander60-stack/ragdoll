@@ -329,6 +329,50 @@ local function nextBuildDelay(): number
 	buildSlot += 1
 	return buildSlot * 0.008 -- (about 2 limbs a frame)
 end
+-- (XRAY_CRACK_FX, the owner's approved bone spec 28 Nov: "like cracking chalk, super satisfying". Each NEW hit on a limb
+-- that already shows in X-ray: a short dry crack (ProSoundEffects "Wood Break 5", kid-safe, no gore sound) that rises in
+-- pitch as the bone weakens, and a little puff of chalky white dust where the round went in, 0.3 s.)
+local XRAY_CRACK_FX = XCfg.XRAY_CRACK_FX == true
+local CRACK_SOUND = "rbxassetid://9120801906"
+local function crackFx(limb: BasePart, hits: number)
+	local at = limb.Position
+	local newest: BasePart? = nil
+	for _, h in limb:GetChildren() do
+		if h.Name == "BulletHole" and h:IsA("BasePart") then
+			newest = h -- (the last one added)
+		end
+	end
+	if newest then
+		at = newest.Position
+	end
+	local holder = Instance.new("Part")
+	holder.Name = "XrayDust"
+	holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = true, false, false, false
+	holder.Transparency = 1
+	holder.Size = Vector3.one * 0.2
+	holder.CFrame = CFrame.new(at)
+	local s = Instance.new("Sound")
+	s.SoundId = CRACK_SOUND
+	s.Volume = 0.55
+	s.PlaybackSpeed = math.clamp(1 + (hits - 3) * 0.07, 0.9, 1.6)
+	s.RollOffMaxDistance = 80
+	s.Parent = holder
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(Color3.fromRGB(245, 242, 232))
+	e.LightEmission = 0.2
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0.9) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(0.25, 0.4)
+	e.Speed = NumberRange.new(2, 5)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Rate = 0
+	e.Parent = holder
+	holder.Parent = Workspace
+	e:Emit(if XRAY_PHONE then 6 else 12)
+	s:Play()
+	game:GetService("Debris"):AddItem(holder, 1.6)
+end
 local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: string, hits: number)
 	local rng = Random.new(#limb.Name * 7 + 3) -- (the same bone every time it is drawn again)
 	local size = skin.Size
@@ -1063,6 +1107,9 @@ local function dress(model: Model)
 						end
 						if clear then
 							xrayBone(limb, skin, folder, key, n)
+							if XRAY_CRACK_FX and XRAY_SOFT_BREAK and type(was) == "number" and type(now) == "number" and now > was then
+								pcall(crackFx, limb, n) -- (a new hit on a showing limb: crack and dust)
+							end
 							if not xraySeenSent and not xrayAll[model] then
 								xraySeenSent = true
 								pcall(function()
