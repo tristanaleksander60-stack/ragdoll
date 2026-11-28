@@ -199,7 +199,16 @@ function Speedometer.start()
 	local VehicleClient = require(script.Parent:WaitForChild("VehicleClient")) :: any
 	RunService.RenderStepped:Connect(function(dt)
 		local reading = VehicleClient.reading
-		show(reading.seated == true)
+		-- (NO_SPEEDO_SLOW, owner 28 Nov: "remove the speedometer on the wheelchair and the bicycle")
+		local slow = false
+		if Config.NO_SPEEDO_SLOW and reading.seated == true then
+			local character = Players.LocalPlayer.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			local seat = humanoid and humanoid.SeatPart
+			local kind = seat and seat:GetAttribute("LabCar")
+			slow = kind == "Bicycle" or (type(kind) == "string" and string.sub(kind, 1, 10) == "Wheelchair")
+		end
+		show(reading.seated == true and not slow)
 		if not shown then
 			return
 		end
