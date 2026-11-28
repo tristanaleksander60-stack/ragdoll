@@ -32,6 +32,7 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
 3. **FRIEND_INVITE_MP ON** (the dislikes' confirmed cause B1). The old invite never worked (a server of 1), and the new path falls back to "Could not get there" on a failed teleport, so ON cannot be worse than now. Add it to the Test selv list with 2 accounts.
 4. **Step 2's rest:** the phone numbers on the A06 profile after the trims; the target is 30+ fps and no hitch over 100 ms.
 5. **Step 4's rest:** the WEAPONS wiggle and the hospital monitor in the phone emulator (captures).
+5b. **THE MAP LOADS ONLY A QUARTER** (owner 29 Nov, a good PC): the INBOX entry "MAP STREAMING". This goes before the gate: it is the first thing a new player sees.
 6. **The phase B PUBLISH GATE:** the newcomer score again (2 blind reviewers, the mean) must be 9+, or the next lowest point gets fixed (up to 4 rounds). Then publish 0.80.2. The PC cannot save or publish by itself (save_place is refused), so write ONE Danish line in the chat: "Fase B klar: tryk Alt+P (Publish) i Studio". Do NOT wait; go on.
 
 **Phase C, to 0.80.3 (realism, step 5):**
@@ -164,6 +165,22 @@ This replaces "publish only when the map is done and the owner has tested". The 
 
 ## 3. INBOX (the owner's newest reports; the cloud writes here, the PC takes them FIRST after the preflight)
 Format: date, the owner's words (in English), what the screenshot shows, HYPOTHESIS (the cloud's code pointer, not proven).
+- **MAP STREAMING (owner 29 Nov): "A quarter of the map loads on my good computer; find the absolute smartest way, the way the biggest Roblox ragdoll games do it."** Phase B item 5b.
+  - **HYPOTHESIS (cloud, from the numbers in the repo):**
+    - The owner's map is 980 x 850 studs (`LabOwnerMap.SIZE`).
+    - The place streams with `StreamingTargetRadius` 400 and `StreamOutBehavior` Opportunistic (PERF_MOBILE 9). From the spawn, a 400-stud circle covers only part of the map, and Opportunistic throws far parts out again even on a strong PC. Beyond 400 studs there is nothing at all to draw: no stand-in.
+  - **What the big ones do:** Ragdoll Engine, Hyper Realistic Ragdoll and Fling Things and People keep their play area COMPACT and fully loaded, and show the far world as cheap scenery. Roblox's own advice for big maps: stream, but with a target radius that covers the playable area, the stream-out at Default (LowMemory: a strong device keeps everything, only a phone low on memory gives parts back), and `LevelOfDetail = StreamingMesh` on big models so a far building shows as a cheap stand-in mesh instead of empty ground. Check the exact facts with `lihfolk-lookup` before building.
+  - **Build (`MAP_STREAM_V2`; the Workspace properties are set in the place through the MCP, the rest in code):**
+    1. Set `StreamingTargetRadius` to cover the whole map from its middle (about 1,100-1,300; the diagonal is about 1,300) and keep `StreamingMinRadius` at 64-128. The engine stops short of the target on a device low on memory, so phones are safe.
+    2. Set `StreamOutBehavior` to Default (LowMemory), not Opportunistic.
+    3. Give every big map model (buildings, the tower, the hills, the machines' shells) `ModelStreamingMode` Atomic and `LevelOfDetail` StreamingMesh, so the far view is never empty, even on a phone.
+    4. Make the landmarks you see from the spawn (the tower, the plaza boards, the big signs) Persistent: few and small.
+    5. Keep `RequestStreamAroundAsync` at the spawn on join (LoadCover).
+    6. Phones: if their memory or FPS drops (step 2's numbers), lower the target radius for phones only through the device quality level. Never by hiding parts of the map by hand.
+  - **Prove:**
+    - On the PC, 20 s after join: the share of the server's map parts that are on the client (aim: 100 %) and a wide capture from the spawn showing the whole map.
+    - In the phone emulator (A06 profile): client memory, FPS and the same capture (far buildings may be stand-ins, never empty ground).
+    - Before and after numbers in the State; quality-score 9+.
 - **PLASTER POKES THROUGH (owner 29 Nov): "The plasters stick through sometimes."** Phase C item 5.
   - **HYPOTHESIS (cloud, from the code, `SmoothBody.plasterOn`), 3 causes:**
     1. The two strips are WELDED to the physics limb at `front` = the limb radius from the physics part's centre. The DRAWN limb sits 0.4-0.5 studs off that axis (the cause WRAP_ON_SKIN fixed for bandages), so on some limbs the strip sinks into the skin and pokes out the other side, or hangs off it.
