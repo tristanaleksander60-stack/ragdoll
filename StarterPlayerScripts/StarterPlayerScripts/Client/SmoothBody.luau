@@ -274,7 +274,48 @@ local function plasterOn(body: Body, marker: BasePart)
 		front = limb.Size.Z / 2
 	end
 	local made: { BasePart } = {}
-	for _, angle in { 40, -40 } do
+	-- (PLASTER_ON_HOLE, owner 29 Nov "the plasters stick through sometimes": the strips were welded to the hidden physics
+	-- limb at its FRONT, a flat 0.78 strip on a 0.25-0.35 radius limb, so they sank in or stood off the drawn skin. Now
+	-- they go ON the newest bullet hole of that limb (it already sits on the drawn skin, facing out), welded to it so
+	-- they ride with it, no wider than the limb.)
+	local hole: BasePart? = nil
+	if (Config :: any).PLASTER_ON_HOLE then
+		for _, d in limb:GetChildren() do
+			if d.Name == "BulletHole" and d:IsA("BasePart") then
+				hole = d -- (the last child is the newest)
+			end
+		end
+	end
+	if hole then
+		local n = hole.CFrame.RightVector -- (a hole is a flat cylinder: its axis is the surface normal)
+		local width = if r then math.min(0.78, 1.1 * r * 2) else 0.6
+		for _, angle in { 40, -40 } do
+			local strip = Instance.new("Part")
+			strip.Name = "PlasterSkin"
+			strip.Size = Vector3.new(width, 0.2, 0.03)
+			strip.Color = Color3.fromRGB(236, 206, 168)
+			strip.Material = Enum.Material.Fabric
+			strip.CanCollide, strip.CanQuery, strip.CanTouch, strip.Massless, strip.CastShadow = false, false, false, true, false
+			strip.Anchored = false
+			strip.CFrame = CFrame.lookAt(hole.Position + n * 0.02, hole.Position + n * 2) * CFrame.Angles(0, 0, math.rad(angle))
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = hole
+			w.Part1 = strip
+			w.Parent = strip
+			strip.Parent = hole
+			table.insert(made, strip)
+		end
+		-- (holes are pooled: when this one leaves the limb (faded, reused), its plaster goes, never to another body)
+		local h = hole :: BasePart
+		h.AncestryChanged:Connect(function()
+			if not h:IsDescendantOf(limb) then
+				for _, p in made do
+					p:Destroy()
+				end
+			end
+		end)
+	end
+	for _, angle in if hole then {} else { 40, -40 } do
 		local strip = Instance.new("Part")
 		strip.Name = "PlasterSkin"
 		strip.Size = Vector3.new(0.78, 0.24, 0.03)
