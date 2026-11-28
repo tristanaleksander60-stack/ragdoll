@@ -20,7 +20,7 @@ argument-hint: "[optional: what the owner wants first]"
 5. One Play: read the output and fix every error first.
 
 ## 3. Work through EVERYTHING, without stopping
-Do `RUN.md` in this order: the INBOX (section 3), PRIORITY 1 (section 2: the animated body, V7-2), the OPEN ITEMS (section 4), every unticked line of the OWNER REQUEST LEDGER, the clean-up (4.3), then the FINAL RELEASE CHECK. Do NOT stop in between: the owner checks only when everything is done. You own each bug end to end (RUN.md section 1): reproduce it, measure it, find the cause, fix it, prove it; the cloud does not fix bugs for you during a run. For each item:
+Do `RUN.md` section 0 "RUN ORDER", steps 1-12, in that order (the INBOX, section 4 and the ledger give the details for each step). Do NOT stop in between: the owner checks only when everything is done. You own each bug end to end (RUN.md section 1): reproduce it, measure it, find the cause, fix it, prove it; the cloud does not fix bugs for you during a run. For each item:
 1. **Find the exact cause in the code** (the file, the function and why) and write it in the item's State.
 2. **Build the fix behind a Config switch.** Every remote through `Net`. The server decides. No plain-part art for anything visible (a Blender model with the quality gate, or a malware-checked Creator Store model).
 3. **Push into Studio** (length check) and run one Play.
@@ -31,7 +31,7 @@ Do `RUN.md` in this order: the INBOX (section 3), PRIORITY 1 (section 2: the ani
 **NEVER stop for the owner:** not for a test, a look, a yes or a question. Those go in the final message: under OWNER CHECK in the test list, or under Questions with the default you chose. A step waiting for the owner's opinion is built behind its switch, proven, and you move on.
 
 **Stop ONLY when:**
-- (a) every INBOX entry, PRIORITY 1, every OPEN ITEM AND every line of the OWNER REQUEST LEDGER is DONE or LEFT, the clean-up is done, and the FINAL RELEASE CHECK passes; or
+- (a) every step of RUN.md section 0 is DONE or LEFT and the FINAL RELEASE CHECK passes; or
 - (b) Studio or the MCP cannot be reached after 3 tries.
 
 **These are NOT reasons to stop (the owner was woken at night by a run that stopped for them, 28 Nov):**
