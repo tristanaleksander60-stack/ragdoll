@@ -39,7 +39,9 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
 2. **Getting up:** stage a real knock-down from code (the ragdoll button's function, or 3 hard hits through `VitalsService.wound`), then capture the get-up from the side.
 3. **The run:** a side capture.
 4. **Bandage, plaster and holes on the phone:** captures.
-5. quality-score on every capture, 9+ each (else its switch OFF). Then the gate, and 0.80.3.
+5. **Plasters that poke through** (owner 29 Nov): the INBOX entry "PLASTER POKES THROUGH".
+6. **The torso is chalk too** (owner 29 Nov): the INBOX entry "TORSO CHALK": the ribs, sternum, spine, collarbones, shoulder blades and pelvis break shot by shot like the limbs.
+7. quality-score on every capture, 9+ each (else its switch OFF). Then the gate, and 0.80.3.
 
 **Phase D, to 0.80.4:** steps 6 (the 5 death effects), 7 (BOX_PICK_REWARD and the unproven items), 8 (the open items 1.8, 2.3, 2.6, 2.7, 2.5, 1.12, 1.7) and 9 (the ledger), then the gate.
 
@@ -162,6 +164,25 @@ This replaces "publish only when the map is done and the owner has tested". The 
 
 ## 3. INBOX (the owner's newest reports; the cloud writes here, the PC takes them FIRST after the preflight)
 Format: date, the owner's words (in English), what the screenshot shows, HYPOTHESIS (the cloud's code pointer, not proven).
+- **PLASTER POKES THROUGH (owner 29 Nov): "The plasters stick through sometimes."** Phase C item 5.
+  - **HYPOTHESIS (cloud, from the code, `SmoothBody.plasterOn`), 3 causes:**
+    1. The two strips are WELDED to the physics limb at `front` = the limb radius from the physics part's centre. The DRAWN limb sits 0.4-0.5 studs off that axis (the cause WRAP_ON_SKIN fixed for bandages), so on some limbs the strip sinks into the skin and pokes out the other side, or hangs off it.
+    2. A flat strip 0.78 wide on a round limb of radius 0.25-0.35: its ends stand out past the curve, or cut through it when the limb is thinner than that.
+    3. It always goes on the limb's FRONT (-Z), whatever the side the hole is on. It also does not follow the skin when the joint bends.
+  - **Fix direction (one path, `PLASTER_ON_HOLE`, it replaces PLASTER_SKIN's placement):**
+    - Put the plaster AT the hole it covers: the hole's spot and normal on the drawn surface, carried by the same stick/drive path as the holes (STICK_NAMES), not by a weld.
+    - Make it at most 1.1 x the limb radius wide (on the torso 0.6) and bend it in 3 short segments round the curve.
+  - **Prove:** captures at 3 m of a plaster on a forearm, a shin, the chest and the back, from the front, the side and the back. The strip must lie on the skin with no edge in the air and nothing through to the other side, also during walking and CPR. PC and phone; quality-score 9+.
+- **TORSO CHALK (owner 29 Nov): "Make the torso out of chalk, all the bones there, so they can be smashed too: the ribs and so on."** Phase C item 6.
+  - **What is there now:**
+    - The limbs break like chalk shot by shot: XRAY_SHATTER, XRAY_CRACK_FX, the glass pieces and the glow after 3 shots, in `DummySkins`.
+    - The torso is left out on purpose: `DummySkins.luau` ~731 skips the stage drawing for UpperTorso/LowerTorso; the glow takes only `skins[d] and not torso` (~1085, `limbGlow`); and the ribcage and pelvis are ONE mesh each (`XRibcage`, `XPelvis`, ~454).
+    - The server already names the trunk bone a round reaches: Sternum, Rib, Spine, Shoulder blade, Pelvis, Lower spine (`VitalsService` ~830, HIT_BONE_NAME). But `Bones` keeps ONE integrity per torso part, not per bone.
+  - **Build (`TORSO_CHALK`):**
+    1. **Server (`Bones`):** an integrity per trunk bone: 12 ribs a side, the sternum, the 2 collarbones, the 2 shoulder blades, the upper and lower spine, and the pelvis. A round damages the bone it reaches (by its entry point, as HIT_BONE_NAME). Stages HAIRLINE / CRACKED / BROKEN / SHATTERED as the limbs, shared as `TrunkStages` (short: `R3L:2,ST:1`). Effects: broken ribs = the chest-hold (Mood WrapMid, as now); a broken spine or pelvis = it cannot get up (crawls or lies); collarbone = that arm hangs.
+    2. **Client (`DummySkins`):** while the torso shows in X-ray (or glows after 3 shots to the trunk, as the limbs do), the ribcage is drawn as separate pieces: the ribs as thin curved bones, the sternum, the collarbones, the shoulder blades, the spine as vertebrae, and the pelvis halves. Only the hit bone chips and cracks: a chalk puff and a dry crack each shot (XRAY_CRACK_FX), chips falling inside the glass shell, a gap when it breaks, scattered chips when it shatters. Ivory and grey, never red (GORE off).
+    3. **Phones:** build the split ribcage only for the body you are hitting (at most 2 at once), pooled; its parts unanchored-massless, welded, no per-frame Lua; the FPS before and after with 4 bodies in X-ray must hold 30+.
+  - **Prove:** a capture series on one chest, PC and phone: shot 1 (a hairline on the rib it hit), 3 (that rib glows and cracks), 5 (it snaps, a gap), 8 (the rib shattered and the next ones chipped), then the same on the spine and the pelvis. quality-score 9+ on "satisfying, like breaking chalk".
 - **HIT CARD ON PHONES, 3rd time (owner 29 Nov): "Remove this on the phone, the 3rd time I ask."** Screenshot: the dark hit card "Neck / 0% health · knocked out · KO" on a phone.
   - **Cause (cloud, found in the code):** `HitInfo.show` hid the card only when `TouchEnabled and not KeyboardEnabled`. Many Android phones report `KeyboardEnabled = true`, so the test was false on them and the card showed.
   - **CLOUD fix pushed, `PHONE_HIT_CARD_TOUCH`:** a touch screen whose last input was a touch, a phone-sized screen (`phoneNow`), or no mouse = no card. It also hides a card already showing. PROVE in phase A: the phone emulator, and the same with `KeyboardEnabled` faked true (stage `onTouch` from code), shoot a body to KO: no card; on PC with the mouse: the card shows.
