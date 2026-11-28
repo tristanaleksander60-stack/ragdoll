@@ -1275,10 +1275,44 @@ BUILD.Whale = function(f, at, m)
 				return at * CFrame.new(0, 2.5, 0)
 			end, 0.5)
 			task.wait(0.5)
-			task.spawn(hold, model, function()
-				return at * CFrame.new(0, 0.3, 0)
-			end, 2.6)
-			hideBody(model, true)
+			-- (SHARK_REAL_BODY, RUN 2.6: the body was hidden while the shark thrashed, so the bite showed nothing. Now the REAL
+			-- body is pinned in the shark's jaws (every part anchored round the chest, the pose kept, pulled in a little) and
+			-- carried with the shark each step of the thrash; the pins carry SpiderPin, so the failure path lets them go.)
+			local realShark = (Config :: any).SHARK_REAL_BODY == true and shark ~= nil and basePivot ~= nil
+			local sharkPins: { [BasePart]: CFrame } = {}
+			local sharkLen = 0
+			if realShark and shark then
+				local _, ss = shark:GetBoundingBox()
+				sharkLen = math.max(ss.X, ss.Z)
+				local chest = model:FindFirstChild("UpperTorso")
+				if chest and chest:IsA("BasePart") then
+					local from = chest.CFrame
+					for _, d in model:GetDescendants() do
+						if d:IsA("BasePart") and not d.Anchored then
+							local o = from:ToObjectSpace(d.CFrame)
+							sharkPins[d] = CFrame.new(o.Position * 0.8) * o.Rotation
+							d:SetAttribute("SpiderPin", true)
+							d.Anchored = true
+						end
+					end
+				else
+					realShark = false
+				end
+			end
+			if not realShark then
+				task.spawn(hold, model, function()
+					return at * CFrame.new(0, 0.3, 0)
+				end, 2.6)
+				hideBody(model, true)
+			end
+			local function carryInJaws()
+				if realShark and shark then
+					local jaw = shark:GetPivot() * CFrame.new(0, 0, -sharkLen * 0.42) * CFrame.Angles(0, math.rad(90), math.rad(90))
+					for d, o in sharkPins do
+						d.CFrame = jaw * o
+					end
+				end
+			end
 			burst:Emit(30)
 			local TweenService = game:GetService("TweenService")
 			spray(f, (at * CFrame.new(0, 1.2, 0)).Position, { Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 230, 240) }, 60, 20, 0.9, Vector3.new(0, 1, 0))
@@ -1297,7 +1331,14 @@ BUILD.Whale = function(f, at, m)
 					local out = math.sin(math.min(1, t * 1.15) * math.pi)
 					local roll = if shark10 then t * math.pi * 4 else math.sin(t * math.pi * 6) * 0.4 * out
 					shark:PivotTo(basePivot * CFrame.new(math.sin(t * 9) * 1.5, out * 7.5, 0) * CFrame.Angles(out * 0.35, math.sin(t * 7) * 0.4, roll))
+					carryInJaws()
 				end)
+				for d in sharkPins do
+					d.CFrame = at * CFrame.new(0, 3, 0) * (sharkPins[d] :: CFrame)
+					d.Anchored = false
+					d:SetAttribute("SpiderPin", nil)
+				end
+				table.clear(sharkPins)
 				shark:PivotTo(basePivot)
 				showFin(true)
 			else

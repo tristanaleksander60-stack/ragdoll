@@ -204,6 +204,7 @@ local Config = {
 	DROPSPOT_STABLE = true, -- RUN 1.8: DropSpots.scan measures a machine model WITHOUT its own DropSpot children (each scan pushed the bear's DROP HERE 4+ studs further out: 53 studs off, past its reach) (DropSpots boxOf)
 	CHICK_REAL = true, -- RUN 0.6: the hatched chick and the chick that follows you are the real chick model (V3Assets.MChick), not a block puppet and plain balls (LabCreatures BUILD.Chicken, chickFollow)
 	WASHER_DOOR_FIT = true, -- RUN 0.6: the washer's door and drum sit on the model's own round glass (its pivot is its middle, so (0, 6, -6) was the top edge: the drum lay on top and floor bodies were missed) (LabCreatures BUILD.Washer)
+	SHARK_REAL_BODY = true, -- RUN 2.6: the shark holds the REAL body in its jaws through the thrash (pinned and carried with it), not hidden; let go over the tank after (LabCreatures BUILD.Whale)
 	WASHER_REAL_BODY = true, -- RUN 0.6: the washer drum spins the REAL body (anchored, pulled in to 0.7, turned with the spin), not a block puppet (LabCreatures BUILD.Washer)
 	SPIDER_REAL_BODY = true, -- the spider's catch is the REAL body anchored in the web (its v6 skin, face, holes), not a copy cloned from the hidden old block parts; hidden only when the cocoon closes (LabCreatures BUILD.Spider)
 	V7_ON_AXIS = true, -- holes AND the X-ray arm/leg bones follow the DRAWN limb's axis (joint bone to next joint) every frame, also under RAGDOLL_V7; before they sat on the hidden physics part, 0.4-0.5 studs off: holes inside/beside the limb, X-ray bones turned and sticking out (SmoothBody stick/drive)

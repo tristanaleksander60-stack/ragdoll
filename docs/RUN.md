@@ -93,6 +93,13 @@ Format: date, the owner's words (in English), what the screenshot shows, HYPOTHE
      - The bench SITTING (BenchService seat height on v6) is not checked.
 9. **2.3** bones break by weapon and hits, seen in X-ray (PART).
 10. **2.6** the remaining killers' own deaths (whale, slingshot, the animals); **2.7** the remaining plain-part models.
+   - **2.6, PC 28 Nov (6): the shark DONE (`SHARK_REAL_BODY`, LabCreatures BUILD.Whale).**
+     - Cause: the body was HIDDEN (`hideBody`) while the shark thrashed, so the bite showed nothing.
+     - Now the real body is pinned round its chest in the shark's jaws (anchored, pose kept, pulled in 0.8) and carried with the shark each step of the thrash, then let go over the tank. The pins use SpiderPin, so the failure path frees them.
+     - Staged twice: a client-simulated body held on the tank's trigger was taken (`InMachine = Whale`), pinned, never hidden.
+     - Capture `shark_jaws2`: the shark bursting out of the water with the crash-test body in its jaws.
+     - Score 8: it reads as a bite; the body sits half inside the snout (the jaw point is estimated from the shark's length).
+   - The slingshot and the other animals already throw or grip the real body (the earlier 2.6 work: CHICKEN_GRIP, FROG_TONGUE_JOINT, MOLE_DRAG, PLANT_LIFT, WASHER, the bear and the T-rex).
 11. **DOG3** the new German Shepherd into the game (last).
 12. **The OWNER REQUEST LEDGER** (below): every line not yet ticked.
 
