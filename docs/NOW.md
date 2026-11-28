@@ -163,3 +163,7 @@ Built this run (v1349-1417): FIXES_27NOV_LATE, MILD EXTRAS A+C3, LAG-FREE 2 item
 - DONE: DOG3 (v3 shepherd live, capture dog_v3_ingame2). Cloud code pushed into Studio by length (SmoothBody, Config, FirstShotFP, HudV3); Play clean.
 - PART: X-ray lag (XRAY_LITE: 4,176 Parts/916 ms -> 1,554/50 ms), bones smashed (XRAY_SHATTER built, capture owed: Studio's viewport went white in Play), general lag (measured on PC: not CPU-bound; phone needs a real device).
 - LEFT: flying KO body (not reproduced in 3 stagings; owner check: was an event on?), mesh bones chalk spec (Blender run), V7-2 Animator switch-over, pool-rim/grass CALM_GUARD fling (seen again on OwnerGrass), 4.3 for 5 switches.
+
+## 28 Nov, /klar continued (PC), v0.80.0
+- DONE: LIFT_LEASH (the stale-lift drag, 247-311 studs at 42 studs/s; 0 CALM_GUARD after), X-ray shatter on PC, BOARD_SCROLL_ACTIVE (WorldGuiPass had made the boards inactive), 4.3 five more switches, 0.80.0, release check on PC, council (ship after fixes).
+- LEFT: real-phone check (owner), a limp-body speed guard, V7-2, mesh bones.
