@@ -112,6 +112,38 @@ local tapActions: { [GuiObject]: () -> () } = {}
 local tapWindows: { [GuiObject]: string } = {} -- (the window a square opens: a tap on the open one only closes)
 local CARD_WINDOWS: { [string]: string } = { Shop = "Events", God = "God", Lab = "Lab", Maps = "Maps", Menu = "Menu" }
 
+-- (WEAPON_WIGGLE, owner 28 Nov: "make WEAPONS wiggle when you unlock a new weapon, on the phone and all": the Weapons
+-- square swings side to side in short bursts until it is opened, at most 20 s)
+local weaponsCardRef: GuiObject? = nil
+local weaponsWiggleUntil = 0
+local function wiggleWeapons()
+	if not (Config :: any).WEAPON_WIGGLE then
+		return
+	end
+	local first = os.clock() >= weaponsWiggleUntil
+	weaponsWiggleUntil = os.clock() + 20
+	if not first then
+		return
+	end
+	task.spawn(function()
+		while os.clock() < weaponsWiggleUntil do
+			local b = weaponsCardRef
+			if not (b and b.Parent) then
+				break
+			end
+			for _, a in { 14, -12, 9, -6, 3, 0 } do
+				TweenService:Create(b, TweenInfo.new(0.09, Enum.EasingStyle.Sine), { Rotation = a }):Play()
+				task.wait(0.09)
+			end
+			task.wait(1.6)
+		end
+		local b = weaponsCardRef
+		if b then
+			b.Rotation = 0
+		end
+	end)
+end
+
 local function card(name: string, word: string, icon: string, parent: Instance, onActivated: () -> ()): TextButton
 	local Icons = require(ReplicatedStorage:WaitForChild("LihFolkUI"):WaitForChild("LihFolkUIIcons"))
 	local b = Instance.new("TextButton")
@@ -561,7 +593,8 @@ function HudV3.drawNext(takedowns: number)
 		local have = math.clamp(takedowns - from, 0, need)
 		t.Text = if upright then toy.short else "Next: " .. toy.short
 		-- (NOW 1.4, 26 Nov 2026: one short live goal, "Next: Bow  3 KOs", the bar shows how far.)
-		n.Text = if (Config :: any).GOAL_LINE then string.format("%d KO%s", need - have, if need - have == 1 then "" else "s") else string.format("%d / %d", have, need)
+		n.Text = if (Config :: any).NEXT_TOTALS then string.format("%d / %d KOs", takedowns, toy.unlockAt) -- (NEXT_TOTALS, owner 28 Nov: your KOs in all / what the next one needs in all)
+			elseif (Config :: any).GOAL_LINE then string.format("%d KO%s", need - have, if need - have == 1 then "" else "s") else string.format("%d / %d", have, need)
 		TweenService:Create(fill, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(have / need, 1) }):Play()
 		-- (V9-3b: the longer gaps never feel empty: a soft tick and a glint when the bar passes half
 		-- way and 90 %, for the same goal, going up.)
@@ -918,12 +951,15 @@ function HudV3.start()
 		-- column's middle square is WEAPONS (the red toolbox, key T: it opens the weapons menu as the hotbar's toolbox did;
 		-- that slot is off the hotbar now), and MORE moves to a round gear in the top bar, right of Roblox's own buttons
 		-- (key 9 stays).
-		card("Weapons", "Weapons", "toolbox", left, function()
+		local wcard = card("Weapons", "Weapons", "toolbox", left, function()
+			weaponsWiggleUntil = 0 -- (WEAPON_WIGGLE: opened, so it stops)
 			local open = (require(Client:WaitForChild("PokeController")) :: any).openCatalog
 			if type(open) == "function" then
 				open()
 			end
-		end).LayoutOrder = 2
+		end)
+		wcard.LayoutOrder = 2
+		weaponsCardRef = wcard
 		local gg = Instance.new("ScreenGui")
 		gg.Name = "MoreGear"
 		gg.ResetOnSpawn = false
@@ -1143,8 +1179,24 @@ function HudV3.start()
 		lastTakedowns = state.takedowns or 0
 		HudV3.drawNext(lastTakedowns)
 	end)
+	local function ownedCount(): number
+		local raw = player:GetAttribute("Owned")
+		local n = 0
+		if type(raw) == "string" then
+			for _ in string.gmatch(raw, "[^,]+") do
+				n += 1
+			end
+		end
+		return n
+	end
+	local ownedBefore = ownedCount()
 	player:GetAttributeChangedSignal("Owned"):Connect(function()
 		HudV3.drawNext(lastTakedowns)
+		local now = ownedCount()
+		if now > ownedBefore then
+			wiggleWeapons() -- (WEAPON_WIGGLE: a new weapon)
+		end
+		ownedBefore = now
 	end)
 	-- (24 Nov 2026, owner: REVIVE ALL on a phone, out of the way: a small button beside SHOP and MENU in the top left.)
 	local rg = Instance.new("ScreenGui")
