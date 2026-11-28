@@ -1303,6 +1303,43 @@ function HospitalCharts.start()
 	-- V9-NOW 10 (owner, 21 Nov 2026: "only for the dummy you shoot, for 3 s"): the small monitor shows the
 	-- body your last round hit, on every device; a new hit restarts the HOLD, a hit on another body switches
 	-- to it, and HOLD s after the last hit it shrinks away. No hover, nothing left up while you do not shoot.
+	-- (HOSPITAL_RIGHT, owner 28 Nov: "move the hospital menu a bit more to the right on phone and tablet, it is too far in,
+	-- but it must not hit X-ray and the eye, or shoot and jump". It sat a fixed 192 px from the right edge. Now its right
+	-- edge goes as far right as it can: 8 px left of the leftmost on-screen button in the right part of the screen that
+	-- shares its height band (shoot, jump, X-ray, the eye, whatever is there on this device), and never under `least` px.)
+	local clearCache: { at: number, value: number, key: string }? = nil
+	local function clearOfButtons(top: number, height: number, fallback: number): number
+		local key = string.format("%d:%d:%d", top, height, fallback)
+		local cc = clearCache
+		if cc and cc.key == key and os.clock() - cc.at < 1 then
+			return cc.value -- (scanned at most once a second: the buttons do not move often)
+		end
+		local value = fallback
+		local gui = player:FindFirstChild("PlayerGui")
+		local screen = (Workspace.CurrentCamera :: Camera).ViewportSize
+		if not gui then
+			return value
+		end
+		local inset = GuiService:GetGuiInset().Y
+		local minLeft = screen.X
+		local found = false
+		for _, d in gui:GetDescendants() do
+			if d:IsA("GuiButton") and d.Visible and d.AbsoluteSize.X > 12 and d.AbsoluteSize.X < screen.X * 0.3 then
+				local sg = d:FindFirstAncestorOfClass("ScreenGui")
+				if sg and sg.Enabled and sg.Name ~= "BodyCard" and not d:IsDescendantOf((ui :: Ui).panel) then
+					local x, y = d.AbsolutePosition.X, d.AbsolutePosition.Y + (if sg.IgnoreGuiInset then 0 else inset)
+					local h = d.AbsoluteSize.Y
+					if x > screen.X * 0.55 and y < top + height and y + h > top then
+						minLeft = math.min(minLeft, x)
+						found = true
+					end
+				end
+			end
+		end
+		value = if found then math.max(12, screen.X - minLeft + 8) else math.max(12, math.min(fallback, 24))
+		clearCache = { at = os.clock(), value = value, key = key }
+		return value
+	end
 	local function shotStep(dt: number)
 		local t = os.clock()
 		-- (22 Nov 2026, owner: "the hospital menu when you hold the mouse over a ragdoll close by"):
@@ -1352,9 +1389,11 @@ function HospitalCharts.start()
 			if screen.X > screen.Y and screen.Y <= 500 then
 				local top = inset + 30
 				fit = math.clamp(math.min((screen.Y - top - 90) / BodyCard.H, (screen.X / 2 - 232) / BodyCard.W), 0.36, fit)
-				u.panel.Position = UDim2.new(1, -192, 0, top)
+				local right = if (Config :: any).HOSPITAL_RIGHT then clearOfButtons(top, BodyCard.H * fit, 192) else 192
+				u.panel.Position = UDim2.new(1, -right, 0, top)
 			else
-				u.panel.Position = UDim2.new(1, -c, 0, inset + 62)
+				local right = if (Config :: any).HOSPITAL_RIGHT then clearOfButtons(inset + 62, BodyCard.H * fit, c) else c
+				u.panel.Position = UDim2.new(1, -right, 0, inset + 62)
 			end
 		else
 			u.panel.AnchorPoint = Vector2.new(1, 1)
