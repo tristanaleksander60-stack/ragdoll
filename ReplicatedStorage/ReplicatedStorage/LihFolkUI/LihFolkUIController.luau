@@ -721,4 +721,23 @@ function Controller.refresh()
 	applyLayout()
 end
 
+-- (UI_TEST_HOOK, off for release: the MCP's require gets its own copy of this module, so a window it opens never reaches
+-- the real listeners (GiftClock, EventShop). With the hook on, a local player attribute "UiToggleWant" = a window name
+-- toggles that window through THIS module, so COUNTDOWN_SEEN and the like can be proven from code.)
+do
+	local okC, Cfg = pcall(function()
+		return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared", 10):WaitForChild("Config", 10)) :: any
+	end)
+	local lp = Players.LocalPlayer
+	if okC and Cfg and Cfg.UI_TEST_HOOK and lp then
+		lp:GetAttributeChangedSignal("UiToggleWant"):Connect(function()
+			local name = lp:GetAttribute("UiToggleWant")
+			if type(name) == "string" and name ~= "" then
+				lp:SetAttribute("UiToggleWant", nil)
+				pcall(Controller.toggle, name)
+			end
+		end)
+	end
+end
+
 return Controller
