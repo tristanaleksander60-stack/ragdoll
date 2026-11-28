@@ -269,6 +269,9 @@ local function leave()
 end
 
 local function enter(seat: VehicleSeat)
+	if seat.Parent == nil then
+		return -- (DISLIKES 29 Nov, live error 308x in one visit: a SeatPart left on a removed seat)
+	end
 	local body = seat.AssemblyRootPart or seat.Parent:FindFirstChild("Body")
 	if not (body and body:IsA("BasePart")) then
 		return

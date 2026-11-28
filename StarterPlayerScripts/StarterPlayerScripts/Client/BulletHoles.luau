@@ -54,8 +54,26 @@ end
 -- about instead of making and destroying two dozen a second.)
 local SPARE_MAX = 140
 local spare: { Part } = {}
+-- (HOLE_POOL_SAFE, DISLIKES 29 Nov: the most common live error was "The Parent property of BulletHole/Hole is
+-- locked": one hole went back to the pile twice (its fade and its body's clean-up), two shots then took the same
+-- part, and when one limb went the other's hole was a destroyed part. The pile now holds a part once, and a part
+-- that can no longer be parented is dropped.)
+local POOL_SAFE = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).HOLE_POOL_SAFE == true
+local inSpare: { [Part]: boolean } = {}
+local function takeSpare(): Part?
+	while #spare > 0 do
+		local q = table.remove(spare) :: Part
+		inSpare[q] = nil
+		if not POOL_SAFE or pcall(function()
+			q.Parent = nil
+		end) then
+			return q
+		end
+	end
+	return nil
+end
 local function disc(diameter: number, color: Color3, cframe: CFrame, transparency: number?): Part
-	local p = table.remove(spare)
+	local p = takeSpare()
 	if not p then
 		p = Instance.new("Part")
 		p.Shape = Enum.PartType.Cylinder
@@ -98,8 +116,12 @@ function release(p: BasePart)
 		end
 		p.Parent = nil
 	end)
+	if ok and POOL_SAFE and inSpare[p :: Part] then
+		return -- (HOLE_POOL_SAFE: already on the pile)
+	end
 	if ok and #spare < SPARE_MAX and p:IsA("Part") then
 		table.insert(spare, p)
+		inSpare[p :: Part] = true
 	elseif ok then
 		p:Destroy()
 	end

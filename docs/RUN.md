@@ -129,6 +129,21 @@ Format: date, the owner's words (in English), what the screenshot shows, HYPOTHE
     7. **Locks and teases:** count what a newcomer sees locked or "Coming soon" within 30 studs of the spawn (weapons by KOs, vehicle passes, SOON vehicles and machines). A tease with no way to get it reads as pay-to-play. Hide SOON things from the world until they are live.
     8. **What a stranger breaks in 5 minutes:** run the SMOKE ROUND NOW, on the phone, as a newcomer (also again at step 10), with the bugs that came back before: flying bodies, side-to-side sway, things floating in the air, the hospital over the buttons.
     9. **Paid and got nothing** (a sure 1-star): Purchases or ProcessReceipt warnings, and orders claimed but not completed, in the last 7 days.
+  - **State (PC 28 Nov evening), A measured on a random sample of 320 of the 2,390 visits in the last 72 h (Session_v1, read only; a full read is throttled by Roblox):**
+    | build, device | n | median s | gone <60 s | fps p5 median | fps p5 under 10 | visits with errors |
+    |---|---|---|---|---|---|---|
+    | 0.52.3 phone | 89 | 116 | 36 % | 18.8 | 31 % | 7 % |
+    | 0.52.3 other | 103 | 80 | 42 % | 34.8 | 16 % | 3 % |
+    | 0.78.0 phone | 11 | 82 | 36 % | 6.6 | 71 % | 9 % |
+    | 0.79.0 phone | 16 | 158 | 13 % | 8.1 | 56 % | 19 % |
+    | 0.79.0 other | 11 | 129 | 18 % | 9.6 | 50 % | 27 % |
+    | 0.80.0 phone | 31 | 71 | 39 % | 14.0 | 38 % | 19 % |
+    | 0.80.0 other | 33 | 65 | 48 % | 30.5 | 32 % | 12 % |
+    - **CAUSE 0 (new, the biggest): every Studio save goes LIVE.** Real players (86 users, not owner or test) ran place versions 1472, 1474-1479, 1482, 1486, 1488 and 1493 within 3 hours; pv1493 was on live servers 3 minutes after this run's `save_place` (18:32 save, players at 18:35, 18:40, 18:43). So every mid-run save (about 20 a day, including the RAGDOLL_V7 builds, test hooks while they were on, half-proven items) shipped to new servers with no gate. **Fix:** a /klar run never calls `save_place` except at a PUBLISH GATE (models are saved only there). The BuildStamp is also stale (`cf78850` from 21 Nov on every record), so builds can only be told apart by pv.
+    - **CAUSE 1: phone frame rate.** fps p5 on phones fell from 18.8 (0.52.3) to 6.6-14.0 (0.78-0.80); 38-71 % of phone visits had a p5 under 10 fps. Step 2 (PHONE_SKIN_TRIM) is the first fix; more in phase B.
+    - **CAUSE 2: script errors** rose from 3-7 % of visits to 12-27 %. Top signatures: "The Parent property of BulletHole/Hole is locked" (most of them) and `Cockpit:272` (308 times in one visit: a SeatPart left on a removed seat). Fixed: `HOLE_POOL_SAFE` (BulletHoles: a hole is on the spare pile once; a part that can no longer be parented is dropped when taken) and a nil guard in `Cockpit.enter`. Staging (54 shots on 9 bodies, 4 bodies' head and arm destroyed, 90 more shots, 83 holes) gave 0 errors with the switch on; the old error did not reproduce in the staging with it off either, so the live `errSig` after the next publish is the proof (OWNER CHECK through the report).
+    - **B2 unasked buy windows:** `SEAT_NO_AUTO_BUY` PROVEN (a staged locked player jumped onto the Silvia Drift Car seat: put out, the notice "Silvia Drift Car needs its pass: press Drive to get it", no buy window, capture `seat_no_auto_buy`). It showed a second bug: the client's SeatPart stayed on the seat, so the speedometer stood in the middle of the screen. `SEAT_STALE_FIX` (VehicleClient): SeatPart cleared within 0.6 s, speedometer off; a real drive still works (GoKart moved 8.2 studs, stayed seated).
+    - Retention (gone <60 s) did not get worse per build (36 % to 39 % on phones), so the dislikes come from what players meet (frame rate, errors, unfinished builds going live), not from leaving earlier.
   - **C. Result:**
     - A table in the State: suspect, number or capture, verdict (CAUSE / RULED OUT), fix commit.
     - Fix the causes in this run, before step 2.
