@@ -30,6 +30,17 @@ function BodyCard.toggleHidden()
 		end)
 	end
 end
+-- (UI_TEST_HOOK, off for release: a local player attribute "CardToggleWant" does what the cross and the arrow do, so the
+-- hospital monitor's hide and show can be proven from code)
+if (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).UI_TEST_HOOK then
+	local lp = Players.LocalPlayer
+	lp:GetAttributeChangedSignal("CardToggleWant"):Connect(function()
+		if lp:GetAttribute("CardToggleWant") == true then
+			lp:SetAttribute("CardToggleWant", nil)
+			BodyCard.toggleHidden()
+		end
+	end)
+end
 -- (27 Nov late, owner: "Fiks \".\" keybind så den lukker hospitalmenu igen på computer": "." is also the key of Roblox's
 -- emote wheel, which took the press; Config.NO_EMOTE_MENU turns that wheel off, so "." always hides and shows the card.)
 if ((require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).NO_EMOTE_MENU) then

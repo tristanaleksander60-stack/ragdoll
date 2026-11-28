@@ -1326,7 +1326,26 @@ function HospitalCharts.start()
 		for _, d in gui:GetDescendants() do
 			if d:IsA("GuiButton") and d.Visible and d.AbsoluteSize.X > 12 and d.AbsoluteSize.X < screen.X * 0.3 then
 				local sg = d:FindFirstAncestorOfClass("ScreenGui")
-				if sg and sg.Enabled and sg.Name ~= "BodyCard" and sg.Name ~= "BodyCardArrow" and not d:IsDescendantOf((ui :: Ui).panel) then
+				-- (HOSPITAL_RIGHT2, owner 28 Nov: "move the hospital menu more to the right". A button counted when ITSELF was
+				-- Visible, so the buttons of closed windows (the shop's and catalog's "Hit" cards, off screen or in hidden
+				-- pages) held the monitor in towards the middle. Now a button counts only if every frame above it is shown and
+				-- it is really on the screen.)
+				local shown = true
+				if (Config :: any).HOSPITAL_RIGHT2 and sg then
+					local o = d.Parent
+					while o and o ~= sg do
+						if o:IsA("GuiObject") and not o.Visible then
+							shown = false
+							break
+						end
+						o = o.Parent
+					end
+					local ap = d.AbsolutePosition
+					if ap.X < 0 or ap.Y < -inset or ap.X > screen.X or ap.Y > screen.Y then
+						shown = false
+					end
+				end
+				if shown and sg and sg.Enabled and sg.Name ~= "BodyCard" and sg.Name ~= "BodyCardArrow" and not d:IsDescendantOf((ui :: Ui).panel) then
 					local x, y = d.AbsolutePosition.X, d.AbsolutePosition.Y + (if sg.IgnoreGuiInset then 0 else inset)
 					local h = d.AbsoluteSize.Y
 					local mid = y + h / 2
@@ -1364,7 +1383,14 @@ function HospitalCharts.start()
 			and not ReplayController.isPlaying() and player:GetAttribute("Building") ~= true
 		if not live then
 			if auto then
-				fadeAuto()
+				-- (HOSP_CLOSE_NOW, owner 28 Nov: "when you press the cross it goes into the arrow at once, not after a few
+				-- seconds". The fade popped the monitor back up while the last hit was under HOLD s old, again and again,
+				-- until the 3 s were up: it never asked whether the card was closed. Closed: it goes now.)
+				if (Config :: any).HOSP_CLOSE_NOW and Settings.cardHidden() then
+					setAuto(nil)
+				else
+					fadeAuto()
+				end
 			end
 			return
 		end

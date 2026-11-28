@@ -60,6 +60,7 @@ local tabs: { [string]: any } = {}
 local equipButtons: { [string]: any } = {}
 local current: string = Toys.categories[1]
 local intro: TextLabel? = nil
+local catalogWindow: any = nil -- (WEAPONS_KO_COUNT: its title carries your KOs, also on a phone where the intro line is hidden)
 local cardParts: { { title: GuiObject, blurb: GuiObject, stats: GuiObject, equip: GuiObject, icon: Frame, progress: GuiObject } } = {}
 local progressBars: { [string]: any } = {}
 local locks: { [string]: GuiObject } = {}
@@ -113,6 +114,11 @@ ToolCatalog.stateOf = function(id: string): string
 end
 
 -- The kills line on a locked card: "(43/100) Kills".
+local function commas(n: number): string
+	local s = tostring(math.floor(n))
+	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (out:gsub("^,", ""))
+end
 function ToolCatalog.killsText(have: number, need: number): string
 	return string.format("(%d/%d) KOs", math.min(have, need), need) -- (V8-0.7: KO, not kills)
 end
@@ -287,14 +293,22 @@ local function refreshEquip()
 		if progress then
 			local need = math.max(1, toy.unlockAt)
 			progress.bar.setValue(math.clamp(have / need, 0, 1), false)
-			progress.bar.setText(if Config.WEAPONS_NO_BUY then string.format("%d KOs to go", math.max(1, need - have)) else ToolCatalog.killsText(have, need))
-			progress.row.Visible = state == "locked" and (id == nextId or not Config.WEAPONS_NO_BUY)
+			-- (WEAPONS_KO_COUNT, owner 28 Nov: "show in weapons how many KOs you have and how many the locked weapon needs":
+			-- every locked card reads your KOs / its KOs, e.g. "37 / 50 KOs", not only the next one's "13 KOs to go")
+			local koCount = (Config :: any).WEAPONS_KO_COUNT == true
+			progress.bar.setText(if koCount then string.format("%s / %s KOs", commas(have), commas(need))
+				elseif Config.WEAPONS_NO_BUY then string.format("%d KOs to go", math.max(1, need - have)) else ToolCatalog.killsText(have, need))
+			progress.row.Visible = state == "locked" and (koCount or id == nextId or not Config.WEAPONS_NO_BUY)
 		end
 	end
 	-- The header line (round 5): how many are yours, and the ways to the rest.
 	local line = intro
+	if (Config :: any).WEAPONS_KO_COUNT and catalogWindow and catalogWindow.setTitle then
+		pcall(catalogWindow.setTitle, string.format("Weapons  ·  %s KOs", commas(((Players.LocalPlayer:GetAttribute("Takedowns") :: number?) or 0))))
+	end
 	if line then
-		line.Text = if Config.WEAPONS_NO_BUY then string.format("%d/%d OWNED  ·  Earn KOs to unlock the next weapon", ownedCount, #Toys.list) else string.format("%d/%d OWNED  ·  Locked: earn KOs, BUY, or TRY FREE for 2 min", ownedCount, #Toys.list)
+		line.Text = if (Config :: any).WEAPONS_KO_COUNT then string.format("%d/%d OWNED  ·  Your KOs: %s", ownedCount, #Toys.list, commas(((Players.LocalPlayer:GetAttribute("Takedowns") :: number?) or 0)))
+			elseif Config.WEAPONS_NO_BUY then string.format("%d/%d OWNED  ·  Earn KOs to unlock the next weapon", ownedCount, #Toys.list) else string.format("%d/%d OWNED  ·  Locked: earn KOs, BUY, or TRY FREE for 2 min", ownedCount, #Toys.list)
 	end
 end
 
@@ -439,6 +453,7 @@ local function build()
 		picture = ToolPicture.make("Blaster", UDim2.fromScale(1, 1)),
 		size = WINDOW_SIZE,
 	})
+	catalogWindow = window
 
 	intro = C.Text("body", if Config.WEAPONS_NO_BUY then "EQUIP puts a weapon in your bar. Locked ones: take people down." else "EQUIP puts a weapon in your bar. Locked ones: take people down, or BUY.", {
 		color = Theme.Palette.textHi,
