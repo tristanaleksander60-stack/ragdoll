@@ -12,12 +12,31 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
 ## 0. RUN ORDER (written 28 Nov late for the next /klar; do EXACTLY these steps, in this order, and do not stop until step 12 is done)
 
 ### NEXT /klar STARTS HERE (cloud, 29 Nov; overview for the owner; read this before the steps)
-**Where we are:**
-- Phase A: published by the owner as 0.80.1, with steps 2-4 inside it.
-- Steps 1, 1a, 1b and 3: done.
-- Steps 2 and 4: PART.
-- Step 5: started. CPR and getting up were LEFT after only 2 tries; the rule is now 4 tries, each a different way.
-- The newcomer score was **5.8**; the bar is 9. Phase B has NOT had its own gate yet.
+**Where we are (cloud check, 29 Nov morning, from the commits and the State lines):**
+- **Live:** 0.80.1. The build in Studio is READY for the owner's Alt+P, but `Config.Version` is still "0.80.1": no bump, no What's New.
+- **Done since 0.80.1 (in Studio, not live):**
+  - MAP_STREAM_V2 steps 1-2 (radius 1200, stream-out Default; 94 % -> 97 % of the map at 20 s);
+  - PLASTER_ON_HOLE on the chest;
+  - TORSO_CHALK step 1 (ribcage and pelvis crack by the torso's stage, the shattered stage captured);
+  - CPR_KNEEL_FWD (hands 0.9-1.1 studs from the chest);
+  - getting up captured;
+  - DEATH_FX built (hidden while the ids are 0);
+  - BOX_PICK_REWARD proven;
+  - WALK_GIVE_UP;
+  - 27 of 65 ledger lines ticked.
+- **SKIPPED: phase B items 1-3 were NOT done, and NO quality-score was run on anything since the 5.8.** That breaks the 9/10 rule: a gate without its scores is not a gate.
+- **Still open:**
+  - **Phase B:** item 1 FTUE_LINE_NEW (not built), item 2 the first shot into first person staged from code, item 3 FRIEND_INVITE_MP ON (still off), MAP_STREAM_V2 steps 3-4 (StreamingMesh LOD, persistent landmarks).
+  - **Phase C:** the run (LEFT), the plaster on the back, while walking, in CPR and on the phone, TORSO_CHALK step 2 (the separate ribs), and the phone captures.
+  - **Phase D:** 2.6 (the other killers' deaths), 2.7, 2.5, 1.12, the hero drag; the death effects' icons, texts and prices for the final message; 38 ledger lines.
+  - **Phase E:** the full smoke round, the council, the final release check.
+
+**THE GATE RULE (no shortcuts):** a phase is READY only when its State shows ALL of these:
+1. a quality-score line for each of its items (9+ or switched OFF);
+2. the newcomer phase score (2 blind reviewers, the mean) of 9+, or higher than live with the cause named;
+3. `Config.Version` bumped and What's New written.
+
+"READY" without these three lines is not allowed. Do phase B items 1-3 FIRST in the next run, then score phase B and C together, bump to 0.80.3 and give the owner the Alt+P line.
 
 **Do these in exactly this order:**
 
