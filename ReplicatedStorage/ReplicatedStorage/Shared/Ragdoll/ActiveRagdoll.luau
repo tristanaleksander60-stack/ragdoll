@@ -703,6 +703,53 @@ local CALM_SKIP = { "Ridden", "RideTemp", "RideNoCollide", "InMachine", "GyroRid
 -- it was, so the cause is in the log.)
 local GAME_LIMP_GUARD = (require(script.Parent.Parent:WaitForChild("Config")) :: any).LIMP_GUARD == true
 ActiveRagdoll.limpGuards = 0
+-- (LIMP_REASSEMBLE, the owner's flying KO staged 28 Nov: Buzz shots to the head and chest of a body on the plaza; it went
+-- Out, then rose 405 studs at 1,687 studs/s with NO mover on it and its head 239 studs from its chest: the joints blew
+-- apart (a solver explosion). LIMP_GUARD stopped it, but it hung torn apart in the sky. Now, when the guard trips, every
+-- limb is put back on its joint (walked out from the pelvis along the BallSockets' attachments) and the whole body is
+-- laid back where it began to rise.)
+local GAME_LIMP_REASSEMBLE = (require(script.Parent.Parent:WaitForChild("Config")) :: any).LIMP_REASSEMBLE == true
+local function reassemble(rig: Rig, at: Vector3?)
+	local m = rig.model
+	local socks: { BallSocketConstraint } = {}
+	for _, c in m:GetDescendants() do
+		if c:IsA("BallSocketConstraint") and c.Attachment0 and c.Attachment1 then
+			table.insert(socks, c)
+		end
+	end
+	local placed: { [BasePart]: boolean } = { [rig.pelvis] = true }
+	local changed, rounds = true, 0
+	while changed and rounds < 20 do
+		changed = false
+		rounds += 1
+		for _, c in socks do
+			local a0, a1 = c.Attachment0 :: Attachment, c.Attachment1 :: Attachment
+			local p0, p1 = a0.Parent, a1.Parent
+			if p0 and p1 and p0:IsA("BasePart") and p1:IsA("BasePart") and not p0.Anchored and not p1.Anchored then
+				if placed[p0] and not placed[p1] then
+					p1.CFrame = p0.CFrame * a0.CFrame * a1.CFrame:Inverse()
+					placed[p1] = true
+					changed = true
+				elseif placed[p1] and not placed[p0] then
+					p0.CFrame = p1.CFrame * a1.CFrame * a0.CFrame:Inverse()
+					placed[p0] = true
+					changed = true
+				end
+			end
+		end
+	end
+	if at then
+		local pv = m:GetPivot()
+		local shift = (at + Vector3.new(0, 1.5, 0)) - rig.pelvis.Position
+		m:PivotTo(pv + shift)
+	end
+	for _, part in rig.parts do
+		if not part.Anchored then
+			part.AssemblyLinearVelocity = Vector3.zero
+			part.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
+end
 local function limpGuard(rig: Rig)
 	local r: any = rig
 	local state = rig.state
@@ -728,7 +775,10 @@ local function limpGuard(rig: Rig)
 		r.riseSince = nil
 		return
 	end
-	r.riseSince = r.riseSince or now
+	if not r.riseSince then
+		r.riseSince = now
+		r.riseFrom = rig.pelvis.Position
+	end
 	if now - r.riseSince < 1 then
 		return
 	end
@@ -747,6 +797,9 @@ local function limpGuard(rig: Rig)
 			part.AssemblyLinearVelocity = Vector3.zero
 			part.AssemblyAngularVelocity = Vector3.zero
 		end
+	end
+	if GAME_LIMP_REASSEMBLE then
+		pcall(reassemble, rig, r.riseFrom)
 	end
 	ActiveRagdoll.limpGuards += 1
 	m:SetAttribute("LimpGuardAt", now)
