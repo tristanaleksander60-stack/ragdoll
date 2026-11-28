@@ -87,7 +87,10 @@ function VehicleClient.start()
 					return require(script.Parent:WaitForChild("Toast")) :: any
 				end)
 				if ok and Toast then
-					Toast.show("W/S to drive, A/D to steer, H to honk, Space to get out", Color3.fromRGB(255, 205, 64))
+					-- (DRIVE_HINT_TOUCH, phone capture 28 Nov: the hint named keys a phone does not have and was cut off)
+					local UIS = game:GetService("UserInputService")
+					local touch = (Config :: any).DRIVE_HINT_TOUCH and UIS.TouchEnabled and not UIS.KeyboardEnabled
+					Toast.show(if touch then "Stick to drive, jump to get out" else "W/S to drive, A/D to steer, H to honk, Space to get out", Color3.fromRGB(255, 205, 64))
 				end
 			end
 			drive(seat, dt)

@@ -422,6 +422,19 @@ function Cockpit.start()
 				enter(seat)
 			end
 			step(dt)
+			-- (COCKPIT_BTN_CLEAR, phone capture 28 Nov: the INSIDE/CHASE button sat on the RAGDOLL button (same right
+			-- edge, same height). It now stands just left of RAGDOLL, in its row, when that button shows.)
+			if (Config :: any).COCKPIT_BTN_CLEAR and b.Visible then
+				local pad = player.PlayerGui:FindFirstChild("BodyPad")
+				local rag = pad and pad:IsA("ScreenGui") and pad.Enabled and pad:FindFirstChild("Ragdoll", true)
+				if rag and rag:IsA("GuiObject") and rag.Visible and rag.AbsoluteSize.X > 0 then
+					local x = rag.AbsolutePosition.X - gui.AbsolutePosition.X - 8
+					local y = rag.AbsolutePosition.Y - gui.AbsolutePosition.Y + rag.AbsoluteSize.Y / 2
+					b.Position = UDim2.fromOffset(x, y)
+				else
+					b.Position = UDim2.new(1, -14, 0.42, 0)
+				end
+			end
 		elseif ride then
 			leave()
 		end
