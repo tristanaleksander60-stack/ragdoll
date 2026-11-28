@@ -417,6 +417,17 @@ local function buildSandbox(parent: ScreenGui)
 		pad.PaddingRight = UDim.new(0, 6)
 		pad.PaddingTop = UDim.new(0, 10)
 		pad.PaddingBottom = UDim.new(0, 10)
+		if (Config :: any).HUD_WRAP_LABELS then
+			-- (HUD_WRAP_LABELS, the release check in the phone emulator: "SLOW-MO" and "REVIVE ALL" read TextFits false in
+			-- the 69 px sandbox buttons: 26 px went to the key chip, 36 px were left for the word. Now the word may take two
+			-- lines, and with no keyboard (no key chip on touch) it gets the chip's room and a thinner top and bottom.)
+			b.TextWrapped = true
+			if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+				pad.PaddingLeft = UDim.new(0, 6)
+				pad.PaddingTop = UDim.new(0, 4)
+				pad.PaddingBottom = UDim.new(0, 4)
+			end
+		end
 		pad.Parent = b
 		local ts = Instance.new("UIStroke")
 		ts.Thickness = 1.5
