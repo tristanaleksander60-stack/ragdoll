@@ -696,6 +696,63 @@ local CALM_FLING_SPEED = 25
 local CALM_FLING_VY = 16
 ActiveRagdoll.calmFlings = 0
 local CALM_SKIP = { "Ridden", "RideTemp", "RideNoCollide", "InMachine", "GyroRide", "MachineHidden", "Flat", "TryFor", "CommandedBy" }
+-- (LIMP_GUARD, the council's safety net for "it flies further and further away", 28 Nov: a LIMP body (Ragdoll/Out) that
+-- keeps RISING for over 1 s with no hit, push or impulse in that time cannot be falling or thrown: under Roblox gravity a
+-- thrown body rises only v/196 s (0.2 s at 40 studs/s). Something holds a force on it. Then every mover left enabled on
+-- it (AlignPosition, LinearVelocity, VectorForce, BodyMover) is switched off, it is stopped, and one line says what
+-- it was, so the cause is in the log.)
+local GAME_LIMP_GUARD = (require(script.Parent.Parent:WaitForChild("Config")) :: any).LIMP_GUARD == true
+ActiveRagdoll.limpGuards = 0
+local function limpGuard(rig: Rig)
+	local r: any = rig
+	local state = rig.state
+	if rig.held > 0 or not (state == "Ragdoll" or state == "Out") then
+		r.riseSince = nil
+		return
+	end
+	local m = rig.model
+	for _, a in CALM_SKIP do
+		if m:GetAttribute(a) ~= nil and m:GetAttribute(a) ~= false then
+			r.riseSince = nil
+			return
+		end
+	end
+	if m:GetAttribute("Held") == true or m:GetAttribute("Curl") == true then
+		r.riseSince = nil
+		return
+	end
+	local now = os.clock()
+	local last = math.max(rig.lastImpulseAt or -math.huge, rig.lastHitAt or -math.huge, r.pushedAt or -math.huge)
+	local vy = rig.pelvis.AssemblyLinearVelocity.Y
+	if vy < 4 or now - last < 1 then
+		r.riseSince = nil
+		return
+	end
+	r.riseSince = r.riseSince or now
+	if now - r.riseSince < 1 then
+		return
+	end
+	r.riseSince = nil
+	local found = {}
+	for _, d in m:GetDescendants() do
+		if (d:IsA("AlignPosition") or d:IsA("LinearVelocity") or d:IsA("VectorForce") or d:IsA("BodyMover")) and (d :: any).Enabled ~= false then
+			table.insert(found, d.ClassName .. ":" .. d.Name .. "@" .. (if d.Parent then d.Parent.Name else "?"))
+			pcall(function()
+				(d :: any).Enabled = false
+			end)
+		end
+	end
+	for _, part in rig.parts do
+		if not part.Anchored then
+			part.AssemblyLinearVelocity = Vector3.zero
+			part.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
+	ActiveRagdoll.limpGuards += 1
+	m:SetAttribute("LimpGuardAt", now)
+	print(string.format("[LIMP_GUARD] %s rose %.0f studs/s for 1 s with no cause; movers off: %s", m.Name, vy, if #found > 0 then table.concat(found, ", ") else "none"))
+end
+
 local function calmGuard(rig: Rig)
 	local r: any = rig
 	local state = rig.state
@@ -2525,6 +2582,9 @@ local function update(dt: number)
 		end
 		if GAME_CALM_GUARD then
 			calmGuard(rig)
+		end
+		if GAME_LIMP_GUARD then
+			limpGuard(rig)
 		end
 		if GAME_SWAY_PROBE then
 			swayProbe(rig)
