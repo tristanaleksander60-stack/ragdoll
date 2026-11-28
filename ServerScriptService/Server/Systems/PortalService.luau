@@ -88,6 +88,7 @@ local listAt = 0
 local START_PLACE: number = (require(ReplicatedStorage.Shared.Config) :: any).START_PLACE
 local MULTI: number = (require(ReplicatedStorage.Shared.Config) :: any).MULTI_PLACE
 local multiPlace = if MULTI ~= 0 then MULTI else game.PlaceId
+local Config = require(ReplicatedStorage.Shared.Config)
 local function isPublic(): boolean
 	return game.PrivateServerId == "" and game.JobId ~= "" and (MULTI == 0 or game.PlaceId == MULTI)
 end
@@ -341,6 +342,75 @@ local function goShared(player: Player)
 	end
 end
 
+-- (FRIEND_INVITE_MP, DISLIKES 29 Nov B1: the start place's servers hold 1 player (serverSize 1, read by Open Cloud),
+-- so Roblox's Join on a friend hit a full server, and an invite brought the friend into a server of their own: kids who
+-- came to play WITH a friend never met. INVITE now: in a server of 1 it first takes the inviter to a shared lab of
+-- their own in the multiplayer place (TeleportData invite = true); there, or in any multiplayer server, the invite
+-- carries LaunchData "mp:<code>" (the shared lab) or "j:<job>" (this public server), and the friend who opens it is
+-- sent straight there (PortalService.launchTarget, read on arrival).)
+local function inviteMP(player: Player)
+	if game.PlaceId == multiPlace and Players.MaxPlayers > 1 then
+		local launch = if sharedCode then "mp:" .. sharedCode elseif game.JobId ~= "" then "j:" .. game.JobId else ""
+		remote:FireClient(player, "InviteCode", { launch = launch })
+		return
+	end
+	if RunService:IsStudio() then
+		remote:FireClient(player, "InviteCode", { launch = "" }) -- (no teleports in Studio: a plain invite)
+		return
+	end
+	remote:FireClient(player, "Going", { kind = "Shared" })
+	local ok, err = pcall(function()
+		local code = TeleportService:ReserveServer(multiPlace)
+		local options = Instance.new("TeleportOptions")
+		options.ReservedServerAccessCode = code
+		options:SetTeleportData((require(script.Parent:WaitForChild("JoinSign")) :: any).sign({ from = "Shared", code = code, invite = true }))
+		TeleportService:TeleportAsync(multiPlace, { player }, options)
+	end)
+	if not ok then
+		log.warn("invite teleport failed: " .. tostring(err))
+		remote:FireClient(player, "InviteCode", { launch = "" })
+	end
+end
+-- What an invite's LaunchData asks for: { code = reserved code } or { job = job id }, or nil.
+function PortalService.launchTarget(launch: unknown): { [string]: string }?
+	if type(launch) ~= "string" or #launch > 200 then
+		return nil
+	end
+	local code = string.match(launch, "^mp:([%w%-_=/+]+)$")
+	if code then
+		return { code = code }
+	end
+	local job = string.match(launch, "^j:([%x%-]+)$")
+	if job then
+		return { job = job }
+	end
+	return nil
+end
+local function followInvite(player: Player): boolean
+	local okJ, join = pcall(function()
+		return player:GetJoinData()
+	end)
+	local t = PortalService.launchTarget(if okJ and type(join) == "table" then (join :: any).LaunchData else nil)
+	if not t or RunService:IsStudio() then
+		return false
+	end
+	if t.job == game.JobId or (t.code ~= nil and t.code == sharedCode) then
+		return false -- (already there)
+	end
+	if t.job then
+		go(player, "Multi", { id = t.job, name = "", region = "", players = 0, max = 0, t = 0 })
+		return true
+	end
+	local ok = pcall(function()
+		local options = Instance.new("TeleportOptions")
+		options.ReservedServerAccessCode = t.code
+		options:SetTeleportData((require(script.Parent:WaitForChild("JoinSign")) :: any).sign({ from = "Shared", code = t.code }))
+		remote:FireClient(player, "Going", { kind = "Join" })
+		TeleportService:TeleportAsync(multiPlace, { player }, options)
+	end)
+	return ok
+end
+
 local function sharedBeat()
 	local m, code = sharedMap, sharedCode
 	if m and code then
@@ -444,6 +514,8 @@ local function onRequest(player: Player, kind: unknown, arg: unknown)
 		go(player, "Multi", { id = arg, name = "", region = "", players = 0, max = 0, t = 0 })
 	elseif kind == "Solo" then
 		go(player, "Solo", nil)
+	elseif kind == "InviteMP" and (Config :: any).FRIEND_INVITE_MP then
+		inviteMP(player)
 	end
 end
 PortalService.onRequestForTest = onRequest
@@ -650,6 +722,21 @@ function PortalService.start()
 		soloMap = if ok3 then m3 else nil
 	end
 	local function added(player: Player)
+		if (Config :: any).FRIEND_INVITE_MP then
+			task.spawn(function()
+				if followInvite(player) then
+					return
+				end
+				-- (arrived to invite: the invite opens by itself once the lab is up)
+				local data = (require(script.Parent:WaitForChild("JoinSign")) :: any).data(player)
+				if type(data) == "table" and data.invite == true then
+					task.wait(8)
+					if player.Parent then
+						inviteMP(player)
+					end
+				end
+			end)
+		end
 		-- (23 Nov 2026, owner: "you load into singleplayer automatically: nobody else in your server; multiplayer only
 		-- through the portal"): a player who comes in through Roblox's Play onto a public server (the multiplayer
 		-- servers) goes straight on to a server of their own. Arrivals through the multiplayer portal stay.

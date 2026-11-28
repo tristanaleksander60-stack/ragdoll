@@ -214,6 +214,25 @@ local function makeList(parent: Instance, order: number): Frame
 	return f
 end
 
+-- (FRIEND_INVITE_MP) The invite, with where the friend lands (LaunchData from the server).
+function FriendsUI.promptInvite(launch: string)
+	local ok, can = pcall(function()
+		return SocialService:CanSendGameInviteAsync(player)
+	end)
+	if not (ok and can) then
+		Toast.show("Invites are not available here")
+		return
+	end
+	pcall(function()
+		local options = Instance.new("ExperienceInviteOptions")
+		options.PromptMessage = "Play with me in my lab!"
+		if launch ~= "" then
+			options.LaunchData = launch
+		end
+		SocialService:PromptGameInvite(player, options)
+	end)
+end
+
 local function build()
 	local window = C.Window({ name = "Friends", title = "Friends", theme = "rebirth", icon = "friends" })
 	local invite = C.Button({
@@ -223,6 +242,12 @@ local function build()
 		layoutOrder = 1,
 		parent = window.body,
 		onActivated = function()
+			-- (FRIEND_INVITE_MP: the server finds where the friend can join you: in a server of 1 it first takes you to a
+			-- shared lab, then the invite opens by itself; FriendsUI.promptInvite below.)
+			if (require(Shared:WaitForChild("Config")) :: any).FRIEND_INVITE_MP then
+				Net.event(Net.Names.Portal):FireServer("InviteMP")
+				return
+			end
 			local ok, can = pcall(function()
 				return SocialService:CanSendGameInviteAsync(player)
 			end)
@@ -359,6 +384,14 @@ end
 function FriendsUI.start()
 	remote = Net.event(Net.Names.Friends)
 	build()
+	if (require(Shared:WaitForChild("Config")) :: any).FRIEND_INVITE_MP then
+		Net.event(Net.Names.Portal).OnClientEvent:Connect(function(kind: unknown, data: unknown)
+			if kind == "InviteCode" and type(data) == "table" then
+				local launch = (data :: any).launch
+				FriendsUI.promptInvite(if type(launch) == "string" and #launch <= 200 then launch else "")
+			end
+		end)
+	end
 	remote.OnClientEvent:Connect(function(kind: unknown, data: unknown)
 		if type(data) ~= "table" then
 			return
