@@ -57,6 +57,10 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
 
 ## 3. INBOX (the owner's newest reports; the cloud writes here, the PC takes them FIRST after the preflight)
 Format: date, the owner's words (in English), what the screenshot shows, HYPOTHESIS (the cloud's code pointer, not proven).
+- **28 Nov night, TOP: "I shot one, and then it flies further and further away."** (Screenshot: a knocked-out body ("Neck: CRACKED", 0% health, KO) curled up high in the air over the plaza, rising away; a big white bone lies on the plaza floor below.) The same as the owner's earlier "punched one goes 20 m away and keeps going" (0.2), which the near-cap fix did not cover for a KO'd body.
+  - **Reproduce first:** shoot a lab body to KO on the plaza; for 10 s log every 0.5 s its pelvis velocity, `RagdollState`, `Vital`, and every enabled force on it: the rig's lift/drive/balance, and ANY AlignPosition, LinearVelocity, VectorForce or BodyMover in the model (name and parent), plus who simulates it (`DummyControl.ownerOf`).
+  - **HYPOTHESES (cloud, newest first):** (1) `V7_WELD`/V7_IDLE (cloud, 28 Nov, unproven): on the screen that SIMULATES the body, the mesh, the round head and props are now welded unanchored to its parts; check the body's assembly mass and center with V7_WELD off vs on; (2) a lift (AlignPosition) left enabled when the body went limp, pulling it to an old or far target (TELEPORT_LIFT_RESET, SETDOWN_FREE, the stand hold); (3) a machine or creature hold (GrabCarry, CreatureGrip, DropSpots) still attached; (4) the big white bone on the floor: what is it (an X-ray bone that fell off its limb? a dog treat?).
+  - **Proof:** shoot 5 bodies to KO in different places: each falls and lies still within 2 s, never rises; capture series; and the white bone explained or gone.
 - **28 Nov night: "You still lag a lot in general, on all devices."** MEASURE FIRST, then fix the 3 biggest costs, then measure again. No guessing.
   - **Measure (one 2-minute Play each: PC, phone emulator; with 1 player in the lab and 18 bodies):**
     1. client FPS and frame time; the MicroProfiler's top 10 labels (scripts, physics, render);
