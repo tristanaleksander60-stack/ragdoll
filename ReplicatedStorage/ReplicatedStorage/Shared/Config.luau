@@ -165,6 +165,7 @@ local Config = {
 	NO_CROWD = true, -- FIXES_28NOV 12: at most 3 ragdolls at one spot (10 studs) and 4 in any 20 x 20 cell: extras pick a new spot every 3 s; spreadSpot skips full spots (Lab)
 	XRAY_LITE = true, -- X-ray lag (owner 28 Nov): whole bone runs are one cylinder, no finger knuckles, 2 rods a rib, limbs built ~2 a frame (it built 4,176 Parts in one 916 ms frame) (DummySkins.xrayBone)
 	HUD_WRAP_LABELS = true, -- release check: the sandbox buttons (SLOW-MO, REVIVE ALL) wrap to two lines, and on touch the key chip's 26 px go to the word, so nothing is cut (HudPlus.buildSandbox)
+	PHONE_SKIN_TRIM = true, -- RUN ORDER 2 (phone lag): a phone draws bodies every frame only within 28 studs (was 45), fingers only within 15 (SmoothBody)
 	XRAY_GLASS_PIECES = true, -- owner's yes 28 Nov: a limb glowing after 3 shots shows a glass piece in its own v6 shape (XrayAssets.Glass, asset 126635218089338) on its drawn bone (DummySkins.limbGlow)
 	XRAY_MESH_BONES = true, -- the bone spec: a whole bone in X-ray is ONE Blender mesh (ReplicatedStorage.XrayAssets: XLongBone 102963175532570, XHand 139163536108531, XFoot 81386693916435, XRibcage 106099987039905, XPelvis 115422304801337); a shot bone keeps the chipping slices (DummySkins.xrayBone)
 	XRAY_CRACK_FX = true, -- the bone spec: each new hit on a limb showing in X-ray plays a dry crack (rising in pitch) and a puff of white chalk dust where the round went in (DummySkins.crackFx)

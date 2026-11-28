@@ -35,6 +35,16 @@ local SKIN_CHEAP = Config.LAGFREE_SKIN == true -- (LAG-FREE 2 item 3)
 do
 	local UIS = game:GetService("UserInputService")
 	local phone = UIS.TouchEnabled and not UIS.KeyboardEnabled
+	-- (PHONE_SKIN_TRIM, RUN ORDER step 2, "lag is our number 1 killer": on a phone a body is drawn every frame only within
+	-- 28 studs (was 45) and in front of the camera, the rest at FAR_RATE; fingers are posed only within 15 studs, where
+	-- a phone can see them)
+	SmoothBody.FINGER_REACH = math.huge
+	local cam = workspace.CurrentCamera
+	local smallTouch = UIS.TouchEnabled and cam ~= nil and math.min(cam.ViewportSize.X, cam.ViewportSize.Y) <= 500
+	if (Config :: any).PHONE_SKIN_TRIM and (phone or smallTouch) then
+		SmoothBody.ANIM_REACH = 28
+		SmoothBody.FINGER_REACH = 15
+	end
 	if (Config :: any).V6_FAR_BODIES and (Config :: any).SMOOTH_BODY_V6 and not phone then
 		SmoothBody.MAX_BODIES = 28 -- (the lab's 18 + visitors, crowd and events: every one in view wears v6)
 		SmoothBody.BUILD_REACH = 200
@@ -1375,7 +1385,7 @@ local function step(dt: number)
 				end
 				B.v7Dirty = left
 			end
-			if near then
+			if near and toBody.Magnitude <= SmoothBody.FINGER_REACH then
 				poseFingers(body, body.acc)
 			end
 			body.acc = 0
