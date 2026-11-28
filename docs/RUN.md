@@ -55,6 +55,8 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
   - Under 8.5, so it is not DONE.
 - **The real next step, for a run of its own:** play the clips through an `Animator` per dummy instead of ClipGait's Lua sampling (it cuts client Lua per body for lag). Apply the clip's Root (LowerTorso) pitch to the balance target instead of GAIT_CENTER's mean. Then moods as clips (2.3). Kept behind `RAGDOLL_V7_ANIMATED` (off). The spike clone was local to one Play and is gone.
 
+**PC 28 Nov (8), V7-2 decided by a measurement: LEFT (not worth the rewrite now).** The step left was to play the walk clips through an Animator per dummy to cut client Lua. Measured: ClipGait.advance + blend cost **0.016 ms per body-frame** (2,000 calls in Play), so 18 walking bodies are ~0.3 ms a frame on PC, ~1 ms on a slow phone. The look is the same clip either way (GAIT_CENTER fixed its hip bias). What still shows (the side sway lines) comes from the balancing physics (lift/drive/balance), not from the clip sampling, so an Animator would not remove it. The real lever for the sway is a kinematic walk (bodies anchored-animated while upright, physical on a hit), a large change for its own run with the owner's yes.
+
 ## 3. INBOX (the owner's newest reports; the cloud writes here, the PC takes them FIRST after the preflight)
 Format: date, the owner's words (in English), what the screenshot shows, HYPOTHESIS (the cloud's code pointer, not proven).
 - **28 Nov late, ASAP LIST (the owner: "check what we have overlooked that must be fixed asap"). Do these first, in this order:**
