@@ -442,11 +442,11 @@ The owner said things were skipped. This is the full list from the chat since 26
   - the wall: brick by brick with gravity, a car breaks it, it resets after 10-15 s; concrete walls and crates too.
 - Map:
   - no building inside a hill (0.8); paths connect to things; nothing on the paths (lamps, props); the aquarium not half in a wall or the spawn;
-  - trees: you can walk through them; none in front of the weapon range's door (**NEW check**);
+  - trees: you can walk through them; none in front of the weapon range's door (**NEW check**); **walk-through TICKED 28 Nov late:** 111 tree, palm and leaf parts in the Playground, 0 with CanCollide; the range door not checked;
   - the stairs work indoors too; the path wall has an opening;
   - the water button removed, the water always on (**verify**); **TICKED 28 Nov late:** no prompt or sign with "water" in the world, 12 water parts present;
   - the flower beds are real beds, not flickering circles (**NEW check**);
-  - the parking lot: each vehicle straight over its plaque (1.19);
+  - the parking lot: each vehicle straight over its plaque (1.19); **TICKED 28 Nov late:** capture `ledger_parking` from above: bicycle, Silvia, truck, tank, go-kart, police, monster truck, bulldozer and fire truck in a row, each straight in its bay over its plaque, all upright (1.00);
   - no orange boxes; banners clear of the arch; the plant faces the path (1.14-1.16).
 - Vehicles:
   - you are never kicked out of a car while driving (**NEW check**); launch pads launch cars (`PAD_CARS`); vehicles never poke through things (wheelchairs through the ground);
