@@ -707,7 +707,17 @@ local function step()
 		elseif job.phase == "Walk" then
 			local home = m:GetAttribute("Home")
 			local gap = if typeof(home) == "Vector3" then flat(home - pelvis.Position).Magnitude else 0
-			if gap < 3.2 and state == "Standing" then
+			-- (CPR_REACH, realism pass 28 Nov, measured: the helper knelt with its pelvis 5.0 studs from the chest and its
+			-- hands 3.6 studs off it. The cause: it counted as there at 3.2 studs from the kneel spot, and the CPR mood
+			-- stops the walk, so it knelt short. Now it walks on to within 0.9 studs; if something keeps it from
+			-- getting closer, it starts after 2.5 s within 3.2 studs as before.)
+			local reach = (Config :: any).CPR_REACH
+			local a0: any = job
+			if reach and gap < 3.2 then
+				a0.nearSince = a0.nearSince or now
+			end
+			local there = if reach then (gap < 0.9 or (gap < 3.2 and now - (a0.nearSince or now) > 2.5)) else gap < 3.2
+			if there and state == "Standing" then
 				job.phase, job.since = "Act", now
 				m:SetAttribute("Pace", nil)
 				-- (F15, owner 26 Nov 2026: CPR faces the patient: it kneels level with the chest, turned to it.)
