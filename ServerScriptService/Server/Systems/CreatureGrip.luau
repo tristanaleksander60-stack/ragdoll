@@ -110,9 +110,35 @@ function CreatureGrip.grab(creature: Model, body: Model, limbName: string?, by: 
 	joint.Parent = grip
 	body:SetAttribute("InMachine", "Jaws")
 	body:SetAttribute("Held", true)
-	local conn = RunService.Heartbeat:Connect(function()
+	-- (GRIP_CARRY, RUN 1.8: the T-rex whips its head +-35 degrees in 0.17 s and its mouth is 25 studs from its pivot, so the
+	-- grip moved ~90 studs/s; the BallSocket to that teleported anchor could not drag the body along and it hung up to 21
+	-- studs off the jaws mid-whip (measured on the server). Now, while the mouth moves fast, every part of the body gets
+	-- the mouth's velocity, so the body travels with the jaws and the joint only holds it.)
+	local carry = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).GRIP_CARRY == true
+	local carried: { BasePart } = {}
+	if carry then
+		for _, p in body:GetDescendants() do
+			if p:IsA("BasePart") and not p.Anchored then
+				table.insert(carried, p)
+			end
+		end
+	end
+	local lastAt = mouth().Position
+	local conn = RunService.Heartbeat:Connect(function(dt: number)
 		if grip.Parent then
-			grip.CFrame = mouth()
+			local cf = mouth()
+			grip.CFrame = cf
+			if carry and dt > 0 then
+				local vel = (cf.Position - lastAt) / dt
+				if vel.Magnitude > 8 then
+					for _, p in carried do
+						if p.Parent and not p.Anchored then
+							p.AssemblyLinearVelocity = vel
+						end
+					end
+				end
+			end
+			lastAt = cf.Position
 		end
 	end)
 	-- the bite itself

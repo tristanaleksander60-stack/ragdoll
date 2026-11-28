@@ -180,6 +180,7 @@ local Config = {
 	BOARD_SCROLL = true, -- (owner 27 Nov late: the leaderboards could not be scrolled: a SurfaceGui in the Workspace gets no input) every "Board" gui is moved into the PlayerGui, adorned to its panel (Client/BoardScroll)
 	SPAWN_ROOM = true, -- (SPAWN_V2 step 1) every system that spawns or calls a body near a player asks RagdollDirector.room(player) first
 	BIKE_SEAT_FIT = true, -- the welded bike rider sits on the vehicle's own seat part, not at a fixed offset behind it (BikeService)
+	GRIP_CARRY = true, -- RUN 1.8: while a creature's mouth moves fast (the T-rex whip, ~90 studs/s), the held body gets the mouth's velocity so it stays in the jaws (it hung up to 21 studs off mid-whip) (CreatureGrip.grab)
 	CREATURE_GRIP = true, -- animals take a ragdoll IN THE MOUTH (a real joint, server-simulated while held), shake it with real bite wounds, then throw it (CreatureGrip, AnimalCove bear maul + T-rex bite; the bear DROP HERE in front of its mouth)
 	TRY_WALK = true, -- TRY: the nearest free ragdoll to you (talkers too) walks to the nearest machine (its DROP HERE spot) and hops in with a real jump; never a teleport, never "no ragdoll near" with one by you (MachineDemos.tryAt)
 	TRY_OFF = true, -- TRY is removed completely (owner): no TRY button, no E for it, no "Try X 0/6" goal line, the server ignores a TRY (FirstTwo, LabShowcase, SessionStats)

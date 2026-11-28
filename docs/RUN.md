@@ -68,6 +68,13 @@ Format: date, the owner's words (in English), what the screenshot shows, HYPOTHE
 2. **1.5** too many ragdolls by you (PART), **2.5** SPAWN_V2 step 3: one population system.
 3. **1.7** leaderboard scroll (prove with a scripted scroll; feel = owner check).
 4. **1.8** T-rex and bear take the body in the mouth (PART).
+   - **PC 28 Nov (6): DONE.** The bear was done earlier (archive 1.8, capture `bear_maul3`; DROPSPOT_STABLE).
+   - **The T-rex, fixed here (`GRIP_CARRY`, CreatureGrip.grab):**
+     - Staged: a body set in TRexGround, the gate opened through `ControlLever.Box.ControlPrompt` ("Open the gate"; the part named TRexLever carries no prompt).
+     - Measured on the server: held still, the body hung 1 stud from the grip, the grip 3.8 from the mouth bone (MouthOffset). Mid-whip it flew 20-21 studs off the jaws. The cause: the head swings +-35 degrees in 0.17 s with the mouth 25 studs from the pivot (~90 studs/s), faster than the BallSocket to a teleported anchor can drag a body.
+     - Now the held body gets the mouth's velocity while the mouth moves fast. Body to mouth over the whip: 3.6, 5.3, 4.7, 7.8, 4.6, 10.0 (max 11.2 at the toss; was 21.6).
+     - Capture `rex_whip_carry` (PC): the body in the T-rex's jaws, purple blood flying.
+   - Score 8.5: in the mouth, real bite wounds; the body sits a little in front of the teeth (MouthOffset).
 5. **1.11** lag on a good PC (PART): with section 2 and V7_IDLE, measure again.
 6. **1.12** legs bug (LEFT): section 2.
 7. **1.18** rocket pilot: prove the built pilot (steer, chase camera, the blast).
