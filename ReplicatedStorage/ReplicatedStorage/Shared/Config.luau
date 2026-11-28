@@ -204,6 +204,7 @@ local Config = {
 	WEAPON_WIGGLE = true, -- the WEAPONS square swings in short bursts after a new weapon unlocks, until opened (max 20 s) (HudV3)
 	NEXT_TOTALS = true, -- the Next pill says your KOs in all / the KOs the next weapon needs in all, e.g. "37 / 50 KOs" (HudV3.drawNext)
 	FP_DURING_GUIDE = true, -- the first shot puts you in first person also while the first-visit guide ("shoot a dummy") is on screen; the guide blocked it, so a new player's first shot never went in (FirstShotFP autoEnter)
+	COUNTDOWN_SEEN = true, -- opening the gift (or the shop) while its countdown runs hides that countdown on the button until it is ready (gift) or over (shop); nobody has to watch it for 2 minutes (GiftClock, EventShop)
 	KEEP_CLEAR = true, -- the weapon range (and any building tagged KeepTerrainClear) stands in an open terraced site: flat 14 studs round it, then 5 terraces stepping up; cut at once and again at 4/20/60/120 s; the old Landscape no longer fills hills there (TerrainClear, Landscape). Before: a 6-stud cut left the edge hills hugging its walls
 	JUNCTION_ONCE = true, -- ledger: one round paved disc per road point (two roads sharing a point laid two discs at the same height: flickering circles) (LabOwnerMap ground)
 	XRAY_TEST_HOOK = false, -- (FINAL RELEASE CHECK 5: a test hook, off for release; true again for X-ray proofs) -- RUN 2.3: a local player attribute XRayWant (true/false) turns this player's X-ray on/off like the button (the MCP cannot press keys or the button in the phone emulator) (XRayToggle)

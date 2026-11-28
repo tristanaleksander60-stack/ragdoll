@@ -92,6 +92,7 @@ local isOwner = false
 local adminButton: any = nil
 local adminWatch: RBXScriptConnection? = nil -- (21 Nov: IsAdmin while here)
 local shopHud: any = nil
+local shopClockSeen = false -- (COUNTDOWN_SEEN: the shop was opened while its clock ran)
 local freeEnds = 0 -- server time free ULTRA runs to (0: not running)
 local passBlurbs: { [string]: TextLabel } = {}
 local buyLockedUntil = 0
@@ -1718,6 +1719,16 @@ function EventShop.start()
 	-- Free ULTRA's clock: on the Shop launcher (MENU on a phone) and on the ULTRA card, once a
 	-- second while it runs, so everyone sees how much is left of what the pass would keep.
 	local shown = -1
+	if (Config :: any).COUNTDOWN_SEEN then
+		pcall(function()
+			Controller.onChanged(function(name: string, isOpen: boolean)
+				if isOpen and name == "Events" and freeEnds > Workspace:GetServerTimeNow() then
+					shopClockSeen = true
+					shown = -1 -- (redraw now)
+				end
+			end)
+		end)
+	end
 	RunService.Heartbeat:Connect(function()
 		local left = if freeEnds > 0 and player:GetAttribute("Ultra") ~= true then math.max(0, math.ceil(freeEnds - Workspace:GetServerTimeNow())) else 0
 		if left == shown then
@@ -1726,8 +1737,10 @@ function EventShop.start()
 		shown = left
 		local clock = string.format("%d:%02d", left // 60, left % 60)
 		-- (A gold pill on the launcher: the launcher keeps its name, the clock reads at 15 px.)
+		-- (COUNTDOWN_SEEN, owner 28 Nov: once the shop was opened while this clock runs, the pill goes away for good this
+		-- countdown; the card inside still shows it)
 		if shopHud then
-			shopHud.setTag(if left > 0 then clock else nil)
+			shopHud.setTag(if left > 0 and not shopClockSeen then clock else nil)
 		end
 		local blurb = passBlurbs.Ultra
 		local launchUntil = Workspace:GetAttribute("PassesFreeUntil")

@@ -40,13 +40,41 @@ local function secondsLeft(): number?
 	return (at :: number) - workspace:GetServerTimeNow()
 end
 
+-- (COUNTDOWN_SEEN, owner 28 Nov: "when the 2-minute countdown is on the gift and the shop, make it go away once you
+-- opened them after the countdown started, so you don't have to look at it for 2 minutes". Opening the gift window
+-- while a countdown runs hides the clock until that gift is ready; "GIFT!" then shows again.)
+local seenFor: number? = nil -- the GiftAt whose countdown the player has seen
+local function watchOpen()
+	if not (Config :: any).COUNTDOWN_SEEN then
+		return
+	end
+	pcall(function()
+		local UI = game:GetService("ReplicatedStorage"):WaitForChild("LihFolkUI")
+		local Controller = require(UI:WaitForChild("LihFolkUIController")) :: any
+		Controller.onChanged(function(name: string, isOpen: boolean)
+			if isOpen and name == "Rewards" then
+				local at = player:GetAttribute("GiftAt")
+				local left = secondsLeft()
+				if typeof(at) == "number" and left and left > 0 then
+					seenFor = at
+				end
+			end
+		end)
+	end)
+end
+
 function GiftClock.start()
+	watchOpen()
 	task.spawn(function()
 		local shown: string? = "-"
 		local gui = player:WaitForChild("PlayerGui")
 		while true do
 			local hud = PokeController.weaponsHud
-			local text = GiftClock.text(secondsLeft())
+			local left = secondsLeft()
+			local text = GiftClock.text(left)
+			if seenFor ~= nil and player:GetAttribute("GiftAt") == seenFor and left and left > 0 then
+				text = nil -- (COUNTDOWN_SEEN: already looked at; back when the gift is ready)
+			end
 			-- (V8-0.9: the same clock on HudV3's gift button, where the WEAPONS tile is hidden.)
 			local top = gui:FindFirstChild("HudV3Top")
 			local clock = top and top:FindFirstChild("Clock", true)
