@@ -1326,10 +1326,13 @@ function HospitalCharts.start()
 		for _, d in gui:GetDescendants() do
 			if d:IsA("GuiButton") and d.Visible and d.AbsoluteSize.X > 12 and d.AbsoluteSize.X < screen.X * 0.3 then
 				local sg = d:FindFirstAncestorOfClass("ScreenGui")
-				if sg and sg.Enabled and sg.Name ~= "BodyCard" and not d:IsDescendantOf((ui :: Ui).panel) then
+				if sg and sg.Enabled and sg.Name ~= "BodyCard" and sg.Name ~= "BodyCardArrow" and not d:IsDescendantOf((ui :: Ui).panel) then
 					local x, y = d.AbsolutePosition.X, d.AbsolutePosition.Y + (if sg.IgnoreGuiInset then 0 else inset)
 					local h = d.AbsoluteSize.Y
-					if x > screen.X * 0.55 and y < top + height and y + h > top then
+					local mid = y + h / 2
+					-- (only a button whose MIDDLE is beside the monitor counts: the top bar's gift and Next pill reach a little
+					-- into its band from above and pushed it to the middle of the screen, the owner's 28 Nov capture)
+					if x > screen.X * 0.55 and mid > top + 8 and mid < top + height then
 						minLeft = math.min(minLeft, x)
 						found = true
 					end
@@ -1337,6 +1340,7 @@ function HospitalCharts.start()
 			end
 		end
 		value = if found then math.max(12, screen.X - minLeft + 8) else math.max(12, math.min(fallback, 24))
+		value = math.min(value, fallback) -- (never further in than the old fixed place: it may only move RIGHT)
 		clearCache = { at = os.clock(), value = value, key = key }
 		return value
 	end
