@@ -276,6 +276,14 @@ The owner said things were skipped. This is the full list from the chat since 26
   - leaderboards: scroll to top 20, face the right way, no text over them, the owner kept off them;
   - X-ray: the key on PC, the button on the phone only; a limb glows only after 3 shots in a row on it, fades after 2 s over 1 s; toggled on it stays (2.4, 0.7).
 - Other: funnels follow the new map; every event fits the new map (nobody feels scammed).
+- **Ledger checks, PC 28 Nov (8):**
+  - "bones break by weapon and number of hits ... the bullet visible in the bone": TICKED on PC (XRAY_SHATTER + XRAY_CRACK_FX, captures `xray_shatter_leg3`, `xray_crack_fx` (phone emulator)); whole bones are now Blender meshes (`xray_mesh_bones`).
+  - "X-ray: a limb glows only after 3 shots in a row on it": TICKED (3 thigh hits from the side: glow and bones at the 3rd; shots from behind count as the kidney, by the server's zone ray).
+  - "leaderboards: scroll": the cause FIXED (WorldGuiPass made them inactive; BOARD_SCROLL_ACTIVE); the wheel and finger: OWNER CHECK.
+  - "no Multipla": TICKED again (capture `busy_spot_60s` in the emulator as a pure touch phone: "Online").
+  - "no frozen bodies in the air when they die" / flying bodies: LIFT_LEASH + LIMP_GUARD (2 boots 0 flings; a stray force caught at 1.1 s).
+  - "never walk into things or each other; never stuck": TICKED again (60 s, 9 bodies, 0 walked in place 5+ s; capture `busy_spot_60s`).
+  - "the chicken is not by the spawn": TICKED again (293 studs).
 - **Ledger checks, PC 28 Nov (Play, phone emulator):**
   - **"the chicken is not by the spawn": TICKED.** Trigger distances from the player's spawn point:
     - the chicken is 293 studs away;
