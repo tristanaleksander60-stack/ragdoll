@@ -71,6 +71,11 @@ Format: date, the owner's words (in English), what the screenshot shows, HYPOTHE
 5. **1.11** lag on a good PC (PART): with section 2 and V7_IDLE, measure again.
 6. **1.12** legs bug (LEFT): section 2.
 7. **1.18** rocket pilot: prove the built pilot (steer, chase camera, the blast).
+   - **PC 28 Nov (6): DONE (PC view).** The rocket prompt was fired from the client once its demo flight had ended (it waits while busy), and `PilotRocket` was set.
+     - After 2.5 s of climb, 2 s of steering to the camera's right through the real `RocketSteer` remote moved the rocket 185 studs: 133 sideways, 129 up.
+     - `RocketBoom` blew it up and the pilot was let go (`PilotRocket` nil).
+     - Capture `rocket_boom2`: the blast in the sky, seen from the chase camera behind the rocket.
+     - Steering with the real WASD keys or the stick is an OWNER CHECK (the MCP's keys do not reach the game).
 8. **1.22, 2.1** owner checks: stage them (archive "HOW TO STAGE").
    - **1.22: works by data** (archive 1.22: the angry friend came to 2 studs, punched, health 100 -> 77).
    - **2.1, PC 28 Nov (6): "never behind a bench" TICKED by code and data; the hide itself LEFT after 2 staged tries.**
