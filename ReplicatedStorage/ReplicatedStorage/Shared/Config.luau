@@ -214,6 +214,7 @@ local Config = {
 	NEXT_TOTALS = true, -- the Next pill says your KOs in all / the KOs the next weapon needs in all, e.g. "37 / 50 KOs" (HudV3.drawNext)
 	FP_DURING_GUIDE = true, -- the first shot puts you in first person also while the first-visit guide ("shoot a dummy") is on screen; the guide blocked it, so a new player's first shot never went in (FirstShotFP autoEnter)
 	COUNTDOWN_SEEN = true, -- opening the gift (or the shop) while its countdown runs hides that countdown on the button until it is ready (gift) or over (shop); nobody has to watch it for 2 minutes (GiftClock, EventShop)
+	DROWN_CARTOON = true, -- ANSWERS 3: a knocked-out body in the water sinks slowly 3 s with bubbles, then floats; no struggle, no sound (SwimService)
 	DRIVE_HINT_TOUCH = true, -- phone capture 28 Nov: the driving hint on a touch screen says "Stick to drive, jump to get out", no keys (VehicleClient)
 	COCKPIT_BTN_CLEAR = true, -- phone capture 28 Nov: the INSIDE/CHASE button stands left of RAGDOLL, not on it (Cockpit)
 	NO_SPEEDO_SLOW = true, -- owner 28 Nov: no speedometer on the wheelchairs and the bicycle (Speedometer)

@@ -22,6 +22,61 @@ local since: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local SPLASH_FLOAT = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).SPLASH_FLOAT == true
 local BUOYANCY_V2 = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).BUOYANCY_V2 == true
 
+-- (DROWN_CARTOON, the owner's "swim or drown", answered 28 Nov (ANSWERS 3): a mild cartoon drowning. A knocked-out or
+-- dead body that lands in the water sinks slowly for 3 s with a stream of bubbles from its head, no struggle and no
+-- sound, then the water lifts it and it floats; a friend or the player can pull it out and do CPR as anywhere.)
+SwimService.DROWN_TIME = 3
+SwimService.DROWN_PULL = 0.35 -- of its weight, down
+local function drownCartoon(m: Model, pe: BasePart)
+	if m:GetAttribute("DrownedAt") ~= nil then
+		return
+	end
+	m:SetAttribute("DrownedAt", os.clock())
+	local mass = 0
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") and not d.Massless then
+			mass += d:GetMass()
+		end
+	end
+	local head = m:FindFirstChild("Head")
+	local bubbles: ParticleEmitter? = nil
+	if head and head:IsA("BasePart") then
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "DrownBubbles"
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Color = ColorSequence.new(Color3.fromRGB(200, 235, 255))
+		e.LightEmission = 0.3
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.18), NumberSequenceKeypoint.new(1, 0.32) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+		e.Lifetime = NumberRange.new(0.8, 1.4)
+		e.Speed = NumberRange.new(3, 5)
+		e.SpreadAngle = Vector2.new(15, 15)
+		e.Acceleration = Vector3.new(0, 4, 0)
+		e.EmissionDirection = Enum.NormalId.Top
+		e.Rate = 14
+		e.Parent = head
+		bubbles = e
+	end
+	local att = Instance.new("Attachment")
+	att.Name = "DrownAtt"
+	att.Parent = pe
+	local f = Instance.new("VectorForce")
+	f.Name = "DrownSink"
+	f.Attachment0 = att
+	f.RelativeTo = Enum.ActuatorRelativeTo.World
+	f.ApplyAtCenterOfMass = true
+	f.Force = Vector3.new(0, -mass * Workspace.Gravity * SwimService.DROWN_PULL, 0)
+	f.Parent = pe
+	task.delay(SwimService.DROWN_TIME, function()
+		f:Destroy()
+		att:Destroy()
+		if bubbles then
+			bubbles.Enabled = false
+			game:GetService("Debris"):AddItem(bubbles, 1.5)
+		end
+	end)
+end
+
 local function say(m: Model, line: string)
 	m:SetAttribute("MoodSay", line)
 	task.delay(2.5, function()
@@ -178,6 +233,7 @@ local function step(dummies: Instance)
 			if since[m] then
 				since[m] = nil
 				m:SetAttribute("InWater", nil)
+				m:SetAttribute("DrownedAt", nil) -- (DROWN_CARTOON: out of the water, it may sink again next time)
 			end
 			continue
 		end
@@ -190,6 +246,8 @@ local function step(dummies: Instance)
 			local vital = m:GetAttribute("Vital")
 			if vital ~= "Dead" and vital ~= "Unconscious" then
 				say(m, SwimService.LINES_IN[math.random(1, #SwimService.LINES_IN)])
+			elseif (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).DROWN_CARTOON then
+				drownCartoon(m, pe)
 			end
 		end
 		if BUOYANCY_V2 and box.Name == "AquaWaterVolume" and m:GetAttribute("Held") ~= true then

@@ -778,8 +778,8 @@ local function limpGuard(rig: Rig)
 			return
 		end
 	end
-	if m:GetAttribute("Held") == true or m:GetAttribute("Curl") == true then
-		r.riseSince = nil
+	if m:GetAttribute("Held") == true or m:GetAttribute("Curl") == true or m:GetAttribute("InWater") == true then
+		r.riseSince = nil -- (InWater: the water lifts it on purpose: buoyancy, DROWN_CARTOON's float up)
 		return
 	end
 	local now = os.clock()
