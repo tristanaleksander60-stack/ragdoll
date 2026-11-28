@@ -2192,8 +2192,20 @@ local function updateMoving(rig: Rig, dt: number)
 				if distance < rig.bestDistance - 0.5 then
 					rig.bestDistance = distance
 					rig.stuckTime = 0
+					;(rig :: any).progAt = now
 				else
 					rig.stuckTime += dt
+				end
+				-- (WALK_GIVE_UP, owner ledger "never walk into things, never stuck", measured 28 Nov: 5 of 12 walkers stood
+				-- 3-34 s against a bench, a bin or a lamp post, the detour swapping sides for ever. No step closer for 6 s:
+				-- it gives that goal up and stands where it is, so the lab hands it a new one.)
+				local R0 = rig :: any
+				R0.progAt = R0.progAt or now
+				if (GameConfig :: any).WALK_GIVE_UP and state == "Walking" and now - R0.progAt > 6 then
+					R0.progAt = now
+					bumpLog("giveup")
+					enter(rig, "Standing")
+					return
 				end
 			end
 			local direction = offset.Unit

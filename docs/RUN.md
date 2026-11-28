@@ -416,11 +416,11 @@ The owner said things were skipped. This is the full list from the chat since 26
 - Ragdolls and physics:
   - stand still without jitter; walk upright (no leaning back, no "bodybuilder" elbows); legs never flicker on turns; heads stay on the neck walking (1.3, 1.10, 1.12, V7-2);
   - fall realistically by shots, blood loss; get up, fail to get up (V7 doc 3.2);
-  - never walk into things or each other; never stuck in hedges or walls (**NEW check**: a 60 s capture at a busy spot);
+  - never walk into things or each other; never stuck in hedges or walls (**NEW check**: a 60 s capture at a busy spot); **PART 28 Nov late, `WALK_GIVE_UP`:** measured 60 s, every walker: 5 of 12 stood still while Walking for 1-34 s (against a bench and a bin 34 s, a lamp post 24 s), the detour swapping sides for ever (ActiveRagdoll). Now no step closer for 6 s = it gives the goal up and stands. After: 3 of 11, 1-12 s. Left: the lab may send it to the same blocked goal again;
   - pick the bullets out after waking up (only the shots stay, no injuries);
   - bones break by weapon and number of hits, belly and back bones too, the bullet visible in the bone where it hit (2.3);
   - the angry friend shoves 1-3 times and punches the player (1.22);
-  - at most 2-3 holes drip, the newest; a purple splash per hit; holes fade after 4 shots;
+  - at most 2-3 holes drip, the newest; a purple splash per hit; holes fade after 4 shots; **TICKED 28 Nov late:** 6 shots on one body left 4 holes, all 4 sharp (decal transparency 0), the older ones gone (HOLES_KEEP 4); the drips come only from the newest 3 holes (2 on phones) for 8 s by code (DRIPS_V2, BloodFx `dripHoles(model, 3, 8)`);
   - thicker bodies, real hands (fingers), no black or purple stripes, neck not too big;
   - no frozen bodies in the air when they die (1.23); **TICKED 28 Nov late:** 4 bodies shot dead, tracked 3 s: highest 0.9-2.2 studs over the ground, 0 frames still in the air (NO_DEATH_FREEZE);
   - ragdolls at every machine, 3 alive near you, a runner comes when there are 2 (SPAWN_V2);
@@ -437,7 +437,7 @@ The owner said things were skipped. This is the full list from the chat since 26
   - boxing: drop one in, an opponent runs in, they fight to the death; 2 ragdolls start a fight within 15 s of joining (**verify** BOXING_V2); **PART 28 Nov late, `BOX_EARLY`:** measured the first punch 35.1 s after the character spawned. Causes: an 8-15 s wait, the first fighter's walk (~94 studs) and the opponent's walk; and at PlayerAdded the character did not exist yet, so a shorter wait found no root and gave up for good. Now: it waits for the character, then 2-4 s, retries every 2 s for 20 s if no body stands yet, and the first fighter starts in its corner. First punch 21.5 s, then 15.2 s after spawn (it varies with the opponent's run). Teleporting the opponent too broke the fight (no fight in 40 s), so that was taken out again;
   - the shark tank: the shark is in the water, not in the concrete; a thrown ragdoll swims or drowns; the water is visible through the glass but not drawn through it (**NEW check**);
   - the cave: a real hill and entrance, no black flat wall, no puddle over the land (**verify** caveV2);
-  - the chicken is not by the spawn; something that hooks people is (**NEW check**);
+  - the chicken is not by the spawn; something that hooks people is (**NEW check**); **chicken TICKED 28 Nov late:** the only chicken is Lab1.CreatureYard.Chicken, 270 studs from the player; "something that hooks people" by the spawn not checked;
   - the slide ("rutsjebanen"): the problem in the owner's capture of 26 Nov (**NEW check**: ride it, fix what breaks);
   - the wall: brick by brick with gravity, a car breaks it, it resets after 10-15 s; concrete walls and crates too.
 - Map:
