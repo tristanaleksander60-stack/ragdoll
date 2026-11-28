@@ -15,7 +15,7 @@ Studio place "[💥] Ragdoll Havoc", placeId 126037745825106, universe 107747753
 - **Cost:**
   - read only what you need (grep first);
   - small steps;
-  - subagents only when the owner says so;
+  - subagents only when the owner says so (he said so on 28 Nov for: the `quality-score` skill per item, `lihfolk-lookup`, parallel model work, and one `council` before the final message; see RUN.md "HOW /klar WORKS");
   - multi-agent workflows only on "ultracode".
   - Where `docs/MASTER_PROMPT.md` says otherwise, these owner orders win.
 - **After each task:** commit and push `release`, update `docs/NOW.md` (done / left), and add one line to `docs/HISTORY.md` only if a future session needs it.

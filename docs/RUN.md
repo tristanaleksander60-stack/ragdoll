@@ -1,6 +1,28 @@
 # RUN.md: the ONE ordered to-do list (from 28 Nov)
 This file replaces every banner in OVERVIEW and NOW and the item lists in FIXES_27NOV_LATE and FIXES_28NOV as the place that says what to do next. Those docs stay as background (grep them for detail). If anything else disagrees with this file, this file wins.
 
+## HOW /klar WORKS (the owner's order, 28 Nov: ONE plan, the best ragdoll game on Roblox, the owner tests only at the end)
+1. **This file is the only plan.** Order every run: Preflight -> BATCH 0 (the newest owner reports, top first) -> the OWNER REQUEST LEDGER -> batches 1, 2, 3 -> FINAL RELEASE CHECK -> ONE Danish final message. Other docs are background (grep them).
+2. **Self-rating, every item (the owner wants a really good rating before he tests):** after an item's proof, score it 0-10 with the LihFolk `quality-score` skill on 4 things:
+   - it does what the owner asked, in HIS situation (from his screenshot or words);
+   - it looks and feels as good as the top Roblox ragdoll games (below);
+   - it stays smooth on a phone (FPS in the emulator; no new per-frame Lua);
+   - nothing else broke (SMOKE ROUND).
+
+   Under 8.5: improve it and score again (2 rounds at most), then mark it LEFT with the score and what holds it back. Write the score in the State line.
+3. **The bar: what the biggest ragdoll games do** (Hyper Realistic Ragdoll, Ragdoll Engine, Bloody Ragdoll Physics, Fling Things and People; and GTA's Euphoria for the feel). Check each item against these:
+   - bodies are ANIMATED until something happens (no jitter, no glide, real walk clips) and turn PHYSICAL on a hit, at the same pose; light hits stagger, heavy hits go limp; they get up with an animation (RAGDOLL_V7.md);
+   - every hit is felt: sound by surface and force, particles, a short camera kick, a reaction where it hit;
+   - grab, carry and throw feel heavy and direct (no lag between your hand and the body);
+   - few bodies are simulated at once; still ones sleep; phones keep 30+ FPS with 18 bodies;
+   - nothing floats, clips or sits in the air: props in hands, holes on the skin, heads on the necks.
+4. **Use AI smartly (the owner allowed it, 28 Nov):**
+   - the `quality-score` skill for every item (above);
+   - the LihFolk `lihfolk-lookup` agent for any Roblox fact;
+   - subagents (in parallel) for independent model work (Blender models, Creator Store checks) while you work in Studio;
+   - one LihFolk `council` (standard tier) on "is this ready to ship?" before the final message; fix what it finds first.
+5. **Never stop early** (rule 2 below) and **never** publish, force-push or restart servers.
+
 ## WHO DOES WHAT
 - **The cloud session** reads the code, finds the causes, and writes most code changes. It cannot run Studio.
 - **Claude Code on the PC** does what needs Studio:
@@ -243,6 +265,29 @@ All cloud code below is pushed (`c3ab25e` and the commit after it). For each ite
   - **Now:** they are only moved when a knock sent them over 2 studs off; else they step there.
   - **The same 2.5 min Play:** boxer SWAY events 6-8 down to 3 (amplitude 1-10, was up to 18), and **0 CALM_GUARD flings** in the whole run.
   - **What is left in the list:** the bike rider (`mood=Ride`, the bike turning under it, 8 lines) and walking turns (headTurn 50-150), both moving bodies, not standing ones.
+
+### 0.14 Heads off the neck while walking, the phone not in the hand, lag: CLOUD (`V7_WELD` incl. V7_IDLE, SmoothBody)
+- **Cause found (cloud):** under RAGDOLL_V7 the ENGINE draws the skin from the physics parts every frame, but the round head, props, holes and bandages were moved by `drive()`, which runs every frame only for bodies near and in front of the camera; the rest run at FAR_RATE (15 a second). On a walking body they lagged: the head came off the neck, the phone trailed the hand. And `drive()` ran for every body every frame: Lua cost for nothing.
+- **Now:** under V7 each drawn bone sits at a FIXED offset from its physics part, so once placed, the head, props, holes, bandages, X-ray bones AND the skinned mesh itself are welded (on each screen) to their part; `drive()` runs only when something new arrives. A walking or standing body costs no Lua per frame (fingers still pose for near bodies).
+- **Proof:** a side capture series of 3 walking bodies (head on the neck in every frame), a filming ragdoll's phone in the hand while it turns, and the client's script time (MicroProfiler or `stats`) before and after with 18 bodies, PC and phone.
+
+### 0.15 "No walk animation, completely stiff, CPR can't be seen": CLOUD (`SERVER_GAIT`, `WALK_LEAN_SMALL`) + a bisect for the PC
+- **Cause found (cloud), part:** the walk cycle (real R15 clips, Client/DummyLife) and the mood poses drawn by DummyLife act only on the screen that SIMULATES a body. A body the SERVER simulates (visitors, the crowd, bodies sent off or in machines, any whose player left) had nobody stepping its legs: it slid along stiff. Now, on the server only, a moving upright body gets a walk cycle on hips, knees, ankles, shoulders and elbows, timed by its real speed.
+- **The lean:** the forward walk lean reached 6 degrees at a run plus more speeding up and read as a stoop; now under 1 degree walking, at most 2 running.
+- **Your job (PC), find the rest by bisect, not by guessing:** in one Play, for 3 stiff bodies (one standing, one walking, one doing CPR), print on the server and the client: `ActiveRagdoll.isSimulating(m)`, `DummyControl.ownerOf(m)`, `RagdollState`, `Mood`, and whether `Poses.MOODS[mood]` exists. Then turn OFF the switches added since 27 Nov one group at a time (V7 group: `RAGDOLL_V7`, `V7_SAME_FRAME`, `V7_ON_AXIS`, `V7_WELD`; legs: `LEG_ONE_WRITER`, `LEGS_WHILE_MOVING`, `STANDING_RUN_GAIT`; guards: `CALM_GUARD`, `TELEPORT_LIFT_RESET`, `SETDOWN_FREE`) and see which group brings the walk and the CPR kneel back. Fix THAT cause; turn the rest back on.
+- **Proof:** a side capture series: a lab body walking (legs stepping, no glide), a visitor walking, a CPR giver kneeling and pumping; upright posture.
+
+### 0.16 The bicycle: stays in its bay, FREE, reverse and turn, no motor sound, one speedometer: CLOUD (`BIKE_PARKED`, FREE plaque, `REVERSE_TURN`, `ONE_SPEEDO`)
+- **Causes found (cloud):**
+  - a two-wheeler parked loose tipped over and rolled out of its bay; now a bicycle or motorbike in its bay with nobody on it is anchored upright, let go when someone sits (or a ragdoll rides it);
+  - the FREE bicycle's plaque said SOON (only Car/Truck/MuscleCar and paid SOON kinds were checked); a kind with no pass that is not on the SOON list now says FREE;
+  - backing up barely turned (reverse is slow: bicycle 12, wheelchairs 8, and the turn needed 12 studs/s): now it turns fully from a third of that;
+  - two speedometers: the cockpit's dash "0 km/h" panel floated in third person beside the round gauge: it is not made any more.
+  - The bicycle has no engine already (VehicleFeel noEngine); if a motor sound is still heard on it, find which sound plays (list playing Sounds while riding) and stop it there.
+- **Proof:** the bike in its bay after 2 minutes; get on, reverse while turning (a capture series), one gauge on screen, no engine sound in the Sounds list; the plaque says FREE.
+
+### 0.17 Walking SWAY lines (PC: ~26 in 5 min, amp 1.3-5.9)
+- A walking body's hips move sideways a little with every step: that is the gait, not a bug. Count only lines with amp over 3 and look at them in a side capture: if the body visibly wobbles, find its writer (the probe's numbers) and fix it; else tick it.
 
 ### 0.10 The plan doc itself (PC, at the end of the run)
 - Every item you touch: the State line says DONE + the capture line, or LEFT + the exact reason. No "PART" without saying exactly what is missing.

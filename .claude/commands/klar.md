@@ -4,6 +4,9 @@ argument-hint: "[optional: what the owner wants first]"
 ---
 # /klar: the whole list, every item done properly
 
+## 0. The one plan
+`docs/RUN.md` is the ONLY plan. Read its first section, "HOW /klar WORKS": the order, the self-rating (quality-score, 8.5 or better) on every item, the bar set by the biggest ragdoll games, and how to use AI (quality-score, lihfolk-lookup, parallel model subagents, one council before the final message).
+
 ## 1. Read (in this order, nothing else first)
 1. `docs/RUN.md`: the ONE ordered to-do list, its rules and the item statuses. It overrides every banner in OVERVIEW and NOW and any other plan doc.
 2. `CLAUDE.md` (project rules).
