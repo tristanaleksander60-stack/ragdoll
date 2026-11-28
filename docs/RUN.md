@@ -272,7 +272,13 @@ All cloud code below is pushed (`c3ab25e` and the commit after it). For each ite
   - Capture `v7_walk_head` (PC view): two walking bodies by the spawn, each round head sitting on its neck, nothing floating.
   - Lag, before and after: client `RenderCPUFrameTime` 6.5-7.6 ms with V7_WELD off and 5.7-7.4 ms on; physics step 3.6-4.0 off, 4.3-4.7 on. That is no real change on PC.
     - Studio's FPS counter read 15 in some runs both ways: the window lost focus and Studio throttled it. CPU time is the honest number.
-  - The phone held while turning is not captured (no filming ragdoll was near).
+  - **The prop in the hand: LEFT after 2 tries, for the cloud.**
+    - Try 1, V7_WELD on: the lab's newspaper carrier (`Paper`), Standing.
+      - In UpperTorso space the physics RightHand sits at (1.5, 0.1, -1.0): the arm is raised to the chest. The skin's RightHand Bone (parented to that physics hand by v7Attach) is there too, at (1.5, 0.1, -0.8).
+      - The paper is welded to the physics hand (Weld disabled, the paper anchored), 0.63 studs from it at every sample.
+      - Capture `paper_in_hand`: the paper floats in front of the chest, but the DRAWN right arm hangs straight down by the hip. The skin does not follow its raised hand bone on this body.
+    - Try 2, V7_WELD off in Studio only (put back after; Config matches the repo): the carrier was knocked down and then dropped the paper, so no clean comparison. Capture `paper_weld_off`: it lay on its back, the paper by its right arm.
+    - NEXT (cloud): check whether a v7 body's skinned mesh still deforms when its MeshPart is welded to the pelvis (V7_IDLE `meshWeld`), and whether the newspaper carrier is a v7-attached body at all. DummyLife raises the arm by joint targets; the drawn arm should follow the physics arm under V7.
 - **Cause found (cloud):** under RAGDOLL_V7 the ENGINE draws the skin from the physics parts every frame, but the round head, props, holes and bandages were moved by `drive()`, which runs every frame only for bodies near and in front of the camera; the rest run at FAR_RATE (15 a second). On a walking body they lagged: the head came off the neck, the phone trailed the hand. And `drive()` ran for every body every frame: Lua cost for nothing.
 - **Now:** under V7 each drawn bone sits at a FIXED offset from its physics part, so once placed, the head, props, holes, bandages, X-ray bones AND the skinned mesh itself are welded (on each screen) to their part; `drive()` runs only when something new arrives. A walking or standing body costs no Lua per frame (fingers still pose for near bodies).
 - **Proof:** a side capture series of 3 walking bodies (head on the neck in every frame), a filming ragdoll's phone in the hand while it turns, and the client's script time (MicroProfiler or `stats`) before and after with 18 bodies, PC and phone.
