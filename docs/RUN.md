@@ -533,6 +533,7 @@ The owner said things were skipped. This is the full list from the chat since 26
   - the time dial chips work (not stuck on 2x); build mode has a DONE button on every device (1.19);
   - leaderboards: scroll to top 20, face the right way, no text over them, the owner kept off them;
   - X-ray: the key on PC, the button on the phone only; a limb glows only after 3 shots in a row on it, fades after 2 s over 1 s; toggled on it stays (2.4, 0.7).
+    - **TICKED by measurement (PC 29 Nov):** a fresh body, SMG rounds into the left upper arm from 3 studs, the wound count and the X-ray parts after each: w1 x0, w2 x0, **w3 x19** (the glow and bones on the 3rd hit, not before), w4-w6 kept it on. From the 3rd hit: the Highlight fill 0.30 for ~2 s, then 0.39/0.69/0.89 and gone at ~2.6-3.1 s (fades over ~0.8 s). The I key on: 16 of 36 skin pieces of a near body see-through and held over 9 s. Earlier misses were the test's own (rounds landing on the thigh/pelvis by the body's pose). The glow captures came out white (Studio stopped drawing the 3D view this run); the hit card read "Left arm: CRACKED" in the same frame.
 - Other: funnels follow the new map; every event fits the new map (nobody feels scammed).
 - **Ledger checks, PC 28 Nov (8):**
   - "bones break by weapon and number of hits ... the bullet visible in the bone": TICKED on PC (XRAY_SHATTER + XRAY_CRACK_FX, captures `xray_shatter_leg3`, `xray_crack_fx` (phone emulator)); whole bones are now Blender meshes (`xray_mesh_bones`).
