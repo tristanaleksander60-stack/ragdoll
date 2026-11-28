@@ -74,6 +74,7 @@ local Config = {
 	TREE_CLEAR = true, -- F53: 4 s after the map stands, every tree/bush with its foot within 4 studs of a building, wall, machine or sign is removed (LabOwnerMap build)
 	CAR_STAY = true, -- F56: no automatic eject: a car is only "off" when it fell out of the world or is 700+ studs out (it goes home WITH the driver); OutOfBounds moves the whole car (VehicleService, OutOfBounds)
 	PAD_CARS = true, -- F57: the 3 launch pads launch cars (the server takes the car for 0.6 s and sets its speed; small/medium/BIG) and ragdolls; AIR TIME pop + NEW BEST (Systems/LaunchPads)
+	PHONE_HIT_CARD_TOUCH = true, -- owner 29 Nov (3rd time): replaces F66's "touch and no keyboard" test, which failed on Android phones that report a keyboard; a touch screen whose last input was touch, a phone-sized screen, or no mouse = no hit card (Client/HitInfo)
 	PHONE_HIT_CARD = false, -- F66: no hit card ("Chest . Belly ... 0% health . KO") on phones; PC and console keep it (Client/HitInfo)
 	LEADERBOARD_EXCLUDE = {} :: { number }, -- F61: userIds kept off every leaderboard (the creator/group owner, Owner.isOwner players and the admins are added by themselves) (LeaderboardService)
 	LEADERBOARD_EXCLUDE_NAMES = { "RolingStudios" }, -- F61: the owner's known accounts, looked up by name at start

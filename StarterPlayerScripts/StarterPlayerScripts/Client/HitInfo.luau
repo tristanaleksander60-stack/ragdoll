@@ -323,7 +323,18 @@ function HitInfo.show(line: string, before: number?, model: Model?)
 	-- (F66, owner: "Fjern denne på telefon"; Config.PHONE_HIT_CARD): no hit card on a phone (touch, no keyboard); the KO pop,
 	-- the sounds, the splatter and the reactions stay.
 	local UIS = game:GetService("UserInputService")
-	if (Config :: any).PHONE_HIT_CARD == false and UIS.TouchEnabled and not UIS.KeyboardEnabled then
+	local onTouch = UIS.TouchEnabled and not UIS.KeyboardEnabled
+	if (Config :: any).PHONE_HIT_CARD_TOUCH then
+		-- (Owner 29 Nov, the 3rd time: the card still showed on phones. Cause: many Android phones report
+		-- KeyboardEnabled = true, so "touch and no keyboard" was false there. Now: a touch screen whose last
+		-- input was a touch, or a phone-sized screen; a touch laptop used with the mouse keeps the card.)
+		local last = UIS:GetLastInputType()
+		onTouch = UIS.TouchEnabled and (last == Enum.UserInputType.Touch or phoneNow() or not UIS.MouseEnabled)
+	end
+	if (Config :: any).PHONE_HIT_CARD == false and onTouch then
+		if box then
+			box.Visible = false
+		end
 		return
 	end
 	local f, t, st = box, topLabel, statusLabel

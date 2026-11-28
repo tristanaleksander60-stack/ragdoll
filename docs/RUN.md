@@ -11,6 +11,7 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
 ## 0. RUN ORDER (written 28 Nov late for the next /klar; do EXACTLY these steps, in this order, and do not stop until step 12 is done)
 Steps 1-11 each end with: commit, push, the State line in this file (DONE + capture + quality-score, or LEFT + the exact reason after 2 real tries). Already DONE this day and NOT to be redone: animations back (`RAGDOLL_V7 = false`), the flying KO (LIMP_REASSEMBLE), STAND_STIFF, LIFT_LEASH, X-ray meshes/crack/shatter/glass, COUNTDOWN_SEEN, WEAPONS_KO_COUNT, HOSPITAL_RIGHT2, the wheelchair, the bike/speedometers, DROWN_CARTOON, the 3 badges, the HUD labels.
 1. **Preflight** (klar.md section 2).
+1a. **PHONE DETECTION (owner 29 Nov, the hit card 3rd time):** the INBOX entry "HIT CARD ON PHONES": prove PHONE_HIT_CARD_TOUCH, measure, then `Shared/Device` for all 36 tests (phase A).
 1b. **DISLIKES (owner 29 Nov, FIRST after the preflight):** the INBOX entry "DISLIKES RISING": measure (A), check every suspect (B), fix the causes found in this run, the table in the State (C). What it finds can move items up in steps 2-11.
 2. **Phone performance (the owner's number 1 killer):** phone emulator, the lab with its 9 bodies, 2 minutes: FPS, frame time, client script time. Since `RAGDOLL_V7 = false` the client CPU rose ~7 -> 11 ms on PC. Target 30+ FPS steady on a phone, no hitch over 100 ms. If below: drive() every frame only for bodies near AND on screen (the rest at FAR_RATE, LAGFREE_SKIN), finger poses only within 15 studs, fewer v6 bodies on phones. Before/after numbers in the State.
    - **State (PC 28 Nov, 10): PART, measured in the device simulator (Samsung Galaxy A06, 705x338, landscape; set with StudioDeviceSimulatorService before Play), the lab's 9 bodies, 60 s, on the PC's CPU.** Before: 59 fps, p95 24.0 ms, p99 31.4, worst 70, 0 hitches over 100 ms, RenderCPU 7.5 ms. `PHONE_SKIN_TRIM` (SmoothBody): a phone (or a small touch screen) draws bodies every frame only within 28 studs (was 45) and in front, fingers only within 15. After: 60 fps, p95 22.3, p99 30.8, worst 81, 0 over 100 ms, RenderCPU 7.1. The simulator runs on the PC's CPU, so a real phone's FPS is still an OWNER CHECK. (PC view for reference: 18 bodies, 59 fps, p95 27, RenderCPU 8.4.)
@@ -30,7 +31,7 @@ This replaces "publish only when the map is done and the owner has tested". The 
 
 | Phase | Steps | Version |
 |---|---|---|
-| A, live problems | 1, 1b (dislikes) and the INBOX ASAP list (the hospital monitor) | 0.80.1 |
+| A, live problems | 1, 1a (phone detection), 1b (dislikes) and the INBOX ASAP list (the hospital monitor) | 0.80.1 |
 | B, phone | 2, 3, 4 | 0.80.2 |
 | C, realism | 5 | 0.80.3 |
 | D, content | 6, 7, 8, 9 | 0.80.4 |
@@ -105,6 +106,13 @@ This replaces "publish only when the map is done and the owner has tested". The 
 
 ## 3. INBOX (the owner's newest reports; the cloud writes here, the PC takes them FIRST after the preflight)
 Format: date, the owner's words (in English), what the screenshot shows, HYPOTHESIS (the cloud's code pointer, not proven).
+- **HIT CARD ON PHONES, 3rd time (owner 29 Nov): "Remove this on the phone, the 3rd time I ask."** Screenshot: the dark hit card "Neck / 0% health · knocked out · KO" on a phone.
+  - **Cause (cloud, found in the code):** `HitInfo.show` hid the card only when `TouchEnabled and not KeyboardEnabled`. Many Android phones report `KeyboardEnabled = true`, so the test was false on them and the card showed.
+  - **CLOUD fix pushed, `PHONE_HIT_CARD_TOUCH`:** a touch screen whose last input was a touch, a phone-sized screen (`phoneNow`), or no mouse = no card. It also hides a card already showing. PROVE in phase A: the phone emulator, and the same with `KeyboardEnabled` faked true (stage `onTouch` from code), shoot a body to KO: no card; on PC with the mouse: the card shows.
+  - **THE SAME BROKEN TEST IS IN 36 PLACES IN 32 FILES (HYPOTHESIS: a root cause of "lag on phones" and of phone fixes that "come back"):** grep `TouchEnabled and not .*KeyboardEnabled`. It includes the phone savers: PhoneDiet, PhoneQuiet, LagGuard, SoundCap, HighlightCap, SmoothBody, BulletHoles, BloodFx, ImpactDust, FlightTrail, DummySkins, ZoneLighting. The server's `SessionStats` device (`plat`, the `Device` attribute) uses the same rule, and so does QualityGovernor through it. On such a phone ALL of them act as on a PC: full effects, PC layout, and the phone counted as a PC in our numbers.
+    1. **Measure first (phase A, step 1b A):** in Session_v1, count the records with `touch = true` and `keys = true` and a short screen side of 500 or less. That is the share of phones we treat as PCs.
+    2. **Fix (one helper, no patch stacking):** `Shared/Device.luau` with `isTouch()` (the HitInfo rule above) and `isPhone()` (isTouch plus a short side of 500 or less). Replace all 36 tests and the SessionStats `plat` rule with it, behind `TOUCH_DETECT_V2`; delete the old expressions once proven.
+    3. **Prove:** the phone emulator with KeyboardEnabled faked true: PhoneDiet, PhoneQuiet and LagGuard on; FPS before and after; the Device attribute reads "phone". This item goes in phase A, before step 2 (phone FPS), because step 2's numbers depend on it.
 - **DISLIKES RISING (owner 29 Nov): "We are getting more dislikes. Something is wrong; look at it with completely new eyes."** Not one known bug: it is something a STRANGER meets (the owner and we know the game; a newcomer on a phone does not). Do this as step 1b, before phone FPS, because what it finds sets the order of the rest. Likes were already only ~65 % (WEAKNESSES 5; Roblox needs 80-90 % to recommend us) and we live on paid ads, so every dislike costs paid players.
   - **A. Measure first (read-only, about 20 minutes):**
     1. `tools/SessionReport` with SINCE_HOURS 72 and then 7 days, per build x device: n, median minutes, the gone-by curve (10 s .. 5 min), fps p5, errors, funnel stage. Find the FIRST build where the curve, the fps or the errors got worse. The commits in that build are the suspects (git log between its start-place versions).
