@@ -8,9 +8,9 @@ When `/klar` has run every step of the current plan, the session publishes the g
 Når du skriver `/klar`, kører den hele planen igennem. Når alt er færdigt og testet, udgiver den spillet selv. De gamle servere bliver IKKE genstartet: ingen bliver smidt ud, og nye servere starter på den nye version. Hvis noget ikke består testene, udgiver den IKKE. Så får du en kort besked om, hvad der mangler. Den udgiver højst én gang per `/klar`.
 
 ## When
-- Only after the last step of the plan is done or parked: all of V7, then V6-8.
-  - Parked means written into State with a reason, behind a switch that is off.
-- At most once per `/klar` run. Never in the middle of a plan.
+- **Owner order 29 Nov:** after EACH phase of RUN.md section 0 (A-E), once its PUBLISH GATE passes (every item 9+ or switched off, the SMOKE ROUND, the phase score 9+ and never below the live build). This replaces "at most once per run, at the end".
+  - Switched off means written into State with its score, behind a switch that is off.
+- Both places every time: start 126037745825106 and multiplayer 81638873302354.
 
 ## 1. Gate: every check must pass, or nothing is published
 
@@ -62,7 +62,7 @@ Use the first method that works:
    - The key needs the scope `universe-places:write`.
    - Never print or paste the key.
    - If the scope or an approved folder is missing, tell the owner in one Danish line exactly what to add, and use method 3 this time.
-3. **Last resort:** one Danish line to the owner: "Tryk Alt+P (Publish to Roblox) nu, så kører jeg videre." Wait, then check that the live version went up.
+3. **Last resort:** do NOT wait for the owner. Write in State that this phase could not publish and why, go on to the next phase, and try again at the next gate; the final message gives the owner the one publish step.
 
 ## 4. Do NOT restart the old servers (owner order, 21 Nov 2026)
 - **Never** call Open Cloud `restartServers`, never "Shut Down All Servers", never "Restart servers for updates", and never ask the owner to do it as part of a release.

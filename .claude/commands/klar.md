@@ -5,7 +5,7 @@ argument-hint: "[optional: what the owner wants first]"
 # /klar: the whole list, every item done properly
 
 ## 0. The one plan
-`docs/RUN.md` is the ONLY plan. Read its first section, "HOW /klar WORKS": the order, the self-rating (quality-score, 8.5 or better) on every item, the bar set by the biggest ragdoll games, and how to use AI (quality-score, lihfolk-lookup, parallel model subagents, one council before the final message).
+`docs/RUN.md` is the ONLY plan. Read its first section, "HOW /klar WORKS": the order, the self-test loop (quality-score on the captures, 9 or better, else the item is switched off) on every item, the 5 phases with a PUBLISH GATE and a publish after each, the bar set by the biggest ragdoll games, and how to use AI (quality-score, lihfolk-lookup, parallel model subagents, one council before the final message).
 
 ## 1. Read (in this order, nothing else first)
 1. `docs/RUN.md`: the ONE ordered to-do list, its rules and the item statuses. It overrides every banner in OVERVIEW and NOW and any other plan doc.
@@ -20,7 +20,7 @@ argument-hint: "[optional: what the owner wants first]"
 5. One Play: read the output and fix every error first.
 
 ## 3. Work through EVERYTHING, without stopping
-Do `RUN.md` section 0 "RUN ORDER", steps 1-12, in that order (the INBOX, section 4 and the ledger give the details for each step). Do NOT stop in between: the owner checks only when everything is done. You own each bug end to end (RUN.md section 1): reproduce it, measure it, find the cause, fix it, prove it; the cloud does not fix bugs for you during a run. For each item:
+Do `RUN.md` section 0 "RUN ORDER", steps 1-12, in that order, in its 5 phases; after EACH phase pass its PUBLISH GATE, publish both places by yourself (RELEASE.md, never restart servers) and go straight on (the INBOX, section 4 and the ledger give the details for each step). Do NOT stop in between: the owner checks only when everything is done. You own each bug end to end (RUN.md section 1): reproduce it, measure it, find the cause, fix it, prove it; the cloud does not fix bugs for you during a run. For each item:
 1. **Find the exact cause in the code** (the file, the function and why) and write it in the item's State.
 2. **Build the fix behind a Config switch.** Every remote through `Net`. The server decides. No plain-part art for anything visible (a Blender model with the quality gate, or a malware-checked Creator Store model).
 3. **Push into Studio** (length check) and run one Play.
@@ -31,7 +31,7 @@ Do `RUN.md` section 0 "RUN ORDER", steps 1-12, in that order (the INBOX, section
 **NEVER stop for the owner:** not for a test, a look, a yes or a question. Those go in the final message: under OWNER CHECK in the test list, or under Questions with the default you chose. A step waiting for the owner's opinion is built behind its switch, proven, and you move on.
 
 **Stop ONLY when:**
-- (a) every step of RUN.md section 0 is DONE or LEFT and the FINAL RELEASE CHECK passes; or
+- (a) every step of RUN.md section 0 is DONE or LEFT, the FINAL RELEASE CHECK passes and phase E is published; or
 - (b) Studio or the MCP cannot be reached after 3 tries.
 
 **These are NOT reasons to stop (the owner was woken at night by a run that stopped for them, 28 Nov):**
@@ -47,13 +47,15 @@ When the context fills up it is summarised: keep going from RUN.md.
 After every batch and the ledger: run RUN.md's FINAL RELEASE CHECK on every device. Fix whatever fails in the same run and check again. Only then the final message.
 
 ## 4. The ONE final message (only when you really stop), in Danish, short
-1. **One line per item:** DONE / LEFT, and what the capture showed or why it is left.
+1. **One line per item:** DONE / LEFT, its score, and what the capture showed or why it is left.
+1b. **One line per phase:** published as vN with phase score S (or why it could not publish).
 2. **"Test selv":** ONE numbered list for everything built in this run, phone first, each line with where to go and what must happen.
 3. **Owner steps** (only if any): Studio saves, passes, the questionnaire.
 4. **If DOG3 is not done:** one line reminding the owner the dog is approved only for now and gets better at the end.
 
 ## 5. Never
-- Publish.
+- Publish anything that did not pass the PUBLISH GATE, or anything scored under 9 (switch it off instead).
+- Wait for the owner to publish: if you cannot publish, note it and go on.
 - Force-push or rewrite history.
 - Restart or shut down servers.
 - Write to live DataStores beyond the game's own saving.
