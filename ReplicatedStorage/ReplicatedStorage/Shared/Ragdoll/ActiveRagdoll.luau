@@ -683,6 +683,15 @@ end
 -- so the exact cause can be read in Studio and fixed at its source.
 local GAME_CALM_GUARD = (require(script.Parent.Parent:WaitForChild("Config")) :: any).CALM_GUARD == true
 local GAME_TELEPORT_LIFT = (require(script.Parent.Parent:WaitForChild("Config")) :: any).TELEPORT_LIFT_RESET == true
+-- (LIFT_LEASH, owner 28 Nov: "I shot one, and then it flies further and further away"; CALM_GUARD's boot fling. Measured on
+-- the PC: a STANDING body's lift (AlignPosition) pointed 247-311 studs away and dragged it across the map at 42 studs/s.
+-- The cause: a body the server parks (Parked) or a far body the phone LOD skips is not stepped, so when the server moves
+-- it (a set-down, PathSwap, Unstick, a vehicle home move) nothing moves its lift along, and TELEPORT_LIFT_RESET only sees
+-- jumps between two of ITS steps. Now every frame, before any skip, an upright unseated body whose lift is more than
+-- LIFT_LEASH studs away (flat) gets it back under its pelvis and starts still. It replaces nothing: it catches what
+-- TELEPORT_LIFT_RESET and STAND_HOLD cannot see.)
+local GAME_LIFT_LEASH = (require(script.Parent.Parent:WaitForChild("Config")) :: any).LIFT_LEASH == true
+local LIFT_LEASH = 12
 local CALM_FLING_SPEED = 25
 local CALM_FLING_VY = 16
 ActiveRagdoll.calmFlings = 0
@@ -2455,6 +2464,21 @@ local function update(dt: number)
 	for model, rig in rigs do
 		nth += 1
 		local turn = ActiveRagdoll.lodTurn ~= (nth % 2 == 0)
+		if GAME_LIFT_LEASH and rig.lift.Enabled and rig.pelvis.Parent and (rig.state == "Standing" or rig.state == "Walking")
+			and not (rig :: any).seatW then
+			local lp, pp = rig.lift.Position, rig.pelvis.Position
+			if Vector3.new(lp.X - pp.X, 0, lp.Z - pp.Z).Magnitude > LIFT_LEASH then
+				rig.lift.Position = pp - Vector3.new(0, WALK_HOVER - 0.02, 0)
+				for _, part in rig.parts do
+					if not part.Anchored then
+						part.AssemblyLinearVelocity = Vector3.zero
+						part.AssemblyAngularVelocity = Vector3.zero
+					end
+				end
+				ActiveRagdoll.leashCatches = (ActiveRagdoll.leashCatches or 0) + 1
+				rig.model:SetAttribute("LeashAt", os.clock()) -- (local only: the proof reads it)
+			end
+		end
 		-- (23 Nov 2026, fps on phones: a body far off that just stands or lies takes every second step; what holds it up
 		-- are constraints, they work on in between.)
 		local far: any = rig
