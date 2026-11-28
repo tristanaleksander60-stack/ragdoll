@@ -267,6 +267,12 @@ All cloud code below is pushed (`c3ab25e` and the commit after it). For each ite
   - **What is left in the list:** the bike rider (`mood=Ride`, the bike turning under it, 8 lines) and walking turns (headTurn 50-150), both moving bodies, not standing ones.
 
 ### 0.14 Heads off the neck while walking, the phone not in the hand, lag: CLOUD (`V7_WELD` incl. V7_IDLE, SmoothBody)
+- **PC 28 Nov (5): pushed and PROVEN on PC.** Preflight pushed 8 files: CarDrive, Config, ActiveRagdoll, BikeService, LabOwnerMap, VehicleService, Cockpit and SmoothBody, each length equal to the repo. Play: 0 script errors. The only asset error is `rbxassetid://81504106`, the owner's own avatar hat texture, not ours.
+  - 34 V7Welds on the 18 bodies after 25 s.
+  - Capture `v7_walk_head` (PC view): two walking bodies by the spawn, each round head sitting on its neck, nothing floating.
+  - Lag, before and after: client `RenderCPUFrameTime` 6.5-7.6 ms with V7_WELD off and 5.7-7.4 ms on; physics step 3.6-4.0 off, 4.3-4.7 on. That is no real change on PC.
+    - Studio's FPS counter read 15 in some runs both ways: the window lost focus and Studio throttled it. CPU time is the honest number.
+  - The phone held while turning is not captured (no filming ragdoll was near).
 - **Cause found (cloud):** under RAGDOLL_V7 the ENGINE draws the skin from the physics parts every frame, but the round head, props, holes and bandages were moved by `drive()`, which runs every frame only for bodies near and in front of the camera; the rest run at FAR_RATE (15 a second). On a walking body they lagged: the head came off the neck, the phone trailed the hand. And `drive()` ran for every body every frame: Lua cost for nothing.
 - **Now:** under V7 each drawn bone sits at a FIXED offset from its physics part, so once placed, the head, props, holes, bandages, X-ray bones AND the skinned mesh itself are welded (on each screen) to their part; `drive()` runs only when something new arrives. A walking or standing body costs no Lua per frame (fingers still pose for near bodies).
 - **Proof:** a side capture series of 3 walking bodies (head on the neck in every frame), a filming ragdoll's phone in the hand while it turns, and the client's script time (MicroProfiler or `stats`) before and after with 18 bodies, PC and phone.
@@ -278,6 +284,10 @@ All cloud code below is pushed (`c3ab25e` and the commit after it). For each ite
 - **Proof:** a side capture series: a lab body walking (legs stepping, no glide), a visitor walking, a CPR giver kneeling and pumping; upright posture.
 
 ### 0.16 The bicycle: stays in its bay, FREE, reverse and turn, no motor sound, one speedometer: CLOUD (`BIKE_PARKED`, FREE plaque, `REVERSE_TURN`, `ONE_SPEEDO`)
+- **PC 28 Nov (5): the plaque TICKED; BIKE_PARKED not seen parked.**
+  - The bicycle's plaque at the entrance reads "BICYCLE / FREE".
+  - During the Play both two-wheelers were ridden by ragdolls (`Ridden`), so they were correctly NOT anchored. The parked state was not seen in that window.
+  - Reverse-and-turn, one gauge and no motor sound need someone driving: OWNER CHECK.
 - **Causes found (cloud):**
   - a two-wheeler parked loose tipped over and rolled out of its bay; now a bicycle or motorbike in its bay with nobody on it is anchored upright, let go when someone sits (or a ragdoll rides it);
   - the FREE bicycle's plaque said SOON (only Car/Truck/MuscleCar and paid SOON kinds were checked); a kind with no pass that is not on the SOON list now says FREE;
@@ -287,6 +297,7 @@ All cloud code below is pushed (`c3ab25e` and the commit after it). For each ite
 - **Proof:** the bike in its bay after 2 minutes; get on, reverse while turning (a capture series), one gauge on screen, no engine sound in the Sounds list; the plaque says FREE.
 
 ### 0.17 Walking SWAY lines (PC: ~26 in 5 min, amp 1.3-5.9)
+- **PC 28 Nov (5): TICKED by the rule above.** In the 5 min Play (FINAL CHECK 0) only about 7 of the about 26 Walking lines had amp over 3 (3.1-5.9). The side capture `v7_walk_head` shows no visible wobble. The SWAY probe is off for release now.
 - A walking body's hips move sideways a little with every step: that is the gait, not a bug. Count only lines with amp over 3 and look at them in a side capture: if the body visibly wobbles, find its writer (the probe's numbers) and fix it; else tick it.
 
 ### 0.10 The plan doc itself (PC, at the end of the run)
