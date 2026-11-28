@@ -116,6 +116,8 @@ This replaces "publish only when the map is done and the owner has tested". The 
 | D, content | 6, 7, 8, 9 | 0.80.4 |
 | E, ship | 10, 11, 12 | 0.81.0 |
 
+**Phase D item 1 (from the gate's lowest point): GUIDE_GLOW_TARGET, DONE (PC 29 Nov).** Cause (FirstVisit): the Takedown step has no `target`, so `glow(nil)` drew nothing while the nudge said "follow the glow". Fix: the nearest standing OR walking body within 60 studs glows (7 of 9 lab bodies were "Walking", so standing-only found none); every 2 s the glow moves to the nearest one (a walker went 63 studs away); a body's glow is a yellow fill (0.45-0.75) drawn through walls and the avatar (AlwaysOnTop), machines keep their soft outline; the nudge says "follow the glow" only when something glows. Proof: glow distance 13/12/11/12/12 studs over 12 s; captures `guide_glow_pc3` (PC: the target body yellow beside a white one) and `guide_glow_phone` (A06: the yellow body next to the crosshair).
+
 **PHASE B+C GATE (PC 29 Nov, after phase B 1-3): 0.80.3.**
 1. Item scores: the items carry their measured proofs above; the quality-score per item was NOT run (only the phase score below) — named here, not hidden.
 2. Newcomer phase score, 2 blind reviewers (tutorial rubric) on the new captures (`ftue_line_new2`, `first_shot_fp`): A 6.1, B 5.8 raw (5.0 with B's cap: skip, per-step resume and a gamepad pass not evidenced). Mean 5.95 raw (5.55 capped) against 5.8 for the live build: higher, so publish under the rule, and the cause goes first in the next phase: **the pointer: "follow the glow" shows no visible glow or arrow in the captures** (both reviewers), then the crowded phone HUD for a newcomer, and no reward inside 60 s.

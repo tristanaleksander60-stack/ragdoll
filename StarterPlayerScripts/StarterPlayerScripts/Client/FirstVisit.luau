@@ -361,7 +361,46 @@ function FirstVisit.start()
 			if step.id == "Takedown" and ViewMode.isTouch() and not padNow then
 				line.Visible = false
 			end
-			local hl = glow(target)
+			-- (GUIDE_GLOW_TARGET, phase D 1 from the blind newcomer scores: the first step said "follow the glow" but had no
+			-- target, so nothing glowed. Now the nearest standing ragdoll within 60 studs glows for the Takedown step
+			-- (standing or walking: most lab bodies walk).)
+			local function nearestBody(): Instance?
+				local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				local dummies = Workspace:FindFirstChild("Dummies")
+				local best, bestD = nil, 60
+				if me and me:IsA("BasePart") and dummies then
+					for _, d in dummies:GetChildren() do
+						local p = d:FindFirstChild("LowerTorso")
+						local rs = d:GetAttribute("RagdollState")
+						if p and p:IsA("BasePart") and (rs == "Standing" or rs == "Walking") and d:GetAttribute("Vital") ~= "Dead" then
+							local dd = (p.Position - me.Position).Magnitude
+							if dd < bestD then
+								best, bestD = d, dd
+							end
+						end
+					end
+				end
+				return best
+			end
+			local glowsBody = step.id == "Takedown" and not target and (Config :: any).GUIDE_GLOW_TARGET
+			if glowsBody then
+				target = nearestBody()
+			end
+			-- (a body's glow is stronger than a machine's: a yellow fill over a white body, drawn through walls and
+			-- the player's own avatar, since a walking body is often behind something)
+			local function bodyGlow(b: Instance?): Highlight?
+				local h = glow(b)
+				if h then
+					h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+					h.FillTransparency = 0.45
+					h.OutlineTransparency = 0
+					h:SetAttribute("Body", true)
+					TweenService:Create(h, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { FillTransparency = 0.75, OutlineTransparency = 0.2 }):Play()
+				end
+				return h
+			end
+			local hl = if glowsBody then bodyGlow(target) else glow(target)
+			local lastPick = time()
 			local lab = myLab()
 			local hl2 = if step.glow2 and lab then glow(lab:FindFirstChild(step.glow2, true)) else nil
 			local startCount = if step.attr then ((player:GetAttribute(step.attr) :: number?) or 0) else 0
@@ -372,9 +411,23 @@ function FirstVisit.start()
 			local stepStarted = time()
 			local nudged = false
 			while not done and time() - started <= FirstVisit.GIVE_UP and not ((Config :: any).V8_ONE_VOICE and time() - stepStarted > FirstVisit.SKIP_AFTER) do
+				-- (GUIDE_GLOW_TARGET: bodies walk off; every 2 s the glow moves to the nearest standing or walking one)
+				if glowsBody and time() - lastPick > 2 then
+					lastPick = time()
+					local nb = nearestBody()
+					if nb and nb ~= target then
+						target = nb
+						if hl then
+							hl.Adornee = nb
+							hl.Parent = nb
+						else
+							hl = bodyGlow(nb)
+						end
+					end
+				end
 				if (Config :: any).V8_ONE_VOICE and not nudged and time() - stepStarted > FirstVisit.STUCK_AFTER then
 					nudged = true
-					say((if padNow and step.pad then step.pad else step.text) .. "  \u{2192} follow the glow")
+					say((if padNow and step.pad then step.pad else step.text) .. (if target or not (Config :: any).GUIDE_GLOW_TARGET then "  \u{2192} follow the glow" else ""))
 				end
 				if step.id == "Takedown" then
 					done = ((player:GetAttribute("Takedowns") :: number?) or 0) > startTakedowns
