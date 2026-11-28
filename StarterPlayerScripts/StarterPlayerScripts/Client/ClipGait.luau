@@ -125,6 +125,40 @@ function ClipGait.advance(phase: number, speed: number, dt: number): number
 	return (phase + speed * dt / stride) % 1
 end
 
+-- (GAIT_CENTER) the clip's mean hip bend over one cycle, read once per clip and joint
+local centerOn: boolean? = nil
+local function gaitCenter(): boolean
+	if centerOn == nil then
+		local ok, Config = pcall(function()
+			return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any
+		end)
+		centerOn = ok and Config.GAIT_CENTER == true
+	end
+	return centerOn == true
+end
+local means: { [Clip]: { [string]: number } } = {}
+local function hipMean(clip: Clip, jn: string): number
+	local m = means[clip]
+	if not m then
+		m = {}
+		means[clip] = m
+	end
+	local v = m[jn]
+	if v == nil then
+		local tr = clip.tracks[jn]
+		v = 0
+		if tr then
+			for k = 0, 15 do
+				local x = sample(tr, (k / 16) * clip.length, clip.length):ToEulerAnglesXYZ()
+				v += x
+			end
+			v /= 16
+		end
+		m[jn] = v
+	end
+	return v
+end
+
 -- The pose of every joint at this phase and speed (nil before the clips are read).
 function ClipGait.blend(speed: number, phase: number): { [string]: CFrame }?
 	local walk, run = clips.walk, clips.run
@@ -140,6 +174,28 @@ function ClipGait.blend(speed: number, phase: number): { [string]: CFrame }?
 		local ca = if a then sample(a, phase * walk.length, walk.length) else CFrame.identity
 		local cb = if b then sample(b, phase * run.length, run.length) else CFrame.identity
 		out[jn] = if w <= 0 then ca elseif w >= 1 then cb else ca:Lerp(cb, w)
+	end
+	-- (GAIT_CENTER, owner 28 Nov: "they have no walk animation, completely stiff" and "they lean forward". Measured on
+	-- the PC: Roblox's walk clip swings the hip from +5 to +49 degrees (a mean of about +27, never back past 0) and the
+	-- run clip from -17 to +70, so every stride held the thighs bent forward under the body and the trunk stooped; the
+	-- run clip also leans the waist up to 14 degrees. Now each hip swings round 0 (the clip's own mean hip bend, read
+	-- once, is taken off), and the waist leans at most 4 degrees forward.)
+	if gaitCenter() then
+		for _, h in { "RightHip", "LeftHip" } do
+			local cf = out[h]
+			if cf then
+				local m = (hipMean(walk, h) * (1 - w)) + (hipMean(run, h) * w)
+				local x, y, z = cf:ToEulerAnglesXYZ()
+				out[h] = CFrame.new(cf.Position) * CFrame.fromEulerAnglesXYZ(x - m, y, z)
+			end
+		end
+		local wc = out.Waist
+		if wc then
+			local x, y, z = wc:ToEulerAnglesXYZ()
+			if x < -math.rad(4) then
+				out.Waist = CFrame.new(wc.Position) * CFrame.fromEulerAnglesXYZ(-math.rad(4), y, z)
+			end
+		end
 	end
 	-- (v6 FIT PASS D, Config.RUN_POSE: a jog that reads as running: the elbows bend towards 90 degrees, pumping with
 	-- the clip's arm swing; grows with the run share w, so a walk is untouched and the switch is eased. No extra lean:

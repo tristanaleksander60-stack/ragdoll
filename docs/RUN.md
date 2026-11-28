@@ -278,6 +278,12 @@ All cloud code below is pushed (`c3ab25e` and the commit after it). For each ite
 - **Proof:** a side capture series of 3 walking bodies (head on the neck in every frame), a filming ragdoll's phone in the hand while it turns, and the client's script time (MicroProfiler or `stats`) before and after with 18 bodies, PC and phone.
 
 ### 0.15 "No walk animation, completely stiff, CPR can't be seen": CLOUD (`SERVER_GAIT`, `WALK_LEAN_SMALL`) + a bisect for the PC
+- **PC 28 Nov (6): FIXED on the PC (`GAIT_CENTER`, Client/ClipGait.blend).**
+  - **Cause (measured):** Roblox's R15 walk clip swings the hip X from +5 to +49 degrees (mean about +27, never back past 0); the run clip goes from -17 to +70; the run clip's waist leans up to -14 degrees. So every stride kept the thighs bent forward under the body, and the trunk stooped.
+  - **Now:** the clip's own mean hip bend (read once per clip) is taken off each hip, so it swings round 0, and the waist leans at most 4 degrees.
+  - **Play:** walking hips swing -20..21, -19..22, -26..24. The mean UpperTorso tilt is 4 degrees (was 9-10).
+  - **Capture `gait_center` (PC):** a walking body upright, legs under it, no stoop.
+  - One walker 41 studs off held one angle: it was nearly still, so its step phase did not advance.
 - **PC 28 Nov (5), the bisect: LEFT for the cloud, with the numbers.**
   - **Who simulates the walkers:** in Play every walking body was owned by the player's client (`GetNetworkOwner` = the player, `SimulatedBy` set). SERVER_GAIT never ran in that Play (server hip Transform stayed 0), so the stiffness the owner sees is NOT from server bodies here.
   - **On the client (DummyLife draws the gait),** RightHip `Transform` X over 0.6 s per walking body:
