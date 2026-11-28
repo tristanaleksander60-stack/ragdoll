@@ -20,7 +20,7 @@ argument-hint: "[optional: what the owner wants first]"
 5. One Play: read the output and fix every error first.
 
 ## 3. Work through EVERYTHING, without stopping
-Do every item in `RUN.md`: batch 1, then batch 2, then batch 3 and on, top to bottom. Do NOT stop between batches: the owner checks only when everything is done. For each item:
+Do `RUN.md` in this order: the INBOX (section 3), PRIORITY 1 (section 2: the animated body, V7-2), the OPEN ITEMS (section 4), every unticked line of the OWNER REQUEST LEDGER, the clean-up (4.3), then the FINAL RELEASE CHECK. Do NOT stop in between: the owner checks only when everything is done. You own each bug end to end (RUN.md section 1): reproduce it, measure it, find the cause, fix it, prove it; the cloud does not fix bugs for you during a run. For each item:
 1. **Find the exact cause in the code** (the file, the function and why) and write it in the item's State.
 2. **Build the fix behind a Config switch.** Every remote through `Net`. The server decides. No plain-part art for anything visible (a Blender model with the quality gate, or a malware-checked Creator Store model).
 3. **Push into Studio** (length check) and run one Play.
@@ -31,13 +31,13 @@ Do every item in `RUN.md`: batch 1, then batch 2, then batch 3 and on, top to bo
 **NEVER stop for the owner:** not for a test, a look, a yes or a question. Those go in the final message: under OWNER CHECK in the test list, or under Questions with the default you chose. A step waiting for the owner's opinion is built behind its switch, proven, and you move on.
 
 **Stop ONLY when:**
-- (a) every item in EVERY batch of RUN.md (batch 0, 1, 2, 3 and on) AND every line of the OWNER REQUEST LEDGER is DONE or LEFT; or
+- (a) every INBOX entry, PRIORITY 1, every OPEN ITEM AND every line of the OWNER REQUEST LEDGER is DONE or LEFT, the clean-up is done, and the FINAL RELEASE CHECK passes; or
 - (b) Studio or the MCP cannot be reached after 3 tries.
 
 **These are NOT reasons to stop (the owner was woken at night by a run that stopped for them, 28 Nov):**
 - "The rest needs the owner's test" / "OWNER CHECK": an OWNER CHECK item is noted and you go straight on to the next item. It never ends a run.
 - "It could not be staged in a test": STAGE IT FROM CODE. Call the module function, set the attribute, raise a chance to 1 for the test, spawn the body where you need it (see "How to stage" in RUN.md). Only after 2 real staging tries may it be LEFT, with what you tried.
-- "Batch N closed for this run": a batch is never closed while a later batch has items. Go on to the next batch.
+- "Batch closed for this run": nothing is closed while anything later in RUN.md is open. Go on.
 - "Needs a cloud fix": write the finding in the State, then go on to the next item; pull every 30 minutes for the cloud's fix.
 - Before you write the final message, count the items that are not DONE or LEFT. If the count is above 0, you are not finished: go back to work.
 

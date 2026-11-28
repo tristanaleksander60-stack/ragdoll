@@ -5,11 +5,13 @@ Studio place "[💥] Ragdoll Havoc", placeId 126037745825106, universe 107747753
 ## How every session runs
 - **The owner types `/klar`.** Read `docs/RUN.md` first: it is the ONE ordered to-do list and overrides every banner in OVERVIEW and NOW. Then follow `.claude/commands/klar.md`:
   1. the preflight (push the cloud's code, parse it, one Play);
-  2. every batch in RUN.md, one after the other, WITHOUT stopping between them;
+  2. RUN.md in its order (INBOX, PRIORITY 1 = the animated body, OPEN ITEMS, the ledger, clean-up, FINAL RELEASE CHECK), WITHOUT stopping;
   3. for each item, the exact cause found in the code and the fix proven by a capture on PC and in the phone emulator;
   4. STOP only when every item is DONE or LEFT, with ONE Danish "Test selv" list for everything.
 
   `docs/OVERVIEW.md` and `docs/NOW.md` are background and history. Do not read the big plans whole (`docs/V9_PLAN.md`, `docs/V8_PLAN.md`): grep them.
+- **Who fixes bugs:** the PC session owns every bug end to end (reproduce, measure, cause, fix, prove). A cloud session writes the owner's reports into RUN.md's INBOX with HYPOTHESIS pointers and does NOT push game code during a run unless an item is marked CLOUD (RUN.md section 1).
+- **No patch stacking:** a new switch names what it replaces; replaced paths are deleted once proven (RUN.md 4.3). The ragdoll body is fixed by V7-2 (animated until hit), not by more balancing patches.
 - **Proof, not runs:** no long play sessions, benches or suites. But nothing is DONE without a capture that shows it working.
 - **Publishing:** NOT until the map is done and the owner has tested. Then the owner publishes both places from the final message's steps. **Never restart or shut down old servers.**
 - **Cost:**
