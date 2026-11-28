@@ -38,6 +38,23 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
 4. **Delete the patches** that only existed for the balancing body, once 2 is proven: list them in the State line before deleting (LEG_ONE_WRITER, LEGS_WHILE_MOVING, STANDING_RUN_GAIT, SERVER_GAIT, STAND_HOLD, LEAN_SMOOTH, UPRIGHT_WALK, WALK_LEAN_SMALL, WALK_SMOOTH, the sway/calm probes as fixes) - keep CALM_GUARD as a safety net.
 5. **Proof:** the owner's tests from RAGDOLL_V7.md step 2 (stand by 5 for a minute, walk with them, shoot an arm/leg/head, knock one down and watch it get up), PC and phone, FPS with 18 bodies before and after. Score 8.5+.
 
+**PC 28 Nov (6), the SPIKE (step 1): done; NOT clearly better, so the switch-over waits (as step 1 says). The facts:**
+- **The engine side works:** a local clone of a lab dummy (Humanoid, 15 AnimationConstraints at MaxTorque 3000, its balance movers off) with an `Animator` playing Roblox's R15 walk 913402848 drives the AnimationConstraint `Transform`s: RightHip X 39, 51, 38, 21, 5, 15, 45, 44, a 0.62 s loop.
+  - Our hip attachments are standard R15 (identity rotations).
+  - Capture `v7_spike_walk`: the clone's legs in stride.
+- **The movement:** the clone was unanchored, held at its hover height by an AlignPosition (Y only), kept upright by an AlignOrientation and moved by a LinearVelocity at 6 studs/s. It walked level: y within 0.0 of the hover, trunk tilt 4-5 degrees. Capture `v7_spike_walk2`.
+- **Why it is not clearly better:** that IS the current body's design.
+  - lift = the AlignPosition hover; drive = the LinearVelocity; balance = the AlignOrientation;
+  - ClipGait already samples the same Roblox clips into the same AnimationConstraint Transforms, with the phase tied to the distance walked (no glide).
+  - An Animator would only move the sampling from Lua into the engine (less client Lua per body). The look comes from the same clip.
+  - The visible fault was the clip's hip bias: the R15 walk holds the hips +5..+49 degrees, which a normal avatar balances with the clip's Root (LowerTorso) pose, which our balance replaces. That is fixed by `GAIT_CENTER` (chest tilt 10 to 4 degrees, capture `gait_center`).
+- **Score (quality-score lens, my rating):** the walk after GAIT_CENTER gets a 7/10.
+  - upright, legs stepping round the body, no glide: good;
+  - one far walker held one angle when nearly still: weak;
+  - the newspaper arm (0.14) still hangs: weak.
+  - Under 8.5, so it is not DONE.
+- **The real next step, for a run of its own:** play the clips through an `Animator` per dummy instead of ClipGait's Lua sampling (it cuts client Lua per body for lag). Apply the clip's Root (LowerTorso) pitch to the balance target instead of GAIT_CENTER's mean. Then moods as clips (2.3). Kept behind `RAGDOLL_V7_ANIMATED` (off). The spike clone was local to one Play and is gone.
+
 ## 3. INBOX (the owner's newest reports; the cloud writes here, the PC takes them FIRST after the preflight)
 Format: date, the owner's words (in English), what the screenshot shows, HYPOTHESIS (the cloud's code pointer, not proven).
 - 28 Nov: cloud code pushed today and NOT yet proven (prove each, or revert it if it is wrong): `V7_WELD` + V7_IDLE (head/props/holes/mesh welded to the physics parts under V7; drive() only when something new), `SERVER_GAIT`, `WALK_LEAN_SMALL`, `BIKE_PARKED`, FREE plaque, `ONE_SPEEDO`, `REVERSE_TURN`. Details: archive items 0.14-0.16.
