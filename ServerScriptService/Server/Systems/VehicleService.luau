@@ -445,7 +445,16 @@ local function make(kind: Kind, home: CFrame): (Model, BasePart, VehicleSeat)
 			end
 			h.Sit = false
 			if (VehicleService.PASSES[kind] or 0) > 0 then
-				MarketplaceService:PromptGamePassPurchase(p, VehicleService.PASSES[kind])
+				if (Config :: any).SEAT_NO_AUTO_BUY then
+					-- (DISLIKES 29 Nov: landing on a locked seat by a jump opened Roblox's buy window unasked; now only
+					-- pressing Drive does. The prompt above already says what it costs.)
+					local ok, Progress = pcall(require, script.Parent:WaitForChild("ProgressService"))
+					if ok then
+						pcall((Progress :: any).notice, p, spec.label .. " needs its pass: press Drive to get it")
+					end
+				else
+					MarketplaceService:PromptGamePassPurchase(p, VehicleService.PASSES[kind])
+				end
 			end
 		end
 	end)

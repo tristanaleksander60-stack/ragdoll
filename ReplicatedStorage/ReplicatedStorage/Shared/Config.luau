@@ -224,6 +224,7 @@ local Config = {
 	WEAPONS_KO_COUNT = true, -- owner 28 Nov: the weapons list shows your KOs in the header and "your / its KOs" on every locked weapon (ToolCatalog)
 	HOSPITAL_RIGHT2 = true, -- owner 28 Nov "more to the right": only buttons really on screen (every frame above them shown) push the hospital monitor in (HospitalCharts.clearOfButtons)
 	HOSP_CLOSE_NOW = true, -- owner 28 Nov: the cross puts the monitor into the arrow at once (the fade kept popping it back for HOLD s) (HospitalCharts.shotStep)
+	SEAT_NO_AUTO_BUY = true, -- DISLIKES 29 Nov: jumping onto a locked vehicle's seat no longer opens Roblox's buy window by itself (only the Drive prompt does); a notice says how (VehicleService)
 	HOSPITAL_RIGHT = true, -- on phone and tablet the hospital monitor sits as far right as it can, 8 px left of the buttons in its height band (shoot, jump, X-ray, the eye), instead of a fixed 192 px in (HospitalCharts)
 	KEEP_CLEAR = true, -- the weapon range (and any building tagged KeepTerrainClear) stands in an open terraced site: flat 14 studs round it, then 5 terraces stepping up; cut at once and again at 4/20/60/120 s; the old Landscape no longer fills hills there (TerrainClear, Landscape). Before: a 6-stud cut left the edge hills hugging its walls
 	JUNCTION_ONCE = true, -- ledger: one round paved disc per road point (two roads sharing a point laid two discs at the same height: flickering circles) (LabOwnerMap ground)
