@@ -72,6 +72,13 @@ Format: date, the owner's words (in English), what the screenshot shows, HYPOTHE
 6. **1.12** legs bug (LEFT): section 2.
 7. **1.18** rocket pilot: prove the built pilot (steer, chase camera, the blast).
 8. **1.22, 2.1** owner checks: stage them (archive "HOW TO STAGE").
+   - **1.22: works by data** (archive 1.22: the angry friend came to 2 studs, punched, health 100 -> 77).
+   - **2.1, PC 28 Nov (6): "never behind a bench" TICKED by code and data; the hide itself LEFT after 2 staged tries.**
+     - Personas `hide` (HIDE_TALL_COVER) takes cover only if it is taller than the body's head, at least 1.5 studs thick both ways, and never a part or model named bench.
+     - Staged twice by the spawn: shots through HitRequest next to a free Scared body. The first try had no panic, because the 4 reactors a sound allows went to others. The second (8 shots 0.7 s apart) made it panic (`PanicUntil` set), but no Peek followed in 14 s.
+     - Within 22 studs of each Scared body there were 0-1 parts that pass the new cover rule, so it stays in the open, never behind a bench.
+     - Capture `scared_hide2`: the spawn after the panic, no ragdoll crouched behind a bench.
+     - The bench SITTING (BenchService seat height on v6) is not checked.
 9. **2.3** bones break by weapon and hits, seen in X-ray (PART).
 10. **2.6** the remaining killers' own deaths (whale, slingshot, the animals); **2.7** the remaining plain-part models.
 11. **DOG3** the new German Shepherd into the game (last).
