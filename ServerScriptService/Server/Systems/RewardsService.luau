@@ -96,7 +96,7 @@ local function trophies(player: Player): (number, number)
 			have = #owned
 		end
 	end
-	return have, #Badges.LIST
+	return have, #ids -- (a badge still at id 0 is not counted: it cannot be earned yet)
 end
 
 function RewardsService.stateFor(player: Player): { [string]: any }

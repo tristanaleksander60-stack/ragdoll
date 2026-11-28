@@ -528,6 +528,9 @@ local function bowl(lane: Lane, by: Player)
 	if lane.roll == 1 then
 		if down >= 10 then
 			word, frameDone, score = "STRIKE!", true, 30
+			pcall(function()
+				(require(script.Parent:WaitForChild("BadgeAwards")) :: any).award(by, "FirstStrike") -- (ANSWERS 3 badge)
+			end)
 		elseif down == 0 then
 			word = "GUTTER..."
 		else

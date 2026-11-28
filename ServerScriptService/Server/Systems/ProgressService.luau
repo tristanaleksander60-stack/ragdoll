@@ -1947,6 +1947,9 @@ function ProgressService.daily(player: Player, today: number?): number
 	end
 	-- (V8-3.4: the visit record and the client read these.)
 	player:SetAttribute("Streak", streak)
+	if streak >= 7 then
+		BadgeAwards.award(player, "Streak7") -- (ANSWERS 3 badge)
+	end
 	player:SetAttribute("DailyClaimed", true)
 	-- (Round 5: a named weapon day. Already yours, earned or owned: an extra egg instead.)
 	local weaponId = DailyGoals.streakWeapon(streak)
