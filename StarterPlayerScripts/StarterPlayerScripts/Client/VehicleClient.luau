@@ -71,6 +71,7 @@ local function drive(seat: VehicleSeat, dt: number)
 	body.AssemblyAngularVelocity = Vector3.new(av.X * 0.8, yawRate, av.Z * 0.8)
 end
 
+local staleFor = 0 -- (SEAT_STALE_FIX)
 function VehicleClient.start()
 	if not (Config.VEHICLES and Config.VEHICLES.enabled) then
 		return
@@ -79,6 +80,27 @@ function VehicleClient.start()
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local seat = humanoid and humanoid.SeatPart
+		-- (SEAT_STALE_FIX, DISLIKES 29 Nov: when the server puts someone out of a locked seat (jumped on without the pass)
+		-- it removes the SeatWeld, but this client's Humanoid.SeatPart stayed on the seat while it ran about, so the
+		-- speedometer stood in the middle of the screen and the drive code still ran. A SeatPart whose seat has no
+		-- Occupant for 0.4 s while not Seated is stale: going Seated then GettingUp clears it.)
+		if (Config :: any).SEAT_STALE_FIX and humanoid and seat then
+			if seat:IsA("Seat") or seat:IsA("VehicleSeat") then
+				if (seat :: any).Occupant ~= humanoid and humanoid:GetState() ~= Enum.HumanoidStateType.Seated then
+					staleFor += dt
+					if staleFor > 0.4 then
+						staleFor = 0
+						humanoid:ChangeState(Enum.HumanoidStateType.Seated)
+						task.delay(0.2, function()
+							humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+						end)
+					end
+					seat = nil
+				else
+					staleFor = 0
+				end
+			end
+		end
 		if seat and seat:IsA("VehicleSeat") and seat:GetAttribute("LabCar") ~= nil then
 			VehicleClient.reading.seated = true
 			if not hinted then
