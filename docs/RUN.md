@@ -304,6 +304,13 @@ All cloud code below is pushed (`c3ab25e` and the commit after it). For each ite
 - **Proof:** a side capture series: a lab body walking (legs stepping, no glide), a visitor walking, a CPR giver kneeling and pumping; upright posture.
 
 ### 0.16 The bicycle: stays in its bay, FREE, reverse and turn, no motor sound, one speedometer: CLOUD (`BIKE_PARKED`, FREE plaque, `REVERSE_TURN`, `ONE_SPEEDO`)
+- **PC 28 Nov (6): DONE (PC view).**
+  - **Parked:** at the start of a Play both LabBicycle and LabBike stood in their bays unridden, anchored, upright (UpVector.Y 1.00). Capture `bike_parked`: the red bicycle upright in its bay beside the cars.
+  - **On it:** the player seated on the bicycle, and it was let go (anchored false). Capture `bike_ride_hud`: ONE round gauge ("2 km/h", D), the driving hint, no dash panel.
+  - **No motor sound:** no Sound playing on the bicycle or the character.
+  - **Reverse and turn:** CarDrive.step for 2 s at full reverse and full steer (reverse speed 12) turns 216 degrees with REVERSE_TURN against 192 without.
+    - The MCP's keys do not reach the driving controls, so the feel of it is an OWNER CHECK.
+  - **The plaque:** "BICYCLE / FREE".
 - **PC 28 Nov (5): the plaque TICKED; BIKE_PARKED not seen parked.**
   - The bicycle's plaque at the entrance reads "BICYCLE / FREE".
   - During the Play both two-wheelers were ridden by ragdolls (`Ridden`), so they were correctly NOT anchored. The parked state was not seen in that window.
