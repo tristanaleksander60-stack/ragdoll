@@ -1281,9 +1281,11 @@ BUILD.Whale = function(f, at, m)
 			local realShark = (Config :: any).SHARK_REAL_BODY == true and shark ~= nil and basePivot ~= nil
 			local sharkPins: { [BasePart]: CFrame } = {}
 			local sharkLen = 0
+			local sharkH = 0
 			if realShark and shark then
 				local _, ss = shark:GetBoundingBox()
 				sharkLen = math.max(ss.X, ss.Z)
+				sharkH = ss.Y
 				local chest = model:FindFirstChild("UpperTorso")
 				if chest and chest:IsA("BasePart") then
 					local from = chest.CFrame
@@ -1307,7 +1309,15 @@ BUILD.Whale = function(f, at, m)
 			end
 			local function carryInJaws()
 				if realShark and shark then
-					local jaw = shark:GetPivot() * CFrame.new(0, 0, -sharkLen * 0.42) * CFrame.Angles(0, math.rad(90), math.rad(90))
+					-- (SHARK_JAW_LOW: measured on MShark from the side, the mouth is 0.40 of the length forward and 0.1 of
+					-- the height under the middle; the chest sat inside the head (0.42, the middle), so half the body was
+					-- hidden. Now the chest hangs just under the jaw, the body across it, both ends out.)
+					local jawY = if (Config :: any).SHARK_JAW_LOW then -sharkH * 0.3 else 0
+					local jawZ = if (Config :: any).SHARK_JAW_LOW then -sharkLen * 0.41 else -sharkLen * 0.42
+					-- (measured: Angles(0, 90, 90) laid the body ALONG the shark, its feet past the nose; Z 90 alone lays it
+					-- across the jaw, its front facing out of the mouth)
+					local turn = if (Config :: any).SHARK_JAW_LOW then CFrame.Angles(0, 0, math.rad(90)) else CFrame.Angles(0, math.rad(90), math.rad(90))
+					local jaw = shark:GetPivot() * CFrame.new(0, jawY, jawZ) * turn
 					for d, o in sharkPins do
 						d.CFrame = jaw * o
 					end

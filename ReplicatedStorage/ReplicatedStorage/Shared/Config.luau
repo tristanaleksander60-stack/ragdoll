@@ -234,6 +234,7 @@ local Config = {
 	TORSO_CHALK = true, -- owner 29 Nov "the torso out of chalk": step 1, the torso's server stage (Bones, BoneStages) cracks the front of the X-ray ribcage or pelvis like a limb: hairline, zig-zag, a dark gap when broken, chips when shattered (DummySkins)
 	FTUE_LINE_NEW = true, -- phase B 1: a NEW player sees the one guide line at the top for 3 min or 3 KOs, then never again; everyone else none (FirstVisit)
 	GUIDE_GLOW_TARGET = true, -- newcomer scores: the first step glows the nearest standing ragdoll (it said "follow the glow" with nothing glowing); the nudge says "follow the glow" only when something glows (FirstVisit)
+	SHARK_JAW_LOW = true, -- RUN 2.6 (score 8: the body half inside the snout): the bitten body hangs under the jaw, across it (LabCreatures carryInJaws)
 	HOLE_POOL_SAFE = true, -- DISLIKES 29 Nov: the top live error (BulletHole Parent locked): a hole is on the spare pile once, and a destroyed one is dropped (BulletHoles)
 	SEAT_STALE_FIX = true, -- DISLIKES 29 Nov: after being put out of a locked seat the client's SeatPart stayed set (speedometer stuck on screen); a stale seat is left properly (VehicleClient)
 	SEAT_NO_AUTO_BUY = true, -- DISLIKES 29 Nov: jumping onto a locked vehicle's seat no longer opens Roblox's buy window by itself (only the Drive prompt does); a notice says how (VehicleService)

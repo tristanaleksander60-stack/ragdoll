@@ -435,6 +435,7 @@ Format: date, the owner's words (in English), what the screenshot shows, HYPOTHE
      - Staged twice: a client-simulated body held on the tank's trigger was taken (`InMachine = Whale`), pinned, never hidden.
      - Capture `shark_jaws2`: the shark bursting out of the water with the crash-test body in its jaws.
      - Score 8: it reads as a bite; the body sits half inside the snout (the jaw point is estimated from the shark's length).
+     - **SHARK_JAW_LOW (PC 29 Nov), the cause of the 8 measured:** MShark seen from the side has its mouth 0.40 of the length forward and 0.1 of the height under the middle; the chest was put at 0.42 IN the middle (inside the head), and `Angles(0, 90, 90)` laid the body ALONG the shark (in shark space head z -5.8, feet z -9.3: the feet past the nose). Now the chest is at 0.41 forward, 0.3 of the height down, turned `Angles(0, 0, 90)`: measured in a live bite, head x -1.1, foot x +2.4 at z -6.9 (across the jaw). The bite lasts ~1.2 s, so the still is the exact pose rebuilt in Edit with the same maths: capture `shark_jaw_pose2` (the body across under the jaw, head and legs out both sides). Blind score at the phase D gate.
    - The slingshot and the other animals already throw or grip the real body (the earlier 2.6 work: CHICKEN_GRIP, FROG_TONGUE_JOINT, MOLE_DRAG, PLANT_LIFT, WASHER, the bear and the T-rex).
 11. **DOG3** the new German Shepherd into the game (last).
 12. **The OWNER REQUEST LEDGER** (below): every line not yet ticked.
