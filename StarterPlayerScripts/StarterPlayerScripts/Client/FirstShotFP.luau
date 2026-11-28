@@ -188,7 +188,11 @@ local function autoEnter(slide: boolean): boolean
 	if st.on then
 		return true
 	end
-	if st.lab or st.seated or st.building or st.director or st.window or st.guided then
+	-- (FP_DURING_GUIDE, owner 28 Nov on a phone with a brand-new account: "I was asked to shoot a dummy, I shot, but did
+	-- not go into first person". The cause: the first-visit guide (PlayerGui FirstVisitGoal) blocked it, and its step is
+	-- exactly "shoot a dummy", so the very first shot never went in. The guide no longer blocks it.)
+	local guidedBlocks = st.guided and not (Config :: any).FP_DURING_GUIDE
+	if st.lab or st.seated or st.building or st.director or st.window or guidedBlocks then
 		return false
 	end
 	if FirstPerson.choseThird() then
