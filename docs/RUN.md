@@ -458,7 +458,7 @@ The owner said things were skipped. This is the full list from the chat since 26
   - stand still without jitter; walk upright (no leaning back, no "bodybuilder" elbows); legs never flicker on turns; heads stay on the neck walking (1.3, 1.10, 1.12, V7-2);
   - fall realistically by shots, blood loss; get up, fail to get up (V7 doc 3.2);
   - never walk into things or each other; never stuck in hedges or walls (**NEW check**: a 60 s capture at a busy spot); **PART 28 Nov late, `WALK_GIVE_UP`:** measured 60 s, every walker: 5 of 12 stood still while Walking for 1-34 s (against a bench and a bin 34 s, a lamp post 24 s), the detour swapping sides for ever (ActiveRagdoll). Now no step closer for 6 s = it gives the goal up and stands. After: 3 of 11, 1-12 s. Left: the lab may send it to the same blocked goal again;
-  - pick the bullets out after waking up (only the shots stay, no injuries);
+  - pick the bullets out after waking up (only the shots stay, no injuries); **TICKED 28 Nov late:** a lab body shot to KO (bones UpperTorso:2, RightLowerLeg:1, RightUpperLeg:3, RightUpperArm:3; 14 holes; open wounds) woke after 30 s: BoneStages cleared, the wounds closed (no open mark), 4 holes left (the newest);
   - bones break by weapon and number of hits, belly and back bones too, the bullet visible in the bone where it hit (2.3);
   - the angry friend shoves 1-3 times and punches the player (1.22);
   - at most 2-3 holes drip, the newest; a purple splash per hit; holes fade after 4 shots; **TICKED 28 Nov late:** 6 shots on one body left 4 holes, all 4 sharp (decal transparency 0), the older ones gone (HOLES_KEEP 4); the drips come only from the newest 3 holes (2 on phones) for 8 s by code (DRIPS_V2, BloodFx `dripHoles(model, 3, 8)`);
