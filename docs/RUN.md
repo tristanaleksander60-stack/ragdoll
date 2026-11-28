@@ -57,6 +57,16 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
 
 ## 3. INBOX (the owner's newest reports; the cloud writes here, the PC takes them FIRST after the preflight)
 Format: date, the owner's words (in English), what the screenshot shows, HYPOTHESIS (the cloud's code pointer, not proven).
+- **28 Nov night: "You still lag a lot in general, on all devices."** MEASURE FIRST, then fix the 3 biggest costs, then measure again. No guessing.
+  - **Measure (one 2-minute Play each: PC, phone emulator; with 1 player in the lab and 18 bodies):**
+    1. client FPS and frame time; the MicroProfiler's top 10 labels (scripts, physics, render);
+    2. server heartbeat (`Stats` HeartbeatTimeMs / server FPS) and its top scripts (the Script Performance window);
+    3. network: data received KB/s and ping (`Stats` DataReceiveKbps): 18 physics bodies of ~16 parts each replicate all the time;
+    4. render: draw calls, the count of parts and of lights with shadows (the map has ~63 lamps), particle emitters and Highlights;
+    5. client memory on the phone.
+  - **Suspects from the code (cloud, to check against the numbers):** 72 client modules hook a per-frame event (RenderStepped/Heartbeat); the server has 116 `while` loops and 20 per-frame hooks, many scanning every dummy every 0.25-0.5 s (Mourning, FirstAid, RagdollDirector, MapMachines per machine, LabCreatures, ...); the bodies' physics (4.6 ms measured); lamps casting shadows; the X-ray parts (entry above).
+  - **Typical wins once measured:** fewer bodies SIMULATED at once (sleep the still ones, the server keeps far ones parked); one shared scan per tick for all systems instead of one per system; per-frame hooks only while their feature is on screen; lamps without shadows except a few; StreamingEnabled with a sensible radius if it is off; static props merged or anchored and CanTouch/CanQuery off.
+  - **Targets:** phone 30+ FPS steady, PC 60, server heartbeat 55+, no hitch over 100 ms. Write the before and after numbers in the State; quality-score 8.5+.
 - **28 Nov night, the owner approved the bone idea: "make it like that for ALL the bones, so it is like cracking chalk, and super satisfying".** This extends the two entries below (bones smashed shot by shot; X-ray lag). The spec:
   - **Every bone, not only the long ones:** upper arm, forearm (2 bones), hand, thigh, shin (2 bones), foot, the ribs, the spine, the pelvis, the shoulder blades and collarbones, the skull and jaw. Each a real MeshPart from Blender (quality gate), built once per body and reused (the X-ray lag entry).
   - **Like chalk cracking:** each hit on a bone = a hairline crack line first, then chips flaking off with a little white dust puff (a small ParticleEmitter burst, chalky white, 0.3 s), then a chunk breaking out, then the bone snapping in two with a gap. The pieces that break off fall a little inside the glass limb and rest there (the limb holds them; no flying bits). Matte ivory, no red, no meat (kid-safe, GORE stays off).
