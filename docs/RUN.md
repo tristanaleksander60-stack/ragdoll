@@ -129,6 +129,7 @@ Format: date, the owner's words (in English), what the screenshot shows, HYPOTHE
 1. **0.13 / 0.17** walking sway lines: judge visually after section 2 (likely gone with animated bodies).
 2. **1.5** too many ragdolls by you (PART), **2.5** SPAWN_V2 step 3: one population system.
 3. **1.7** leaderboard scroll (prove with a scripted scroll; feel = owner check).
+   - **PC 28 Nov (7): the real cause FOUND and fixed (`BOARD_SCROLL_ACTIVE`).** `WorldGuiPass` (the fix for the mouse being caught by world signs) makes every world GUI with no button or text box INACTIVE, and the boards hold only a ScrollingFrame, so it switched them off too: in Play all 4 boards read gui Active false, list Active false, although the server builds the list Active. Now a GUI with a ScrollingFrame counts as input (WorldGuiPass.hasInput), and BoardScroll.take sets the moved board and its lists Active. Play: all 4 boards gui true / list true, every other world GUI still inactive (0 active), 0 errors. The wheel and the finger drag stay an OWNER CHECK (the MCP's mouse does not reach the game view).
 4. **1.8** T-rex and bear take the body in the mouth (PART).
    - **PC 28 Nov (6): DONE.** The bear was done earlier (archive 1.8, capture `bear_maul3`; DROPSPOT_STABLE).
    - **The T-rex, fixed here (`GRIP_CARRY`, CreatureGrip.grab):**

@@ -31,6 +31,16 @@ local function take(gui: Instance)
 	moved[gui] = panel
 	gui.Adornee = panel
 	gui.ResetOnSpawn = false
+	if Config.BOARD_SCROLL_ACTIVE then
+		-- (BOARD_SCROLL_ACTIVE: the lists were made with Active false; a wheel or a drag must reach them)
+		gui.Active = true
+		for _, d in gui:GetDescendants() do
+			if d:IsA("ScrollingFrame") then
+				d.Active = true
+				d.ScrollingEnabled = true
+			end
+		end
+	end
 	gui.Parent = pg
 	panel.AncestryChanged:Connect(function()
 		if not panel:IsDescendantOf(game) and moved[gui] then

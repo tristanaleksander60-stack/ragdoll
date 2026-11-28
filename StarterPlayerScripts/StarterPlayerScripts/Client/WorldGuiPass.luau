@@ -15,7 +15,10 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local WorldGuiPass = {}
 
 local function hasInput(g: Instance): boolean
+	-- (BOARD_SCROLL_ACTIVE, RUN 1.7 "you can't scroll the leaderboards": this pass made the boards inactive too, as they hold
+	-- no button, so the wheel and a drag never reached their list. A scrolling list is input as well.)
 	return g:FindFirstChildWhichIsA("GuiButton", true) ~= nil or g:FindFirstChildWhichIsA("TextBox", true) ~= nil
+		or (Config.BOARD_SCROLL_ACTIVE == true and g:FindFirstChildWhichIsA("ScrollingFrame", true) ~= nil)
 end
 
 local function pass(g: Instance)
