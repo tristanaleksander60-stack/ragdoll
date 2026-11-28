@@ -550,7 +550,7 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 				local crackC = Color3.fromRGB(54, 44, 40)
 				local zf = -D * 0.36 -- (the front of the ribcage / pelvis)
 				local yc = if chest then Hh * 0.08 else -Hh * 0.05
-				local t = math.min(W, D) * 0.05
+				local t = math.min(W, D) * 0.1 -- (0.05 was too thin to read at 3 m)
 				if st == 1 then
 					bit(Enum.PartType.Block, Vector3.new(W * 0.5, t * 0.5, t), at(CFrame.new(0, yc, zf) * CFrame.Angles(0, 0, math.rad(14))), crackC)
 				else
