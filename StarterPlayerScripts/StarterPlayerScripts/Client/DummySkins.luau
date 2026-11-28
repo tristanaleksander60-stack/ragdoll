@@ -786,6 +786,44 @@ local function limbGlow(limb: BasePart, folder: Instance)
 	hl.Parent = holder
 	holder.Parent = folder
 	table.insert(glows, holder)
+	-- (XRAY_GLASS_PIECES, owner's yes 28 Nov to the upload (asset 126635218089338): the shot limb shows a GLASS piece in its
+	-- own v6 shape round its bones, not only the bones. The 15 pieces (ReplicatedStorage.XrayAssets.Glass) carry their
+	-- offset from their bone in the v6 bind pose (BoneOffset); each is put on this body's DRAWN bone, scaled to its body,
+	-- welded to the limb, outside the Highlight model so the ivory fill stays on the bones.)
+	if XCfg.XRAY_GLASS_PIECES then
+		pcall(function()
+			local lib = ReplicatedStorage:FindFirstChild("XrayAssets")
+			local gl = lib and lib:FindFirstChild("Glass")
+			local tpl = gl and gl:FindFirstChild(limb.Name)
+			local sb = folder:FindFirstChild("SmoothBody")
+			local bone = sb and sb:FindFirstChild(limb.Name, true)
+			local off = tpl and tpl:GetAttribute("BoneOffset")
+			local base = ReplicatedStorage:FindFirstChild("SmoothBodyV6")
+			local baseMesh = base and base:FindFirstChildWhichIsA("MeshPart", true)
+			if tpl and tpl:IsA("MeshPart") and sb and sb:IsA("BasePart") and bone and bone:IsA("Bone") and typeof(off) == "CFrame" then
+				local k = if baseMesh then sb.Size.Y / baseMesh.Size.Y else 1
+				local piece = tpl:Clone()
+				piece.Name = "XrayGlassPiece"
+				piece:SetAttribute("Of", limb.Name)
+				piece.Size = tpl.Size * k
+				piece.CFrame = bone.TransformedWorldCFrame * (CFrame.new(off.Position * k) * off.Rotation)
+				piece.Anchored = false
+				local w = Instance.new("WeldConstraint")
+				w.Part0 = limb
+				w.Part1 = piece
+				w.Parent = piece
+				piece.Parent = folder
+				holder.Destroying:Connect(function()
+					piece:Destroy()
+				end)
+				task.delay(2, function()
+					if piece.Parent then
+						TweenService:Create(piece, TweenInfo.new(1), { Transparency = 1 }):Play()
+					end
+				end)
+			end
+		end)
+	end
 	while #glows > GLOW_MAX do
 		local old = table.remove(glows, 1)
 		if old and old.Parent then
