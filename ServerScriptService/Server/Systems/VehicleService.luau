@@ -372,6 +372,14 @@ local function make(kind: Kind, home: CFrame): (Model, BasePart, VehicleSeat)
 			-- (A cylinder's axis is its X: sideways across the car, as a wheel's.)
 			local w = piece(model, body, "Wheel", Vector3.new(d * 0.45, d, d), at, DARK, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
 			w.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.05, 0.1, 1, 1)
+			-- (WHEELCHAIR_ROLL, owner 28 Nov: "you can't drive a wheelchair forward or back". Measured: the drive gave it
+			-- 0.6 studs/s a frame and the next physics step took it all back: Roblox mixes two frictions by their weights,
+			-- so the wheels' 0.05 on the 0.4 ground worked as 0.23, a brake of ~44 studs/s2, more than the chair's whole
+			-- pull (~36). A wheelchair's wheels now carry the weight of the mix, so they roll at their own 0.05.)
+			if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).WHEELCHAIR_ROLL
+				and spec.look == "Wheelchair" then
+				w.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.05, 0.1, 100, 1)
+			end
 			piece(model, body, "Hub", Vector3.new(d * 0.47, d * 0.45, d * 0.45), at, Color3.fromRGB(200, 200, 205), Enum.Material.Metal, Enum.PartType.Cylinder).CanCollide = false
 		end
 	end

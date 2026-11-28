@@ -214,6 +214,7 @@ local Config = {
 	NEXT_TOTALS = true, -- the Next pill says your KOs in all / the KOs the next weapon needs in all, e.g. "37 / 50 KOs" (HudV3.drawNext)
 	FP_DURING_GUIDE = true, -- the first shot puts you in first person also while the first-visit guide ("shoot a dummy") is on screen; the guide blocked it, so a new player's first shot never went in (FirstShotFP autoEnter)
 	COUNTDOWN_SEEN = true, -- opening the gift (or the shop) while its countdown runs hides that countdown on the button until it is ready (gift) or over (shop); nobody has to watch it for 2 minutes (GiftClock, EventShop)
+	WHEELCHAIR_ROLL = true, -- owner 28 Nov: a wheelchair's wheels roll at their own low friction (FrictionWeight 100), so its small pull is not eaten by the ground (VehicleService wheels)
 	WEAPONS_KO_COUNT = true, -- owner 28 Nov: the weapons list shows your KOs in the header and "your / its KOs" on every locked weapon (ToolCatalog)
 	HOSPITAL_RIGHT2 = true, -- owner 28 Nov "more to the right": only buttons really on screen (every frame above them shown) push the hospital monitor in (HospitalCharts.clearOfButtons)
 	HOSP_CLOSE_NOW = true, -- owner 28 Nov: the cross puts the monitor into the arrow at once (the fade kept popping it back for HOLD s) (HospitalCharts.shotStep)
