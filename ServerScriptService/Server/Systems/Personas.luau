@@ -224,9 +224,7 @@ end
 
 function Personas.start()
 	local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
-	if not Config.PERSONAS then
-		return
-	end
+	-- (4.3 clean-up 28 Nov: PERSONAS is always on; its off path is gone)
 	task.spawn(function()
 		local dummies = Workspace:WaitForChild("Dummies", 120)
 		if not dummies then

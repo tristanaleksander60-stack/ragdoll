@@ -87,9 +87,7 @@ end
 
 function DropScore.start()
 	local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
-	if not Config.DROP_SCORE then
-		return
-	end
+	-- (4.3 clean-up 28 Nov: DROP_SCORE is always on; its off path is gone)
 	lazy("FxService").onMoment(function(kind: string, at: Vector3, speed: number, _toy: string, _who: number)
 		if kind == "Land" and speed >= 14 and (Config :: any).BOUNCE_SCORE then
 			local okB, was = pcall(bounce, at)

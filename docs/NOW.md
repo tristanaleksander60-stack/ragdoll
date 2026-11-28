@@ -60,6 +60,11 @@
 - Custom funnels: PlaytimeNew, PlaytimeAll, NewPhone/NewTablet/NewPC/NewConsole, ShopVisit, Vehicles (Pressed, SatFree, PassPrompt, Bought), Multiplayer. Retired: Tutorial, TakedownsNew.
 - Custom events: FirstUse, XrayToggle, BodyCardHidden, CPRDone, BowlingScore (a frame scores at most 30, so the buckets are 0-9 / 10-19 / 20-30, not 0-50/51-100/101+).
 
+## 28 Nov evening, /klar (v1470+): the new RUN.md
+- **Proven and built, each with a capture in RUN.md:** GAIT_CENTER (the stoop), GRIP_CARRY (the T-rex jaws), SHARK_REAL_BODY, the rocket pilot, the bicycle (0.16), the V7_WELD head, the V7-2 spike (stopped: it is the current design), lag numbers and the 2.1 cover rule.
+- **Clean-up (4.3):** the off paths are gone for BRICK_WALL, DROP_SCORE, PERSONAS, PICK_OUT and NPC_COMMANDS.
+- **LEFT:** the newspaper arm (0.14: the drawn arm hangs while the hand bone is raised), the scared hide capture (2.1), the V7-2 switch-over (its own run).
+
 ## 28 Nov afternoon, /klar loop (v1465): STOPPED, every RUN item and ledger line DONE / LEFT / OWNER CHECK
 - **New switches, all on, all in Studio (v1465 saved):**
   - `TELEPORT_LIFT_RESET` and `BOX_SOFT_PLACE`: 0 CALM_GUARD flings in the last runs (was 3 in 2.5 min);

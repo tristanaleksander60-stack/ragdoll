@@ -346,9 +346,7 @@ end
 NpcCommand.WAND_REACH = 60 -- studs: how far the Magic Wand reaches (22 Nov 2026)
 local talkOpen: { [Model]: (Player, boolean?) -> () } = {} -- the talk opener of each NPC (its prompt's and the wand's)
 function NpcCommand.start()
-	if not Config.NPC_COMMANDS then
-		return
-	end
+	-- (4.3 clean-up 28 Nov: NPC_COMMANDS is always on; its off path is gone)
 	remote = Net.event(Net.Names.NpcCommand)
 	remote.OnServerEvent:Connect(function(player: Player, action: unknown, npcInst: unknown, targetInst: unknown, toyId: unknown)
 		local now = os.clock()

@@ -216,9 +216,7 @@ end
 
 function PickOut.start()
 	local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
-	if not Config.PICK_OUT then
-		return
-	end
+	-- (4.3 clean-up 28 Nov: PICK_OUT is always on; its off path is gone)
 	local _ = Players
 	-- (never hold up the server's start: the Dummies folder comes later)
 	task.spawn(function()

@@ -500,9 +500,7 @@ end
 
 function BrickWall.start()
 	local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
-	if not Config.BRICK_WALL then
-		return
-	end
+	-- (4.3 clean-up 28 Nov: BRICK_WALL is always on; its off path is gone)
 	if Config.CAR_WALL then
 		BrickWall.REBUILD = 12 -- (F48: the wall rebuilds 10-15 s after it has fallen)
 	end

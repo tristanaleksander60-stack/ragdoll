@@ -119,6 +119,10 @@ Format: date, the owner's words (in English), what the screenshot shows, HYPOTHE
 
 ### 4.3 Clean-up rule (every run, after the items)
 Pick the 10 oldest switches that are ON and proven: delete their OFF paths (keep the behaviour), so the code gets simpler every run. Log them in NOW.md.
+- **PC 28 Nov (6): 5 done** (the ones with a plain `if not Config.X then return end` gate and one use): BRICK_WALL, DROP_SCORE, PERSONAS, PICK_OUT and NPC_COMMANDS lost their off paths.
+  - Play: 0 errors; all 18 bodies got a Persona; the NpcCommand remote exists; the brick wall is built.
+  - The next 5 need their client branches folded in too (GOLDEN_RUN in FirstTwo, BOWLING, BOO_MASK, CRUDE_HUMOR, MAP_ACTIVITIES); they are for the next run.
+  - Studio's PickOut lacked only the file's last newline (8060 against 8061), so the content is the same.
 
 
 ## HOW TO PROVE THINGS THE MCP CANNOT CLICK (learned 28 Nov: the MCP's mouse does not reach the game view)
