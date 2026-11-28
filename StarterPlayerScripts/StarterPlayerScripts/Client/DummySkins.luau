@@ -306,6 +306,29 @@ if XRAY_CALM then
 	BONE_END = Color3.fromRGB(214, 205, 182)
 end
 local MARROW = Color3.fromRGB(96, 44, 40)
+-- (XRAY_LITE, owner 28 Nov: "X-ray is very laggy". Measured on the PC: turning X-ray on built 4,176 bone Parts at once,
+-- each with a weld (every long bone in 13 slices, every finger and toe with 2 flares and 4 knuckles, 3 rods a rib), and
+-- the frame took 916 ms. Now a run of whole slices is ONE cylinder (a bone is sliced only where it is shot), fingers and
+-- toes have no knuckles, a rib is 2 rods, and the limbs are built a couple a frame instead of all in one.)
+local XCfg = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
+local XRAY_LITE = XCfg.XRAY_LITE == true
+-- (XRAY_SHATTER, owner 28 Nov: "you must SEE the bones being smashed". With GORE off every mark was cleared, so the bone
+-- never broke. Now the shots chip it away bit by bit, kid-safe: ivory with grey shadow in the gaps, never red.)
+local XRAY_SOFT_BREAK = XCfg.XRAY_SHATTER == true and XCfg.GORE == false
+local CHIP = Color3.fromRGB(150, 140, 124)
+local buildSlot, buildSlotAt = 0, 0
+local function nextBuildDelay(): number
+	if not XRAY_LITE then
+		return 0
+	end
+	local now = os.clock()
+	if now - buildSlotAt > 0.3 then
+		buildSlot = 0
+	end
+	buildSlotAt = now
+	buildSlot += 1
+	return buildSlot * 0.008 -- (about 2 limbs a frame)
+end
 local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: string, hits: number)
 	local rng = Random.new(#limb.Name * 7 + 3) -- (the same bone every time it is drawn again)
 	local size = skin.Size
@@ -372,8 +395,12 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 					local p3 = Vector3.new(side * W * 0.43, y - drop * 0.5, -D * 0.06)
 					local w4 = if i < 4 then 0.07 else 0.2 -- (the low ribs stop short of the sternum)
 					local p4 = Vector3.new(side * W * w4, y - drop, -D * 0.33)
-					rod(p1, p2, r)
-					rod(p2, p3, r)
+					if XRAY_LITE then
+						rod(p1, p3, r) -- (XRAY_LITE: one rod round the side)
+					else
+						rod(p1, p2, r)
+						rod(p2, p3, r)
+					end
 					rod(p3, p4, r * 0.9, if i < 4 then BONE else BONE_END)
 				end
 				-- the shoulder blade and the collarbone
@@ -452,7 +479,7 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 		table.insert(marks, { y = ({ 0.06, -0.24, 0.27, -0.06, 0.16, -0.34, 0.36, -0.15 })[i] * len, x = (if i % 2 == 0 then 1 else -1) * thick, hard = 0.8 })
 	end
 	-- (BODY_V2 0, gore off: the bone stays whole in X-ray; a break comes with BODY_V2 1b.)
-	if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).GORE == false then
+	if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).GORE == false and not XRAY_SOFT_BREAK then
 		table.clear(marks)
 	end
 	local boneXs: { number } = if key == "LowerArm" then { -thick * 0.62, thick * 0.62 } elseif key == "LowerLeg" then { -thick * 0.32, thick * 0.92 } else {}
@@ -478,9 +505,25 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 	local function bone(x: number, z: number, t: number, length: number, knuckle: number)
 		local half = length / 2
 		local step = length * 0.94 / SLICES
-		for k = 1, SLICES do
+		local small = XRAY_LITE and (key == "Hand" or key == "Foot")
+		local k = 0
+		while k < SLICES do
+			k += 1
 			local y = -length * 0.47 + (k - 0.5) * step
 			local g = gone(x, y, step)
+			if XRAY_LITE and g == 0 then
+				-- (XRAY_LITE: this slice and the whole ones after it as one cylinder)
+				local k2 = k
+				while k2 < SLICES and gone(x, -length * 0.47 + (k2 + 0.5) * step, step) == 0 do
+					k2 += 1
+				end
+				local y1, y2 = -length * 0.47 + (k - 1) * step, -length * 0.47 + k2 * step
+				local mid = math.abs((y1 + y2) / 2) / half
+				local wide = t * (0.95 + 0.22 * mid * mid)
+				bit(Enum.PartType.Cylinder, Vector3.new(y2 - y1 + step * 0.04, wide, wide), CFrame.new(x, (y1 + y2) / 2, z) * turn, BONE)
+				k = k2
+				continue
+			end
 			local mid = math.abs(y) / half
 			local wide = t * (0.92 + 0.22 * mid * mid) -- (slim in the middle)
 			if g < 0.9 then
@@ -490,7 +533,7 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 				local tilt = math.rad(rng:NextNumber(-16, 16)) * g
 				bit(Enum.PartType.Cylinder, Vector3.new(step * (1.04 + 0.1 * g), wide * left, wide * left * rng:NextNumber(1 - 0.25 * g, 1)),
 					CFrame.new(x + math.cos(side) * off, y, z + math.sin(side) * off) * CFrame.Angles(tilt, 0, tilt * 0.8) * turn,
-					if g < 0.12 then BONE else BONE:Lerp(MARROW, math.min(0.55, g * 0.6)))
+					if g < 0.12 then BONE else BONE:Lerp(if XRAY_SOFT_BREAK then CHIP else MARROW, math.min(0.55, g * 0.6)))
 			end
 			if g > 0.3 then
 				-- Splinters: standing out of the broken edges, the more the worse.
@@ -509,6 +552,9 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 			if g < 0.85 then
 				local left = 1 - g * 0.55
 				bit(Enum.PartType.Block, Vector3.new(t * 1.45, length * 0.24, t * 1.35) * left, CFrame.new(x, at * 0.84, z), BONE, true) -- (the flare)
+				if small then
+					continue -- (XRAY_LITE: no knuckles on a finger or toe)
+				end
 				bit(Enum.PartType.Block, Vector3.new(t * 1.15, t * 1.2, t * 1.3) * knuckle * left, CFrame.new(x - t * 0.46 * knuckle, at * 0.97, z), BONE_END, true)
 				if g < 0.45 then
 					bit(Enum.PartType.Block, Vector3.new(t * 1.15, t * 1.2, t * 1.3) * knuckle, CFrame.new(x + t * 0.46 * knuckle, at * 0.97, z), BONE_END, true)
@@ -594,7 +640,7 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 				bit(Enum.PartType.Block, Vector3.new(w * 0.55, thick * 0.1, w), CFrame.new(k * w * 0.3, y0 + (if k == 0 then thick * 0.18 else 0), 0) * CFrame.Angles(0, 0, math.rad(if k == 0 then -32 else 32)), crack)
 			end
 			if stage >= 3 then
-				bit(Enum.PartType.Block, Vector3.new(w * 1.1, thick * (if stage == 4 then 0.55 else 0.3), w * 1.1), CFrame.new(0, y0 - thick * 0.3, 0), MARROW)
+				bit(Enum.PartType.Block, Vector3.new(w * 1.1, thick * (if stage == 4 then 0.55 else 0.3), w * 1.1), CFrame.new(0, y0 - thick * 0.3, 0), if XRAY_SOFT_BREAK then CHIP else MARROW)
 			end
 			if stage == 4 then
 				for _ = 1, 4 do
@@ -940,6 +986,9 @@ local function dress(model: Model)
 				local prev = x.n or n
 				x.n = n
 				if n > prev then
+					if x.till > 0 and XRAY_SOFT_BREAK then
+						x.till = os.clock() + XRAY_TIME -- (XRAY_SHATTER: each new hit on a showing limb keeps it showing)
+					end
 					for other, ox in xrays do
 						if other ~= d.Name and ox.till == 0 then
 							ox.from = ox.n or ox.from
@@ -949,13 +998,20 @@ local function dress(model: Model)
 				if x.till == 0 and n - x.from >= XRAY_SHOTS then
 					x.till = os.clock() + XRAY_TIME
 					local name = d.Name
-					task.delay(XRAY_TIME, function()
-						-- (owner's test, 27 Nov: the 3 s end for every limb, the torso too: the count starts again from
-						-- the limb's latest count, so it needs 3 NEW hits; the old wound match never matched the torso and
-						-- left its X-ray on for good)
-						x.from, x.till = x.n or 0, 0
-						showHurt()
-					end)
+					local function endLater(wait: number)
+						task.delay(wait, function()
+							if x.till > 0 and os.clock() < x.till - 0.05 then
+								endLater(x.till - os.clock()) -- (XRAY_SHATTER: a later hit kept it on)
+								return
+							end
+							-- (owner's test, 27 Nov: the 3 s end for every limb, the torso too: the count starts again from
+							-- the limb's latest count, so it needs 3 NEW hits; the old wound match never matched the torso and
+							-- left its X-ray on for good)
+							x.from, x.till = x.n or 0, 0
+							showHurt()
+						end)
+					end
+					endLater(XRAY_TIME)
 					local _ = name
 				end
 				local clear = (x.till > 0 and n > 0) or xrayAll[model] == true
@@ -996,7 +1052,7 @@ local function dress(model: Model)
 					skin:SetAttribute("Xray", now)
 					local limb, key = d, string.gsub(string.gsub(d.Name, "^Left", ""), "^Right", "")
 					-- (A moment later: the round's own hole is there by then.)
-					task.delay(if clear then 0.15 else 0, function()
+					task.delay(if clear then 0.15 + nextBuildDelay() else 0, function()
 						if folder.Parent ~= model or skin:GetAttribute("Xray") ~= now then
 							return
 						end
