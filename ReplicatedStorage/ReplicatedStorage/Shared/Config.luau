@@ -402,7 +402,7 @@ local Config = {
 	TURN_STEP = true, -- F73 part 2: a turn pose with stepping feet, cycle hysteresis (in 0.6 / out 0.3), walks round corners in an arc, curved arrivals home, low foot friction upright, the TURN TWIST detector (ActiveRagdoll, DummyLife, LegJitter)
 	NAV_SNAP = true, -- F72 rest: every Home goes through NavTarget.snap (moved to the nearest free spot when inside or against a solid part or the lava; cached), and a walker pressed against something (under 30 % of its speed for 0.4 s) takes the open side at once (ActiveRagdoll, Shared/Ragdoll/NavTarget)
 	NAV_BLOCKCAST = true, -- F72: obstacles are seen with a body-sized Blockcast whose look-ahead grows with speed (2.5-7 studs), and the detour takes the more open side (ActiveRagdoll blocked/clearAhead)
-	NAV_BUMP_LOG = true, -- F72: ActiveRagdoll counts detours, other-side tries and waits for a car, printed once a minute ([NavBump]); a moving car in the way is waited for, not walked round
+	NAV_BUMP_LOG = false, -- (OFF for launch, 28 Nov: a diagnostic that prints in live servers; turn on only to debug) -- F72: ActiveRagdoll counts detours, other-side tries and waits for a car, printed once a minute ([NavBump]); a moving car in the way is waited for, not walked round
 	NAV_ALWAYS = true, -- F72: RagdollNav puts its waypoint in NavHome (followed before Home) and never overwrites Home, so every walk gets a path, moving goals too (re-planned when the goal moved 4 studs, max 1/s)
 	M4_CLEAN = true, -- M4 part 1: no tree belts, belt walls, bush rows, hedges, flower beds or room gates; trees only in a 50-stud edge band, at most 70 (LabOwnerMap m4Clean, Unstick)
 	REF_LOOK = true, -- M4 THE LOOK: the lab's light like the references (ClockTime 14, Brightness 2, grey ambient 70/128, Atmosphere 0.35 / 0.25 / (199,199,199), haze 1, no glow or tint) (Client/ZoneLighting)
@@ -797,7 +797,7 @@ local Config = {
 	PHONE_MORE_FLAT = true, -- NOW 1.6: MORE on a phone starts with MAPS, LAB, REWARDS, SETTINGS (HudMenu)
 	PHONE_AUTO_FP = false, -- (audit 27 Nov) picking a weapon or the first hit no longer pulls a TOUCH screen into first person (a phone had no visible way back)
 	NEVER_VANISH = true, -- F90 (owner 27 Nov): RagdollDirector.mayRemove guards moves/hides; Unstick pushes instead of teleporting in view; path walkers swap for a real ragdoll instead of fading (Systems/PathSwap, Client/PathWalkers)
-	REMOVAL_LOG = true, -- F90: every guarded removal or move of a ragdoll is printed; "in view: YES" is a bug
+	REMOVAL_LOG = false, -- (OFF for launch, 28 Nov: a diagnostic that prints in live servers; turn on only to debug) -- F90: every guarded removal or move of a ragdoll is printed; "in view: YES" is a bug
 	PHONE_BIG_HOTBAR = true, -- NOW 1.8: a landscape phone's hotbar slots 62 x 56 (was 54 x 48) (PokeController.plan)
 	-- LAB 10/10 (owner, 26 Nov 2026: "Hele labbet skal tages fra 2/10 til 10/10"; docs/LAB10.md): the crash-test lab:
 	-- everything in zones round a test floor (Shared/LabLayout10), the compound frame (Systems/LabV10), a sunny

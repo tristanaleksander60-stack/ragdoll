@@ -390,6 +390,25 @@ function stick(body: Body, inst: Instance)
 		inst.Anchored = true
 	end)
 end
+-- V7_WELD (owner 28 Nov: "their head does not hang on the body when they walk", "they still don't hold the phone").
+-- The cause: under RAGDOLL_V7 the ENGINE draws the skin from the physics parts every frame, but the round head, the props
+-- in the hand, the holes and the bandages were moved by drive(), which runs every frame only for bodies near and in front
+-- of the camera; the others are drawn at FAR_RATE (15 a second), so on a walking body these lagged behind the skin: the
+-- head came off the neck, the phone trailed the hand. Under V7 each drawn bone sits at a FIXED offset from its physics
+-- part, so once placed they are now WELDED (on this screen) to that part and the engine carries them every frame, at no
+-- Lua cost.
+local V7_WELD = (Config :: any).V7_WELD == true
+local function weldLocal(inst: BasePart, to: BasePart): WeldConstraint
+	local w = Instance.new("WeldConstraint")
+	w.Name = "V7Weld"
+	w.Part0 = to
+	w.Part1 = inst
+	w.Parent = inst
+	inst.Massless = true
+	inst.CanCollide = false
+	inst.Anchored = false
+	return w
+end
 -- HAND_PROPS (owner, 4th time: "the newspaper etc. is still not in the hand"). The cause: a held prop (the newspaper,
 -- the phone, tweezers, a tool) is welded to the hidden physics hand with an offset made for the OLD body (Newspaper
 -- gripOf: "DummySkins draws it lower"); on the v6 body the DRAWN hand sits elsewhere and moves with the drawn arm, so the
@@ -492,25 +511,6 @@ local function placeProps(body: Body, parts: { BasePart }, cframes: { CFrame })
 			end
 		end
 	end
-end
--- V7_WELD (owner 28 Nov: "their head does not hang on the body when they walk", "they still don't hold the phone").
--- The cause: under RAGDOLL_V7 the ENGINE draws the skin from the physics parts every frame, but the round head, the props
--- in the hand, the holes and the bandages were moved by drive(), which runs every frame only for bodies near and in front
--- of the camera; the others are drawn at FAR_RATE (15 a second), so on a walking body these lagged behind the skin: the
--- head came off the neck, the phone trailed the hand. Under V7 each drawn bone sits at a FIXED offset from its physics
--- part, so once placed they are now WELDED (on this screen) to that part and the engine carries them every frame, at no
--- Lua cost.
-local V7_WELD = (Config :: any).V7_WELD == true
-local function weldLocal(inst: BasePart, to: BasePart): WeldConstraint
-	local w = Instance.new("WeldConstraint")
-	w.Name = "V7Weld"
-	w.Part0 = to
-	w.Part1 = inst
-	w.Parent = inst
-	inst.Massless = true
-	inst.CanCollide = false
-	inst.Anchored = false
-	return w
 end
 local function unstickAll(body: Body)
 	local B = body :: any
