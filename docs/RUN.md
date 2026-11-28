@@ -76,6 +76,13 @@ Format: date, the owner's words (in English), what the screenshot shows, HYPOTHE
      - Capture `rex_whip_carry` (PC): the body in the T-rex's jaws, purple blood flying.
    - Score 8.5: in the mouth, real bite wounds; the body sits a little in front of the teeth (MouthOffset).
 5. **1.11** lag on a good PC (PART): with section 2 and V7_IDLE, measure again.
+   - **PC 28 Nov (6), measured (V7_WELD/V7_IDLE on, 40 s into a Play, PC view):**
+     - 18 bodies, all 18 simulated by the player's client, 0 asleep (LAGFREE_SLEEP only sleeps dead or knocked-out bodies lying still).
+     - Client `RenderCPUFrameTime` averages 7.1 ms (max 9.8): room for well over 60 FPS.
+     - Physics step 4.6 ms (max 5.3), heartbeat 1.3 ms, memory 2906 MB (Studio with the editor).
+     - The earlier V7_WELD on/off comparison: CPU 5.7-7.4 against 6.5-7.6 ms.
+   - **Phones:** Lab gives a phone 9 bodies (tablet 14, console 20, PC 18) and parks the far ones. 9 balancing bodies are about 2.3 ms of physics at PC speed, about 7-9 ms on a phone 3-4x slower: within a 30 FPS frame. Studio cannot measure a real phone, so FPS on a real phone is an OWNER CHECK.
+   - The bigger lever stays V7-2: animated bodies, which need no balancing physics. See section 2's spike line.
 6. **1.12** legs bug (LEFT): section 2.
 7. **1.18** rocket pilot: prove the built pilot (steer, chase camera, the blast).
    - **PC 28 Nov (6): DONE (PC view).** The rocket prompt was fired from the client once its demo flight had ended (it waits while busy), and `PilotRocket` was set.
