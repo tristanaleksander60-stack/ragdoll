@@ -25,7 +25,9 @@ BulletHoles.BLEEDS_FOR = 60 -- s a hole on a body is a place it bleeds from
 BulletHoles.SKIN_FIT = 0.86 -- (0.36.6: the ellipse a hole sits on, as a share of the skin box; well inside, since the sculpted mesh is thinner than its box)
 BulletHoles.SKIN_SINK = 0.06 -- studs a hole ball sits under that ellipse
 
-local HOLE = Color3.fromRGB(26, 24, 30)
+-- (RUN item 2 round 14, BODY_LEADER: both reviewers: "black dots all over the body"; the leader's hit bodies carry small
+-- violet stains where they were hit, so the hole is a dark violet wound mark instead of black)
+local HOLE = if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).BODY_LEADER then Color3.fromRGB(78, 26, 132) else Color3.fromRGB(26, 24, 30)
 local SCORCH = Color3.fromRGB(92, 88, 84)
 local BODY_HOLE = Anatomy.BLOOD_DARK
 local PHONE = game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").KeyboardEnabled
