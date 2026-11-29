@@ -36,6 +36,9 @@ local BAD_AT = 0.58 -- bleed (%/s, all its wounds) a piece is badly hurt from
 -- Row 6 (Config.INJURY_V2; BODY_V2 4b): STAGES per piece, counted from its hits: 1 bruised (1-2 hits, a light lavender),
 -- 2 hurt (3-4, a stronger violet), 3 badly hurt (5+, deep violet); the bandage is a gauze wrap with offset ridges, a
 -- taped loose end and, at stage 3, a violet seep spot; a head hit twice gets a head wrap.
+-- (BLOCKY_BODY, ANATOMY_PLAN A2/A5: the drawn limb is a plain copy of the block itself, same size and place, so the X-ray,
+-- bruises and bandages that work on a skin keep working; no sculpted mesh, no shape fit, no crash-test rings.)
+local BLOCKY = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).BLOCKY_BODY == true
 local INJURY_V2 = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).INJURY_V2 == true
 local INJURY_HEAL = INJURY_V2 and (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).INJURY_HEAL == true
 local GAUZE = Color3.fromRGB(235, 232, 222)
@@ -926,7 +929,7 @@ end
 
 local function dress(model: Model)
 	local source = template
-	if not source or model:FindFirstChild("Skins") then
+	if (not source and not BLOCKY) or model:FindFirstChild("Skins") then
 		return
 	end
 	-- (Worn, like a hat: the ragdoll leaves it out of the body it simulates.)
@@ -936,9 +939,19 @@ local function dress(model: Model)
 	local tint: { [string]: number } = {}
 	for _, d in model:GetChildren() do
 		if d:IsA("BasePart") and d.Name ~= "Head" and d.Name ~= "HumanoidRootPart" then
-			local src = source:FindFirstChild(d.Name, true)
-			if src and src:IsA("MeshPart") then
-				local skin = src:Clone()
+			local src: BasePart? = nil
+			if BLOCKY then
+				local p = Instance.new("Part")
+				p.Size = d.Size
+				p.CFrame = d.CFrame
+				p.Material = d.Material
+				src = p
+			elseif source then
+				local found = source:FindFirstChild(d.Name, true)
+				src = if found and found:IsA("MeshPart") then found else nil
+			end
+			if src then
+				local skin = if BLOCKY then src else src:Clone()
 				skin:ClearAllChildren()
 				skin.Name = d.Name
 				skin.Anchored = false
@@ -946,9 +959,11 @@ local function dress(model: Model)
 				skin.CanQuery = false
 				skin.CanTouch = false
 				skin.Massless = true
-				skin.TextureID = ""
-				skin.Material = DummySkins.MATERIAL
-				skin.Reflectance = DummySkins.REFLECTANCE
+				if skin:IsA("MeshPart") then
+					skin.TextureID = ""
+				end
+				skin.Material = if BLOCKY then d.Material else DummySkins.MATERIAL
+				skin.Reflectance = if BLOCKY then d.Reflectance else DummySkins.REFLECTANCE
 				for _, sa in skin:GetChildren() do
 					if sa:IsA("SurfaceAppearance") then
 						sa:Destroy() -- (V10: a surface appearance would bring its own shine back)
@@ -957,11 +972,11 @@ local function dress(model: Model)
 				skin.Color = d.Color
 				-- (V10, owner: "legs and hips must hang together"): the thighs reach up into the hips (LEG_REACH of their
 				-- length, upward only, so the knees stay where they are).
-				local up = if d.Name == "LeftUpperLeg" or d.Name == "RightUpperLeg" then DummySkins.LEG_REACH elseif d.Name == "LowerTorso" then -DummySkins.HIP_REACH else 0
-				skin.Size = Vector3.new(d.Size.X, d.Size.Y * (DummySkins.OVERLAP + math.abs(up)), d.Size.Z)
+				local up = if BLOCKY then 0 elseif d.Name == "LeftUpperLeg" or d.Name == "RightUpperLeg" then DummySkins.LEG_REACH elseif d.Name == "LowerTorso" then -DummySkins.HIP_REACH else 0
+				skin.Size = if BLOCKY then d.Size else Vector3.new(d.Size.X, d.Size.Y * (DummySkins.OVERLAP + math.abs(up)), d.Size.Z)
 				skin.CFrame = d.CFrame * CFrame.new(0, d.Size.Y * up / 2, 0)
 				local key = string.gsub(string.gsub(d.Name, "^Left", ""), "^Right", "")
-				local fit = if shaped then FIT[key] else nil
+				local fit = if shaped and not BLOCKY then FIT[key] else nil
 				if fit then
 					skin.Size = d.Size * fit
 					local side = if string.sub(d.Name, 1, 4) == "Left" then 1 elseif string.sub(d.Name, 1, 5) == "Right" then -1 else 0
@@ -1026,7 +1041,7 @@ local function dress(model: Model)
 	-- crash-test details: dark joint rings at the elbows, knees and ankles,
 	-- and the yellow and black test targets on both sides of the head and on
 	-- the chest. All of it welded to the limbs on this screen only (no network, no physics).
-	if DummySkins.DETAILS then
+	if DummySkins.DETAILS and not BLOCKY then
 		local DARK = Color3.fromRGB(56, 60, 68)
 		local function ring(limbName: string, top: boolean, thick: number, grow: number)
 			local limb = model:FindFirstChild(limbName)

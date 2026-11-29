@@ -309,7 +309,8 @@ local function step(dt: number)
 end
 
 function RealHands.start()
-	if Config.REAL_HANDS == false then
+	-- (BLOCKY_BODY, ANATOMY_PLAN A: the classic body keeps its block hands; no finger meshes)
+	if Config.REAL_HANDS == false or (Config :: any).BLOCKY_BODY then
 		return
 	end
 	local _ = Players.LocalPlayer

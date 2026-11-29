@@ -152,7 +152,7 @@ local function segment(model: Model)
 		end
 	end
 	-- Every screen dresses it in the sculpted mannequin (client DummySkins: nothing extra is sent).
-	model:SetAttribute("Mannequin", not (Config :: any).BLOCKY_BODY) -- (BLOCKY_BODY: the blocks are shown, no sculpted skin)
+	model:SetAttribute("Mannequin", true) -- (BLOCKY_BODY: DummySkins dresses it in plain copies of its own blocks)
 	model:SetAttribute("Seed", math.random() * 10) -- (its own zigzag when it panics: ActiveRagdoll)
 end
 -- The engine gives a dynamic head with the face baked into its texture. Dummies need a face that
