@@ -92,8 +92,22 @@ LikePrompt.MIN_PLAYED = 3 * 60
 LikePrompt.WOW_COMBO = 10
 LikePrompt.WOW_DELAY = 2.5 -- s after the moment (its own toast first)
 
+LikePrompt.HAPPY_FPS = 28
+LikePrompt.HAPPY_KOS = 5
+local fps = 60
 function LikePrompt.start()
 	build()
+	do -- (LIKE_HAPPY: this screen's frame rate over the last 20 s, counted cheaply)
+		local frames, since = 0, os.clock()
+		game:GetService("RunService").Heartbeat:Connect(function()
+			frames += 1
+			local span = os.clock() - since
+			if span >= 20 then
+				fps = frames / span
+				frames, since = 0, os.clock()
+			end
+		end)
+	end
 	local asked = false
 	local played = 0
 	local function ask()
@@ -102,6 +116,14 @@ function LikePrompt.start()
 		end
 		asked = true
 		task.spawn(function()
+			-- (LIKE_HAPPY, owner 29 Nov "too many dislikes": a player whose game stutters or who has hardly played is the one
+			-- who votes down; the window waits until this screen runs smoothly (HAPPY_FPS over the last 20 s) and the player has
+			-- knocked over HAPPY_KOS. No reward of any kind (Roblox rules).)
+			if (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).LIKE_HAPPY then
+				while not (fps >= LikePrompt.HAPPY_FPS and ((player:GetAttribute("Takedowns") :: number?) or 0) >= LikePrompt.HAPPY_KOS) do
+					task.wait(10)
+				end
+			end
 			-- (Never on top of the first minute, a replay, the build drawer or another window.)
 			while PokeController.firstMinute() or ReplayController.isPlaying() or player:GetAttribute("Building") == true or Controller.getCurrent() ~= nil do
 				task.wait(1)
@@ -134,6 +156,8 @@ function LikePrompt.start()
 	Net.event(Net.Names.Progress).OnClientEvent:Connect(function(kind: unknown, data: unknown)
 		if kind == "Notice" and type(data) == "string" and (string.find(data, "BULLSEYE") or string.find(data, "CHASE CLEARED")) then
 			wow()
+		elseif kind == "Unlock" and (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).LIKE_HAPPY then
+			wow() -- (LIKE_HAPPY: a new weapon is a happy moment too)
 		elseif kind == "Combo" and type(data) == "table" and type((data :: any).count) == "number" and (data :: any).count >= LikePrompt.WOW_COMBO then
 			wow()
 		end
