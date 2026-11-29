@@ -260,6 +260,7 @@ local Config = {
 	HIT_CLUTCH = true, -- ANATOMY_PLAN D1: a hit standing body puts a hand to the spot (head / belly / thigh) for 1.2 s (Bones.hit sets Mood ClutchHigh/Mid/Low; Poses)
 	WRITHE = false, -- LEFT 29 Nov (4 staging tries could not put an awake hurt body on the ground: shots only flinch (SHOT_FLINCH), Launch knocks it Out, Shove and ActiveRagdoll.hit only stumble). ANATOMY_PLAN D3: a hurt, awake body lying still curls its knees up 1.2 s in every 3 s for its first 8 s down (ActiveRagdoll)
 	ALL_OPEN = true, -- ANATOMY_PLAN I-1 (owner 29 Nov "nothing locked; do as the biggest ragdoll games"): every KO-ladder weapon is open from the start (Toys.add unlockAt 0); KOs stay the score; the Robux buy-now tiers have nothing left to sell (OWNER CHECK)
+	BAR_10 = true, -- ANATOMY_PLAN I-2: a weapon bar of 10 slots on 1-0, a new player's bar full (Toys.SLOTS, DEFAULT_LOADOUT); phones show as many as fit
 	HOLE_POOL_SAFE = true, -- DISLIKES 29 Nov: the top live error (BulletHole Parent locked): a hole is on the spare pile once, and a destroyed one is dropped (BulletHoles)
 	SEAT_STALE_FIX = true, -- DISLIKES 29 Nov: after being put out of a locked seat the client's SeatPart stayed set (speedometer stuck on screen); a stale seat is left properly (VehicleClient)
 	SEAT_NO_AUTO_BUY = true, -- DISLIKES 29 Nov: jumping onto a locked vehicle's seat no longer opens Roblox's buy window by itself (only the Drive prompt does); a notice says how (VehicleService)

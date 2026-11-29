@@ -347,6 +347,12 @@ local DEFAULT_LOADOUT = if Config.START_BAR_V9 then { "Blaster", "Grab", "Grenad
 -- replace" step right when WEAPONS unlocks; it lines up with the ~19 s session drop: AUDIT.md 1.3.)
 -- (23 Nov 2026, owner: "only 3 slots in the hotbar, and only the next locked weapon".)
 local SLOTS = 3
+-- (I-2 BAR_10, ANATOMY_PLAN I, owner 29 Nov "do as the biggest ragdoll games": a bar of up to 10 weapons on 1-0, like
+-- Hyper Realistic Ragdoll; a new player's bar is full. A landscape phone shows as many as fit (PokeController.plan).)
+if Config.BAR_10 then
+	SLOTS = 10
+	DEFAULT_LOADOUT = { "Blaster", "Grab", "Grenade", "Bat", "Launch", "SMG", "Shotgun", "Sniper", "Rocket", "Bow" }
+end
 
 -- V9-3b (owner, 21 Nov 2026: "bigger gaps between unlocking new weapons"; Config.LADDER_V9): the
 -- first rungs stay as they are (up to LADDER_V9_KEEP: the first presents in the first minutes), then
