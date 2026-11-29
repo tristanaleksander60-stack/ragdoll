@@ -1552,6 +1552,60 @@ function DummySkins.xrayIsOn(): boolean
 end
 
 function DummySkins.start()
+	-- (00a BLOCKY_OUTLINE, the blind reviewers' cause named in all 4 rounds: the light body melts into the near-white
+	-- floors. The nearest bodies get a thin dark outline (a Highlight, outline only, hidden behind walls); Highlights
+	-- are capped per screen, so at most 6 on a phone and 10 on a PC, moved to the nearest every 0.5 s.)
+	if BLOCKY and (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).BLOCKY_OUTLINE then
+		task.spawn(function()
+			local UIS = game:GetService("UserInputService")
+			local cap = if UIS.TouchEnabled and not UIS.KeyboardEnabled then 6 else 10
+			local lines: { [Model]: Highlight } = {}
+			while true do
+				task.wait(0.5)
+				local camera = Workspace.CurrentCamera
+				local dummies = Workspace:FindFirstChild("Dummies")
+				if camera and dummies then
+					local eye = camera.CFrame.Position
+					local list = {}
+					for _, m in dummies:GetChildren() do
+						local pe = m:IsA("Model") and m:GetAttribute("Mannequin") == true and m:FindFirstChild("LowerTorso")
+						if pe and pe:IsA("BasePart") then
+							local d = (pe.Position - eye).Magnitude
+							if d < 120 then
+								table.insert(list, { m = m, d = d })
+							end
+						end
+					end
+					table.sort(list, function(a, b)
+						return a.d < b.d
+					end)
+					local want: { [Model]: boolean } = {}
+					for i = 1, math.min(cap, #list) do
+						want[list[i].m] = true
+					end
+					for m, h in lines do
+						if not want[m] or not m.Parent then
+							h:Destroy()
+							lines[m] = nil
+						end
+					end
+					for m in want do
+						if not lines[m] then
+							local h = Instance.new("Highlight")
+							h.Name = "BlockyOutline"
+							h.FillTransparency = 1
+							h.OutlineColor = Color3.fromRGB(38, 34, 58)
+							h.OutlineTransparency = 0.15
+							h.DepthMode = Enum.HighlightDepthMode.Occluded
+							h.Adornee = m
+							h.Parent = m
+							lines[m] = h
+						end
+					end
+				end
+			end
+		end)
+	end
 	if INJURY_HEAL then
 		-- (row 6: the bruises heal with time, so each body's look is checked again every 15 s; nothing is redrawn
 		-- unless its stage changed)

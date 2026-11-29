@@ -190,6 +190,12 @@ local function giveExpressiveFace(model: Model)
 	image.Name = "Image"
 	image.BackgroundTransparency = 1
 	image.Size = UDim2.fromScale(1, 1)
+	if (Config :: any).BLOCKY_BODY then
+		-- (00b: the face filled under a third of the head front at phone distance; 1.3x, centred, the rest clips)
+		image.AnchorPoint = Vector2.new(0.5, 0.5)
+		image.Position = UDim2.fromScale(0.5, 0.52)
+		image.Size = UDim2.fromScale(1.3, 1.3)
+	end
 	image.Image = Assets.Faces.Neutral
 	image.Parent = gui
 	gui.Parent = head
