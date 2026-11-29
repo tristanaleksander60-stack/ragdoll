@@ -25,6 +25,13 @@ local Anatomy = require(Shared:WaitForChild("Anatomy"))
 
 local RED = if (require(Shared:WaitForChild("Config")) :: any).HEAVY_BLOOD and (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then Color3.fromRGB(104, 34, 204) elseif (require(Shared:WaitForChild("Config")) :: any).HEAVY_BLOOD then Color3.fromRGB(118, 38, 190) else Anatomy.BLOOD -- (score round 3: the pale lilac read as paint on the light floor; mild_heavy is a deeper purple) (the name stays: it is the blood's colour, now purple)
 local LIGHT = Color3.fromRGB(196, 130, 255) -- highlight drops
+-- (per-point round 5, BODY_LEADER: both reviewers: the drops and splats read as glossy 3D orbs floating above the ground;
+-- the leader's are flat matte stains. The amount (HEAVY_BLOOD, the owner's) is unchanged: only the light dab and the
+-- light drops go.)
+local FLAT = (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER == true
+if FLAT then
+	LIGHT = RED
+end
 local INK = Anatomy.BLOOD_DARK -- the thin dark edge under the blobs (cartoon outline)
 local GRAVITY = 80 -- studs/s², snappier than the world: cartoon arcs
 -- (V9-NOW 6: capped by device: a phone keeps far fewer.)
@@ -219,7 +226,9 @@ function BloodFx.splat(at: Vector3, radius: number, normal: Vector3?)
 			table.insert(pieces, { offset = Vector2.new(math.cos(angle), math.sin(angle)) * d, r = radius * rng:NextNumber(0.14, 0.22), color = RED, ink = false })
 		end
 		-- One light dab on the big blob: glossy cartoon paint.
-		table.insert(pieces, { offset = Vector2.new(-radius * 0.3, -radius * 0.25), r = radius * 0.28, color = LIGHT, ink = false })
+		if not FLAT then
+			table.insert(pieces, { offset = Vector2.new(-radius * 0.3, -radius * 0.25), r = radius * 0.28, color = LIGHT, ink = false })
+		end
 	end
 	-- Ink edges first (underneath, a little larger), then the blobs on top, each layer a little
 	-- higher so they never flicker.
