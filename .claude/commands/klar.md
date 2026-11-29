@@ -31,15 +31,18 @@ Do `RUN.md` section 0 "RUN ORDER", steps 1-12, in that order, in its 5 phases; a
 
 **NEVER stop for the owner:** not for a test, a look, a yes or a question. Those go in the final message: under OWNER CHECK in the test list, or under Questions with the default you chose. A step waiting for the owner's opinion is built behind its switch, proven, and you move on.
 
-**THE END RULE (owner 29 Nov: "it goes in circles doing the same thing 7 times"):**
-- When phase E's FINAL RELEASE CHECK has passed, you are DONE: write the ONE final message at once and stop. Nothing more is built or rescored after it.
-- An item that is LEFT or switched OFF is NEVER tried again in the same run, and in a later run only when a NEW cause is written down first. Rescoring the same thing with a small tweak is not a new try.
-- The newcomer phase score is a MEASUREMENT for the gate, not a loop: if it is higher than live, publish and move on; the next cause goes into the final message.
-- Each item gets at most 4 rounds in TOTAL, counted across runs (the State shows the count).
+**NEVER WAIT FOR /klar (owner 29 Nov, the 20th time: "do EVERYTHING before you stop").** A run, or a /loop tick, NEVER ends with "needs a new /klar", "needs a new cause in RUN.md", "nothing left" or "waiting". When the plan's steps are done you go on to RUN.md "NEXT WORK" (below section 0) and work it top to bottom. When that list is empty too, you MAKE the next item yourself:
+1. Read the live data (`tools/SessionReport`, the funnels).
+2. Pick the biggest loss: where most players leave, or the worst FPS.
+3. Find its cause in the code, write it into NEXT WORK yourself, then build it, prove it and score it.
+YOU write the new cause; never ask the owner or the cloud for it.
 
-**Stop ONLY when:**
-- (a) every step of RUN.md section 0 is DONE or LEFT, the FINAL RELEASE CHECK passes and phase E is published; or
-- (b) Studio or the MCP cannot be reached after 3 tries.
+**NO CIRCLES (owner 29 Nov: "it does the same thing 7 times"):**
+- An item LEFT or switched OFF is not touched again until YOU have measured a NEW cause and written it in its State. A small tweak plus a rescore is not a new cause. Move to the next item instead.
+- At most 4 rounds per item in total, across runs.
+- The newcomer phase score is a measurement for the gate: if it is higher than live, publish (the Alt+P line) and go on.
+
+**After every 3-5 finished items:** run the gate (smoke round, version bump, What's New), give the ONE Danish line "Klar: tryk Alt+P", and go straight on. That line is not a stop.
 
 **These are NOT reasons to stop (the owner was woken at night by a run that stopped for them, 28 Nov):**
 - "The rest needs the owner's test" / "OWNER CHECK": an OWNER CHECK item is noted and you go straight on to the next item. It never ends a run.

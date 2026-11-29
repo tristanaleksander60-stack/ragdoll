@@ -31,7 +31,30 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
   - **Phase D:** 2.6 (the other killers' deaths), 2.7, 2.5, 1.12, the hero drag; the death effects' icons, texts and prices for the final message; 38 ledger lines.
   - **Phase E:** the full smoke round, the council, the final release check.
 
-**STATE 29 Nov 01:35 (cloud): the run is FINISHED.** 0.80.3 passed the smoke round, the final release check and the council (ship with caveats). The PC then kept retrying the guide glow (rounds 1-4: 6.3, 7.5, 7.1, still off) and CPR hand samples: that is the circle the owner saw. Per klar.md's END RULE these stay LEFT and go in the final message. The next `/klar` writes the final message FIRST (0.80.3 ready for Alt+P; the owner checks: a cheap phone's FPS with the 1200 radius, cut to 600 if it stutters; the friend invite with 2 accounts) and builds nothing old again.
+**STATE 29 Nov 01:35 (cloud): the run is FINISHED.** 0.80.3 passed the smoke round, the final release check and the council (ship with caveats). The PC then kept retrying the guide glow (rounds 1-4: 6.3, 7.5, 7.1, still off) and CPR hand samples: that is the circle the owner saw. Per klar.md's END RULE these stay LEFT and go in the final message. Now go on with NEXT WORK below (item 1: the 39 % of phones that leave within 60 s) and never stop to wait for /klar.
+
+### NEXT WORK (after section 0's steps; work top to bottom, never stop at the end of it: make the next item from the live data, klar.md "NEVER WAIT FOR /klar")
+1. **39 % of PHONE visits leave within 60 s (the PC's own finding, 29 Nov; the biggest loss).**
+   - **Measure first,** split by what happened before they left:
+     - seconds from join to the first frame;
+     - seconds from join to the lab built around them (streamed in);
+     - FPS in those 60 s;
+     - whether they saw a ragdoll, tapped once, or got a first hit;
+     - all of it per build: 0.80.1 vs 0.80.3 when it is live.
+   - **HYPOTHESES (cloud):**
+     - (a) **The load time.** MAP_STREAM_V2 raised the target radius 400 -> 1200, so a phone may stream far more before it is playable. Fix: a phone streams the lab first (RequestStreamAroundAsync at the spawn, a smaller radius for phones through the device level, 400-600), and the far map comes later.
+     - (b) **A black or empty screen** while LoadCover waits.
+     - (c) **Nothing to do in the first 10 s:** no body close, the guide line late.
+   - **Fix the measured one,** then prove it with the phone emulator's join-to-first-hit time and the share leaving in 60 s on the next live build.
+2. **The guide glow** (4 rounds, 6.3-7.5, OFF): touch it only with a new measured cause from item 1's data.
+3. **The CPR hands** (3.2 studs in one sample): find why that sample differs (another body in the kneel spot, a slope?), then fix it.
+4. **Step 5's run** (LEFT): fleeing bodies limp or stay under 6 studs/s. Find why the run gait is not reached.
+5. **TORSO_CHALK step 2:** the separate ribs, sternum and vertebrae.
+6. **The open items:** 2.6 (the other killers' own deaths), 2.5 (SPAWN_V2 step 3), 1.12 (legs), the hero drag.
+7. **The ledger lines** not ticked, each with a capture.
+8. **The death effects:** icons, texts and prices for the owner (49/49/79/99/99).
+9. **MAP_STREAM_V2 steps 3-4:** StreamingMesh LOD on the big models, persistent landmarks.
+10. **Then:** make the next item from the live data (klar.md).
 
 **THE GATE RULE (no shortcuts):** a phase is READY only when its State shows ALL of these:
 1. a quality-score line for each of its items (9+ or switched OFF);

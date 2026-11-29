@@ -7,7 +7,7 @@ Studio place "[💥] Ragdoll Havoc", placeId 126037745825106, universe 107747753
   1. the preflight (push the cloud's code, parse it, one Play);
   2. RUN.md section 0 "RUN ORDER", steps 1-12 in order in its 5 phases, WITHOUT stopping; after each phase its PUBLISH GATE and a publish of both places;
   3. for each item, the exact cause found in the code and the fix proven by a capture on PC and in the phone emulator;
-  4. STOP only when every item is DONE or LEFT and phase E is published, with ONE Danish "Test selv" list for everything.
+  4. NEVER stop to wait for `/klar`: after the plan, RUN.md "NEXT WORK", then the next item YOU find in the live data (klar.md "NEVER WAIT FOR /klar"). Every 3-5 items: the gate and one Danish "Klar: tryk Alt+P" line, then go on. Stop only if Studio is unreachable or the owner says stop.
 
   `docs/OVERVIEW.md` and `docs/NOW.md` are background and history. Do not read the big plans whole (`docs/V9_PLAN.md`, `docs/V8_PLAN.md`): grep them.
 - **Who fixes bugs:** the PC session owns every bug end to end (reproduce, measure, cause, fix, prove). A cloud session writes the owner's reports into RUN.md's INBOX with HYPOTHESIS pointers and does NOT push game code during a run unless an item is marked CLOUD (RUN.md section 1).
