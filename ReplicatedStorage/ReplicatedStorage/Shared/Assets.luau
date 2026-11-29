@@ -18,7 +18,8 @@ local CLASSIC = {
 	Dizzy = "rbxassetid://126977223312031",
 }
 local CLASSIC_MOOD = {
-	Neutral = "Smirk", Blink = "Smirk", Ouch = "Hurt", Dizzy = "Dizzy", Scared = "Scared", Grumpy = "Angry",
+	Neutral = "Smile", Blink = "Smile", -- (00i: the smirk's two dots and a short line read as a skull at a distance; the classic smile)
+	 Ouch = "Hurt", Dizzy = "Dizzy", Scared = "Scared", Grumpy = "Angry",
 	Worried = "Worried", Pain = "Hurt", Angry = "Angry", Sad = "Worried", Relieved = "Smile", Scared2 = "Scared",
 	Dead = "KO", LookC = "Smirk", LookL = "Smirk", LookR = "Smirk", LookU = "Smirk", LookD = "Smirk",
 	TalkA = "Smirk", TalkB = "Smirk", Smile = "Smile",

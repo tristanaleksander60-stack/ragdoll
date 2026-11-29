@@ -73,6 +73,7 @@ Shop.WHATS_NEW = table.freeze({
 			"New look: classic blocky ragdolls!",
 			"Bigger purple splats and pools",
 			"New faces that react when you hit them",
+			"Ragdolls wear coloured shirts now",
 		},
 	},
 	{
