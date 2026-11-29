@@ -2722,7 +2722,7 @@ local function hideOld(folder: Instance, o: Vector3)
 	end
 	local dressF = folder:FindFirstChild("Dress")
 	local arms = dressF and dressF:FindFirstChild("MechArmsStand")
-	if arms then
+	if arms and not (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).ARMS_SIGN then -- (ARMS_SIGN, 29 Nov: the arms are back, earned by time played)
 		arms:Destroy() -- (map round 2: the 4 mech arms are gone; M9: destroyed, not hidden)
 	end
 	local labs = Workspace:FindFirstChild("Labs")

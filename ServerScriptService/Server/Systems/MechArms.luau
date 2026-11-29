@@ -256,6 +256,19 @@ function MechArms.buildStand(folder: Instance, origin: Vector3)
 	prompt.Parent = press
 	-- (23 Nov 2026: on a phone or tablet the stand only puts them on; a button on the screen takes them off.)
 	prompt.Triggered:Connect(function(player: Player)
+		-- (ARMS_PLAY_MIN, owner 29 Nov: the arms are earned by time played, not by likes: locked until the player has played
+		-- that many minutes in all; the sign beside the stand says it.)
+		local need = (require(Shared:WaitForChild("Config")) :: any).ARMS_PLAY_MIN
+		if type(need) == "number" and need > 0 and player:GetAttribute("MechArms") ~= true then
+			local played = lazy("ProgressService").playSecondsOf(player) or 0
+			if played < need * 60 then
+				local left = math.max(1, math.ceil(need - played / 60))
+				pcall(function()
+					lazy("ProgressService").notice(player, string.format("Play %d more min to unlock the MECHANICAL ARMS", left))
+				end)
+				return
+			end
+		end
 		if player:GetAttribute("MechArms") == true then
 			local okS, rec = pcall(function()
 				return lazy("SessionStats").recordFor(player)
@@ -266,6 +279,51 @@ function MechArms.buildStand(folder: Instance, origin: Vector3)
 		end
 		MechArms.toggle(player)
 	end)
+	-- (ARMS_SIGN, owner 29 Nov: "a nice wooden sign in front of the spawn: X = Mechanical Arms, with a cool icon"): a plank
+	-- sign on two posts beside the stand, facing the spawn, readable from both sides.
+	local cfg = require(Shared:WaitForChild("Config")) :: any
+	if cfg.ARMS_SIGN and type(cfg.ARMS_PLAY_MIN) == "number" then
+		local wood, dark = Color3.fromRGB(150, 104, 64), Color3.fromRGB(96, 64, 38)
+		local at = floorAt(ground + side * 6)
+		local face = CFrame.lookAt(at, Vector3.new(origin.X, at.Y, origin.Z))
+		local function plank(name: string, size: Vector3, cf: CFrame, colour: Color3, material: Enum.Material): Part
+			local p = part(name, size, colour, material)
+			p.Anchored, p.CanCollide, p.CanQuery, p.Massless = true, true, true, false
+			p.CFrame = cf
+			p.Parent = m
+			return p
+		end
+		for _, sx in { -3.3, 3.3 } do
+			plank("SignPost", Vector3.new(0.6, 7.6, 0.6), face * CFrame.new(sx, 3.8, 0), dark, Enum.Material.Wood)
+		end
+		local board = plank("ArmsSign", Vector3.new(6, 4.4, 0.4), face * CFrame.new(0, 5.2, 0), wood, Enum.Material.WoodPlanks)
+		plank("ArmsSignTop", Vector3.new(7.4, 0.4, 0.7), face * CFrame.new(0, 7.6, 0), dark, Enum.Material.Wood)
+		for _, sideFace in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = sideFace
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 50
+			gui.LightInfluence = 1
+			local list = Instance.new("UIListLayout")
+			list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			list.VerticalAlignment = Enum.VerticalAlignment.Center
+			list.Parent = gui
+			for i, line in { { string.format("PLAY %d MIN", cfg.ARMS_PLAY_MIN), 0.22, Color3.fromRGB(255, 236, 200) }, { "\u{1F9BE}", 0.4, Color3.new(1, 1, 1) }, { "MECHANICAL ARMS", 0.24, Color3.fromRGB(255, 255, 255) } } do
+				local t = Instance.new("TextLabel")
+				t.LayoutOrder = i
+				t.BackgroundTransparency = 1
+				t.Size = UDim2.fromScale(0.9, line[2] :: number)
+				t.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
+				t.TextScaled = true
+				t.TextColor3 = line[3] :: Color3
+				t.TextStrokeColor3 = Color3.fromRGB(60, 36, 20)
+				t.TextStrokeTransparency = 0.3
+				t.Text = line[1] :: string
+				t.Parent = gui
+			end
+			gui.Parent = board
+		end
+	end
 	m.Parent = folder
 end
 
