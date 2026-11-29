@@ -212,6 +212,7 @@ function Crosshair.bonesOf(model: Instance?): number
 	end
 	return n
 end
+local koMomentAt = -math.huge
 function Crosshair.localHit(knocked: boolean, body: Instance?)
 	localMarkAt = os.clock()
 	if knocked then
@@ -225,6 +226,27 @@ function Crosshair.localHit(knocked: boolean, body: Instance?)
 		local bones = if knocked and (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).BONE_COUNT then Crosshair.bonesOf(body) else 0
 		if bones > 0 then
 			ko.Text = ko.Text .. string.format(" %d BONE%s", bones, if bones == 1 then "" else "S")
+		end
+	end
+	-- (E4 XRAY_KO_MOMENT, ANATOMY_PLAN E: the store-page moment: a KO you cause gets 0.4 s of slow motion round the body
+	-- and the X-ray for 0.8 s (the skeleton and its broken bones), at most once in 6 s; not when the X-ray is on anyway.)
+	if knocked and body and (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).XRAY_KO_MOMENT
+		and os.clock() - koMomentAt >= 6 then
+		local pe = body:FindFirstChild("LowerTorso")
+		if pe and pe:IsA("BasePart") then
+			koMomentAt = os.clock()
+			pcall(function()
+				(require(script.Parent:WaitForChild("SlowMotion")) :: any).moment(pe.Position, 14, 0.4)
+			end)
+			pcall(function()
+				local DS = require(script.Parent:WaitForChild("DummySkins")) :: any
+				if not DS.xrayIsOn() then
+					DS.setXray(true)
+					task.delay(0.8, function()
+						DS.setXray(false)
+					end)
+				end
+			end)
 		end
 	end
 	Crosshair.hit(false, knocked)

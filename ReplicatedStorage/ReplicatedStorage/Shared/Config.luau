@@ -263,6 +263,7 @@ local Config = {
 	BAR_10 = true, -- ANATOMY_PLAN I-2: a weapon bar of 10 slots on 1-0, a new player's bar full (Toys.SLOTS, DEFAULT_LOADOUT); phones show as many as fit
 	CARD_CLEAR_SHOOT = true, -- found 29 Nov (A06): the body card covered the top of SHOOT; on a touch screen it shrinks to end 6 px above SHOOT (BodyCard.place)
 	BONE_COUNT = true, -- ANATOMY_PLAN E3: the KO stamp adds the broken bones, "KO! 7 BONES" (Crosshair.localHit, from BoneStages)
+	XRAY_KO_MOMENT = true, -- ANATOMY_PLAN E4: a KO you cause: 0.4 s slow motion round the body and 0.8 s of X-ray, at most once in 6 s (Crosshair.localHit)
 	HOLE_POOL_SAFE = true, -- DISLIKES 29 Nov: the top live error (BulletHole Parent locked): a hole is on the spare pile once, and a destroyed one is dropped (BulletHoles)
 	SEAT_STALE_FIX = true, -- DISLIKES 29 Nov: after being put out of a locked seat the client's SeatPart stayed set (speedometer stuck on screen); a stale seat is left properly (VehicleClient)
 	SEAT_NO_AUTO_BUY = true, -- DISLIKES 29 Nov: jumping onto a locked vehicle's seat no longer opens Roblox's buy window by itself (only the Drive prompt does); a notice says how (VehicleService)
