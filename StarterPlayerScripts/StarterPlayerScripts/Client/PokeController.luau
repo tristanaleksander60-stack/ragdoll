@@ -724,6 +724,10 @@ local drawTools: (picking: boolean) -> () -- (below, with the pick chip)
 local toolsIconOnly = false -- UI v2: the WEAPONS slab shows its icon alone (drawTools)
 local toolsPicking = false
 
+-- (I-2 BAR_PAGES, ANATOMY_PLAN I: a 10-slot bar on a landscape phone shows only as many as fit between the thumbs (5 on the
+-- A06); a small arrow after the last slot turns to the next ones, so all 10 are reachable without WEAPONS.)
+local barPage = 0
+local pageButton: TextButton? = nil
 local function layout()
 	local frame, gui, slotsBox = barFrame, barGui, slotsFrame
 	if not frame or not gui or not slotsBox then
@@ -760,9 +764,48 @@ local function layout()
 			drawTools(toolsPicking)
 		end
 	end
+	local paged = (Config :: any).BAR_PAGES and touch and #list > plan.shown and plan.shown >= 1
+	local offset = 0
+	if paged then
+		offset = barPage * plan.shown
+		if offset >= #list then
+			barPage, offset = 0, 0
+		end
+	end
+	if (Config :: any).BAR_PAGES then
+		if paged and not pageButton then
+			local b = Instance.new("TextButton")
+			b.Name = "BarPage"
+			b.Text = "\u{25B6}"
+			b.TextScaled = true
+			b.Font = Enum.Font.GothamBlack
+			b.TextColor3 = Color3.new(1, 1, 1)
+			b.BackgroundColor3 = Color3.fromRGB(30, 32, 44)
+			b.BackgroundTransparency = 0.2
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 8)
+			corner.Parent = b
+			b.Activated:Connect(function()
+				barPage += 1
+				layout()
+			end)
+			b.Parent = slotsBox
+			pageButton = b
+		end
+		if pageButton then
+			pageButton.Visible = paged
+			if paged then
+				pageButton.Size = UDim2.fromOffset(math.floor(w * 0.55), h)
+				pageButton.Position = UDim2.fromOffset((lead + plan.shown) * (w + GAP), 0)
+			end
+		end
+	end
 	for id, slab in slabs do
 		local index = table.find(list, id)
-		if index and index > plan.shown then
+		if index and paged then
+			local at = index - offset
+			index = if at >= 1 and at <= plan.shown then at else nil
+		elseif index and index > plan.shown then
 			index = nil -- (a small landscape phone: past the slots that fit)
 		end
 		local root = slab.button.root

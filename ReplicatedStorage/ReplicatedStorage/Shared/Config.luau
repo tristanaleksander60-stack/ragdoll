@@ -265,6 +265,7 @@ local Config = {
 	BONE_COUNT = true, -- ANATOMY_PLAN E3: the KO stamp adds the broken bones, "KO! 7 BONES" (Crosshair.localHit, from BoneStages)
 	XRAY_KO_MOMENT = true, -- ANATOMY_PLAN E4: a KO you cause: 0.4 s slow motion round the body and 0.8 s of X-ray, at most once in 6 s (Crosshair.localHit)
 	HOLE_POOL_PROBE = true, -- live read 29 Nov: the only error signature left (8 % of 0.80.5 visits) was a destroyed pooled hole being parented again; HOLE_POOL_SAFE's Parent = nil test never fails on a destroyed part, so the spare is now probed on a folder outside the game (BulletHoles.takeSpare)
+	BAR_PAGES = true, -- ANATOMY_PLAN I-2: on a phone the 10-slot bar pages with a small arrow after the last slot that fits (PokeController.layout)
 	HOLE_POOL_SAFE = true, -- DISLIKES 29 Nov: the top live error (BulletHole Parent locked): a hole is on the spare pile once, and a destroyed one is dropped (BulletHoles)
 	SEAT_STALE_FIX = true, -- DISLIKES 29 Nov: after being put out of a locked seat the client's SeatPart stayed set (speedometer stuck on screen); a stale seat is left properly (VehicleClient)
 	SEAT_NO_AUTO_BUY = true, -- DISLIKES 29 Nov: jumping onto a locked vehicle's seat no longer opens Roblox's buy window by itself (only the Drive prompt does); a notice says how (VehicleService)
