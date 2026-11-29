@@ -1317,7 +1317,8 @@ function ActiveRagdoll.addPlaster(part: BasePart)
 		local p = Instance.new("Part")
 		p.Name = "Plaster"
 		p.Size = Vector3.new(0.9, 0.28, part.Size.Z + 0.06)
-		p.Color = Color3.fromRGB(250, 240, 225)
+		-- (BLOCKY_BODY A4: a plaster beige that reads on the light grey block)
+		p.Color = if (GameConfig :: any).BLOCKY_BODY then Color3.fromRGB(236, 206, 168) else Color3.fromRGB(250, 240, 225)
 		p.Material = Enum.Material.Fabric
 		p.CanCollide = false
 		p.CanQuery = false
