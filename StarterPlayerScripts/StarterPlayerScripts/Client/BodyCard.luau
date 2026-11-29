@@ -102,7 +102,7 @@ task.spawn(function()
 		if touch and view and view:IsA("GuiObject") and view.Visible and view.AbsoluteSize.X > 0 and (not camGui:IsA("ScreenGui") or camGui.Enabled) then
 			b.Position = UDim2.fromOffset(view.AbsolutePosition.X - g.AbsolutePosition.X - 6, 10)
 		end
-		g.Enabled = Settings.cardHidden() and not ViewMode.isLab()
+		g.Enabled = Settings.cardHidden() and not ViewMode.isLab() and not (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).SCAN_V2
 		task.wait(0.2)
 	end
 end)
@@ -473,6 +473,9 @@ end
 
 -- Show the card for `model` (nil: hide it).
 function BodyCard.show(model: Model?)
+	if (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).SCAN_V2 then
+		model = nil -- (RUN item 3: the scan card replaces the automatic body card, as in the leader's)
+	end
 	if model == body then
 		return
 	end

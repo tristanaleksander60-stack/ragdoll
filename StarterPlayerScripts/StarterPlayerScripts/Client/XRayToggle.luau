@@ -18,6 +18,12 @@ local OFF = Color3.fromRGB(30, 34, 44)
 local ON = Color3.fromRGB(60, 160, 255)
 
 function XRayToggle.start()
+	if Config.SCAN_V2 then -- (RUN item 3: the scan replaces the X-ray button; its key and the chip open the scan)
+		local Scan = require(script.Parent:WaitForChild("Scan")) :: any
+		Scan.start()
+		XRayToggle.toggle = Scan.toggle
+		return
+	end
 	if not Config.XRAY_V2 then
 		return
 	end

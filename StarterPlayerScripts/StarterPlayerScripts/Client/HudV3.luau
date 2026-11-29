@@ -1270,6 +1270,9 @@ function HudV3.start()
 					end
 					local left = sp.X
 					local width = if right then (right.AbsolutePosition.X + right.AbsoluteSize.X) - sp.X else ss.X
+					if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).SCAN_V2 then
+						width = ss.X -- (RUN item 3: REVIVE over Shop, SCAN over the tile beside it, as in the leader's)
+					end
 					local cx = left + width / 2
 					local top = sp.Y - 6 - rb.AbsoluteSize.Y
 					local base = rg.AbsolutePosition

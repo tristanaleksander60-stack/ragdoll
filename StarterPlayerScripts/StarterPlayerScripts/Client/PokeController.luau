@@ -1939,6 +1939,7 @@ local function wandPress(viewportPosition: Vector2): boolean?
 	return true
 end
 
+PokeController.scanHook = nil :: ((Vector2) -> boolean)?
 function PokeController.pressAt(viewportPosition: Vector2): boolean
 	local wand = wandPress(viewportPosition)
 	if wand ~= nil then

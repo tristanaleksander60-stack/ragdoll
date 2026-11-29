@@ -187,6 +187,12 @@ local function onPress(key: any, input: InputObject?, at: Vector2)
 		pointers[key] = { input = input, start = at, position = at, began = os.clock(), movedAt = os.clock(), role = "claimed" }
 		return
 	end
+	-- (RUN item 3, SCAN_V2: in scan mode a tap or click on a ragdoll picks it for the scan card; it is not a shot.)
+	local scanHook = (PokeController :: any).scanHook
+	if scanHook and scanHook(at) then
+		pointers[key] = { input = input, start = at, position = at, began = os.clock(), movedAt = os.clock(), role = "claimed" }
+		return
+	end
 	local p: Pointer = { input = input, start = at, position = at, began = os.clock(), movedAt = os.clock(), role = "pending" }
 	if not input and not BuildController.isActive() and PokeController.beginCharge() then
 		(p :: any).charge = true

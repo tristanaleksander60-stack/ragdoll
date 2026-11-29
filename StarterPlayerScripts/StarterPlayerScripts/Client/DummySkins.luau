@@ -1600,6 +1600,27 @@ function DummySkins.setXray(on: boolean)
 		end
 	end)
 end
+-- (RUN item 3, SCAN_V2: the scan shows ONLY the picked body in X-ray; nil gives every body its normal look back.)
+function DummySkins.xrayOnly(target: Model?)
+	for model in xrayAll do
+		if model ~= target then
+			xrayAll[model] = nil
+			pcall(skull, model, false)
+			local fn = refreshers[model]
+			if fn and model.Parent then
+				pcall(fn)
+			end
+		end
+	end
+	if target and not xrayAll[target] then
+		local fn = refreshers[target]
+		if fn then
+			xrayAll[target] = true
+			pcall(skull, target, true)
+			pcall(fn)
+		end
+	end
+end
 function DummySkins.xrayIsOn(): boolean
 	return xrayOn
 end
