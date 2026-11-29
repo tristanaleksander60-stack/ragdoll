@@ -28,7 +28,7 @@ local CLASSIC_MOOD = {
 -- small eyes, a short flat mouth". The thin set (art/faces/thin/make_thin.py), drawn on the full canvas; the resting face
 -- is the leader's smirk.)
 if (Config :: any).BODY_LEADER then
-	CLASSIC.Smirk = "rbxassetid://78224810777788" -- (round 4: both reviewers: theirs is grumpy-deadpan, near black, angled frowning brows, bigger) (round 3 deadpan: 133130627222687) -- (round 3: the leader's resting face is deadpan: narrow eyes, flat brows, a short straight mouth, dark grey)
+	CLASSIC.Smirk = "rbxassetid://88278585677192" -- (round 5: both reviewers: the steep V read angry; theirs is bored-deadpan, level brows with a slight slant) (round 4 grumpy: 78224810777788) -- (round 4: both reviewers: theirs is grumpy-deadpan, near black, angled frowning brows, bigger) (round 3 deadpan: 133130627222687) -- (round 3: the leader's resting face is deadpan: narrow eyes, flat brows, a short straight mouth, dark grey)
 	CLASSIC.Smile = "rbxassetid://123034215539646"
 	CLASSIC.Worried = "rbxassetid://91610481664502"
 	CLASSIC.Scared = "rbxassetid://74947700105141"

@@ -42,3 +42,8 @@ im, d = canvas()
 for cx in (112, 144): d.ellipse([P(cx - 6, 120), P(cx + 6, 129)], fill=K3)
 d.line([P(100, 106), P(121, 113)], fill=K3, width=5 * S); d.line([P(135, 113), P(156, 106)], fill=K3, width=5 * S)
 d.line([P(119, 147), P(139, 146)], fill=K3, width=5 * S); save(im, "grumpy")
+# Round 5: bored-deadpan (both round 4 reviewers: the steep V read angry): level brows with a slight slant, thin lines.
+im, d = canvas()
+for cx in (112, 144): d.ellipse([P(cx - 5, 121), P(cx + 5, 128)], fill=K3)
+d.line([P(101, 110), P(121, 113)], fill=K3, width=4 * S); d.line([P(135, 113), P(155, 110)], fill=K3, width=4 * S)
+d.line([P(120, 147), P(137, 147)], fill=K3, width=4 * S); save(im, "bored")

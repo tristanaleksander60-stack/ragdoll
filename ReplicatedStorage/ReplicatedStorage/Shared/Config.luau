@@ -1037,7 +1037,7 @@ local Config = {
 	COMPRESSOR = true, -- (owner, 21 Nov 2026: the hydraulic press on the robot vacuum's spot; a ragdoll thrown on the bed is pressed: Compressor)
 	-- V9-P fix round 2: the plaster strips on a broken limb are not drawn (on the sculpted skins they read as
 	-- stray geometry); they still mark the break (DummyLife's limp), and the vitals monitor shows it.
-	PLASTER_VISIBLE = true, -- (on with BLOCKY_BODY, 29 Nov) (BLOCKY_BODY A4, 29 Nov: the server's crossed strips are sized on the block, which is now the drawn body; was false for the v6 skin)
+	PLASTER_VISIBLE = false, -- (RUN item 2 round 5, BODY_LEADER: both reviewers named the tan strips on a shot body; the leader's bodies carry none. The break still limps and shows on the card.) -- (on with BLOCKY_BODY, 29 Nov) (BLOCKY_BODY A4, 29 Nov: the server's crossed strips are sized on the block, which is now the drawn body; was false for the v6 skin)
 	SHOT_FLINCH = true,
 	SHOT_ONE_KILL_POWER = 2.4,
 	NEWCOMER_DAMAGE = 2.5,

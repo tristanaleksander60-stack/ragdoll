@@ -1575,8 +1575,19 @@ function DummySkins.start()
 				Lighting.EnvironmentDiffuseScale = 0.45
 			end
 		end
+		-- (round 5, a new way after 3 colour rounds: the shadow side is lit by OutdoorAmbient (128 grey in the lab); held
+		-- at 96 so the unlit sides of a near-white body go grey like the leader's while the lit side stays bright)
+		local function dim()
+			local o = Lighting.OutdoorAmbient
+			if o.R > 0.377 then
+				local k = 0.376 / o.R
+				Lighting.OutdoorAmbient = Color3.new(o.R * k, o.G * k, o.B * k)
+			end
+		end
 		cap()
+		dim()
 		Lighting:GetPropertyChangedSignal("EnvironmentDiffuseScale"):Connect(cap)
+		Lighting:GetPropertyChangedSignal("OutdoorAmbient"):Connect(dim)
 	end
 	-- (00a BLOCKY_OUTLINE, the blind reviewers' cause named in all 4 rounds: the light body melts into the near-white
 	-- floors. The nearest bodies get a thin dark outline (a Highlight, outline only, hidden behind walls); Highlights
