@@ -673,6 +673,11 @@ local function tryPick(at: Vector2): boolean
 	if not on then
 		return false
 	end
+	-- (owner 29 Nov: "you must be able to shoot with X-ray on": once a ragdoll is picked, a tap or click is a shot again; a
+	-- new pick needs SCAN pressed again (or the card's x).)
+	if body and (Config :: any).SCAN_SHOOT then
+		return false
+	end
 	local m = bodyAt(at)
 	if m then
 		pick(m)
