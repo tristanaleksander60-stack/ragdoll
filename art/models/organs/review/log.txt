@@ -1,0 +1,129 @@
+00:02.562  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\Heart_front.png'
+00:02.593  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\Heart_three_quarter.png'
+00:02.625  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\Heart_top.png'
+00:02.672  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\Heart_silhouette.png'
+Info: QuadriFlow: Remeshing completed
+INFO Draco is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_meshopt_bridge.dll
+12:55:01 | INFO: Starting glTF 2.0 export
+12:55:01 | INFO: Extracting primitive: Mesh
+12:55:01 | INFO: Primitives created: 1
+12:55:01 | INFO: Finished glTF 2.0 export in 0.05641794204711914 s
+00:03.734  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\LungLeft_front.png'
+00:03.781  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\LungLeft_three_quarter.png'
+00:03.812  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\LungLeft_top.png'
+00:03.843  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\LungLeft_silhouette.png'
+
+Info: QuadriFlow: Remeshing completed
+12:55:01 | INFO: Starting glTF 2.0 export
+12:55:01 | INFO: Extracting primitive: Mesh.001
+12:55:01 | INFO: Primitives created: 1
+12:55:01 | INFO: Finished glTF 2.0 export in 0.005007743835449219 s
+00:03.890  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\LungRight_front.png'
+00:03.922  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\LungRight_three_quarter.png'
+00:03.953  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\LungRight_top.png'
+00:03.984  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\LungRight_silhouette.png'
+
+12:55:01 | INFO: Starting glTF 2.0 export
+12:55:01 | INFO: Extracting primitive: Mesh.002
+12:55:01 | INFO: Primitives created: 1
+12:55:01 | INFO: Finished glTF 2.0 export in 0.004914760589599609 s
+00:04.328  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\Stomach_front.png'
+00:04.359  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\Stomach_three_quarter.png'
+00:04.390  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\Stomach_top.png'
+00:04.422  render           | Saved: 'C:\Users\tristan\Documents\RagdollLab\art\models\organs\review\Stomach_silhouette.png'
+
+Info: QuadriFlow: Remeshing completed
+12:55:02 | INFO: Starting glTF 2.0 export
+12:55:02 | INFO: Extracting primitive: Mesh.003
+12:55:02 | INFO: Primitives created: 1
+12:55:02 | INFO: Finished glTF 2.0 export in 0.0039708614349365234 s
+
+Info: Saved as "organs.blend"
+RESULTS [
+ {
+  "name": "Heart",
+  "passed": true,
+  "fails": [],
+  "tris": 1296,
+  "dims": [
+   0.55,
+   0.35,
+   0.5
+  ],
+  "sym": {
+   "X": 0.0
+  },
+  "budget": "over target - justify or simplify",
+  "glb": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\Heart.glb",
+  "imgs": {
+   "front": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Heart_front.png",
+   "three_quarter": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Heart_three_quarter.png",
+   "top": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Heart_top.png",
+   "silhouette": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Heart_silhouette.png"
+  }
+ },
+ {
+  "name": "LungLeft",
+  "passed": true,
+  "fails": [],
+  "tris": 1326,
+  "dims": [
+   0.45,
+   0.35,
+   0.8
+  ],
+  "sym": null,
+  "budget": "over target - justify or simplify",
+  "glb": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\LungLeft.glb",
+  "imgs": {
+   "front": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungLeft_front.png",
+   "three_quarter": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungLeft_three_quarter.png",
+   "top": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungLeft_top.png",
+   "silhouette": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungLeft_silhouette.png"
+  }
+ },
+ {
+  "name": "LungRight",
+  "passed": true,
+  "fails": [],
+  "tris": 1326,
+  "dims": [
+   0.45,
+   0.35,
+   0.8
+  ],
+  "sym": null,
+  "budget": "over target - justify or simplify",
+  "glb": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\LungRight.glb",
+  "imgs": {
+   "front": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungRight_front.png",
+   "three_quarter": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungRight_three_quarter.png",
+   "top": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungRight_top.png",
+   "silhouette": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungRight_silhouette.png"
+  }
+ },
+ {
+  "name": "Stomach",
+  "passed": true,
+  "fails": [],
+  "tris": 842,
+  "dims": [
+   0.6,
+   0.35,
+   0.45
+  ],
+  "sym": null,
+  "budget": "over target - justify or simplify",
+  "glb": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\Stomach.glb",
+  "imgs": {
+   "front": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Stomach_front.png",
+   "three_quarter": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Stomach_three_quarter.png",
+   "top": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Stomach_top.png",
+   "silhouette": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Stomach_silhouette.png"
+  }
+ }
+]
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit

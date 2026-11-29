@@ -1,0 +1,84 @@
+[
+ {
+  "name": "Heart",
+  "passed": true,
+  "fails": [],
+  "tris": 1296,
+  "dims": [
+   0.55,
+   0.35,
+   0.5
+  ],
+  "sym": {
+   "X": 0.0
+  },
+  "budget": "over target - justify or simplify",
+  "glb": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\Heart.glb",
+  "imgs": {
+   "front": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Heart_front.png",
+   "three_quarter": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Heart_three_quarter.png",
+   "top": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Heart_top.png",
+   "silhouette": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Heart_silhouette.png"
+  }
+ },
+ {
+  "name": "LungLeft",
+  "passed": true,
+  "fails": [],
+  "tris": 1326,
+  "dims": [
+   0.45,
+   0.35,
+   0.8
+  ],
+  "sym": null,
+  "budget": "over target - justify or simplify",
+  "glb": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\LungLeft.glb",
+  "imgs": {
+   "front": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungLeft_front.png",
+   "three_quarter": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungLeft_three_quarter.png",
+   "top": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungLeft_top.png",
+   "silhouette": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungLeft_silhouette.png"
+  }
+ },
+ {
+  "name": "LungRight",
+  "passed": true,
+  "fails": [],
+  "tris": 1326,
+  "dims": [
+   0.45,
+   0.35,
+   0.8
+  ],
+  "sym": null,
+  "budget": "over target - justify or simplify",
+  "glb": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\LungRight.glb",
+  "imgs": {
+   "front": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungRight_front.png",
+   "three_quarter": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungRight_three_quarter.png",
+   "top": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungRight_top.png",
+   "silhouette": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\LungRight_silhouette.png"
+  }
+ },
+ {
+  "name": "Stomach",
+  "passed": true,
+  "fails": [],
+  "tris": 842,
+  "dims": [
+   0.6,
+   0.35,
+   0.45
+  ],
+  "sym": null,
+  "budget": "over target - justify or simplify",
+  "glb": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\Stomach.glb",
+  "imgs": {
+   "front": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Stomach_front.png",
+   "three_quarter": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Stomach_three_quarter.png",
+   "top": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Stomach_top.png",
+   "silhouette": "C:\\Users\\tristan\\Documents\\RagdollLab\\art\\models\\organs\\review\\Stomach_silhouette.png"
+  }
+ }
+]

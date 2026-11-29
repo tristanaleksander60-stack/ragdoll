@@ -116,7 +116,12 @@ local function pointerPosition(grab: Grab): Vector2
 	return UserInputService:GetMouseLocation()
 end
 
+-- (STAGE, RUN.md item 1, Studio only: GrabController.stageGrab holds a body at a set point instead of the pointer's)
+local stageTarget: Vector3? = nil
 local function targetFor(grab: Grab): Vector3
+	if stageTarget then
+		return stageTarget
+	end
 	local camera = Workspace.CurrentCamera
 	local screen = pointerPosition(grab)
 	local ray = camera:ViewportPointToRay(screen.X, screen.Y)
@@ -796,6 +801,28 @@ local function onRender()
 	while #grab.history > 12 do
 		table.remove(grab.history, 1)
 	end
+end
+
+-- (STAGE, RUN.md item 1: the real grab on a body, held at `at` for `hold` seconds, then the real release. Studio only,
+-- behind Config.STAGE_HOOKS or workspace.StageOn; called by StageClient.grabRelease.)
+function GrabController.stageGrab(model: Model, at: Vector3, hold: number): boolean
+	local cfg = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
+	if not (game:GetService("RunService"):IsStudio() and (cfg.STAGE_HOOKS == true or Workspace:GetAttribute("StageOn") == true)) then
+		return false
+	end
+	local part = model:FindFirstChild("UpperTorso")
+	if current or not (part and part:IsA("BasePart")) then
+		return false
+	end
+	local screen = Workspace.CurrentCamera:WorldToViewportPoint(part.Position)
+	if not begin(Vector2.new(screen.X, screen.Y), nil, false) then
+		return false
+	end
+	stageTarget = at
+	task.wait(hold)
+	release(false)
+	stageTarget = nil
+	return true
 end
 
 function GrabController.isGrabbing(): boolean

@@ -57,8 +57,12 @@ Build `ServerScriptService/Server/Tests/Stage.luau`, Studio-only behind `Config.
 - `fireAt(player, body, part, weapon)` (the client shot path through the real remote).
 
 **DONE LIST:**
-- [ ] each function used once in a Play, with the result printed;
-- [ ] STAGE_HOOKS off: the module does nothing (checked).
+- [x] each function used once in a Play, with the result printed (PC 29 Nov):
+  - server `Server/Tests/Stage` (a runtime Script requires it): on=true, spawnBody=Dummy, firstBody=Dummy, wound(LeftUpperArm, SMG, 3)=3 (BoneStages LeftUpperArm:1), ko=true (RagdollState Out), putIn("Bear")=the drop spot, near=true, setMinutesToday(30)=true;
+  - client `Client/StageClient` (a runtime LocalScript requires it, because execute_luau has its own require cache): on=true, grabRelease (the real GrabController.stageGrab: begin, hold at a point, release(false)) moved the body 2.9 of 3 studs, fireAt (the real HitRequest)=true, selectScan (BodyCard.show)=true, openUi/closeUi("Events")=true/true (the windows are Rewards, Events, Codes, Settings, Lab, Menu, God; there is no "Gifts" window yet: item 4), pressPrompt (Plaza LeverHandle, InputHoldBegin/End)=true, camera(cf)/camera(nil)=true; 0 errors;
+- [x] STAGE_HOOKS off (and no workspace.StageOn): every server and client function returns false/nil/0 and nothing spawns (21 bodies before and after).
+
+**State: DONE (PC 29 Nov).** How to use: in Studio set `workspace:SetAttribute("StageOn", true)` (Edit or Play; clear it in Edit before a save), then require the halves from a runtime Script / LocalScript. The gate checks `STAGE_HOOKS = false` in Config.
 
 ### 2. THE BODY 1:1 LIKE THE LEADER (ANATOMY_PLAN A10; the references are `art/reference/leader_body_standing.png`, `leader_bodies_blood.png` and `leader_topdown.png`)
 - BLOCKY_SHIRTS OFF: the leader's bodies are plain, one near-white glossy colour.
@@ -122,7 +126,7 @@ Split into steps in its State first:
 - D3: WRITHE, now with Stage.
 - D5: the third get-up.
 - E1: the separate ribs, sternum and vertebrae.
-- E2: the organs.
+- E2: the organs. (Meshes built 29 Nov, all through the Blender gate: `art/models/organs/` Heart 1296 tris, LungLeft/LungRight 1326, Stomach 842; review renders in `art/models/organs/review/`; not yet uploaded or used.)
 
 **DONE LIST:** a capture and a 9+ score per line.
 
