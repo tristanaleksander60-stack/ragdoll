@@ -42,7 +42,10 @@ HudV3.GLASS_ALPHA = 0.22
 HudV3.CHIPS_H = 44
 HudV3.DOCK = 6 -- px of the nav dock round its squares (24 Nov 2026 layout)
 -- (UI audit 21 Nov 2026: Shop and Lab only; WEAPONS is the bar's own slab, one button, not two.)
-local LEFT_N = #require(script.Parent:WaitForChild("HudV3Layout")).LEFT + (if (Config :: any).MP_ICON then 1 else 0) -- (F11: the Multiplayer square is in the same dock)
+-- (SOLO_BUTTON, owner 29 Nov: "no singleplayer portal in multiplayer; a singleplayer button there instead": on the multiplayer
+-- place a SOLO square sits under ONLINE and takes you to a server of your own.)
+local SOLO_HERE = (Config :: any).SOLO_BUTTON == true and ((Config :: any).MULTI_PLACE or 0) ~= 0 and game.PlaceId == (Config :: any).MULTI_PLACE
+local LEFT_N = #require(script.Parent:WaitForChild("HudV3Layout")).LEFT + (if (Config :: any).MP_ICON then 1 else 0) + (if SOLO_HERE then 1 else 0) -- (F11: the Multiplayer square is in the same dock)
 
 local player = Players.LocalPlayer
 
@@ -1033,6 +1036,11 @@ function HudV3.start()
 			(require(script.Parent:WaitForChild("PortalUI")) :: any).openHub()
 		end)
 		mp.LayoutOrder = 4
+		if SOLO_HERE then
+			card("Solo", "SOLO", "map", left, function()
+				(require(script.Parent:WaitForChild("PortalUI")) :: any).goSolo()
+			end).LayoutOrder = 5
+		end
 		-- (F11: a drawn two-people icon in the style of the cart, gear and crate, not the emoji picture.)
 		local face = mp:FindFirstChild("Face")
 		if face then

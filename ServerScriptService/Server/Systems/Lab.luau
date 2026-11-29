@@ -1010,6 +1010,7 @@ local CHAT_LINES = { "Did you see that?", "Nope. Didn't see a thing.", "Nice wea
 local COMER_LINES = { "Hi!", "Can I help you?", "You dropped something.", "Are you new here?" }
 type Roles = { comer: Model?, chatters: { Model }, swapAt: number, chatAt: number, turn: number, comerFrom: Vector3? }
 local roles: { [Player]: Roles } = setmetatable({}, { __mode = "k" }) :: any
+local firstFront: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- (FIRST_TWO_FRONT)
 
 local function bubble(model: Model, line: string)
 	model:SetAttribute("MoodSay", line)
@@ -1091,11 +1092,30 @@ local function assignRoles(player: Player, root: BasePart, near: { Model }, now:
 		local d = 8 + math.random() * 6
 		local mid = root.Position + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
 		local side = Vector3.new(-math.sin(a), 0, math.cos(a)) * 1.7
+		-- (FIRST_TWO_FRONT, owner 29 Nov with a picture: "the 2 ragdolls must stand right by the stairs and look at you when you
+		-- spawn", not in the spawn circle's corner): the first time after a spawn they stand side by side about 7 studs in
+		-- front of the player, facing him; later rounds are as before.
+		local front = (Config :: any).FIRST_TWO_FRONT and not firstFront[player]
+		if front then
+			firstFront[player] = true
+			local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+			look = if look.Magnitude > 0.1 then look.Unit else Vector3.new(0, 0, -1)
+			mid = root.Position + look * 7
+			side = Vector3.new(-look.Z, 0, look.X) * 1.7
+		end
 		for k, c in chatters do
 			local pelvis = c:FindFirstChild("LowerTorso")
 			local y = if pelvis and pelvis:IsA("BasePart") then pelvis.Position.Y else root.Position.Y
 			local at = mid + side * (if k == 1 then 1 else -1)
 			setRole(c, "Chat", Vector3.new(at.X, y, at.Z), Vector3.new((mid - side * (if k == 1 then 1 else -1)).X, y, (mid - side * (if k == 1 then 1 else -1)).Z))
+		if front then
+			for _, c in chatters do
+				local home = c:GetAttribute("Home")
+				if typeof(home) == "Vector3" then
+					c:SetAttribute("HomeLook", Vector3.new(root.Position.X, home.Y, root.Position.Z))
+				end
+			end
+		end
 		end
 		if comer then
 			bubble(comer, COMER_LINES[math.random(1, #COMER_LINES)])

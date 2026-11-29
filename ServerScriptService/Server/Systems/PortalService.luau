@@ -681,7 +681,7 @@ function PortalService.buildPortals(folder: Instance, origin: Vector3)
 		end
 		-- (23 Nov 2026, owner: "a singleplayer portal in the multiplayer lab": out of the shared lab, back to your own.)
 		-- (Only on a multiplayer server: on your own server you are in singleplayer already.)
-		if isPublic() then
+		if isPublic() and not Config.SOLO_BUTTON then -- (SOLO_BUTTON: the HUD's SOLO square instead)
 			door("PortalSolo", 30, Color3.fromRGB(80, 210, 120), "SINGLEPLAYER")
 		end
 		if Config.MP_PORTAL ~= false then -- (owner, 26 Nov 2026: Multiplayer is a HUD icon now: HudV3, Config.MP_ICON)
@@ -689,7 +689,7 @@ function PortalService.buildPortals(folder: Instance, origin: Vector3)
 		end
 		return
 	end
-	if isPublic() then
+	if isPublic() and not Config.SOLO_BUTTON then
 		arch("PortalSolo", -7, Color3.fromRGB(70, 220, 110), "SINGLEPLAYER")
 	end
 	if Config.MP_PORTAL ~= false then

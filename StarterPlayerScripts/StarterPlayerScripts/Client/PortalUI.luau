@@ -158,6 +158,13 @@ local function drawFriends()
 end
 
 -- The multiplayer hub, opened by the start menu and the MULTIPLAYER portal.
+-- (SOLO_BUTTON: the HUD's SOLO square on the multiplayer place: to a server of your own, as the old portal did.)
+function PortalUI.goSolo()
+	if remote then
+		remote:FireServer("Solo")
+	end
+end
+
 function PortalUI.openHub()
 	Controller.open("Servers")
 	remote:FireServer("List")

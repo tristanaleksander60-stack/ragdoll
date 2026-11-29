@@ -3219,7 +3219,29 @@ function ActiveRagdoll.prepare(model: Model): (boolean, string?)
 		end
 	end
 	model:SetAttribute("Mass", mass)
-	model:SetAttribute("StandOffset", pelvis.Position.Y - lowestFoot)
+	-- (STAND_FROM_RIG, measured 29 Nov in a Play: every standing body's feet hung 1.02 studs over the ground (the owner's
+	-- "they float"): StandOffset read 3.25 from where the feet happened to be at set-up, the rig's own leg is 2.25. Now the
+	-- pelvis-to-sole height comes from the rig attachments (hip, knee, ankle, the foot's half height), the longer leg.)
+	local standOffset = pelvis.Position.Y - lowestFoot
+	if (GameConfig :: any).STAND_FROM_RIG then
+		local best = 0
+		for _, side in { "Left", "Right" } do
+			local function y(part: string, joint: string): number?
+				local p = model:FindFirstChild(part)
+				local a = p and p:FindFirstChild(side .. joint .. "RigAttachment")
+				return if a and a:IsA("Attachment") then a.Position.Y else nil
+			end
+			local foot = model:FindFirstChild(side .. "Foot")
+			local h0, h1, k1, k2, a2, a3 = y("LowerTorso", "Hip"), y(side .. "UpperLeg", "Hip"), y(side .. "UpperLeg", "Knee"), y(side .. "LowerLeg", "Knee"), y(side .. "LowerLeg", "Ankle"), y(side .. "Foot", "Ankle")
+			if h0 and h1 and k1 and k2 and a2 and a3 and foot and foot:IsA("BasePart") then
+				best = math.max(best, -h0 + (h1 - k1) + (k2 - a2) + a3 + foot.Size.Y / 2)
+			end
+		end
+		if best > 0.5 then
+			standOffset = best
+		end
+	end
+	model:SetAttribute("StandOffset", standOffset)
 	model:SetAttribute("RagdollState", "Standing")
 	return true, nil
 end
