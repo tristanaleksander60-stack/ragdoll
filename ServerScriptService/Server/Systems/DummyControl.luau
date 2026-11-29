@@ -176,7 +176,7 @@ local function sleep(model: Model)
 		end
 	end
 	local conns = {}
-	for _, name in { "Vital", "Held", "Mood", "Seat", "InMachine" } do
+	for _, name in { "Vital", "Held", "Mood", "Seat", "InMachine", "Parked", "Home", "Pace", "Role3", "Watch", "Commanded", "CommandedBy" } do -- (PARK_SLEEP: a sleeping parked body wakes when it is unparked or sent somewhere)
 		table.insert(conns, model:GetAttributeChangedSignal(name):Connect(function()
 			DummyControl.wake(model)
 		end))
@@ -193,6 +193,14 @@ end
 local function canSleep(model: Model): boolean
 	local vital = model:GetAttribute("Vital")
 	local state = model:GetAttribute("RagdollState")
+	-- (PARK_SLEEP, owner 29 Nov "fix this asap", the live CPU chart: Networking first: every far, parked, STANDING body kept
+	-- its full physics and its uploads. A parked body standing still sleeps too (anchored where it stands) until it is
+	-- unparked (a player comes within WAKE) or sent somewhere.)
+	if (require(Shared:WaitForChild("Config")) :: any).PARK_SLEEP and model:GetAttribute("Parked") == true and state == "Standing"
+		and vital ~= "Dead" and vital ~= "Unconscious" and model:GetAttribute("Held") ~= true and model:GetAttribute("Seat") == nil
+		and model:GetAttribute("InMachine") == nil and model:GetAttribute("MachineHidden") == nil and model:GetAttribute("Mood") == nil and ice[model] == nil then
+		return true
+	end
 	if not ((vital == "Dead" or vital == "Unconscious") and (state == "Ragdoll" or state == "Out" or state == nil)
 		and model:GetAttribute("Held") ~= true and model:GetAttribute("Seat") == nil and model:GetAttribute("InMachine") == nil
 		and model:GetAttribute("MachineHidden") == nil and ice[model] == nil) then
