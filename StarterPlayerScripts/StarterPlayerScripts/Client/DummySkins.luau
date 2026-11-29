@@ -1571,8 +1571,8 @@ function DummySkins.start()
 	if LEADER then
 		local Lighting = game:GetService("Lighting")
 		local function cap()
-			if Lighting.EnvironmentDiffuseScale > 0.6 then
-				Lighting.EnvironmentDiffuseScale = 0.6
+			if Lighting.EnvironmentDiffuseScale > 0.45 then -- (round 4: 0.6 still left the undersides near the lit side; reviewers 3 rounds "flat")
+				Lighting.EnvironmentDiffuseScale = 0.45
 			end
 		end
 		cap()

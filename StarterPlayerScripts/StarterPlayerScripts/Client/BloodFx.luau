@@ -174,6 +174,9 @@ type Piece = { offset: Vector2, r: number, color: Color3, ink: boolean }
 -- (where a drop lands) are just a blob and a dot. It pops up, holds, then shrinks away in one go,
 -- every piece together (so a dark edge never shows on its own).
 function BloodFx.splat(at: Vector3, radius: number, normal: Vector3?)
+	if (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then
+		radius *= 0.55 -- (round 4: both reviewers: the big star splat spread far past the body; theirs are small blobs)
+	end
 	local small = radius < 0.4
 	-- Room for it: the oldest splats make way (a few at most per new one).
 	local tries = 0

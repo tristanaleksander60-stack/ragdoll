@@ -81,6 +81,7 @@ Build `ServerScriptService/Server/Tests/Stage.luau`, Studio-only behind `Config.
   2. **Gloss/shading:** ours reads chalky white; theirs is light grey-lavender (205,205,218) with a clear plastic sheen. Fix: the colour, Reflectance 0.2.
   3. **Pool:** a big round disc with a dark rim; theirs is a smaller irregular stain. Fix: POOL_MAX about half, no dark ink rim, irregular edges.
   4. **Head:** a rounded cube; theirs is a smoother egg. Fix: a rounder head (body-part Head id or a mesh).
+**Round 3: deadpan face, (205,205,218) Refl 0.2, a smaller pool with no rim. Score 5 and 5.** Shading named a 3rd time, so the approach changed: GlobalShadows was already on (not the cause); the rendered pixels were measured instead of the set colour (217-225 lit / 180 shade vs the leader's 199-207 / 157). **Round 4:** colour (188,186,198), Refl 0.12, diffuse 0.45, splats at 55 %, the grumpy-deadpan face (near black, angled brows) at 1.6 centred, and every calm mood keeps it.
 **DONE LIST:**
 - [ ] 4 side-by-side pairs (standing; lying in purple blood; from above; the face close up), ours next to theirs, PC and A06 phone;
 - [ ] 2 blind reviewers score "looks the same" 9+ (the mean);
