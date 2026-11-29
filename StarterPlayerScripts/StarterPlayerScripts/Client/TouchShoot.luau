@@ -193,6 +193,42 @@ local function build()
 	pad.PaddingTop = UDim.new(0.3, 0)
 	pad.PaddingBottom = UDim.new(0.3, 0)
 	pad.Parent = b
+	-- (SHOOT_PULSE, NEXT WORK 1b(i): 42 % of early phone leavers never shot though 4 of 5 touched the screen. Until a
+	-- NEW player's first shot, the SHOOT button pulses (a slow grow and a white ring), no words (owner: no "TAP A
+	-- DUMMY!" on phones); it stops for good at the first shot.)
+	if (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).SHOOT_PULSE then
+		task.spawn(function()
+			local me = Players.LocalPlayer
+			local t1 = os.clock()
+			while me:GetAttribute("Newcomer") == nil and os.clock() - t1 < 20 do
+				task.wait(0.5)
+			end
+			if me:GetAttribute("Newcomer") ~= true or SessionClient.hasShot() then
+				return
+			end
+			local grow = Instance.new("UIScale")
+			grow.Parent = b
+			local ring = Instance.new("UIStroke")
+			ring.Name = "Pulse"
+			ring.Thickness = 5
+			ring.Color = Color3.new(1, 1, 1)
+			ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			ring.Parent = b
+			stroke.Enabled = false
+			local tw = TweenService:Create(grow, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.12 })
+			local tw2 = TweenService:Create(ring, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.8 })
+			tw:Play()
+			tw2:Play()
+			while not SessionClient.hasShot() and os.clock() - t1 < 300 do
+				task.wait(0.25)
+			end
+			tw:Cancel()
+			tw2:Cancel()
+			grow:Destroy()
+			ring:Destroy()
+			stroke.Enabled = true
+		end)
+	end
 	b.InputBegan:Connect(function(input)
 		local kind = input.UserInputType
 		if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 then

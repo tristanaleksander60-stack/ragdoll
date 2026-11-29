@@ -241,6 +241,7 @@ local Config = {
 	PERF_SKIP_BOOT = true, -- the visit record's fps p5/p50 leave out the first 15 s (boot), so short and long visits compare fairly (SessionClient)
 	TORSO_RIB_SPOT = true, -- TORSO_CHALK step 2: the torso crack sits where the round hit (the newest hole's height, side, front or back), on that rib, not one fixed front spot (DummySkins)
 	FIRST_FACE_BODY = true, -- NEXT WORK 1b(i): a new player turns once, after the intro, to the nearest standing/walking ragdoll (the first view faced the boards, nothing to shoot) (FirstVisit)
+	SHOOT_PULSE = true, -- NEXT WORK 1b(i): the SHOOT button pulses (grow + white ring, no words) for a NEW player until the first shot (TouchShoot)
 	HOLE_POOL_SAFE = true, -- DISLIKES 29 Nov: the top live error (BulletHole Parent locked): a hole is on the spare pile once, and a destroyed one is dropped (BulletHoles)
 	SEAT_STALE_FIX = true, -- DISLIKES 29 Nov: after being put out of a locked seat the client's SeatPart stayed set (speedometer stuck on screen); a stale seat is left properly (VehicleClient)
 	SEAT_NO_AUTO_BUY = true, -- DISLIKES 29 Nov: jumping onto a locked vehicle's seat no longer opens Roblox's buy window by itself (only the Drive prompt does); a notice says how (VehicleService)
