@@ -48,6 +48,12 @@ local function shade(color: Color3, hurt: number?): Color3
 	if not hurt or hurt <= 0 then
 		return color
 	end
+	-- (00l, the panel's "pale, washed-out KO bodies": a bruise lerped every hurt limb 45-92 % to a light lavender, so a
+	-- shot body lost its shirt and went pale. On the block body the bruise is a tint: 40 % of the old strength.)
+	if BLOCKY then
+		local full = if INJURY_V2 then (if hurt >= 3 then color:Lerp(BRUISE_BAD, 0.92) elseif hurt >= 2 then color:Lerp(BRUISE, 0.9) else color:Lerp(BRUISE, 0.45)) else color:Lerp(if hurt >= 2 then BRUISE_BAD else BRUISE, 0.9)
+		return color:Lerp(full, 0.4)
+	end
 	if INJURY_V2 then
 		if hurt >= 3 then
 			return color:Lerp(BRUISE_BAD, 0.92)

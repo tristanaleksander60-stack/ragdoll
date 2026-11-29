@@ -519,12 +519,14 @@ end
 
 local function glossOf(blob: Part): { Extra }
 	local extras: { Extra } = {}
-	blob.Reflectance = 0.18
+	-- (00k POOL_DEEP, the 3-reviewer panel (5.8): "the pool looks like a light, not a liquid": a 0.18 reflectance mirrored
+	-- the bright sky and a big light-lilac highlight sat on top. Under HEAVY_BLOOD: almost no mirror, a faint highlight.)
+	blob.Reflectance = if HEAVY then 0.04 else 0.18
 	-- the highlight: a light soft blob near one side
 	local hi = blob:Clone()
 	hi.Color = GLOSS
 	hi.Reflectance = 0
-	hi.Transparency = 0.35
+	hi.Transparency = if HEAVY then 0.7 else 0.35
 	hi.Parent = blob.Parent
 	table.insert(extras, { part = hi, angle = 2.4, frac = 0.35, rot = 0.5, scale = 0.32 })
 	-- 2-4 stars: two crossed thin strokes each, on the edge
