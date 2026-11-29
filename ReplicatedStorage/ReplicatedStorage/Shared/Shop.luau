@@ -79,6 +79,7 @@ Shop.WHATS_NEW = table.freeze({
 			"Hit ragdolls grab where it hurts",
 			"Broken arms and legs hang loose",
 			"The KO stamp counts the broken bones",
+			"Every KO you score gets a slow-mo X-ray moment",
 		},
 	},
 	{
