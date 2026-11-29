@@ -3,21 +3,15 @@
 Studio place "[💥] Ragdoll Havoc", placeId 126037745825106, universe 10774775314. Branch `release`. Talk to the owner in **Danish, short and plain**.
 
 ## How every session runs
-- **The owner types `/klar`.** Read `docs/RUN.md` first: it is the ONE ordered to-do list and overrides every banner in OVERVIEW and NOW. Then follow `.claude/commands/klar.md`:
-  1. the preflight (push the cloud's code, parse it, one Play);
-  2. RUN.md section 0 "RUN ORDER", steps 1-12 in order in its 5 phases, WITHOUT stopping; after each phase its PUBLISH GATE and a publish of both places;
-  3. for each item, the exact cause found in the code and the fix proven by a capture on PC and in the phone emulator;
-  4. NEVER stop to wait for `/klar`: after the plan, RUN.md "NEXT WORK", then the next item YOU find in the live data (klar.md "NEVER WAIT FOR /klar"). Every 3-5 items: the gate and one Danish "Klar: tryk Alt+P" line, then go on. Stop only if Studio is unreachable or the owner says stop.
-
-  `docs/OVERVIEW.md` and `docs/NOW.md` are background and history. Do not read the big plans whole (`docs/V9_PLAN.md`, `docs/V8_PLAN.md`): grep them.
-- **Who fixes bugs:** the PC session owns every bug end to end (reproduce, measure, cause, fix, prove). A cloud session writes the owner's reports into RUN.md's INBOX with HYPOTHESIS pointers and does NOT push game code during a run unless an item is marked CLOUD (RUN.md section 1).
-- **No patch stacking:** a new switch names what it replaces; replaced paths are deleted once proven (RUN.md 4.3). (V7 is OFF for good: the skin did not follow the bones; V7-2 was measured not worth it.)
+- **The owner types `/klar`** (or runs `/loop 1m /klar`). Read `docs/RUN.md` first: THE ORDER (top to bottom, only the NOW item until its DONE LIST is ticked), THE 6 RULES and the INBOX. Follow `.claude/commands/klar.md`. Never stop, never wait for the owner. After each item, the gate and one line "Klar: tryk Alt+P". The details for each item are in `docs/ANATOMY_PLAN.md`; the leader's reference pictures are in `art/reference/`. Old plans (`docs/RUN_ARCHIVE_29NOV.md`, OVERVIEW, NOW, V8/V9 plans) are history: grep them, never work from them.
+- **Who fixes bugs:** the PC session owns every bug end to end (reproduce, measure, cause, fix, prove). A cloud session writes the owner's reports into RUN.md's INBOX and THE ORDER.
+- **No patch stacking:** a new switch names what it replaces; replaced paths are deleted once proven. (V7 is OFF for good: the skin did not follow the bones; V7-2 was measured not worth it.)
 - **Proof, not runs:** no long play sessions, benches or suites. But nothing is DONE without a capture that shows it working.
-- **Publishing (owner 29 Nov):** the run publishes BOTH places by itself after EACH phase of RUN.md section 0, only through its PUBLISH GATE: every item scored 9+ by `quality-score` on its captures (else switched off), the SMOKE ROUND passed, the phase score 9+ and never below the live build (RUN.md "PHASES AND THE PUBLISH GATE", `docs/RELEASE.md`). **Never restart or shut down old servers.**
+- **Publishing:** the PC cannot save or publish (saving makes it live). After each finished item it passes the gate and writes "Klar: tryk Alt+P (vX)"; the owner publishes both places. **Never restart or shut down old servers.**
 - **Cost:**
   - read only what you need (grep first);
   - small steps;
-  - subagents only when the owner says so (he said so on 28 Nov for: the `quality-score` skill per item, `lihfolk-lookup`, parallel model work, and one `council` before the final message; see RUN.md "HOW /klar WORKS");
+  - subagents only when the owner says so (he said so on 28 Nov for: the `quality-score` skill per item, `lihfolk-lookup`, parallel model work, and one `council` before the final message);
   - multi-agent workflows only on "ultracode".
   - Where `docs/MASTER_PROMPT.md` says otherwise, these owner orders win.
 - **After each task:** commit and push `release`, update `docs/NOW.md` (done / left), and add one line to `docs/HISTORY.md` only if a future session needs it.
