@@ -65,6 +65,37 @@ if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForC
 	end
 	FirstVisit.STEPS = table.freeze(kept) :: any
 end
+-- (NEXT_GOAL_LINE, owner 29 Nov "the next goal after the first KO's": right after the first knock-over the line points at
+-- the next weapon, counting down live ("Knock 2 more over: unlock the REVOLVER!"), twice, before the grab lesson.)
+if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).NEXT_GOAL_LINE then
+	local list = {}
+	for _, s in FirstVisit.STEPS do
+		table.insert(list, s)
+		if s.id == "Takedown" then
+			table.insert(list, { id = "Unlock", text = "" })
+			table.insert(list, { id = "Unlock2", text = "" })
+		end
+	end
+	FirstVisit.STEPS = table.freeze(list) :: any
+end
+-- The next weapon and the line for it (nil when every one is yours).
+local function goalLine(): (any?, string)
+	local NextGoal = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("NextGoal")) :: any
+	local owned: { [string]: boolean } = {}
+	local raw = Players.LocalPlayer:GetAttribute("Owned")
+	if type(raw) == "string" then
+		for id in string.gmatch(raw, "[^,]+") do
+			owned[id] = true
+		end
+	end
+	local td = (Players.LocalPlayer:GetAttribute("Takedowns") :: number?) or 0
+	local toy = NextGoal.of(td, owned)
+	if not toy then
+		return nil, ""
+	end
+	local left = math.max(1, toy.unlockAt - td)
+	return toy, string.format("Knock %d more over: unlock the %s!", left, string.upper(toy.short))
+end
 
 local player = Players.LocalPlayer
 
@@ -396,7 +427,18 @@ function FirstVisit.start()
 				end
 			end
 			local padNow = onPad()
-			say(if padNow and step.pad then step.pad else step.text)
+			local unlockStep = step.id == "Unlock" or step.id == "Unlock2"
+			local goalToy: any = nil
+			local goalText = ""
+			if unlockStep then
+				goalToy, goalText = goalLine()
+				if not goalToy then
+					continue
+				end
+				say(goalText)
+			else
+				say(if padNow and step.pad then step.pad else step.text)
+			end
 			-- (UI audit 21 Nov 2026: on a touch screen the first step is TouchShoot's "TAP A DUMMY!" hand over
 			-- the dummy itself; the same words at the top too were the same order twice. The nudge still
 			-- brings the line if the step drags on.)
@@ -537,7 +579,7 @@ function FirstVisit.start()
 			-- whole first visit for up to GIVE_UP.)
 			local stepStarted = time()
 			local nudged = false
-			while not done and time() - started <= FirstVisit.GIVE_UP and not ((Config :: any).V8_ONE_VOICE and time() - stepStarted > FirstVisit.SKIP_AFTER) do
+			while not done and time() - started <= FirstVisit.GIVE_UP and not ((Config :: any).V8_ONE_VOICE and time() - stepStarted > (if unlockStep then 150 else FirstVisit.SKIP_AFTER)) do
 				-- (GUIDE_GLOW_TARGET: bodies walk off; every 2 s the glow moves to the nearest standing or walking one)
 				if glowsBody and time() - lastPick > 2 then
 					lastPick = time()
@@ -556,11 +598,22 @@ function FirstVisit.start()
 						end
 					end
 				end
-				if (Config :: any).V8_ONE_VOICE and not nudged and time() - stepStarted > FirstVisit.STUCK_AFTER then
+				if (Config :: any).V8_ONE_VOICE and not nudged and not unlockStep and time() - stepStarted > FirstVisit.STUCK_AFTER then
 					nudged = true
 					say((if padNow and step.pad then step.pad else step.text) .. (if target or not ((Config :: any).GUIDE_GLOW_TARGET or (Config :: any).GUIDE_NUDGE_HONEST) then "  \u{2192} follow the glow" else ""))
 				end
-				if step.id == "Takedown" then
+				if unlockStep then
+					local td = (player:GetAttribute("Takedowns") :: number?) or 0
+					local raw = player:GetAttribute("Owned")
+					done = td >= goalToy.unlockAt or (type(raw) == "string" and string.find("," .. raw .. ",", "," .. goalToy.id .. ",", 1, true) ~= nil)
+					if not done then
+						local _, now = goalLine()
+						if now ~= goalText and now ~= "" then
+							goalText = now
+							say(now)
+						end
+					end
+				elseif step.id == "Takedown" then
 					done = ((player:GetAttribute("Takedowns") :: number?) or 0) > startTakedowns
 				elseif step.attr then
 					done = ((player:GetAttribute(step.attr) :: number?) or 0) > startCount

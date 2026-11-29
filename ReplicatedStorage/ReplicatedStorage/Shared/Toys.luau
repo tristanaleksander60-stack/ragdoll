@@ -175,6 +175,14 @@ local function add(id: string, spec: Spec)
 		so.unlockAt = 0
 		spec = so
 	end
+	-- (FAST_FIRST, owner 29 Nov "the next goal after the first KO's": 52% of new players stopped after 1-3 KO's, before the
+	-- first unlock at 3; the leaders reward the first minute. The first rungs: Launch 1, Revolver 3, Firecracker 6, AK 12.)
+	local early = if (Config :: any).FAST_FIRST then ({ Launch = 1, Revolver = 3, Firecracker = 6, AK = 12 } :: { [string]: number })[id] else nil
+	if early and spec.unlockAt ~= early then
+		local se = table.clone(spec) :: any
+		se.unlockAt = early
+		spec = se
+	end
 	local mild = if Config.TOY_NAMES then TOY_NAMES[id] else nil
 	if mild then
 		local s = table.clone(spec) :: any
