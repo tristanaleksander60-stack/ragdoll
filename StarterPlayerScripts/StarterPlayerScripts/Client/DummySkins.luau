@@ -1581,15 +1581,15 @@ function DummySkins.start()
 	if LEADER then
 		local Lighting = game:GetService("Lighting")
 		local function cap()
-			if Lighting.EnvironmentDiffuseScale > 0.45 then -- (round 4: 0.6 still left the undersides near the lit side; reviewers 3 rounds "flat")
-				Lighting.EnvironmentDiffuseScale = 0.45
+			if Lighting.EnvironmentDiffuseScale > 0.8 then -- (INBOX 1 (b) by pixels: at 0.6 the lit side passed (-10/-5/-2) but the shadow side was 12-17 dark; 0.8 lifts the shadow side) (round 4: 0.6 still left the undersides near the lit side; reviewers 3 rounds "flat")
+				Lighting.EnvironmentDiffuseScale = 0.8
 			end
 		end
 		-- (round 5, a new way after 3 colour rounds: the shadow side is lit by OutdoorAmbient (128 grey in the lab); held
 		-- at 96 so the unlit sides of a near-white body go grey like the leader's while the lit side stays bright)
 		local function dim()
 			local o = Lighting.OutdoorAmbient
-			if o.R > 0.377 then
+			if false and o.R > 0.377 then -- (INBOX 1 (b), measured by pixels 29 Nov: our body read 137-176 vs the leader's 176-217: 40-50 too dark and blue; this dim is OFF)
 				local k = 0.376 / o.R
 				Lighting.OutdoorAmbient = Color3.new(o.R * k, o.G * k, o.B * k)
 			end
