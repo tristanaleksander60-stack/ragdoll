@@ -251,6 +251,45 @@ function FirstVisit.start()
 	HudSlots.setNewcomerUntil(revealAt)
 	-- (For modules that cannot require HudSlots: DummyLife, ProgressUI.)
 	player:SetAttribute("NewcomerUntil", revealAt)
+	-- (FIRST_FACE_BODY, NEXT WORK 1b(i): 42 % of early phone leavers never shot; on a fresh phone the first view after the
+	-- intro faced the leaderboards with no ragdoll in sight (the nearest 16 studs off, behind). Once, when the camera
+	-- is the player's own again, the player turns to the nearest standing or walking ragdoll within 60 studs, so the
+	-- first thing on screen is something to shoot.)
+	if (Config :: any).FIRST_FACE_BODY then
+		task.spawn(function()
+			local t1 = os.clock()
+			local cam = Workspace.CurrentCamera
+			while os.clock() - t1 < 30 and not (cam and cam.CameraType == Enum.CameraType.Custom and player.Character and player.Character:FindFirstChild("HumanoidRootPart")) do
+				task.wait(0.25)
+				cam = Workspace.CurrentCamera
+			end
+			task.wait(0.5)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local dummies = Workspace:FindFirstChild("Dummies")
+			if not (root and root:IsA("BasePart") and dummies and cam) then
+				return
+			end
+			local best, bestD = nil, 60
+			for _, d in dummies:GetChildren() do
+				local p = d:FindFirstChild("UpperTorso")
+				local rs = d:GetAttribute("RagdollState")
+				if p and p:IsA("BasePart") and (rs == "Standing" or rs == "Walking") and d:GetAttribute("Vital") ~= "Dead" then
+					local dd = (p.Position - root.Position).Magnitude
+					if dd < bestD then
+						best, bestD = p, dd
+					end
+				end
+			end
+			if best then
+				local flat = Vector3.new(best.Position.X, root.Position.Y, best.Position.Z)
+				if (flat - root.Position).Magnitude > 0.5 then
+					root.CFrame = CFrame.lookAt(root.Position, flat)
+					local back = (root.Position - flat).Unit
+					cam.CFrame = CFrame.lookAt(root.Position + back * 10 + Vector3.new(0, 3, 0), best.Position)
+				end
+			end
+		end)
+	end
 
 
 	-- The lab's signs (today's machine, NEW tags) wait too: the first screen is the dummies.
