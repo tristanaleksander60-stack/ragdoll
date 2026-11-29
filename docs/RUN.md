@@ -116,6 +116,7 @@ Build `ServerScriptService/Server/Tests/Stage.luau`, Studio-only behind `Config.
 **Blood form round 3:** the mesh ovals rendered lighter (129,103,186 vs 94,62,175 measured): darkened 30 % to match. Captures: one pool beside/under the flat body plus a few dark ovals.
 **Per-point round 7 (ovals darkened):** A: SHAPE 7, FACE 8, POSE 6, BLOOD 5. B: SHAPE 7, FACE 7, POSE 5, BLOOD 6. BLOOD rose (5/6); the lowest is now POSE: both 'stiff, symmetric, a frozen action pose'. Cause: KO_SPREAD held the pose to 3.4 s, and the captures were at about 2.5 s. Fix: the hold ends at 1.8 s (then limp), and each body gets its own uneven spread from its seed (shoulders 5-35 out, elbows 0-30, knees 0-20, waist twist +-12). 0 errors.
 **Per-point round 8 (limp at 1.8 s, uneven spreads):** A: SHAPE 7, FACE 7, POSE 6, BLOOD 4. B: SHAPE 7, FACE 7, POSE 6, BLOOD 5. POSE 6/6 (B up from 5). Both named 'star/cross spiky outlines' on the splats: the ring of 2-3 small dots round each splat is gone under BODY_LEADER (one soft oval stain each; capture: small scattered ovals). The amount stays the owner's choice.
+**POSE round 9:** both round-8 reviewers: 'arms near the sides, legs together'. The spread is narrower: shoulders 0-14 out, hips 0-3 apart. Measured 3 s after a KO: shoulders 7/15, hips 9/6, knees 4/4, limp (capture: arms by the sides, legs straight).
 **DONE LIST:**
 - [ ] 4 side-by-side pairs (standing; lying in purple blood; from above; the face close up), ours next to theirs, PC and A06 phone;
 - [ ] 2 blind reviewers score "looks the same" 9+ (the mean);

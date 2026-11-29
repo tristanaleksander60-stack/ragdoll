@@ -3015,12 +3015,12 @@ local function update(dt: number)
 							return CFrame.Angles(math.rad(x), math.rad(y), math.rad(z))
 						end
 						sp.spreadPose = {
-							RightShoulder = ang(r:NextNumber(-15, 15), 0, r:NextNumber(5, 35)),
-							LeftShoulder = ang(r:NextNumber(-15, 15), 0, -r:NextNumber(5, 35)),
+							RightShoulder = ang(r:NextNumber(-15, 15), 0, r:NextNumber(0, 14)), -- (round 8: both: 'arms near the sides, legs together'; 5-35 read as a star)
+							LeftShoulder = ang(r:NextNumber(-15, 15), 0, -r:NextNumber(0, 14)),
 							RightElbow = ang(r:NextNumber(0, 30), 0, 0),
 							LeftElbow = ang(r:NextNumber(0, 30), 0, 0),
-							RightHip = ang(r:NextNumber(0, 15), 0, r:NextNumber(0, 8)),
-							LeftHip = ang(r:NextNumber(0, 15), 0, -r:NextNumber(0, 8)),
+							RightHip = ang(r:NextNumber(0, 15), 0, r:NextNumber(0, 3)),
+							LeftHip = ang(r:NextNumber(0, 15), 0, -r:NextNumber(0, 3)),
 							RightKnee = ang(-r:NextNumber(0, 20), 0, 0),
 							LeftKnee = ang(-r:NextNumber(0, 20), 0, 0),
 							Waist = ang(0, r:NextNumber(-12, 12), 0),
