@@ -45,7 +45,20 @@ local INJURY_V2 = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local INJURY_HEAL = INJURY_V2 and (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).INJURY_HEAL == true
 local GAUZE = Color3.fromRGB(235, 232, 222)
 local GAUZE_DARK = Color3.fromRGB(221, 217, 205)
+-- (Owner 29 Nov, Config.INJURY_STEPS: "the arm slowly turns purple after 2 shots; shot on, a plaster comes, then a bandage".
+-- Each piece counts its own rounds: from STEP_PURPLE it is tinted purple, deeper with every round (the colour glides
+-- there over STEP_FADE s); from STEP_PLASTER a plaster sits on it, from STEP_BANDAGE a gauze bandage instead. On the
+-- leader body too (that look had no tint at all). The tint heals back one round every STEP_HEAL s after the last hit.)
+local STEPS = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).INJURY_STEPS == true
+local STEP_PURPLE, STEP_PLASTER, STEP_BANDAGE, STEP_FADE, STEP_HEAL = 2, 4, 6, 1.6, 20
+local STEP_COLOUR = Color3.fromRGB(150, 80, 215)
 local function shade(color: Color3, hurt: number?): Color3
+	if STEPS then
+		if not hurt or hurt < STEP_PURPLE then
+			return color
+		end
+		return color:Lerp(STEP_COLOUR, math.clamp(0.32 + (hurt - STEP_PURPLE) * 0.09, 0.32, 0.72))
+	end
 	if not hurt or hurt <= 0 or LEADER then
 		return color -- (round 6 BODY_LEADER: both reviewers: a hit body went lavender all over; the leader's stays grey-white, purple only where the blood is)
 	end
@@ -188,6 +201,23 @@ local function hurtOf(model: Model): ({ [string]: number }, { [string]: string }
 			wrap.Head = if head >= 5 then "3" elseif head >= 3 then "2" else "1"
 		end
 	end
+	if STEPS then
+		tint, wrap = {}, {}
+		local now = Workspace:GetServerTimeNow()
+		for piece, n in shots do
+			local healed = if latest[piece] then math.floor(math.max(0, now - latest[piece] - STEP_HEAL) / STEP_HEAL) else 0
+			local k = n - healed
+			if k >= STEP_PURPLE then
+				tint[piece] = k
+			end
+			if n >= STEP_BANDAGE then
+				wrap[piece] = "B"
+			elseif n >= STEP_PLASTER then
+				wrap[piece] = "P"
+			end
+		end
+		return tint, wrap, shots
+	end
 	-- (23 Nov 2026, owner: no bandage on a limb that is seen through.)
 	for name in table.clone(wrap) do
 		if (shots[name] or 0) >= XRAY_SHOTS then
@@ -196,6 +226,26 @@ local function hurtOf(model: Model): ({ [string]: number }, { [string]: string }
 	end
 	return tint, wrap, shots
 end
+-- (INJURY_STEPS) A plaster on the front of a piece: a tan strip with a pale pad, welded on.
+local function plaster(limb: BasePart, folder: Instance)
+	local s = limb.Size
+	local front = limb.CFrame * CFrame.new(0, s.Y * 0.08, -s.Z / 2 - 0.015)
+	for k, spec in { { Vector3.new(s.X * 0.62, s.Y * 0.2, 0.03), Color3.fromRGB(226, 188, 148), 0 }, { Vector3.new(s.X * 0.24, s.Y * 0.15, 0.03), Color3.fromRGB(246, 234, 214), -0.012 } } do
+		local p = Instance.new("Part")
+		p.Name = "Bandage"
+		p.Size = spec[1] :: Vector3
+		p.Color = spec[2] :: Color3
+		p.Material = Enum.Material.Fabric
+		p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.Anchored, p.CastShadow = false, false, false, true, false, false
+		p.CFrame = front * CFrame.new(0, 0, spec[3] :: number) * CFrame.Angles(0, 0, math.rad(if k == 1 then -8 else -8))
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = limb
+		w.Part1 = p
+		w.Parent = p
+		p.Parent = folder
+	end
+end
+
 -- White wraps round the top of a forearm or a shin.
 local function bandage(limb: BasePart, folder: Instance, stage: number?)
 	if INJURY_V2 then
@@ -327,7 +377,7 @@ local XRAY_MESH_BONES = XCfg.XRAY_MESH_BONES == true
 -- (XRAY_SHATTER, owner 28 Nov: "you must SEE the bones being smashed". With GORE off every mark was cleared, so the bone
 -- never broke. Now the shots chip it away bit by bit, kid-safe: ivory with grey shadow in the gaps, never red.)
 local XRAY_SOFT_BREAK = XCfg.XRAY_SHATTER == true and XCfg.GORE == false
-local CHIP = Color3.fromRGB(150, 140, 124)
+local CHIP = Color3.fromRGB(226, 220, 206) -- (owner 29 Nov: no brown in a smashed bone; was 150, 140, 124)
 local buildSlot, buildSlotAt = 0, 0
 local function nextBuildDelay(): number
 	if not XRAY_LITE then
@@ -537,15 +587,13 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 				local dir = Vector3.new(-l.X, 0, -l.Z)
 				dir = if dir.Magnitude > 0.01 then dir.Unit else Vector3.new(0, 0, 1)
 				local rs = if XRAY_PHONE then 0.2 else 0.15
-				local slug = bit(Enum.PartType.Cylinder, Vector3.new(rs * 2.2, rs, rs), at(CFrame.lookAt(spot, spot + dir) * CFrame.Angles(0, math.rad(90), 0)), Color3.fromRGB(196, 172, 112))
+				local slug = bit(Enum.PartType.Cylinder, Vector3.new(rs * 2.2, rs, rs), at(CFrame.lookAt(spot, spot + dir) * CFrame.Angles(0, math.rad(90), 0)), Color3.fromRGB(205, 210, 218))
 				slug.Material = Enum.Material.Metal
 				slug.Name = "XraySlug"
 				if force >= 1.35 then
 					local crack = Color3.fromRGB(70, 60, 54)
 					local t = math.min(W, D) * 0.12
-					bit(Enum.PartType.Block, Vector3.new(t * 2.4, t * 0.16, t * 0.5), at(CFrame.new(spot) * CFrame.Angles(0, 0, math.rad(20))), crack)
 					if force >= 1.6 then
-						bit(Enum.PartType.Block, Vector3.new(t * 2, t * 0.16, t * 0.5), at(CFrame.new(spot) * CFrame.Angles(0, 0, math.rad(-35))), crack)
 					end
 				end
 			end
@@ -580,18 +628,15 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 				end
 				local t = math.min(W, D) * 0.1 -- (0.05 was too thin to read at 3 m)
 				if st == 1 then
-					bit(Enum.PartType.Block, Vector3.new(W * 0.5, t * 0.5, t), at(CFrame.new(xc, yc, zf) * CFrame.Angles(0, 0, math.rad(14))), crackC)
 				else
 					for k = -1, 1 do
-						bit(Enum.PartType.Block, Vector3.new(W * 0.24, t * 0.7, t), at(CFrame.new(xc + k * W * 0.2, yc + (if k == 0 then t * 1.5 else 0), zf) * CFrame.Angles(0, 0, math.rad(if k == 0 then -30 else 30))), crackC)
 					end
 					if st >= 3 then
-						bit(Enum.PartType.Block, Vector3.new(W * 0.7, t * (if st == 4 then 4 else 2.2), t * 1.4), at(CFrame.new(xc, yc - t * 2, zf)), crackC)
 					end
 					if st == 4 then
 						for i = 1, 6 do
 							local cx = xc + (i - 3.5) * W * 0.11
-							bit(Enum.PartType.Block, Vector3.new(t * 2, t * 1.6, t * 1.6), at(CFrame.new(cx, yc - t * (6 + (i % 3) * 3), zf + D * 0.08) * CFrame.Angles(math.rad(i * 37), math.rad(i * 53), 0)), BONE_END)
+							bit(Enum.PartType.Block, Vector3.new(t * 2, t * 1.6, t * 1.6), at(CFrame.new(cx, yc - t * (6 + (i % 3) * 3), zf + D * 0.08) * CFrame.Angles(math.rad(i * 37), math.rad(i * 53), 0)), Color3.fromRGB(240, 236, 224))
 						end
 					end
 				end
@@ -765,16 +810,14 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 					bx = math.clamp(l.X, -thick * 1.4, thick * 1.4)
 				end
 				local r = if XRAY_PHONE then 0.2 else 0.15
-				local slug = bit(Enum.PartType.Ball, Vector3.one * r, CFrame.new(bx + math.sign(l.X) * thick * 0.25, y, math.sign(l.Z) * thick * 0.2), Color3.fromRGB(196, 172, 112))
+				local slug = bit(Enum.PartType.Ball, Vector3.one * r, CFrame.new(bx + math.sign(l.X) * thick * 0.25, y, math.sign(l.Z) * thick * 0.2), Color3.fromRGB(205, 210, 218))
 				slug.Material = Enum.Material.Metal
 				slug.Name = "XraySlug"
 				local scale = hole:GetAttribute("Scale")
 				local force = if type(scale) == "number" then scale else 1
 				if force >= 1.35 then
 					local crack = Color3.fromRGB(120, 108, 96) -- (A1/B: a thin crack line, not a dark plate that read as a black box)
-					bit(Enum.PartType.Block, Vector3.new(thick * 1.5, thick * 0.08, thick * 0.35), CFrame.new(bx, y, 0) * CFrame.Angles(0, 0, math.rad(14)), crack)
 					if force >= 1.6 then
-						bit(Enum.PartType.Block, Vector3.new(thick * 1.5, thick * 0.08, thick * 0.35), CFrame.new(bx + thick * 0.12, y + thick * 0.5, 0) * CFrame.Angles(0, 0, math.rad(-10)), crack)
 					end
 				end
 			end
@@ -792,18 +835,15 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 		local wz = w * 0.3
 		local y0 = len * 0.08
 		if stage == 1 then
-			bit(Enum.PartType.Block, Vector3.new(w, thick * 0.07, wz), CFrame.new(0, y0, 0) * CFrame.Angles(0, 0, math.rad(18)), crack)
 		else
 			for k = -1, 1 do
-				bit(Enum.PartType.Block, Vector3.new(w * 0.55, thick * 0.08, wz), CFrame.new(k * w * 0.3, y0 + (if k == 0 then thick * 0.18 else 0), 0) * CFrame.Angles(0, 0, math.rad(if k == 0 then -32 else 32)), crack)
 			end
 			if stage >= 3 then
-				bit(Enum.PartType.Block, Vector3.new(w * 1.1, thick * (if stage == 4 then 0.55 else 0.3), w * 1.1), CFrame.new(0, y0 - thick * 0.3, 0), if XRAY_SOFT_BREAK then CHIP else MARROW)
 			end
 			if stage == 4 then
 				for _ = 1, 4 do
 					local c = thick * rng:NextNumber(0.18, 0.3)
-					bit(Enum.PartType.Block, Vector3.new(c, c * 1.3, c), CFrame.new(rng:NextNumber(-0.9, 0.9) * thick, y0 + rng:NextNumber(-1.2, 0.8) * thick, rng:NextNumber(-0.9, 0.9) * thick) * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), 0), BONE_END)
+					bit(Enum.PartType.Block, Vector3.new(c, c * 1.3, c), CFrame.new(rng:NextNumber(-0.9, 0.9) * thick, y0 + rng:NextNumber(-1.2, 0.8) * thick, rng:NextNumber(-0.9, 0.9) * thick) * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), 0), Color3.fromRGB(240, 236, 224))
 				end
 			end
 		end
@@ -1259,7 +1299,14 @@ local function dress(model: Model)
 		for _, d in model:GetChildren() do
 			local skin = if d:IsA("BasePart") then skins[d] else nil
 			if skin and d:IsA("BasePart") then
-				skin.Color = shade(d.Color, tint[d.Name])
+				if STEPS and skin:GetAttribute("Xray") == nil then
+					local want = shade(d.Color, tint[d.Name])
+					if (want.R - skin.Color.R) ^ 2 + (want.G - skin.Color.G) ^ 2 + (want.B - skin.Color.B) ^ 2 > 0.0004 then
+						game:GetService("TweenService"):Create(skin, TweenInfo.new(STEP_FADE, Enum.EasingStyle.Quad), { Color = want }):Play()
+					end
+				else
+					skin.Color = shade(d.Color, tint[d.Name])
+				end
 				local n = shots[d.Name] or 0
 				-- (B6 wet limbs, GORE_LEVEL mild_heavy: a block with 3+ shots shines wet; a heal brings it back)
 				if BLOCKY and WET then
@@ -1386,7 +1433,15 @@ local function dress(model: Model)
 		end
 		firstLook = false
 		local sign = ""
-		for _, name in { "LeftLowerArm", "RightLowerArm", "LeftLowerLeg", "RightLowerLeg", "Head" } do
+		local names = { "LeftLowerArm", "RightLowerArm", "LeftLowerLeg", "RightLowerLeg", "Head" }
+		if STEPS then
+			names = {}
+			for name in wrap do
+				table.insert(names, name)
+			end
+			table.sort(names)
+		end
+		for _, name in names do
 			if wrap[name] then
 				sign ..= name .. (if INJURY_V2 then tostring(wrap[name]) else "")
 			end
@@ -1403,7 +1458,11 @@ local function dress(model: Model)
 		for name, how in wrap do
 			local limb = model:FindFirstChild(name)
 			if limb and limb:IsA("BasePart") then
-				bandage(skins[limb] or limb, folder, if INJURY_V2 then tonumber(how) else nil)
+				if STEPS and how == "P" then
+					plaster(skins[limb] or limb, folder)
+				else
+					bandage(skins[limb] or limb, folder, if STEPS then 2 elseif INJURY_V2 then tonumber(how) else nil)
+				end
 			end
 		end
 	end
