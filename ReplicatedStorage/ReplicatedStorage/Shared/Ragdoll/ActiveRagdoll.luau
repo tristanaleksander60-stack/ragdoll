@@ -1354,6 +1354,27 @@ function ActiveRagdoll.limbOf(model: Model, jointName: string): BasePart?
 	return nil
 end
 
+-- (D4 BROKEN_LOOSE, ANATOMY_PLAN D: a BROKEN shoulder or hip opens its ball joint (cone 150, twist +-120), so the limb
+-- hangs wrong; heal and reset put the old limits back.)
+local function loosen(model: Model, jointName: string?, on: boolean)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BallSocketConstraint") and (jointName == nil or d.Name == jointName .. "BallSocket") then
+			if on and (GameConfig :: any).BROKEN_LOOSE and d:GetAttribute("LooseWas") == nil then
+				d:SetAttribute("LooseWas", Vector3.new(d.UpperAngle, d.TwistLowerAngle, d.TwistUpperAngle))
+				d.UpperAngle = 150
+				d.TwistLowerAngle = -120
+				d.TwistUpperAngle = 120
+			elseif not on then
+				local was = d:GetAttribute("LooseWas")
+				if typeof(was) == "Vector3" then
+					d.UpperAngle, d.TwistLowerAngle, d.TwistUpperAngle = was.X, was.Y, was.Z
+					d:SetAttribute("LooseWas", nil)
+				end
+			end
+		end
+	end
+end
+
 local function breakLimb(rig: Rig, part: BasePart): boolean
 	local jointName = BREAKABLE[part.Name]
 	if not jointName or rig.broken[jointName] then
@@ -1368,6 +1389,7 @@ local function breakLimb(rig: Rig, part: BasePart): boolean
 	end
 	rig.broken[jointName] = true
 	applyBroken(rig)
+	loosen(rig.model, jointName, true)
 	if RunService:IsServer() then
 		local limb = ActiveRagdoll.limbOf(rig.model, jointName)
 		if limb then
@@ -3841,6 +3863,7 @@ function ActiveRagdoll.heal(model: Model)
 	end
 	rig.broken = {}
 	model:SetAttribute("Broken", 0)
+	loosen(model, nil, false)
 	if RunService:IsServer() then
 		for _, d in model:GetDescendants() do
 			if d.Name == "Plaster" then
@@ -3874,6 +3897,7 @@ function ActiveRagdoll.reset(model: Model)
 		thawLocal(rig)
 	end
 	rig.broken = {}
+	loosen(model, nil, false)
 	rig.held = 0
 	-- A fresh start: no memory of being hurt, not out cold, not running from anyone.
 	rig.lastHitAt = -math.huge
