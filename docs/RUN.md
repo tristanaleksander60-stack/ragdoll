@@ -42,6 +42,8 @@ This file replaces every earlier order:
 
 ## 1. THE ORDER (work strictly top to bottom; the first item not DONE is NOW; nothing else is worked on)
 
+**WHY THEY LEAVE (Session_v1, 160-220 visits, 27-29 Nov, 95% new players; read 29 Nov after 0.82.6 was published):** 35% gone within 60 s, median visit ~100 s; tablets worst (50% gone within 60 s, a quarter never hit). 18% never hit anything: they leave after ~21 s and 2 in 3 of them never fired. First shot median 19 s, first knock 30 s (the leaders: first hit within ~10 s). 52% stop at stage 3 (1-3 knocks) and leave: nothing pulls them on after the first knocks. Phones stutter (fps p50 25, p5 10; 39% of all visits p5 < 15), but low-fps visits did not leave faster in this sample. Load timed out in 11% (no faster leaving). Script errors in 12 visits (BulletHole / Hole Parent locked). The record's `portrait` is measured before the screen turns: 30 s in, every phone is landscape (not a cause).
+
 **OWNER 29 Nov (after scan), "this first", in this order:**
 - **A. Bugs:** (1) a black box shows when you shoot in X-ray (a dark square among the bone pieces); (2) ragdolls walk/run floating over the ground and the legs bug now and then; (3) DROP HERE: dropping a ragdoll at the bowling lane must start it at once, and the same on every other machine with that fault. (4) a hurt limb briefly turns purple where it is hurt, so a hurt leg or arm is easy to see.
 - **B. Lag:** the game is still very laggy, X-ray too; shooting in X-ray must feel really satisfying.
