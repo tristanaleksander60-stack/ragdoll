@@ -23,7 +23,7 @@ local BloodFx = {}
 
 local Anatomy = require(Shared:WaitForChild("Anatomy"))
 
-local RED = if (require(Shared:WaitForChild("Config")) :: any).HEAVY_BLOOD and (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then Color3.fromRGB(132, 52, 214) elseif (require(Shared:WaitForChild("Config")) :: any).HEAVY_BLOOD then Color3.fromRGB(118, 38, 190) else Anatomy.BLOOD -- (score round 3: the pale lilac read as paint on the light floor; mild_heavy is a deeper purple) (the name stays: it is the blood's colour, now purple)
+local RED = if (require(Shared:WaitForChild("Config")) :: any).HEAVY_BLOOD and (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then Color3.fromRGB(120, 40, 220) elseif (require(Shared:WaitForChild("Config")) :: any).HEAVY_BLOOD then Color3.fromRGB(118, 38, 190) else Anatomy.BLOOD -- (score round 3: the pale lilac read as paint on the light floor; mild_heavy is a deeper purple) (the name stays: it is the blood's colour, now purple)
 local LIGHT = Color3.fromRGB(196, 130, 255) -- highlight drops
 local INK = Anatomy.BLOOD_DARK -- the thin dark edge under the blobs (cartoon outline)
 local GRAVITY = 80 -- studs/s², snappier than the world: cartoon arcs
@@ -175,7 +175,7 @@ type Piece = { offset: Vector2, r: number, color: Color3, ink: boolean }
 -- every piece together (so a dark edge never shows on its own).
 function BloodFx.splat(at: Vector3, radius: number, normal: Vector3?)
 	if (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then
-		radius *= 0.4 -- (round 6: still a trail of big even discs; theirs are a few small dots) (round 4: both reviewers: the big star splat spread far past the body; theirs are small blobs)
+		radius *= 0.7 -- (round 8: both reviewers: 0.4 left only specks; theirs are a few solid violet blobs) (round 6: still a trail of big even discs; theirs are a few small dots) (round 4: both reviewers: the big star splat spread far past the body; theirs are small blobs)
 	end
 	local small = radius < 0.4
 	-- Room for it: the oldest splats make way (a few at most per new one).
@@ -476,7 +476,7 @@ end
 -- (a body dragged away leaves it and starts another) and fades a while after the bleeding stops.
 local POOL_GROW = if HEAVY then 0.16 else 0.07 -- studs of radius a second
 local POOL_START = 0.25
-local POOL_MAX = if HEAVY and (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then 1.0 elseif HEAVY then 3.6 else 2.2 -- (round 3 BODY_LEADER: theirs is a smaller stain, about half)
+local POOL_MAX = if HEAVY and (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then 1.5 elseif HEAVY then 3.6 else 2.2 -- (round 3 BODY_LEADER: theirs is a smaller stain, about half)
 local POOL_STAY = if HEAVY then 60 else 20 -- s a pool stays once its body stopped bleeding (or went)
 local MAX_POOLS = if HEAVY and HEAVY_PHONE then 6 else 12
 type Extra = { part: Part, angle: number, frac: number, rot: number, scale: number }

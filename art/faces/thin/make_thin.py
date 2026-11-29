@@ -47,3 +47,8 @@ im, d = canvas()
 for cx in (112, 144): d.ellipse([P(cx - 5, 121), P(cx + 5, 128)], fill=K3)
 d.line([P(101, 110), P(121, 113)], fill=K3, width=4 * S); d.line([P(135, 113), P(155, 110)], fill=K3, width=4 * S)
 d.line([P(120, 147), P(137, 147)], fill=K3, width=4 * S); save(im, "bored")
+# Round 8: stern-deadpan, between bored (level) and grumpy (steep): brows angled about 15 degrees toward the middle.
+im, d = canvas()
+for cx in (112, 144): d.ellipse([P(cx - 5, 121), P(cx + 5, 128)], fill=K3)
+d.line([P(101, 108), P(121, 113)], fill=K3, width=5 * S); d.line([P(135, 113), P(155, 108)], fill=K3, width=5 * S)
+d.line([P(119, 148), P(138, 148)], fill=K3, width=4 * S); save(im, "stern")
