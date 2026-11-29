@@ -987,7 +987,8 @@ local function dress(model: Model)
 				-- (RUN item 2 round 10, BODY_LEADER: "no plastic gloss" in 9 rounds; Reflectance and Material could not make it. A new
 				-- way: a SurfaceAppearance with a low RoughnessMap (ReplicatedStorage.BodyGloss, made in Studio) gives a real PBR
 				-- highlight on the rounded limbs.)
-				if LEADER and skin:IsA("MeshPart") then
+				-- (round 11: scored 4/4, the shading fell to 0: the SurfaceAppearance flattened it; OFF until a new cause)
+				if false and LEADER and skin:IsA("MeshPart") then
 					local gloss = ReplicatedStorage:FindFirstChild("BodyGloss")
 					if gloss then
 						gloss:Clone().Parent = skin
