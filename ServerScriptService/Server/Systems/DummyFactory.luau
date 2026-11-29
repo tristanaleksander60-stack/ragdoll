@@ -74,6 +74,7 @@ local function description(): HumanoidDescription
 		-- 3 and 3; between the two: width and depth 0.92)
 		d.WidthScale = 0.92
 		d.DepthScale = 0.92
+		d.HeadScale = 0.9 -- (per-point rounds 1-2, both reviewers both times: "the head is a little large and boxy for its body")
 		d.Torso = 27112025
 		d.LeftArm = 27112039
 		d.RightArm = 27112056

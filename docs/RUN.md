@@ -105,6 +105,7 @@ Build `ServerScriptService/Server/Tests/Stage.luau`, Studio-only behind `Config.
 **BLOOD_LEADER built OFF (PC 29 Nov):** at most 4 drops a hit (BloodFx: both the burst and the wound drops) instead of HEAVY_BLOOD's ~20. Proven in a Play with it ON (capture: one small pool + 2-3 drops by the body), then set back OFF (Studio = disk 178086). The owner's one word turns it on.
 **BLOOD_LEADER scored (blood only):** 6 and 5 (HEAVY: 3 and 4). Both name the same causes left: splats land on raised surfaces (the fountain rim, walls: they read floating) and a purple glow under the legs. Next (only after the owner picks the blood): splats only on flat ground (normal.Y > 0.8), the pool glow off.
 **BLOOD_LEADER round 2 (still OFF):** splats only on flat ground (normal.Y >= 0.8: no blobs on the fountain rim or walls) and no pool gloss highlight (the glow under the legs). Proven ON in a Play (capture: two flat splats by the head, nothing raised), then OFF again (Config 178086).
+**SHAPE (8/7 and 7/7): the head 10 % smaller** (HeadScale 0.9 under BODY_LEADER; both reviewers both rounds: 'the head is a little large and boxy'). Measured in a Play: the head 1.08 studs, 18 bodies spawn and stand, 0 errors. Next: a matched capture and the per-point round 3.
 **DONE LIST:**
 - [ ] 4 side-by-side pairs (standing; lying in purple blood; from above; the face close up), ours next to theirs, PC and A06 phone;
 - [ ] 2 blind reviewers score "looks the same" 9+ (the mean);
