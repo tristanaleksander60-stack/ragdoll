@@ -42,6 +42,7 @@ This file replaces every earlier order:
 
 ## 1. THE ORDER (work strictly top to bottom; the first item not DONE is NOW; nothing else is worked on)
 
+**STORE PAGE (read 29 Nov via the public APIs):** the age rating still shows "Maturity: Mild • Ages 16+" (descriptors: blood light/unrealistic, fear occasional/mild, violence repeated/mild) = most ragdoll players (under 16) cannot see or join it; the owner fixes this on the Creator Hub (Maturity questionnaire / age setting). Likes 27 up / 17 down = 61% (the leaders ~85-90%). The description promises tornado, tsunami, meteors, T-Rex, dragon, shark, UFO, tank, map/weather/time: many are paid events; promise only what a new player gets free.
 **WHY THEY LEAVE (Session_v1, 160-220 visits, 27-29 Nov, 95% new players; read 29 Nov after 0.82.6 was published):** 35% gone within 60 s, median visit ~100 s; tablets worst (50% gone within 60 s, a quarter never hit). 18% never hit anything: they leave after ~21 s and 2 in 3 of them never fired. First shot median 19 s, first knock 30 s (the leaders: first hit within ~10 s). 52% stop at stage 3 (1-3 knocks) and leave: nothing pulls them on after the first knocks. Phones stutter (fps p50 25, p5 10; 39% of all visits p5 < 15), but low-fps visits did not leave faster in this sample. Load timed out in 11% (no faster leaving). Script errors in 12 visits (BulletHole / Hole Parent locked). The record's `portrait` is measured before the screen turns: 30 s in, every phone is landscape (not a cause).
 
 **OWNER 29 Nov (after scan), "this first", in this order:**
@@ -143,7 +144,7 @@ Build `ServerScriptService/Server/Tests/Stage.luau`, Studio-only behind `Config.
 - [ ] 2 blind reviewers score "looks the same" 9+ (the mean);
 - [x] Phone fps with 9 bodies is not lower than before: 9 own bodies (the phone budget), 4 shot for 15 s with the oval head skin, flat blood and KO_SPREAD on: 60 fps, p95 20 ms, worst 27 ms (gate before: 60 / 20 / 41); 0 errors (PC 29 Nov).
 
-**State (PC 29 Nov, 0.81.0): BUILT, in Studio, waiting for the owner's test.** Client/Scan + Shared/ScanVitals (checked: a sample with 3 chest/arm shots reads "Injured, upright", "Losing blood � Resents you", 134/87, collapsed right lung, broken ribs), hooks in LabCamera (scan pick before a shot), DummySkins.xrayOnly, XRayToggle (hands I and the chip to Scan), BodyCard (off), HudV3 (REVIVE over Shop). Not done: the world organ glow, the PC hit pill restyle, "by you" and falls in What happened.
+**State (PC 29 Nov, 0.81.0): BUILT, in Studio, waiting for the owner's test.** Client/Scan + Shared/ScanVitals (checked: a sample with 3 chest/arm shots reads "Injured, upright", "Losing blood · Resents you", 134/87, collapsed right lung, broken ribs), hooks in LabCamera (scan pick before a shot), DummySkins.xrayOnly, XRayToggle (hands I and the chip to Scan), BodyCard (off), HudV3 (REVIVE over Shop). Not done: the world organ glow, the PC hit pill restyle, "by you" and falls in What happened.
 
 ### 3. SCAN EXACTLY LIKE THE LEADER (ANATOMY_PLAN "S"; the references are `art/reference/leader_scan_injured.png`, `leader_scan_fine.png` and `leader_scan_sitting.png`)
 Split into steps in its State first:
@@ -155,7 +156,7 @@ Split into steps in its State first:
 6. the Injuries tab;
 7. the What happened tab;
 8. the 3D skeleton viewport;
-9. – and × and resize;
+9. â and Ã and resize;
 10. shrinking with distance;
 11. phone layout and cost.
 
