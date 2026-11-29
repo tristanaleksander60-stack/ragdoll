@@ -194,7 +194,12 @@ Read the live data, take the biggest loss, write it here as item 11 with its DON
 ---
 
 ## 3. INBOX (the owner's new reports; the cloud writes them here as numbered items with the cause; the PC puts each into THE ORDER where it belongs by importance)
-- (empty)
+1. **Item 2's plateau (cloud check, 29 Nov 13:50).** The 11 rounds scored 3-6. The reviewers swing between warm and cool, white and grey, and the brows, from round to round, so the overall score is noise and the shade keeps moving. Do this now, inside item 2:
+   - **(a) Freeze what won:** rounds 7-8 (Robloxian 2.0 at 0.92, the stern resting face, near-white). Do not change the colour or the face again unless a PIXEL measurement says it is off.
+   - **(b) Measure, do not ask, for colour:** sample the lit-side and shadow-side pixels of the head, torso and legs in our capture and in `leader_body_standing.png`. Within 10 RGB = PASS.
+   - **(c) Score per point, not overall:** give the 2 reviewers a fixed list and the same 4 capture pairs every round: SHAPE, COLOUR (from b), FACE, POSE lying, BLOOD look. Each 0-10; the item's score is the lowest. Fix only the lowest point each round.
+   - **(d) Matched captures:** the same camera distance and angle as the reference, the phone emulator, the same daylight, a lab dummy away from the ring, hits from SMG at 8 studs (never Launch).
+   - **(e) Lighting Technology** cannot be read by the MCP: write the property through a Studio-only `Stage` call that prints `Lighting.Technology` from the command bar (the command bar has plugin rights), or skip it. Never wait for the owner.
 
 ---
 
