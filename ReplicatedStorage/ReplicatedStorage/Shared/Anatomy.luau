@@ -507,6 +507,15 @@ end
 -- The game's blood (purple: unrealistic, never red) and its darker edge.
 Anatomy.BLOOD = Color3.fromRGB(150, 62, 225)
 Anatomy.BLOOD_DARK = Color3.fromRGB(78, 22, 128)
+-- (ANATOMY_PLAN H, built OFF: GORE_LEVEL "moderate" (13+) and "restricted" (18+ with ID) are the only levels with red blood;
+-- they are set ONLY on the owner's word. The default "mild_heavy" keeps the purple above.)
+do
+	local level = (require(script.Parent:WaitForChild("Config")) :: any).GORE_LEVEL
+	if level == "moderate" or level == "restricted" then
+		Anatomy.BLOOD = Color3.fromRGB(150, 14, 20)
+		Anatomy.BLOOD_DARK = Color3.fromRGB(88, 8, 12)
+	end
+end
 
 Anatomy.UNCONSCIOUS_AT = 45 -- % blood: out cold below this
 Anatomy.DEAD_AT = 15 -- % blood: dead

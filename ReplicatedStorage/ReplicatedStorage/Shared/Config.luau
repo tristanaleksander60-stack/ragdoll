@@ -1149,6 +1149,18 @@ if (Config :: any).GORE_LEVEL == "mild_heavy" then
 	(Config :: any).SEVERING = false;
 	(Config :: any).GORE = false;
 	(Config :: any).HEAVY_BLOOD = true
+elseif (Config :: any).GORE_LEVEL == "moderate" then
+	-- (ANATOMY_PLAN H1, OFF until the owner writes "moderate": LIGHT realistic red blood (Anatomy), no severing, no meat; 13+)
+	(Config :: any).BLOOD = "purple";
+	(Config :: any).SEVERING = false;
+	(Config :: any).GORE = false;
+	(Config :: any).HEAVY_BLOOD = false
+elseif (Config :: any).GORE_LEVEL == "restricted" then
+	-- (ANATOMY_PLAN H2, OFF until the owner writes "restricted": heavy red blood, the 4 limbs and the head come off; 18+ ID only)
+	(Config :: any).BLOOD = "purple";
+	(Config :: any).SEVERING = true;
+	(Config :: any).GORE = true;
+	(Config :: any).HEAVY_BLOOD = true
 end
 
 return table.freeze(Config)
