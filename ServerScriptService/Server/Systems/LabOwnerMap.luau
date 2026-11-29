@@ -2724,6 +2724,19 @@ local function hideOld(folder: Instance, o: Vector3)
 	local arms = dressF and dressF:FindFirstChild("MechArmsStand")
 	if arms and not (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).ARMS_SIGN then -- (ARMS_SIGN, 29 Nov: the arms are back, earned by time played)
 		arms:Destroy() -- (map round 2: the 4 mech arms are gone; M9: destroyed, not hidden)
+	elseif arms and arms:IsA("Model") then
+		-- (ARMS_PLACE, owner 29 Nov: the stand stood by the old ground, under the new map: once the map is built it goes onto
+		-- the spawn plaza's west end, front-left of the spawn, its sign facing the spawn, as the MAPS board does on the east.)
+		local PlanSpot = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("PlanSpot")) :: any
+		local spot = PlanSpot.at("ArmsStand", Vector2.new(-30, -126))
+		local sp = PlanSpot.at("Spawn", Vector2.new(0, -132))
+		task.delay(6, function()
+			if arms.Parent then
+				pcall(function()
+					require(script.Parent:WaitForChild("MechArms")).place(arms, o + Vector3.new(spot.X, 0, spot.Y), o + Vector3.new(sp.X, 0, sp.Y))
+				end)
+			end
+		end)
 	end
 	local labs = Workspace:FindFirstChild("Labs")
 	for _, plot in if labs then labs:GetChildren() else {} do

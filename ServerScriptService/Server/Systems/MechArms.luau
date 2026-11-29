@@ -324,7 +324,26 @@ function MechArms.buildStand(folder: Instance, origin: Vector3)
 			gui.Parent = board
 		end
 	end
+	m.WorldPivot = CFrame.lookAt(ground, Vector3.new(origin.X, ground.Y, origin.Z)) -- (ARMS_PLACE: the pivot stands on the floor, facing the way the sign reads)
 	m.Parent = folder
+end
+
+-- (ARMS_PLACE, owner 29 Nov: "you cannot see the arms or the sign anywhere": the stand was built by the old ground
+-- before the owner map laid its new ground, hills and buildings over it.) Once the map stands, the stand is moved onto
+-- the floor at `at` (on top of whatever is there now), turned so the sign faces `face`.
+function MechArms.place(stand: Model, at: Vector3, face: Vector3)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip: { Instance } = { stand }
+	local dummies = Workspace:FindFirstChild("Dummies")
+	if dummies then
+		table.insert(skip, dummies)
+	end
+	params.FilterDescendantsInstances = skip
+	params.RespectCanCollide = true
+	local hit = Workspace:Raycast(at + Vector3.new(0, 60, 0), Vector3.new(0, -140, 0), params)
+	local ground = if hit then hit.Position else at
+	stand:PivotTo(CFrame.lookAt(ground, Vector3.new(face.X, ground.Y, face.Z)))
 end
 
 -- (23 Nov 2026, owner: "the ragdoll must not move while you hold one of its limbs"): a grab stops the body where
