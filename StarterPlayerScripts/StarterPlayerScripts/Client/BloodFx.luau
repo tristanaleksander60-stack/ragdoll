@@ -199,10 +199,13 @@ function BloodFx.splat(at: Vector3, radius: number, normal: Vector3?)
 		local angle = rng:NextNumber(0, math.pi * 2)
 		table.insert(pieces, { offset = Vector2.new(math.cos(angle), math.sin(angle)) * radius * 1.1, r = radius * 0.4, color = RED, ink = false })
 	else
-		local blobs = rng:NextInteger(3, 5)
+		-- (round 11 BODY_LEADER: both reviewers: 3-5 blobs evenly round the middle read as an X or cross; theirs is an
+		-- irregular round pool: 1-2 blobs close to the middle at random angles)
+		local leaderSplat = (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER == true
+		local blobs = if leaderSplat then rng:NextInteger(1, 2) else rng:NextInteger(3, 5)
 		for i = 1, blobs do
-			local angle = (i / blobs) * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
-			local d = radius * rng:NextNumber(0.55, 0.95)
+			local angle = if leaderSplat then rng:NextNumber(0, math.pi * 2) else (i / blobs) * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
+			local d = radius * (if leaderSplat then rng:NextNumber(0.2, 0.45) else rng:NextNumber(0.55, 0.95))
 			table.insert(pieces, { offset = Vector2.new(math.cos(angle), math.sin(angle)) * d, r = radius * rng:NextNumber(0.35, 0.6), color = RED, ink = true })
 		end
 		for _ = 1, rng:NextInteger(2, 3) do
