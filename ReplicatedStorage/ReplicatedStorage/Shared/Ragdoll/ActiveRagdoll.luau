@@ -1119,6 +1119,18 @@ local function enter(rig: Rig, state: State)
 		rig.balance.CFrame = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, -rig.heading)
 		rig.balance.MaxTorque = gravityTorque(rig, Tone.STANDING_BALANCE)
 		rig.balance.Enabled = true
+	elseif state == "Flinch" and (GameConfig :: any).FLINCH_HOLD and rig.model:GetAttribute("IsDummy") == true and rig.held == 0 and not isAirborne(rig) then
+		-- (FLINCH_HOLD, owner 29 Nov "the legs bug for a second right after a shot": the flinch switched the lift off, the
+		-- body dropped onto its legs while the hit pose bent them, and the lift snapped it back up on the way to standing.
+		-- The flinch keeps it at standing height (up and down only: the round still pushes it).)
+		applyProfile(rig, state)
+		local lift = rig.lift
+		lift.ForceLimitMode = Enum.ForceLimitMode.PerAxis
+		lift.MaxAxesForce = Vector3.new(0, rig.mass * Config.NORMAL_GRAVITY * 4, 0)
+		local p = rig.pelvis.Position
+		local hit = Workspace:Raycast(p + Vector3.new(0, 1, 0), Vector3.new(0, -(rig.standOffset + 4), 0), rig.rayParams)
+		lift.Position = if hit then Vector3.new(p.X, hit.Position.Y + rig.standOffset + 0.02, p.Z) else p
+		lift.Enabled = true
 	elseif state == "Standing" or state == "Flinch" or state == "Stumble" or state == "Ragdoll" then
 		rig.lift.Enabled = false
 		applyProfile(rig, state)
@@ -1157,6 +1169,7 @@ local function enter(rig: Rig, state: State)
 		-- (F73 step 5: no dragged feet: upright, the feet slide easily (friction 0.25; the lift holds the body, the feet
 		-- only touch); fallen, the body's own friction again. Set once per state change, never per frame.)
 		local upright = state == "Standing" or state == "Walking" or state == "Fleeing"
+			or ((GameConfig :: any).FLINCH_HOLD and (state == "Flinch" or state == "Recovering")) -- (FLINCH_HOLD: the feet do not grip for a jerk)
 		for _, n in { "LeftFoot", "RightFoot" } do
 			local f = rig.model:FindFirstChild(n)
 			if f and f:IsA("BasePart") then
@@ -3869,7 +3882,7 @@ function ActiveRagdoll.hit(model: Model, part: BasePart, impulse: Vector3, posit
 			end
 			local k = math.clamp(deltaV / 6, 0.6, 3)
 			local spinAxis = localImpulse.Unit:Cross(axis)
-			if spinAxis.Magnitude > 1e-3 and not part.Anchored then
+			if spinAxis.Magnitude > 1e-3 and not part.Anchored and not (string.find(part.Name, "Leg") or string.find(part.Name, "Foot")) then -- (FLINCH_HOLD: no spin on the legs that carry it)
 				part.AssemblyAngularVelocity += spinAxis.Unit * (2 + 6 * math.random()) * k
 			end
 		end
