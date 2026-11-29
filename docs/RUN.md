@@ -516,6 +516,7 @@ The owner said things were skipped. This is the full list from the chat since 26
   - the wall: brick by brick with gravity, a car breaks it, it resets after 10-15 s; concrete walls and crates too.
 - Map:
   - no building inside a hill (0.8); paths connect to things; nothing on the paths (lamps, props); the aquarium not half in a wall or the spawn;
+    - **"nothing on the paths": TICKED by data (PC 29 Nov).** In Play, the lab's 99 OwnerPath + 8 OwnerRoad parts against every lamp post/foot, bench seat, bin, crate, barrel, picnic bench, cone, tree trunk, feed/pen post, flag pole and speaker: 0 stand inside a path (centre within the path less half its own width). Capture `pad_cars2` shows the paths by the crash yard clear.
   - trees: you can walk through them; none in front of the weapon range's door (**NEW check**); **walk-through TICKED 28 Nov late:** 111 tree, palm and leaf parts in the Playground, 0 with CanCollide; the range door not checked;
   - the stairs work indoors too; the path wall has an opening;
   - the water button removed, the water always on (**verify**); **TICKED 28 Nov late:** no prompt or sign with "water" in the world, 12 water parts present;
