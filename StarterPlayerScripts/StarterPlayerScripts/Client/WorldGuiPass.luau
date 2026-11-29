@@ -25,6 +25,17 @@ local function pass(g: Instance)
 	if not (g:IsA("SurfaceGui") or g:IsA("BillboardGui")) then
 		return
 	end
+	-- (BILLBOARD_NO_AOT: an always-on-top billboard is never drawn in this game (measured 29 Nov); every one made anywhere
+	-- (the TRY markers, target arrows, showcase signs, stunt and hit words) is drawn in the world instead, the switch in
+	-- one place rather than in twelve modules)
+	if Config.BILLBOARD_NO_AOT and g:IsA("BillboardGui") and g.AlwaysOnTop then
+		g.AlwaysOnTop = false
+		g:GetPropertyChangedSignal("AlwaysOnTop"):Connect(function()
+			if g.AlwaysOnTop then
+				g.AlwaysOnTop = false
+			end
+		end)
+	end
 	if hasInput(g) then
 		return
 	end
