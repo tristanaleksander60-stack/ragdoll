@@ -2978,6 +2978,25 @@ local function update(dt: number)
 				rig.bracing = false
 				rig.model:SetAttribute("Bracing", nil)
 			end
+			-- (D3 WRITHE, ANATOMY_PLAN D: hurt but awake (bleeding or a broken limb) and lying still: for its first 8 s down
+			-- it pulls its knees up and curls for 1.2 s in every 3 s, then lies limp again, before it tries to get up.)
+			if (GameConfig :: any).WRITHE then
+				local wr: any = rig
+				local hurtNow = state == "Ragdoll" and not down and profile == "Ragdoll" and rig.held == 0
+					and (rig.model:GetAttribute("Bleeding") == true or next(rig.broken) ~= nil)
+					and rig.stateTime > 1.5 and rig.stateTime < 9.5
+				local want = hurtNow and (rig.stateTime % 3) < 1.2
+				if want ~= (wr.writhing == true) then
+					wr.writhing = want
+					applyProfile(rig, if want then "Airborne" else "Ragdoll")
+					if not want then
+						applyPose(rig, Poses.REST)
+					end
+				end
+				if want then
+					applyPose(rig, Poses.curl(rig.stateTime))
+				end
+			end
 			if not flying and rig.held == 0 then
 				settle(rig, dt)
 			end

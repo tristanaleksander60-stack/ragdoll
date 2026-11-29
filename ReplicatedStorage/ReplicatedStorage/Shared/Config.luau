@@ -258,6 +258,7 @@ local Config = {
 	HEAVY_STOP = true, -- ANATOMY_PLAN D6: a sniper or shotgun hit within 15 studs: a 40 ms hit-stop (the shared budget) and a 0.15 camera kick (FxController.predictHit)
 	BROKEN_LOOSE = true, -- ANATOMY_PLAN D4: a BROKEN shoulder or hip opens its ball joint (cone 150, twist +-120) so the limb hangs wrong; heal restores (ActiveRagdoll.loosen)
 	HIT_CLUTCH = true, -- ANATOMY_PLAN D1: a hit standing body puts a hand to the spot (head / belly / thigh) for 1.2 s (Bones.hit sets Mood ClutchHigh/Mid/Low; Poses)
+	WRITHE = false, -- LEFT 29 Nov (4 staging tries could not put an awake hurt body on the ground: shots only flinch (SHOT_FLINCH), Launch knocks it Out, Shove and ActiveRagdoll.hit only stumble). ANATOMY_PLAN D3: a hurt, awake body lying still curls its knees up 1.2 s in every 3 s for its first 8 s down (ActiveRagdoll)
 	HOLE_POOL_SAFE = true, -- DISLIKES 29 Nov: the top live error (BulletHole Parent locked): a hole is on the spare pile once, and a destroyed one is dropped (BulletHoles)
 	SEAT_STALE_FIX = true, -- DISLIKES 29 Nov: after being put out of a locked seat the client's SeatPart stayed set (speedometer stuck on screen); a stale seat is left properly (VehicleClient)
 	SEAT_NO_AUTO_BUY = true, -- DISLIKES 29 Nov: jumping onto a locked vehicle's seat no longer opens Roblox's buy window by itself (only the Drive prompt does); a notice says how (VehicleService)
