@@ -3002,13 +3002,31 @@ local function update(dt: number)
 			-- 0.5 s down a soft tone pulls the joints to REST (straight), then it goes limp again.)
 			if (GameConfig :: any).KO_SPREAD and state == "Ragdoll" and rig.held == 0 and not flying then
 				local sp: any = rig
-				local want = rig.stateTime > 0.5 and rig.stateTime < 3.4 and sp.writhing ~= true -- (per-point round 1: limbs still off the ground at 2 s; held 1 s longer)
+				local want = rig.stateTime > 0.5 and rig.stateTime < 1.8 and sp.writhing ~= true -- (per-point round 7, both reviewers: 'stiff, symmetric, a frozen action pose': the hold ran to 3.4 s, so a body was still held when looked at; now 1.8 s, then limp) (round 1: held to 3.4 s)
 				if want ~= (sp.spreading == true) then
 					sp.spreading = want
 					applyProfile(rig, if want then "Airborne" else "Ragdoll")
 				end
 				if want then
-					applyPose(rig, Poses.SPREAD)
+					-- (per-point round 7: every body lay the same; each now gets its own uneven spread from its seed)
+					if not sp.spreadPose then
+						local r = Random.new(sp.seed or math.random(1, 1e6))
+						local function ang(x: number, y: number, z: number): CFrame
+							return CFrame.Angles(math.rad(x), math.rad(y), math.rad(z))
+						end
+						sp.spreadPose = {
+							RightShoulder = ang(r:NextNumber(-15, 15), 0, r:NextNumber(5, 35)),
+							LeftShoulder = ang(r:NextNumber(-15, 15), 0, -r:NextNumber(5, 35)),
+							RightElbow = ang(r:NextNumber(0, 30), 0, 0),
+							LeftElbow = ang(r:NextNumber(0, 30), 0, 0),
+							RightHip = ang(r:NextNumber(0, 15), 0, r:NextNumber(0, 8)),
+							LeftHip = ang(r:NextNumber(0, 15), 0, -r:NextNumber(0, 8)),
+							RightKnee = ang(-r:NextNumber(0, 20), 0, 0),
+							LeftKnee = ang(-r:NextNumber(0, 20), 0, 0),
+							Waist = ang(0, r:NextNumber(-12, 12), 0),
+						}
+					end
+					applyPose(rig, sp.spreadPose)
 				end
 			end
 			if not flying and rig.held == 0 then
