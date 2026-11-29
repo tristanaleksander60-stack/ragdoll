@@ -1109,10 +1109,32 @@ local function assignRoles(player: Player, root: BasePart, near: { Model }, now:
 			local at = mid + side * (if k == 1 then 1 else -1)
 			setRole(c, "Chat", Vector3.new(at.X, y, at.Z), Vector3.new((mid - side * (if k == 1 then 1 else -1)).X, y, (mid - side * (if k == 1 then 1 else -1)).Z))
 		if front then
-			for _, c in chatters do
+			for _, c in { c } do -- (this pass's own chatter only: the other one has no new Home yet)
 				local home = c:GetAttribute("Home")
 				if typeof(home) == "Vector3" then
 					c:SetAttribute("HomeLook", Vector3.new(root.Position.X, home.Y, root.Position.Z))
+					-- (FIRST_TWO_NOW, owner 29 Nov "the first 20 seconds": the visit data showed 13 s from the load cover lifting to
+					-- the first shot; the two walked in from up to 35 studs. They are set straight down on their spot, on level free
+					-- floor, facing the player, while the load cover still hides it.)
+					if (Config :: any).FIRST_TWO_NOW then
+						local params = RaycastParams.new()
+						params.FilterType = Enum.RaycastFilterType.Exclude
+						local skip: { Instance } = { c }
+						local dummies = workspace:FindFirstChild("Dummies")
+						if dummies then
+							table.insert(skip, dummies)
+						end
+						if player.Character then
+							table.insert(skip, player.Character)
+						end
+						params.FilterDescendantsInstances = skip
+						params.RespectCanCollide = true
+						local hit = workspace:Raycast(Vector3.new(home.X, root.Position.Y + 30, home.Z), Vector3.new(0, -80, 0), params)
+						if hit and hit.Normal.Y > 0.85 then
+							local p = hit.Position + Vector3.new(0, 3.2, 0)
+							pcall(DummyControl.move, c, CFrame.lookAt(p, Vector3.new(root.Position.X, p.Y, root.Position.Z)))
+						end
+					end
 				end
 			end
 		end
