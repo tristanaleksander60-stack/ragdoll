@@ -3,7 +3,26 @@
 -- To re-upload: render, copy art/faces to the PC, serve the folder on localhost and pass the URLs
 -- to the Studio upload tool (it only accepts http URLs).
 
-return table.freeze({
+-- (BLOCKY_BODY, ANATOMY_PLAN A3, 29 Nov: our own faces in the classic flat Roblox style, black oval eyes and a simple
+-- mouth (art/faces/classic/make_faces.py); every mood maps onto one of the 8. No pupils, no talking mouths.)
+local Config = require(script.Parent:WaitForChild("Config"))
+local CLASSIC = {
+	Smirk = "rbxassetid://113837920682052",
+	Smile = "rbxassetid://105067450117967",
+	Worried = "rbxassetid://130959851555728",
+	Scared = "rbxassetid://78246797055152",
+	Angry = "rbxassetid://137242686139396",
+	Hurt = "rbxassetid://116746551886076",
+	KO = "rbxassetid://108137133571782",
+	Dizzy = "rbxassetid://90880486097973",
+}
+local CLASSIC_MOOD = {
+	Neutral = "Smirk", Blink = "Smirk", Ouch = "Hurt", Dizzy = "Dizzy", Scared = "Scared", Grumpy = "Angry",
+	Worried = "Worried", Pain = "Hurt", Angry = "Angry", Sad = "Worried", Relieved = "Smile", Scared2 = "Scared",
+	Dead = "KO", LookC = "Smirk", LookL = "Smirk", LookR = "Smirk", LookU = "Smirk", LookD = "Smirk",
+	TalkA = "Smirk", TalkB = "Smirk", Smile = "Smile",
+}
+local Assets = {
 	Faces = table.freeze({
 		Neutral = "rbxassetid://94304467307380",
 		Blink = "rbxassetid://106424863891837",
@@ -31,4 +50,12 @@ return table.freeze({
 	Star = "rbxassetid://138586015540643",
 	Recenter = "rbxassetid://74920012383888",
 	Broom = "rbxassetid://76870017362943",
-})
+}
+if (Config :: any).BLOCKY_BODY then
+	local faces = {}
+	for mood, face in CLASSIC_MOOD do
+		faces[mood] = CLASSIC[face]
+	end
+	Assets.Faces = table.freeze(faces)
+end
+return table.freeze(Assets)
