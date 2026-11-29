@@ -30,3 +30,9 @@ for cx in (112, 144):
     pts = [P(cx + (a / 720) * 8 * math.cos(math.radians(a)), 124 + (a / 720) * 8 * math.sin(math.radians(a))) for a in range(0, 721, 8)]
     d.line(pts, fill=K, width=3 * S, joint="curve")
 d.ellipse([P(124, 146), P(132, 154)], fill=K); save(im, "dizzy")
+# Round 3: the leader's resting face is deadpan: narrow eyes, flat brows, a short straight mouth, dark grey.
+K2 = (40, 40, 46, 255)
+im, d = canvas()
+for cx in (112, 144): d.ellipse([P(cx - 6, 121), P(cx + 6, 128)], fill=K2)
+d.line([P(102, 110), P(120, 112)], fill=K2, width=4 * S); d.line([P(136, 112), P(154, 110)], fill=K2, width=4 * S)
+d.line([P(120, 148), P(138, 147)], fill=K2, width=4 * S); save(im, "deadpan")

@@ -473,7 +473,7 @@ end
 -- (a body dragged away leaves it and starts another) and fades a while after the bleeding stops.
 local POOL_GROW = if HEAVY then 0.16 else 0.07 -- studs of radius a second
 local POOL_START = 0.25
-local POOL_MAX = if HEAVY then 3.6 else 2.2
+local POOL_MAX = if HEAVY and (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then 1.9 elseif HEAVY then 3.6 else 2.2 -- (round 3 BODY_LEADER: theirs is a smaller stain, about half)
 local POOL_STAY = if HEAVY then 60 else 20 -- s a pool stays once its body stopped bleeding (or went)
 local MAX_POOLS = if HEAVY and HEAVY_PHONE then 6 else 12
 type Extra = { part: Part, angle: number, frac: number, rot: number, scale: number }
@@ -633,6 +633,7 @@ local function tendPool(model: Model, dt: number, bleeding: boolean)
 		-- an opaque bright disc; RED is (96, 34, 168) and the pool lets a little floor through)
 		if (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then
 			blob.Transparency = 0.18
+			ink.Transparency = 1 -- (round 3: the dark ink ring read as a rim; theirs has none)
 		end
 		blob.CFrame = poolCFrame(below.Position, below.Normal, FLOOR_LIFT(below.Normal) + 0.01)
 		ink.Parent = container()

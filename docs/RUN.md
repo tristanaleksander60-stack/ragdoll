@@ -76,6 +76,11 @@ Build `ServerScriptService/Server/Tests/Stage.luau`, Studio-only behind `Config.
   2. **The face:** ours is a big cartoon decal; theirs is small and plain (thin angled brows, small eyes, a short flat mouth, about 35-40 % of the head's width, low contrast). Fix: draw a new thin classic face set (art/faces/classic/make_faces.py, thin strokes) and upload it.
   3. **Colour and gloss:** ours reads chalky pure white; theirs is a cool light grey with a lavender tint, about (216,216,226), with a clear specular sheen. Fix: the colour to (216,216,226), and more Reflectance or a SurfaceAppearance with roughness about 0.3.
   4. Speech: white text only (no yellow), the whole sentence, bigger. 5. Blood: a darker, slightly see-through violet (about 90,31,168) and a stain under the body, fewer round blobs.
+**Round 2 (PC 29 Nov): the Robloxian 2.0 package (rounded), colour (216,216,226), the thin face set (8 uploaded), white speech text, a darker see-through pool. Score 5 and 5 /10** (body shape 1/1, colour 1/1, shading 1/1, face 0/0, blood 0/1). Round 3 causes:
+  1. **Face:** still read as a smile with raised brows; theirs is deadpan (narrow eyes, flat brows, a short straight mouth, dark grey), about 65 % of our size and a little lower. Fix: a deadpan resting face, the face smaller and lower.
+  2. **Gloss/shading:** ours reads chalky white; theirs is light grey-lavender (205,205,218) with a clear plastic sheen. Fix: the colour, Reflectance 0.2.
+  3. **Pool:** a big round disc with a dark rim; theirs is a smaller irregular stain. Fix: POOL_MAX about half, no dark ink rim, irregular edges.
+  4. **Head:** a rounded cube; theirs is a smoother egg. Fix: a rounder head (body-part Head id or a mesh).
 **DONE LIST:**
 - [ ] 4 side-by-side pairs (standing; lying in purple blood; from above; the face close up), ours next to theirs, PC and A06 phone;
 - [ ] 2 blind reviewers score "looks the same" 9+ (the mean);

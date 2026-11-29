@@ -28,7 +28,7 @@ local CLASSIC_MOOD = {
 -- small eyes, a short flat mouth". The thin set (art/faces/thin/make_thin.py), drawn on the full canvas; the resting face
 -- is the leader's smirk.)
 if (Config :: any).BODY_LEADER then
-	CLASSIC.Smirk = "rbxassetid://114142377409842"
+	CLASSIC.Smirk = "rbxassetid://133130627222687" -- (round 3: the leader's resting face is deadpan: narrow eyes, flat brows, a short straight mouth, dark grey)
 	CLASSIC.Smile = "rbxassetid://123034215539646"
 	CLASSIC.Worried = "rbxassetid://91610481664502"
 	CLASSIC.Scared = "rbxassetid://74947700105141"

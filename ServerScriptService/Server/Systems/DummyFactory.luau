@@ -47,7 +47,7 @@ if (Config :: any).BLOCKY_BODY then
 	TONE = nil
 end
 DummyFactory.MATERIAL = if TONE then TONE.material else Enum.Material.SmoothPlastic
-DummyFactory.REFLECTANCE = if TONE then (TONE.reflectance or 0) elseif (Config :: any).BLOCKY_BODY and (Config :: any).BODY_LEADER then 0.12 elseif (Config :: any).BLOCKY_BODY then 0.05 else 0.04 -- (V10: glossy, head and body alike)
+DummyFactory.REFLECTANCE = if TONE then (TONE.reflectance or 0) elseif (Config :: any).BLOCKY_BODY and (Config :: any).BODY_LEADER then 0.2 elseif (Config :: any).BLOCKY_BODY then 0.05 else 0.04 -- (V10: glossy, head and body alike)
 DummyFactory.HEAD = if (Config :: any).BLOCKY_BODY then 1 elseif game:GetService("ReplicatedStorage"):FindFirstChild("DummySkin2") then 1 else 0.86 -- the head's size after the build (a real body's head is smaller than Roblox's)
 -- (Slender human proportions: Roblox's own scales at their thin end, the body type towards Rthro's
 -- longer limbs and smaller head.)
@@ -164,7 +164,7 @@ local function segment(model: Model)
 			if (Config :: any).BLOCKY_BODY then
 				-- (score round 4: one flat tone read as a slab; the classic body's own split: a lighter head and arms
 				-- ("skin"), the torso ("shirt"), darker hips and legs ("trousers"))
-				d.Color = if leader then Color3.fromRGB(216, 216, 226)
+				d.Color = if leader then Color3.fromRGB(205, 205, 218)
 					elseif string.find(d.Name, "Arm") or string.find(d.Name, "Hand") or d.Name == "Head" then Color3.fromRGB(172, 168, 196)
 					elseif string.find(d.Name, "Leg") or string.find(d.Name, "Foot") or d.Name == "LowerTorso" then (if shirt then Color3.fromRGB(58, 62, 88) else Color3.fromRGB(96, 92, 122))
 					else (shirt or DummyFactory.SHELL)
@@ -211,8 +211,8 @@ local function giveExpressiveFace(model: Model)
 	if (Config :: any).BLOCKY_BODY then
 		-- (00b: the face filled under a third of the head front at phone distance; 1.3x, centred, the rest clips)
 		image.AnchorPoint = Vector2.new(0.5, 0.5)
-		image.Position = UDim2.fromScale(0.5, 0.5)
-		image.Size = if (Config :: any).BODY_LEADER then UDim2.fromScale(1.65, 1.65) else UDim2.fromScale(1.55, 1.55) -- (RUN item 2 BODY_LEADER: the leader's face fills about 60 % of the head front (art/reference/leader_body_standing.png); 1.55 filled about 85 %) (faces round 3, the 3-reviewer panel: 1.3 still read as a small smudge at play distance)
+		image.Position = if (Config :: any).BODY_LEADER then UDim2.fromScale(0.5, 0.56) else UDim2.fromScale(0.5, 0.5) -- (round 3: theirs sits a little lower)
+		image.Size = if (Config :: any).BODY_LEADER then UDim2.fromScale(1.15, 1.15) else UDim2.fromScale(1.55, 1.55) -- (RUN item 2 BODY_LEADER: the leader's face fills about 60 % of the head front (art/reference/leader_body_standing.png); 1.55 filled about 85 %) (faces round 3, the 3-reviewer panel: 1.3 still read as a small smudge at play distance)
 	end
 	image.Image = Assets.Faces.Neutral
 	image.Parent = gui
