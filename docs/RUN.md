@@ -116,6 +116,8 @@ This replaces "publish only when the map is done and the owner has tested". The 
 | D, content | 6, 7, 8, 9 | 0.80.4 |
 | E, ship | 10, 11, 12 | 0.81.0 |
 
+**FINAL RELEASE CHECK section 1, clean start (PC 29 Nov):** PC 60 fps / worst 48 ms, phone A06 60 fps / worst 43 ms / 0 hitches, tablet iPad 6th gen (1023x768, touch) 60 fps / worst 65 ms; 0 errors and 0 warnings from our scripts on all three; capture `tablet_start` (boards readable, touch buttons, no key letters, nothing overlapping). Console emulator: not offered by the MCP. Section 2 (core loop) rests on this run's captures: holes/X-ray (`xray_arm_three2`), first person and V (`v_leaves_fp`), launch pad (`pad_cars2`), the shark (`shark_jaws2`).
+
 **FINAL RELEASE CHECK section 3, money (PC 29 Nov): PASSED by data.** Shop.OFFERS 24 offers; the only id 0 are the 5 KO effects (deathFx, hidden until the owner makes them); GOD MODE 2093692966 in Shop.luau; the 5 vehicle passes in VehicleService.PASSES with exactly the ids in klar.md (GoKart 2098603396, Police 2098855450, MonsterTruck 2099065438, Bulldozer 2098381516, FireTruck 2101716732); PassLint at boot: "every pass on sale reaches a live feature". No purchase made.
 
 **PHASE E step 10, SMOKE ROUND (PC 29 Nov, on 0.80.3 with the phase D items off): PASSED.** PC: 12 SMG rounds on 3 bodies, X-ray on/off, first person in/out, 40 s: 60 fps, p95 23 ms, worst 48 ms. Phone emulator (A06, touch): 3 rounds, 30 s: 60 fps (PC CPU), p95 20 ms, worst 43 ms, 0 hitches over 100 ms; capture `smoke_phone_e` (no key letters, "Online", hotbar small). Both consoles: 0 errors, 0 warnings from our scripts. Studio left clean (no flags, no TEMP). Next: step 11 (council), step 12 (FINAL RELEASE CHECK sections 1-3).
