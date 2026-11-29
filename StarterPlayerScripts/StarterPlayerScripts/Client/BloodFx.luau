@@ -220,7 +220,9 @@ function BloodFx.splat(at: Vector3, radius: number, normal: Vector3?)
 			local d = radius * (if leaderSplat then rng:NextNumber(0.2, 0.45) else rng:NextNumber(0.55, 0.95))
 			table.insert(pieces, { offset = Vector2.new(math.cos(angle), math.sin(angle)) * d, r = radius * rng:NextNumber(0.35, 0.6), color = RED, ink = true })
 		end
-		for _ = 1, rng:NextInteger(2, 3) do
+		-- (per-point round 8, both reviewers: 'star or cross-shaped spiky outlines': the ring of small dots round each splat;
+		-- none under BODY_LEADER, so a splat is one soft oval stain)
+		for _ = 1, if FLAT then 0 else rng:NextInteger(2, 3) do
 			local angle = rng:NextNumber(0, math.pi * 2)
 			local d = radius * rng:NextNumber(1.25, 1.8)
 			table.insert(pieces, { offset = Vector2.new(math.cos(angle), math.sin(angle)) * d, r = radius * rng:NextNumber(0.14, 0.22), color = RED, ink = false })
