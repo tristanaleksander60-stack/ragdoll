@@ -43,7 +43,7 @@ This file replaces every earlier order:
 ## 1. THE ORDER (work strictly top to bottom; the first item not DONE is NOW; nothing else is worked on)
 
 **OWNER 29 Nov (after scan), "this first", in this order:**
-- **A. Bugs:** (1) a black box shows when you shoot in X-ray (a dark square among the bone pieces); (2) ragdolls walk/run floating over the ground and the legs bug now and then; (3) DROP HERE: dropping a ragdoll at the bowling lane must start it at once, and the same on every other machine with that fault.
+- **A. Bugs:** (1) a black box shows when you shoot in X-ray (a dark square among the bone pieces); (2) ragdolls walk/run floating over the ground and the legs bug now and then; (3) DROP HERE: dropping a ragdoll at the bowling lane must start it at once, and the same on every other machine with that fault. (4) a hurt limb briefly turns purple where it is hurt, so a hurt leg or arm is easy to see.
 - **B. Lag:** the game is still very laggy, X-ray too; shooting in X-ray must feel really satisfying.
 - **C. Tutorial like the leaders:** the same kind of tutorial the very biggest games have (only what the leader has; nothing extra).
 - **D. Everything where we lag behind the leader, 1:1:** physics and the small things, not only the X-ray.
