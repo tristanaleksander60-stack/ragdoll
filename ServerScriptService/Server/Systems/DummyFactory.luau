@@ -144,7 +144,13 @@ local function segment(model: Model)
 		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
 			d.Material = DummyFactory.MATERIAL
 			d.Reflectance = DummyFactory.REFLECTANCE
-			if LOW[d.Name] then
+			if (Config :: any).BLOCKY_BODY then
+				-- (score round 4: one flat tone read as a slab; the classic body's own split: a lighter head and arms
+				-- ("skin"), the torso ("shirt"), darker hips and legs ("trousers"))
+				d.Color = if string.find(d.Name, "Arm") or string.find(d.Name, "Hand") or d.Name == "Head" then Color3.fromRGB(172, 168, 196)
+					elseif string.find(d.Name, "Leg") or string.find(d.Name, "Foot") or d.Name == "LowerTorso" then Color3.fromRGB(96, 92, 122)
+					else DummyFactory.SHELL
+			elseif LOW[d.Name] then
 				d.Color = DummyFactory.SHELL_LOW
 			elseif ENDS[d.Name] then
 				d.Color = DummyFactory.JOINT
