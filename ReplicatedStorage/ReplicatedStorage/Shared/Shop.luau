@@ -68,13 +68,6 @@ Shop.STARTER_PACK_TEXT = "The Revolver + 300 BOLTS" -- (AUDIT 27 Nov 5: no paid 
 -- What changed, newest first (the What's New window shows the top entry once per version).
 Shop.WHATS_NEW = table.freeze({
 	{
-		version = "0.80.4",
-		lines = {
-			"New here? The ragdoll to knock over glows",
-			"The shark grabs its catch in its jaws",
-		},
-	},
-	{
 		version = "0.80.3",
 		lines = {
 			"The whole map loads now",
