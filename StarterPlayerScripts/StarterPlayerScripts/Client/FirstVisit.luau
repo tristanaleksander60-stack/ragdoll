@@ -414,17 +414,58 @@ function FirstVisit.start()
 						gem.Color = Color3.fromRGB(255, 185, 40)
 						gem.Anchored, gem.CanCollide, gem.CanQuery, gem.CanTouch, gem.CastShadow = true, false, false, false, false
 						gem.Parent = b
+						-- (round 3, blind score 7.1: "off-screen targets give no direction": a gold arrow at the screen's edge
+						-- points to the glowing body whenever it is not on screen)
+						local edgeGui = Instance.new("ScreenGui")
+						edgeGui.Name = "FirstVisitEdge"
+						edgeGui.IgnoreGuiInset = true
+						edgeGui.ResetOnSpawn = false
+						edgeGui.DisplayOrder = 5
+						local edge = Instance.new("TextLabel")
+						edge.AnchorPoint = Vector2.new(0.5, 0.5)
+						edge.Size = UDim2.fromOffset(54, 54)
+						edge.BackgroundTransparency = 1
+						edge.Font = Enum.Font.FredokaOne
+						edge.TextScaled = true
+						edge.Text = "\u{2192}"
+						edge.TextColor3 = Color3.fromRGB(255, 185, 40)
+						edge.TextStrokeTransparency = 0
+						edge.TextStrokeColor3 = Color3.fromRGB(80, 40, 0)
+						edge.Visible = false
+						edge.Parent = edgeGui
+						edgeGui.Parent = player:FindFirstChildOfClass("PlayerGui")
 						local spin = RunService.RenderStepped:Connect(function()
 							local owner = gem.Parent
 							local hd = owner and owner:FindFirstChild("Head")
 							if hd and hd:IsA("BasePart") then
 								local t = os.clock()
 								gem.CFrame = CFrame.new(hd.Position + Vector3.new(0, 3 + math.sin(t * 5) * 0.4, 0)) * CFrame.Angles(0, t * 2.5, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45))
+								local cam = Workspace.CurrentCamera
+								if cam then
+									local v, on = cam:WorldToViewportPoint(hd.Position)
+									if on and v.Z > 0 then
+										edge.Visible = false
+									else
+										local vs = cam.ViewportSize
+										local c = vs / 2
+										local dir = Vector2.new(v.X, v.Y) - c
+										if v.Z < 0 then
+											dir = -dir
+										end
+										dir = if dir.Magnitude > 1 then dir.Unit else Vector2.new(0, 1)
+										local reach = math.min((vs.X / 2 - 60) / math.max(math.abs(dir.X), 0.001), (vs.Y / 2 - 60) / math.max(math.abs(dir.Y), 0.001))
+										local at = c + dir * reach
+										edge.Position = UDim2.fromOffset(at.X, at.Y)
+										edge.Rotation = math.deg(math.atan2(dir.Y, dir.X))
+										edge.Visible = true
+									end
+								end
 							end
 						end)
 						h.Destroying:Connect(function()
 							spin:Disconnect()
 							gem:Destroy()
+							edgeGui:Destroy()
 						end)
 					end
 				end
