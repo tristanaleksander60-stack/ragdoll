@@ -1040,6 +1040,11 @@ local function roundInBody(position: Vector3, sourceUserId: number?, toyId: stri
 	-- round's wound (Toys: 1 = a pistol): a pistol a small hole, a magnum or a rifle bigger, a sniper the biggest.
 	local holeScale = math.clamp(0.42 * math.sqrt(tool.wound or 1), 0.3, 1.3)
 	local part = if body then BulletHoles.body(body, position, dry, holeScale) else nil
+	if part and (require(Shared:WaitForChild("Config")) :: any).HURT_FLASH then
+		pcall(function() -- (A4: the hurt limb flashes purple)
+			(require(script.Parent:WaitForChild("DummySkins")) :: any).hurtFlash(part)
+		end)
+	end
 	-- (V9-NOW 10: your own round puts that body on the small vitals monitor for 3 s.)
 	if body and sourceUserId == localUserId then
 		pcall(function()

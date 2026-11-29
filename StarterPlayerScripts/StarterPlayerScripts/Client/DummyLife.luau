@@ -752,6 +752,9 @@ local function gaitPose(life: Life, state: string, now: number, dt: number)
 	setJoint(life, "LeftHip", ang(-swing * s, 0, 0))
 	setJoint(life, "RightKnee", ang(-(6 + knee * math.max(0, c)) * amount, 0, 0))
 	setJoint(life, "LeftKnee", ang(-(6 + knee * math.max(0, -c)) * amount, 0, 0))
+	-- (A2, owner 29 Nov "they run over the ground": a swung leg is shorter in height, so with the hips held at the standing
+	-- height both feet left the ground on a run; the body now sinks by what the swing takes off (applied in step, GAIT_PLANT).)
+	;(life :: any).dropWant = 1 - math.cos(math.rad(math.abs(swing * s)))
 	local panicUntil = life.model:GetAttribute("PanicUntil")
 	local panic = fleeing and type(panicUntil) == "number" and panicUntil > Workspace:GetServerTimeNow()
 	if panic and HANDS_UP then
@@ -2362,6 +2365,7 @@ local function step(life: Life, now: number, dt: number)
 	-- (STANDING_RUN_GAIT, RUN 1.12 (a): a watcher running to its spot is "Standing" on the server while it moves at up to
 	-- 13 studs/s, so the idle stance was drawn on running legs and the knees flipped 13-30 times a second. A Standing
 	-- body that really moves now runs the walk cycle, like a Walking one.)
+	;(life :: any).dropWant = 0
 	local standRun = false
 	if state == "Standing" and (Config :: any).STANDING_RUN_GAIT and model:GetAttribute("Frozen") ~= true and model:GetAttribute("Mood") == nil then
 		local v = life.pelvis.AssemblyLinearVelocity
@@ -2389,6 +2393,21 @@ local function step(life: Life, now: number, dt: number)
 			if state == "Walking" then
 				moodPose(life, now, dt, true)
 				personaWalk(life, now)
+			end
+		end
+	end
+	if (Config :: any).GAIT_PLANT then
+		local L = life :: any
+		if L.hum == nil then
+			L.hum = model:FindFirstChildOfClass("Humanoid") or false
+		end
+		local hum = L.hum
+		if hum and hum.Parent then
+			L.hipBase = L.hipBase or hum.HipHeight
+			L.drop = (L.drop or 0) + ((L.dropWant or 0) * L.hipBase * 0.9 - (L.drop or 0)) * math.min(1, dt * 20)
+			local want = L.hipBase - L.drop
+			if math.abs(hum.HipHeight - want) > 0.01 then
+				hum.HipHeight = want
 			end
 		end
 	end

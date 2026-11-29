@@ -137,7 +137,75 @@ function DropSpots.scan(lab: Instance)
 	end
 end
 
+-- (A3, owner 29 Nov: "DROP HERE must work better at the bowling lane: when you drop it there, it must start; the other
+-- machines too if they have the same fault"). A machine that needs a start says what to do with a body dropped on its spot:
+-- DropSpots.onDrop(machineModel, fn(body, player)). When a carried ragdoll is let go (its Held attribute ends) and it lies
+-- within DROP_REACH of a spot 0.6 s later, that machine's fn runs with the body and the player who carried it.
+DropSpots.DROP_REACH = 8
+local handlers: { [Instance]: (Model, Player) -> () } = {}
+function DropSpots.onDrop(machine: Instance, fn: (Model, Player) -> ())
+	handlers[machine] = fn
+end
+
+local function carrierNear(at: Vector3): Player?
+	local best, bestD = nil :: Player?, 30
+	for _, pl in game:GetService("Players"):GetPlayers() do
+		local r = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+		if r and r:IsA("BasePart") and (r.Position - at).Magnitude < bestD then
+			best, bestD = pl, (r.Position - at).Magnitude
+		end
+	end
+	return best
+end
+
+local function released(body: Model)
+	task.wait(0.6)
+	local pe = body:FindFirstChild("LowerTorso")
+	if not (pe and pe:IsA("BasePart") and body.Parent) or body:GetAttribute("Held") == true then
+		return
+	end
+	local best, bestD = nil :: BasePart?, DropSpots.DROP_REACH
+	for _, spot in CollectionService:GetTagged("DropSpot") do
+		if spot:IsA("BasePart") and handlers[spot.Parent :: Instance] then
+			local d = (spot.Position - pe.Position).Magnitude
+			if d < bestD then
+				best, bestD = spot, d
+			end
+		end
+	end
+	local who = carrierNear(pe.Position)
+	if best and who then
+		local fn = handlers[best.Parent :: Instance]
+		if fn then
+			pcall(fn, body, who)
+		end
+	end
+end
+
+local function watch(body: Instance)
+	if not body:IsA("Model") then
+		return
+	end
+	local was = body:GetAttribute("Held") == true
+	body:GetAttributeChangedSignal("Held"):Connect(function()
+		local now = body:GetAttribute("Held") == true
+		if was and not now then
+			task.spawn(released, body)
+		end
+		was = now
+	end)
+end
+
 function DropSpots.start()
+	task.spawn(function()
+		local dummies = workspace:WaitForChild("Dummies", 60)
+		if dummies then
+			for _, m in dummies:GetChildren() do
+				watch(m)
+			end
+			dummies.ChildAdded:Connect(watch)
+		end
+	end)
 	local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any
 	if Config.DROP_SPOTS_SCAN == false then
 		return

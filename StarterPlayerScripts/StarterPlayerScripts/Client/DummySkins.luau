@@ -914,6 +914,48 @@ end
 local skins: { [BasePart]: MeshPart } = {}
 
 -- The sculpted surface over a limb, if it has one (BulletHoles puts holes on it).
+-- (A4, owner 29 Nov: "make them purple where they are hurt for a short while, so a hurt leg or arm is easy to see";
+-- Config.HURT_FLASH): the hit limb (upper, lower and the hand or foot) goes purple at once and fades back in 1.5 s. Never
+-- while that limb shows in X-ray. Local only, no network.
+DummySkins.FLASH = Color3.fromRGB(150, 70, 230)
+local flashing: { [BasePart]: { base: Color3, token: number } } = setmetatable({}, { __mode = "k" }) :: any
+function DummySkins.hurtFlash(part: BasePart)
+	local model = part.Parent
+	if not model then
+		return
+	end
+	local names = { part.Name }
+	local limb = Anatomy.limbOfPart(part.Name)
+	if limb and Anatomy.LIMBS[limb] then
+		names = Anatomy.LIMBS[limb].parts
+	end
+	for _, n in names do
+		local p = model:FindFirstChild(n)
+		if p and p:IsA("BasePart") then
+			local t: BasePart = DummySkins.skinOf(p) or p
+			if t:GetAttribute("Xray") == nil then
+				local f = flashing[t]
+				local base = if f then f.base else t.Color
+				local token = (if f then f.token else 0) + 1
+				flashing[t] = { base = base, token = token }
+				t.Color = base:Lerp(DummySkins.FLASH, if n == part.Name then 0.85 else 0.6)
+				task.delay(0.3, function()
+					local g = flashing[t]
+					if g and g.token == token and t.Parent then
+						game:GetService("TweenService"):Create(t, TweenInfo.new(1.2, Enum.EasingStyle.Quad), { Color = base }):Play()
+						task.delay(1.25, function()
+							local h = flashing[t]
+							if h and h.token == token then
+								flashing[t] = nil
+							end
+						end)
+					end
+				end)
+			end
+		end
+	end
+end
+
 function DummySkins.skinOf(part: BasePart): MeshPart?
 	local s = skins[part]
 	if s and s.Parent then
@@ -1281,7 +1323,7 @@ local function dress(model: Model)
 				-- (The holes on the skin fade, however many, so the bone stays in sight.)
 				if clear then
 					task.delay(0.2, function()
-						if x.till == 0 then
+						if x.till == 0 and xrayAll[model] ~= true then
 							return
 						end
 						for _, hole in d:GetChildren() do
@@ -1289,7 +1331,7 @@ local function dress(model: Model)
 								local art = hole:FindFirstChildOfClass("Decal")
 								if art and art:GetAttribute("XrayWas") == nil then
 									art:SetAttribute("XrayWas", art.Transparency)
-									art.Transparency = 0.86
+									art.Transparency = 1 -- (A1, owner 29 Nov: a faint sticker read as a black box in X-ray; gone while the limb is in X-ray)
 								end
 							end
 						end

@@ -463,6 +463,11 @@ function BulletHoles.body(model: Model, at: Vector3, mild: boolean?, scale: numb
 	end
 	art.Face = Enum.NormalId.Right
 	art.Parent = hole
+	-- (A1, owner 29 Nov: a hole made while the limb shows in X-ray stays hidden until the X-ray ends: no black box)
+	if skin and skin:GetAttribute("Xray") ~= nil then
+		art:SetAttribute("XrayWas", art.Transparency)
+		art.Transparency = 1
+	end
 	hole.Name = "BulletHole"
 	hole:SetAttribute("Scale", scale or 1) -- (F4: how heavy the round was, for the X-ray crack)
 	hole.Anchored = false

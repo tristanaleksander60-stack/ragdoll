@@ -623,6 +623,10 @@ function Compressor.build(folder: Instance, origin: Vector3, at: Vector3?)
 	local S = Compressor.PLATE
 	part(m, "Footing", Vector3.new(S + 3, 0.6, S + 3), face * CFrame.new(0, 0.3, 0), dark, Enum.Material.DiamondPlate, true)
 	local bed = part(m, "Bed", Vector3.new(S, 1, S), face * CFrame.new(0, 1.1, 0), Color3.fromRGB(110, 116, 128), Enum.Material.Metal, true)
+	-- (A3, owner 29 Nov: a ragdoll dropped on the bed (DROP HERE) starts the press at once, as at the bowling lane)
+	lazy("DropSpots").onDrop(m, function(_body: Model, player: Player)
+		Compressor.press(m, player, player)
+	end)
 	-- Warning stripes round the bed (yellow and black blocks).
 	for i = -3, 3 do
 		local c = if i % 2 == 0 then yellow else Color3.fromRGB(20, 20, 24)

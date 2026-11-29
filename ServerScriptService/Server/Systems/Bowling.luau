@@ -294,12 +294,13 @@ local function freeRagdoll(near: Vector3): Model?
 	return best
 end
 
-local function bowl(lane: Lane, by: Player)
+local function bowl(lane: Lane, by: Player, given: Model?)
 	local now = os.clock()
 	if lane.busy or now - lane.lastRoll < Bowling.COOLDOWN then
 		return
 	end
-	local ball = freeRagdoll(lane.at)
+	-- (A3, owner 29 Nov: a ragdoll you DROP HERE at the lane's start is the ball, at once: DropSpots.onDrop)
+	local ball = if given and given.Parent and given:GetAttribute("InMachine") == nil and given:GetAttribute("Bowling") == nil then given else freeRagdoll(lane.at)
 	if not ball then
 		lane.word.Text = "No ragdoll near!"
 		lane.word.TextTransparency = 0
@@ -848,6 +849,9 @@ function Bowling.build(into: Instance, origin: Vector3)
 	;(laneState :: any).bumpers = bumperRails
 	resetPins(laneState)
 	showBoard(laneState, nil, nil)
+	;(require(script.Parent:WaitForChild("DropSpots")) :: any).onDrop(f, function(body: Model, player: Player)
+		task.spawn(bowl, laneState, player, body)
+	end)
 	prompt.Triggered:Connect(function(player: Player)
 		if not player:IsA("Player") then
 			return
