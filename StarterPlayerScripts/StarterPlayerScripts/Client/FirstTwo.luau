@@ -402,13 +402,7 @@ function FirstTwo.start()
 					end
 					if best then
 						say("Faster: free BIKE")
-						local glow = Instance.new("Highlight")
-						glow.FillTransparency = 0.7
-						glow.FillColor = Color3.fromRGB(80, 200, 255)
-						glow.OutlineColor = Color3.fromRGB(80, 200, 255)
-						glow.Adornee = best
-						glow.Parent = player:WaitForChild("PlayerGui")
-						game:GetService("Debris"):AddItem(glow, 15)
+						-- (owner 29 Nov "the bike glows": no Highlight on the bike any more; its fill also lit the invisible seat box)
 					end
 				end
 			end
