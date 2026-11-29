@@ -62,7 +62,8 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
      - **00f POOL ON A RAISED SURFACE:** in the KO shot the body lay on a park bench; the pool sat on the bench top, reading as a plate at shoulder height. Check BloodFx pool placement: a pool only on a surface wider than the pool, else on the ground under it. Proof: a KO on the bench, the pool on the ground.
    - **00c FLAT, UNLIT LOOK:** SmoothPlastic, no shading cue. Fix: a little more Reflectance or a different Material on the blocks, and check the lab's Lighting (ambient too high flattens every block). Proof: C5 = 2.
 0. **ANATOMY PLAN v2 FIRST (owner 29 Nov: "dislike after dislike; it looks like the Michelin man; gore on; a real plan all the way down"):** `docs/ANATOMY_PLAN.md`. Work its batches A-H in order, each item as written there (files, numbers, proof, delete list):
-   - A: the blocky body;
+   - A: the blocky body (A9 the named causes, A10 the body 1:1 like the leader's screenshots in `art/reference/leader_*.png`);
+   - S: SCAN exactly like the leader (press Scan, pick a ragdoll, see its bones; the card shrinks when you come close); right after A10;
    - B: heavy purple blood (mild_heavy);
    - C: the first 60 s (this replaces item 1b below);
    - D: feel;

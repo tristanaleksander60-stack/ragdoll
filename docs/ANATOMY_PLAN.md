@@ -141,7 +141,7 @@ Fix only what a capture shows wrong. Numbers in the State.
 ### A9. THE CAUSES THE REVIEWERS NAMED (written 29 Nov after the 4 rounds 6.0 / 5.0 / 6.7 / 6.7; do these NOW, before B)
 The 4 rounds changed only the body colour. All 4 reviews named the same 3 causes, and none of them is the body's colour:
 
-1. **The floors are almost white**, so a grey or lavender body melts into them.
+1. **The floors are almost white**, so a grey or lavender body melts into them. (The leader's floors are light too, see `art/reference/leader_*.png`, and its white bodies read fine through light and shading. Do A10 and A9.2 FIRST; change the floors only if a side-by-side with the leader still differs.)
    - Make the lab and plaza floors mid-tone: concrete or stone about (120-140, 120-140, 125-145), the paths a shade darker; the grass stays.
    - Find the colours in `LabOwnerMap` (ground and plaza) and `Lab.dressPlot`, and `Config.GREEN_TILES` for the lawn.
    - Proof: a capture where a standing body reads clearly against the floor at 20 studs on the A06 phone.
@@ -155,6 +155,63 @@ The 4 rounds changed only the body colour. All 4 reviews named the same 3 causes
    - The blocky body stays ON if it scores at least as well as v6 (klar.md "OWNER ORDERS STAY ON").
    - Any new cause the reviewers name goes in here as A9.6, A9.7 and so on, and gets fixed; up to 9+.
 6. Then go on with B-J on the blocky body.
+
+### A10. THE BODY 1:1 LIKE THE LEADER (owner 29 Nov: "our ragdolls must look 1:1 like the ones in the screenshots, not what we have now")
+**The references:** `art/reference/leader_body_standing.png`, `leader_bodies_blood.png`, `leader_topdown.png` and `leader_scan_*.png`: the leading ragdoll game, in-game on a phone.
+
+Match it part by part. Put our capture next to theirs from the same angle; every difference is a fix:
+1. **The body:**
+   - Roblox's DEFAULT R15 body (the engine rig `DummyFactory.spawn` already makes; no v6, no sculpted skins);
+   - normal proportions: scales 1/1/1, head 1, bodyType 0, proportion 0;
+   - its soft rounded block limbs as Roblox draws them.
+2. **Colour and material:**
+   - ONE colour all over: near-white light grey, about (226, 226, 232), the same for the head, torso, arms, legs, hands and feet. No 3 tones, no lavender, no dark ends.
+   - SmoothPlastic with Reflectance about 0.12: they are glossy, with a soft highlight on the shoulders and head.
+   - Measure their pixel colours on the lit and shadow side in the screenshots and match within 10 RGB.
+3. **The face:** a simple classic Roblox face, black, centred on the head front and filling about 60 % of it, the size in `leader_body_standing.png` (a smirk or neutral; angry for "Come here!"). Our own drawing in that style (A3), resized to match.
+4. **No marks, no belts, no rings, no plates:** plain bodies.
+5. **The name:** each ragdoll has a first name (the leader's says "Anton") on the hit pill and the scan card. Use our DummyLines/Personas names; add a name list if there is none.
+6. **Speech:** the dark rounded box with white text over the head ("I could do with a coffee.") and the angry one with an emoji ("Come here!"). Our DummyLife lines in that exact look: dark (20, 20, 24) at 80 %, white bold text, rounded 8 px, no tail.
+7. **Blood on the ground:** purple pools and splats, as theirs (they are purple too). B's numbers apply.
+8. **Proof:** 4 side-by-side pairs (standing, lying in blood, from above, the face close up), ours next to theirs, PC and phone. quality-score 9+ on "looks the same". The blocky body stays ON (klar.md "OWNER ORDERS STAY ON").
+
+### S. SCAN EXACTLY LIKE THE LEADER (owner 29 Nov: "press Scan, pick a ragdoll, see its bones; the menu gets smaller when you get close; every detail like the biggest games")
+**The references:** `art/reference/leader_scan_injured.png`, `leader_scan_fine.png`, `leader_scan_sitting.png`. This replaces our X-ray button's behaviour (the X-ray on the nearest bodies). The bones, glass, chalk and torso code stays, used by the scan.
+
+1. **The SCAN button:**
+   - on the left side under REVIVE, a round button with a stethoscope icon and "Scan" under it, the same size as Revive;
+   - on PC also a key (V);
+   - tap it: scan mode, the button lit (gold ring).
+2. **Picking a ragdoll:**
+   - in scan mode, tap a ragdoll (phone) or aim and click (PC);
+   - the first one in the crosshair or under the finger within 60 studs is selected;
+   - tap another to switch; tap Scan again or the card's × to end.
+3. **The selected ragdoll in the world** (only that one, the others stay normal):
+   - its body turns to light-blue glass: about 70 % transparent, a soft light-blue outline (Highlight, one at a time);
+   - its white skeleton and the skull show inside, with the bones' stages (chalk cracks, gaps, chips);
+   - an injured organ glows orange (the collapsed right lung in `leader_scan_injured.png`);
+   - it follows the body while it walks, sits, falls or lies.
+4. **The scan card** (a dark panel left of centre, rounded 10 px, 85 % opaque):
+   - **Title** in the state's colour: "Fine" green, "Sitting" green, "Injured, upright" orange, "Down" red, "Knocked out" red.
+   - **A grey line under it:** "Losing blood · Resents you" (from Vitals and Mood).
+   - **Six rows**, each an icon, a name, a bar and a value:
+     - Blood % (a purple bar);
+     - Heart bpm (a LIVE green heart-trace line, beating at that bpm);
+     - Oxygen % (yellow when low, blue when fine);
+     - Pressure (e.g. 132/87);
+     - Pain % (orange);
+     - Shock (None / Mild / Severe).
+     - From VitalsService: blood and pulse exist; add oxygen, pressure, pain and shock as simple numbers derived from the wounds, the blood and the bones.
+   - **Two tabs:**
+     - "Injuries": a list with small coloured icons, e.g. "2 bullet wounds, right lung hit hardest", "Collapsed right lung", "Broken left collarbone"; "No injuries" when fine.
+     - "What happened": a short log, e.g. "Shot 2x in the chest by you", "Fell 14 studs".
+   - **The 3D figure on the right:** a ViewportFrame of the skeleton in the glass body: the hurt parts tinted orange, the broken bones marked; it turns slowly.
+   - **Top right:** "–" minimises it to the title bar, "×" closes it. A resize handle at the bottom right corner.
+5. **It gets SMALLER when you come close:** the card's scale goes from 1.0 at 25+ studs to 0.75 at 6 studs or less, so the ragdoll stays visible. It also shrinks to its content (compact when "No injuries").
+   - **Phones:** it never covers the right-hand buttons or the hotbar. It sits left of centre as in the references.
+6. **The hit pill** at the bottom centre ("Left shoulder joint, left collarbone, ribs, right lung" / "Anton · Injured, upright · 85% blood") is the leader's. **On phones it stays OFF** (the owner asked 3 times: PHONE_HIT_CARD). On PC it shows, in this exact look.
+7. **Phones:** one scan at a time, the ViewportFrame at most 15 fps, no per-frame work when the card is minimised or closed.
+8. **Proof:** the same 3 situations as the references (an injured upright body shot in the chest, a fine one, a sitting one), captured on a phone (A06, landscape) next to the leader's. quality-score 9+ on "the same flow and look".
 
 ## B. HEAVY BLOOD (`GORE_LEVEL = "mild_heavy"`)
 
@@ -322,7 +379,7 @@ Every system keeps reading BLOOD, SEVERING and GORE as now. Test T57_MildContent
 - **New hits on the November chart:** Ragdoll Soccer and Realistic Ragdoll MMA, both multiplayer, playing against each other.
 
 **What we change:**
-1. **Everything open from the start (`ALL_OPEN`).**
+1. **Everything open from the start (`ALL_OPEN`).** (The leader's screenshots show a top bar "Unlock: Handcuffs 115/120": a few EXTRA tools come at KO milestones with a progress bar. Do the same: every machine and the normal weapons open, and 3-6 extra tools on a top bar "Unlock: X n/m"; never a machine.)
    - Every machine is always open. Every weapon that is unlocked by KOs today (`Shared/Toys.luau` unlockAt, 72 steps up to 1,600 KOs) is free from the first second.
    - Weapons sold for Robux stay paid (WeaponShop, MapShopService), as the leaders do.
    - KOs stay as the SCORE: the counter, the leaderboard, the badges, and cosmetic rewards (weapon skins and death-effect colours at KO milestones). Never a lock.
