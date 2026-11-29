@@ -72,7 +72,7 @@ Shop.WHATS_NEW = table.freeze({
 		lines = {
 			"Phones: the Online button reads right",
 			"X-ray: the rib cracks where you hit it",
-			"Small fixes for new players",
+			"New players: a clearer first minute",
 		},
 	},
 	{
