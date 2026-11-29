@@ -46,8 +46,8 @@ local INJURY_HEAL = INJURY_V2 and (require(ReplicatedStorage:WaitForChild("Share
 local GAUZE = Color3.fromRGB(235, 232, 222)
 local GAUZE_DARK = Color3.fromRGB(221, 217, 205)
 local function shade(color: Color3, hurt: number?): Color3
-	if not hurt or hurt <= 0 then
-		return color
+	if not hurt or hurt <= 0 or LEADER then
+		return color -- (round 6 BODY_LEADER: both reviewers: a hit body went lavender all over; the leader's stays grey-white, purple only where the blood is)
 	end
 	-- (00l, the panel's "pale, washed-out KO bodies": a bruise lerped every hurt limb 45-92 % to a light lavender, so a
 	-- shot body lost its shirt and went pale. On the block body the bruise is a tint: 40 % of the old strength.)

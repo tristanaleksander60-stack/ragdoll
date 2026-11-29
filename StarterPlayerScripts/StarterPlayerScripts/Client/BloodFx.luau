@@ -175,7 +175,7 @@ type Piece = { offset: Vector2, r: number, color: Color3, ink: boolean }
 -- every piece together (so a dark edge never shows on its own).
 function BloodFx.splat(at: Vector3, radius: number, normal: Vector3?)
 	if (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then
-		radius *= 0.55 -- (round 4: both reviewers: the big star splat spread far past the body; theirs are small blobs)
+		radius *= 0.4 -- (round 6: still a trail of big even discs; theirs are a few small dots) (round 4: both reviewers: the big star splat spread far past the body; theirs are small blobs)
 	end
 	local small = radius < 0.4
 	-- Room for it: the oldest splats make way (a few at most per new one).
