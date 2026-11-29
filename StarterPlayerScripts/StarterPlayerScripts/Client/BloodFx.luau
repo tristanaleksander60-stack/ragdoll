@@ -34,7 +34,11 @@ local MAX_BURSTS = 6 -- per BURST_WINDOW
 local PHONE_SPLATS = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	and (require(Shared:WaitForChild("Config")) :: any).LAGFREE_POOLS == true
 local BURST_WINDOW = 0.25
-local SPLAT_HOLD = 4 -- s a splat stays before it fades (V9-NOW 6: little marks that go after a few seconds; was 10)
+-- (GORE_LEVEL mild_heavy, ANATOMY_PLAN B: heavy UNREALISTIC purple blood, still Mild: more drops per hit, a splat on what
+-- is behind the body, splats and pools that stay. Phones get half the drops and shorter holds.)
+local HEAVY = (require(Shared:WaitForChild("Config")) :: any).HEAVY_BLOOD == true
+local HEAVY_PHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local SPLAT_HOLD = if HEAVY then (if HEAVY_PHONE then 10 else 20) else 4 -- s a splat stays before it fades (V9-NOW 6: little marks that go after a few seconds; was 10)
 local DRIP_EVERY = 0.45 -- s between two drips from a bleeding body
 local DRIP_RANGE = 90 -- studs from the camera: further off, nobody sees the drips
 local SPLAT_FADE = 0.7
@@ -396,11 +400,21 @@ function BloodFx.wound(position: Vector3, power: number, direction: Vector3?, he
 	local groundY = if hit then hit.Position.Y else position.Y - 30
 	local normal = if hit then hit.Normal else Vector3.yAxis
 	local count = math.clamp(math.floor((3 + 3 * power) * (if head then 1.6 else 1)), 3, 12)
+	if HEAVY then
+		count = math.clamp(math.floor((8 + 6 * power) * (if head then 1.5 else 1) * (if HEAVY_PHONE then 0.5 else 1)), 5, 28)
+	end
 	local along = if direction and direction.Magnitude > 0.01 then direction.Unit else Vector3.zero
+	if HEAVY and along.Magnitude > 0 then
+		-- (B2.3 splat behind: what the round would hit after the body (a wall, the floor, a car) gets a splat)
+		local behind = Workspace:Raycast(position + along * 1.2, along * 14, rayParams)
+		if behind then
+			BloodFx.splat(behind.Position, math.clamp(0.6 + 0.4 * power, 0.6, 1.8), behind.Normal)
+		end
+	end
 	for i = 1, count do
 		local size = rng:NextNumber(0.14, 0.28)
 		local dir = (along * 1.1 + rng:NextUnitVector() * 0.45 + Vector3.new(0, 0.25, 0)).Unit
-		local speed = rng:NextNumber(5, 11) * (0.8 + 0.2 * math.min(power, 2))
+		local speed = rng:NextNumber(5, 11) * (0.8 + 0.2 * math.min(power, 2)) * (if HEAVY then 1.6 else 1)
 		local p = newPart(Enum.PartType.Block, Vector3.one * size, if rng:NextNumber() < 0.15 then LIGHT else RED, CFrame.new(position + along * 0.2))
 		local mesh = Instance.new("SpecialMesh")
 		mesh.MeshType = Enum.MeshType.Sphere
@@ -457,11 +471,11 @@ end
 -- A pool under a body that lies still and bleeds (round 3, M2): it starts small where the body
 -- lies and grows slowly while it bleeds (POOL_GROW), up to POOL_MAX; it never moves with the body
 -- (a body dragged away leaves it and starts another) and fades a while after the bleeding stops.
-local POOL_GROW = 0.07 -- studs of radius a second
+local POOL_GROW = if HEAVY then 0.16 else 0.07 -- studs of radius a second
 local POOL_START = 0.25
-local POOL_MAX = 2.2
-local POOL_STAY = 20 -- s a pool stays once its body stopped bleeding (or went)
-local MAX_POOLS = 12
+local POOL_MAX = if HEAVY then 3.6 else 2.2
+local POOL_STAY = if HEAVY then 60 else 20 -- s a pool stays once its body stopped bleeding (or went)
+local MAX_POOLS = if HEAVY and HEAVY_PHONE then 6 else 12
 type Extra = { part: Part, angle: number, frac: number, rot: number, scale: number }
 type Pool = { ink: Part, blob: Part, radius: number, at: Vector3, normal: Vector3, quietSince: number?, extras: { Extra }? }
 -- Row 6 (Config.PUDDLE_GLOSS; BODY_V2 2 "Puddle"): the pool is glossy (a soft sheen and a light highlight blob) with 2-4

@@ -41,7 +41,7 @@ end
 -- (BLOCKY_BODY, ANATOMY_PLAN A1, owner 29 Nov "it looks like the Michelin man": the classic Roblox R15 block body in
 -- one light grey, hands and feet alike; the blocks ARE the drawn body (no v6 skin, no mannequin mesh).)
 if (Config :: any).BLOCKY_BODY then
-	DummyFactory.SHELL = Color3.fromRGB(196, 198, 204)
+	DummyFactory.SHELL = Color3.fromRGB(158, 158, 170) -- (score round 1: 196,198,204 read near-white and melted into the light floors (6.0); the reference is a mid lavender-grey)
 	DummyFactory.SHELL_LOW = DummyFactory.SHELL
 	DummyFactory.JOINT = DummyFactory.SHELL
 	TONE = nil

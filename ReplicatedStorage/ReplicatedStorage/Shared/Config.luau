@@ -249,6 +249,7 @@ local Config = {
 	HERO_DRAG = false, -- NEXT WORK 6: a HERO that reaches a body that is down takes its chest in its right hand (a ball joint) and walks 10 studs away from the danger with it, then lets go; one drag per body (Personas)
 	FIRST_UNLOCK_2 = true, -- live read 3: 72 % of phone visits gone by 120 s, the minute-2 leavers stop at 2 KOs (median) one short of the first unlock: Launch now opens at 2 KOs (Toys V8_RUNGS)
 	BLOCKY_BODY = true, -- ANATOMY_PLAN A (owner 29 Nov "Michelin man"): the classic R15 block body in one light grey replaces SMOOTH_BODY, SMOOTH_BODY_V6, BODY_FIT, V6_EVERYONE and the DummySkins sculpted skins (DummyFactory: scales 1, Mannequin off). Back: this false and those four true
+	GORE_LEVEL = "mild_heavy", -- ANATOMY_PLAN B1 (owner 29 Nov "gore on"): one switch; mild_heavy = heavy UNREALISTIC purple blood, no severing, no meat (Mild); "moderate" / "restricted" only on the owner's word (batch H). BLOOD, SEVERING, GORE and HEAVY_BLOOD are set from it at the end of this file
 	HOLE_POOL_SAFE = true, -- DISLIKES 29 Nov: the top live error (BulletHole Parent locked): a hole is on the spare pile once, and a destroyed one is dropped (BulletHoles)
 	SEAT_STALE_FIX = true, -- DISLIKES 29 Nov: after being put out of a locked seat the client's SeatPart stayed set (speedometer stuck on screen); a stale seat is left properly (VehicleClient)
 	SEAT_NO_AUTO_BUY = true, -- DISLIKES 29 Nov: jumping onto a locked vehicle's seat no longer opens Roblox's buy window by itself (only the Drive prompt does); a notice says how (VehicleService)
@@ -1125,6 +1126,14 @@ local Config = {
 -- further out from the spawn; the machines keep their own size. LabLayout10 scales its spots the same way.)
 if Config.LAB_OWNERMAP then
 	(Config :: any).LAB_SPREAD = Config.LAB_SPREAD * 3.2
+end
+
+-- (GORE_LEVEL, ANATOMY_PLAN B1: the old flags come from the one switch; every system keeps reading BLOOD, SEVERING, GORE.)
+if (Config :: any).GORE_LEVEL == "mild_heavy" then
+	(Config :: any).BLOOD = "purple";
+	(Config :: any).SEVERING = false;
+	(Config :: any).GORE = false;
+	(Config :: any).HEAVY_BLOOD = true
 end
 
 return table.freeze(Config)
