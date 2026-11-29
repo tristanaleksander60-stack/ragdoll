@@ -213,6 +213,37 @@ Match it part by part. Put our capture next to theirs from the same angle; every
 7. **Phones:** one scan at a time, the ViewportFrame at most 15 fps, no per-frame work when the card is minimised or closed.
 8. **Proof:** the same 3 situations as the references (an injured upright body shot in the chest, a fine one, a sitting one), captured on a phone (A06, landscape) next to the leader's. quality-score 9+ on "the same flow and look".
 
+### GIFTS. THE GIFT WINDOW LIKE THE LEADER (owner 29 Nov: "make this what happens when you press the gift; this system is much better"; right after S)
+**The reference:** `art/reference/leader_gifts.png`.
+
+**Why:** our biggest loss is minute 2 (72 % gone by 120 s). Ours hides the gifts behind one countdown (`PlaytimeGifts.AT` 1/3/5/8/12/16/20 min, Bolts only). The leader shows the WHOLE ladder at once with real rewards, so you can see what you get if you stay.
+
+1. **The window** (`Client/RewardsUI.luau`, opened by the gift button):
+   - **The header:** a blue bar with the gift icon, "Gifts", "N MIN PLAYED TODAY" and a ×.
+   - **Rows**, each: an icon, the time in bold ("10 minutes"), the reward under it, and a button on the right:
+     - "IN 4 MIN" dark grey (not pressable);
+     - "CLAIM" green when ready;
+     - "CLAIMED" dim.
+   - It scrolls on a phone and fits 667x375 (A06).
+2. **The ladder** (per day, UTC, as PlaytimeGifts keeps today's minutes now):
+
+   | Time | Reward |
+   |---|---|
+   | 10 min | 5 KOs |
+   | 30 min | the Shotgun for 5 min + 5 KOs |
+   | 1 hour | 1 event charge + 10 KOs |
+   | 2 hours | our best paid weapon for 10 min (a trial) |
+   | 3 hours | 25 KOs |
+   | Last row, only if the game is owned by a Roblox group | "Join the group: 2 event charges" (check `IsInGroupAsync`) |
+
+   - **NEVER a reward for liking or favouriting.** Roblox's rules forbid it, and so does the owner's rule in CLAUDE.md, even if the leader does it.
+   - KOs given here count toward the "Unlock: X n/m" bar (batch I).
+3. **The server** (`Server/Systems/PlaytimeGifts.luau`): replace AT and the rewards with the ladder; a claim is server-checked (time played today, not claimed), written before it is given (as now).
+4. **Weapon trials** (new, small): the server gives the tool with an expiry (the attribute TrialUntil) and takes it back at the end. A chip "Shotgun 4:59" counts down. It survives a respawn, not a rejoin.
+5. **Event charges:** EventService keeps a per-player count of charges (saved). The Events button shows the count as a badge ("4"), and a charge starts any event without Robux. Robux still buys charges as now.
+6. **The gift button** keeps the clock to the next gift (GiftClock, COUNTDOWN_SEEN), and a green dot when one is ready.
+7. **Proof:** phone captures of the window at 0, 10 and 30 minutes (staged by setting today's minutes), a claim, a trial running out, an event started with a charge. Measure: the share of new phone players still there at 120 s, before and after.
+
 ## B. HEAVY BLOOD (`GORE_LEVEL = "mild_heavy"`)
 
 ### B1. The switch (`ReplicatedStorage/Shared/Config.luau`)
@@ -390,6 +421,14 @@ Every system keeps reading BLOOD, SEVERING and GORE as now. Test T57_MildContent
 4. **BODY SCAN:** aim at a body and press the scan key (PC) or the X-ray button (phone). A card shows that body's bones (the E-batch counter and the broken-bone list) on PC; on the phone only the X-ray view, no card.
 5. **Ragdoll yourself:** check our own key works on every device (the RAGDOLL button exists on phones).
 6. **Multiplayer like Ragdoll Engine and the MMA and soccer hits:** an obvious PLAY WITH OTHERS button on the HUD (the multiplayer place: fling each other, shared machines), and later a short PvP mode (ragdoll MMA, ragdoll soccer) as an event. Solo stays the default; the button is never hidden.
+
+7. **The unlock bar like the leader's:** top right, a trophy, "Unlock: Handcuffs" and "119 / 120", with a thin green progress bar under it. It replaces our Next pill (NEXT_TOTALS). It shows the next of the 3-6 extra tools; it is never about a machine.
+8. **The HUD side by side with the leader's** (`art/reference/leader_scan_*.png`, `leader_bodies_blood.png`, `leader_body_standing.png`):
+   - **Left column:** Revive, Scan, then Shop and Multiplayer, then Lab and Tools (square tiles with an icon and a label, a green "!" for news).
+   - **Right side:** round buttons with icons and labels: Drop, Aim, Fall, Fire, View, Run, the big Jump. With the hand or empty hand: Push, Fall, View, Run, Jump.
+   - **Bottom:** a hotbar of 8 square slots with < > arrows (hand, gun, fist, talk, carry, kick, club, shovel), the selected slot with a white border.
+   - **Top right:** Maps and Events (with the charges badge).
+   - Nothing else on a phone. Capture each state next to the leader's; quality-score 9+.
 
 **Proof:** a capture of a fresh account with every weapon in the bar at second 0; the scan on PC and phone; a grab at 3 distances; the multiplayer button. Then measure the like ratio and the median minutes for 2 live days.
 

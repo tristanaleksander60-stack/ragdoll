@@ -64,6 +64,7 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
 0. **ANATOMY PLAN v2 FIRST (owner 29 Nov: "dislike after dislike; it looks like the Michelin man; gore on; a real plan all the way down"):** `docs/ANATOMY_PLAN.md`. Work its batches A-H in order, each item as written there (files, numbers, proof, delete list):
    - A: the blocky body (A9 the named causes, A10 the body 1:1 like the leader's screenshots in `art/reference/leader_*.png`);
    - S: SCAN exactly like the leader (press Scan, pick a ragdoll, see its bones; the card shrinks when you come close); right after A10;
+   - GIFTS: the gift window like the leader (`art/reference/leader_gifts.png`): the whole ladder (10 min to 3 h) with KOs, weapon trials and event charges; never a reward for likes or favourites; right after S;
    - B: heavy purple blood (mild_heavy);
    - C: the first 60 s (this replaces item 1b below);
    - D: feel;
