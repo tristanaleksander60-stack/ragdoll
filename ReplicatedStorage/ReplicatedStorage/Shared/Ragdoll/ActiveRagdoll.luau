@@ -1185,6 +1185,12 @@ local function enter(rig: Rig, state: State)
 					f.CustomPhysicalProperties = if saved then saved else nil
 					footFriction[f] = nil
 				end
+				-- (FEET_FLOAT, owner 29 Nov "standing, the legs sometimes shake wildly": since STAND_FROM_RIG the lift holds the pelvis at
+				-- the true height, so the soles sit right on the floor and the floor and the lift fight. Upright and held, the feet do
+				-- not collide (the lift carries the body, the ground ray finds the floor); fallen or crawling, they collide again.)
+				if (GameConfig :: any).FEET_FLOAT and rig.model:GetAttribute("IsDummy") == true then
+					f.CanCollide = not upright
+				end
 			end
 		end
 	end
