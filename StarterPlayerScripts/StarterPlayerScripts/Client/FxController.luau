@@ -1659,6 +1659,16 @@ end
 function FxController.predictHit(position: Vector3, speed: number, toyId: string, direction: Vector3?, stop: number?, byHand: boolean?)
 	ownActionAt = os.clock()
 	hitStop(stop or 0)
+	-- (D6 HEAVY_STOP, ANATOMY_PLAN D: a sniper or shotgun round that lands within 15 studs of you gets the own-slam's
+	-- 40 ms hit-stop (from the same budget) and a small camera kick, so the big guns feel heavy.)
+	if not byHand and (require(Shared:WaitForChild("Config")) :: any).HEAVY_STOP and (string.find(toyId, "Shotgun") or string.find(toyId, "Sniper")) then
+		local camera = Workspace.CurrentCamera
+		if camera and (camera.CFrame.Position - position).Magnitude < 15 then
+			hitStop(FxController.takeHitStop(math.max(0.04 - (stop or 0), 0)))
+			shakeAmount = math.max(shakeAmount, 0.15);
+			(FxController :: any).lastHeavyStop = os.clock()
+		end
+	end
 	local queue = predicted[toyId] or {}
 	predicted[toyId] = queue
 	table.insert(queue, os.clock())
