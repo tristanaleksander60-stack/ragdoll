@@ -74,6 +74,11 @@ if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForC
 		if s.id == "Takedown" then
 			table.insert(list, { id = "Unlock", text = "" })
 			table.insert(list, { id = "Unlock2", text = "" })
+			-- (CREATURE_STEP, owner 29 Nov "find something else": in 260 visits the ones who stayed 5+ min used the creatures
+			-- (mole 80% vs 50%, washer 30% vs 9%, slingshot 24% vs 6%), found after 1.5-4 min; the guide now points at one.)
+			if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).CREATURE_STEP then
+				table.insert(list, { id = "Creature", text = "Throw a ragdoll to a creature!", pad = "Throw a ragdoll to a creature!", attr = "CreatureUses" })
+			end
 		end
 	end
 	FirstVisit.STEPS = table.freeze(list) :: any
@@ -406,6 +411,22 @@ function FirstVisit.start()
 				for _, sc in game:GetService("CollectionService"):GetTagged("MapBoardScreen") do
 					if sc:IsA("BasePart") and me and me:IsA("BasePart") and (sc.Position - me.Position).Magnitude < bestD then
 						target, bestD = sc.Parent or sc, (sc.Position - me.Position).Magnitude
+					end
+				end
+				if not target then
+					continue
+				end
+			end
+			if step.id == "Creature" then
+				-- (the nearest creature of the lab, by its CreatureLife tag)
+				local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				local bestD = 260
+				for _, c in game:GetService("CollectionService"):GetTagged("CreatureLife") do
+					if c:IsA("Model") and c.Parent and me and me:IsA("BasePart") then
+						local d = (c:GetPivot().Position - me.Position).Magnitude
+						if d < bestD then
+							target, bestD = c, d
+						end
 					end
 				end
 				if not target then

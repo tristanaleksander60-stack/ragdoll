@@ -204,6 +204,11 @@ function SessionStats.used(player: Player, name: string)
 		if n < SessionStats.USED_MAX then
 			u[name] = since(player)
 		end
+		-- (CREATURE_STEP, 29 Nov: the visits that stayed 5+ min used the lab's creatures far more; the guide's creature step
+		-- sees a first use of one through this count.)
+		if ({ Spider = true, Frog = true, Plant = true, Chicken = true, Whale = true, Washer = true, Vacuum = true, Mole = true, Slingshot = true } :: { [string]: boolean })[name] then
+			player:SetAttribute("CreatureUses", ((player:GetAttribute("CreatureUses") :: number?) or 0) + 1)
+		end
 	end
 end
 
