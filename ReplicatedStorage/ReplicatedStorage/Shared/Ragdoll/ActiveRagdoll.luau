@@ -2997,6 +2997,20 @@ local function update(dt: number)
 					applyPose(rig, Poses.curl(rig.stateTime))
 				end
 			end
+			-- (KO_SPREAD, RUN item 2: measured 29 Nov: a KO body stopped within 0.5 s folded 73-81 degrees at the hips (settle()
+			-- brakes it as it lands), so it lay like a pocket knife; the leader's lie stretched out. For 1.4 s after the first
+			-- 0.5 s down a soft tone pulls the joints to REST (straight), then it goes limp again.)
+			if (GameConfig :: any).KO_SPREAD and state == "Ragdoll" and rig.held == 0 and not flying then
+				local sp: any = rig
+				local want = rig.stateTime > 0.5 and rig.stateTime < 1.9 and sp.writhing ~= true
+				if want ~= (sp.spreading == true) then
+					sp.spreading = want
+					applyProfile(rig, if want then "Airborne" else "Ragdoll")
+				end
+				if want then
+					applyPose(rig, Poses.REST)
+				end
+			end
 			if not flying and rig.held == 0 then
 				settle(rig, dt)
 			end
