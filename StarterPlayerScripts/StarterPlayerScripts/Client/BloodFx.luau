@@ -177,6 +177,11 @@ function BloodFx.splat(at: Vector3, radius: number, normal: Vector3?)
 	if (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then
 		radius *= 0.7 -- (round 8: both reviewers: 0.4 left only specks; theirs are a few solid violet blobs) (round 6: still a trail of big even discs; theirs are a few small dots) (round 4: both reviewers: the big star splat spread far past the body; theirs are small blobs)
 	end
+	-- (BLOOD_LEADER, both blood reviewers: splats on the fountain rim and walls read as floating blobs; the leader's lie flat on
+	-- the floor only)
+	if (require(Shared:WaitForChild("Config")) :: any).BLOOD_LEADER and normal and normal.Unit.Y < 0.8 then
+		return
+	end
 	local small = radius < 0.4
 	-- Room for it: the oldest splats make way (a few at most per new one).
 	local tries = 0
@@ -493,6 +498,7 @@ type Pool = { ink: Part, blob: Part, radius: number, at: Vector3, normal: Vector
 -- Row 6 (Config.PUDDLE_GLOSS; BODY_V2 2 "Puddle"): the pool is glossy (a soft sheen and a light highlight blob) with 2-4
 -- star-shaped splats round its edge, all growing with it and fading with it.
 local PUDDLE_GLOSS = (require(Shared:WaitForChild("Config")) :: any).PUDDLE_GLOSS == true
+	and (require(Shared:WaitForChild("Config")) :: any).BLOOD_LEADER ~= true -- (BLOOD_LEADER: both blood reviewers named a purple glow under the legs: the pool's gloss highlight; the leader's pool is flat)
 local GLOSS = Color3.fromRGB(190, 140, 255)
 local pools: { [Model]: Pool } = {}
 local oldPools: { Pool } = {}
