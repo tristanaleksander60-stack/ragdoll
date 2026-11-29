@@ -34,12 +34,16 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
 **STATE 29 Nov 01:35 (cloud): the run is FINISHED.** 0.80.3 passed the smoke round, the final release check and the council (ship with caveats). The PC then kept retrying the guide glow (rounds 1-4: 6.3, 7.5, 7.1, still off) and CPR hand samples: that is the circle the owner saw. Per klar.md's END RULE these stay LEFT and go in the final message. Now go on with NEXT WORK below (item 1: the 39 % of phones that leave within 60 s) and never stop to wait for /klar.
 
 ### NEXT WORK (after section 0's steps; work top to bottom, never stop at the end of it: make the next item from the live data, klar.md "NEVER WAIT FOR /klar")
-0. **ANATOMY PLAN FIRST (owner 29 Nov: "dislike after dislike; our ragdoll looks like the Michelin man; it must look like the big games; gore on again"):** `docs/ANATOMY_PLAN.md`, batches A-F in order:
-   - A: BLOCKY_BODY, the classic Roblox blocky body replacing the v6 SmoothBody (it also ends the drawn-axis bug family and the skin's phone cost);
-   - B: GORE_LEVEL mild_heavy (heavy unrealistic blood, still Mild);
-   - C: the first 60 s (item 1b below) on the new body;
-   - D: feel; E: anatomy; F: store texts and CTR prompts.
-   - G (severing, `restricted` = 18+ ID only) ONLY on the owner's word.
+0. **ANATOMY PLAN v2 FIRST (owner 29 Nov: "dislike after dislike; it looks like the Michelin man; gore on; a real plan all the way down"):** `docs/ANATOMY_PLAN.md`. Work its batches A-H in order, each item as written there (files, numbers, proof, delete list):
+   - A: the blocky body;
+   - B: heavy purple blood (mild_heavy);
+   - C: the first 60 s (this replaces item 1b below);
+   - D: feel;
+   - E: anatomy;
+   - F: the store texts;
+   - G: re-check every machine;
+   - H: the red and severing levels, built OFF.
+   After each batch: the gate and "Klar: tryk Alt+P". The decisions in its section 0 are made: do not ask.
 1. **39 % of PHONE visits leave within 60 s (the PC's own finding, 29 Nov; the biggest loss).**
    - **Measure first,** split by what happened before they left:
      - seconds from join to the first frame;
