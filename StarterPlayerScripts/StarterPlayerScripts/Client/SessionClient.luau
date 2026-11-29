@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Net = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Net"))
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
+local startClock = os.clock()
 
 local SessionClient = {}
 
@@ -131,7 +133,11 @@ local function watchHealth()
 		frames += 1
 		local now = os.clock()
 		if now - since >= 1 then
-			table.insert(samples, frames / (now - since))
+			-- (PERF_SKIP_BOOT: the first 15 s of the visit (the boot) are left out of p5/p50: a short visit's 30-s report
+			-- was mostly boot, so early leavers read p5 1.6 against 10.5 for stayers, a bias, not a cause)
+			if not Config.PERF_SKIP_BOOT or now - startClock >= 15 then
+				table.insert(samples, frames / (now - since))
+			end
 			if #samples > 60 then
 				table.remove(samples, 1)
 			end
