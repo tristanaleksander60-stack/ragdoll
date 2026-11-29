@@ -236,6 +236,7 @@ local Config = {
 	GUIDE_GLOW_TARGET = false, -- (OFF by the 9/10 rule: blind 6.3/7.1/7.5 after 3 rounds; the owner may turn it on) -- newcomer scores: the first step glows the nearest standing ragdoll (it said "follow the glow" with nothing glowing); the nudge says "follow the glow" only when something glows (FirstVisit)
 	SHARK_JAW_LOW = false, -- (OFF by the 9/10 rule: blind 6; the old pose stays) -- RUN 2.6 (score 8: the body half inside the snout): the bitten body hangs under the jaw, across it (LabCreatures carryInJaws)
 	GUIDE_GLOW_ARROW = false, -- (OFF with GUIDE_GLOW_TARGET, see there) -- blind score 6.3 on GUIDE_GLOW_TARGET (weak on a pale body, nothing to follow off-screen): an orange-gold fill and a bouncing arrow over the target's head, on top of everything (FirstVisit bodyGlow)
+	GUIDE_NUDGE_HONEST = true, -- the stuck nudge says "follow the glow" only when something glows (with GUIDE_GLOW_TARGET off the first step has no glow; 0.80.3 shows the line to new players) (FirstVisit)
 	HOLE_POOL_SAFE = true, -- DISLIKES 29 Nov: the top live error (BulletHole Parent locked): a hole is on the spare pile once, and a destroyed one is dropped (BulletHoles)
 	SEAT_STALE_FIX = true, -- DISLIKES 29 Nov: after being put out of a locked seat the client's SeatPart stayed set (speedometer stuck on screen); a stale seat is left properly (VehicleClient)
 	SEAT_NO_AUTO_BUY = true, -- DISLIKES 29 Nov: jumping onto a locked vehicle's seat no longer opens Roblox's buy window by itself (only the Drive prompt does); a notice says how (VehicleService)

@@ -503,7 +503,7 @@ function FirstVisit.start()
 				end
 				if (Config :: any).V8_ONE_VOICE and not nudged and time() - stepStarted > FirstVisit.STUCK_AFTER then
 					nudged = true
-					say((if padNow and step.pad then step.pad else step.text) .. (if target or not (Config :: any).GUIDE_GLOW_TARGET then "  \u{2192} follow the glow" else ""))
+					say((if padNow and step.pad then step.pad else step.text) .. (if target or not ((Config :: any).GUIDE_GLOW_TARGET or (Config :: any).GUIDE_NUDGE_HONEST) then "  \u{2192} follow the glow" else ""))
 				end
 				if step.id == "Takedown" then
 					done = ((player:GetAttribute("Takedowns") :: number?) or 0) > startTakedowns
