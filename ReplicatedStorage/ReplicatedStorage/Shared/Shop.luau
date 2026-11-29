@@ -71,6 +71,7 @@ Shop.WHATS_NEW = table.freeze({
 		version = "0.80.7",
 		lines = {
 			"EVERY weapon is open from the start!",
+			"A 10-slot weapon bar, full from the start",
 			"New look: classic blocky ragdolls!",
 			"Bigger purple splats and pools",
 			"New faces that react when you hit them",
