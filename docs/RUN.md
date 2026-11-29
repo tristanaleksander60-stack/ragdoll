@@ -119,6 +119,7 @@ Build `ServerScriptService/Server/Tests/Stage.luau`, Studio-only behind `Config.
 **POSE round 9:** both round-8 reviewers: 'arms near the sides, legs together'. The spread is narrower: shoulders 0-14 out, hips 0-3 apart. Measured 3 s after a KO: shoulders 7/15, hips 9/6, knees 4/4, limp (capture: arms by the sides, legs straight).
 **Per-point round 9 (arms by the sides):** A: SHAPE 7, FACE 5, POSE 6, BLOOD 4. B: SHAPE 7, FACE 7, POSE 5, BLOOD 4 (B was also shown a round-8 lying capture). Both: 'no pool under the body' (apart from the amount): the pool grew 0.16/s from 0.25, a speck at 3 s. Under BODY_LEADER it starts at 0.6 and grows 0.45/s: measured radius 1.5 (its max) 3 s after the KO.
 **FACE by pixels (INBOX 1 a):** the leader's darkest face pixels (97,100,103), ours (5,11,18): the face image is now 35 % see-through over the white head under BODY_LEADER (DummyFactory).
+**Per-point round 10 (face 35 %, arms by sides, quick pool):** A: SHAPE 7, FACE 7, POSE 5, BLOOD 3. B: SHAPE 7, FACE 7, POSE 4, BLOOD 4. FACE steady at 7. POSE fell: both 'crumpled, limbs folded under' (the limp at 1.8 s folds before the body settles; 3.4 s read stiff): the hold is now 2.6 s. The captures were crowded (a second dummy leaning over the KO body), which also pulled POSE down. BLOOD: the amount (the owner's choice) is the named cause again.
 **DONE LIST:**
 - [ ] 4 side-by-side pairs (standing; lying in purple blood; from above; the face close up), ours next to theirs, PC and A06 phone;
 - [ ] 2 blind reviewers score "looks the same" 9+ (the mean);

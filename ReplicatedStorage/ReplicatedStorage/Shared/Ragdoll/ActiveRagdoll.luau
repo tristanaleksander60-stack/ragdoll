@@ -3002,7 +3002,7 @@ local function update(dt: number)
 			-- 0.5 s down a soft tone pulls the joints to REST (straight), then it goes limp again.)
 			if (GameConfig :: any).KO_SPREAD and state == "Ragdoll" and rig.held == 0 and not flying then
 				local sp: any = rig
-				local want = rig.stateTime > 0.5 and rig.stateTime < 1.8 and sp.writhing ~= true -- (per-point round 7, both reviewers: 'stiff, symmetric, a frozen action pose': the hold ran to 3.4 s, so a body was still held when looked at; now 1.8 s, then limp) (round 1: held to 3.4 s)
+				local want = rig.stateTime > 0.5 and rig.stateTime < 2.6 and sp.writhing ~= true -- (round 10, both: 'crumpled, limbs folded under': 1.8 s let it fold before it settled; 3.4 s read stiff; 2.6 s) -- (per-point round 7, both reviewers: 'stiff, symmetric, a frozen action pose': the hold ran to 3.4 s, so a body was still held when looked at; now 1.8 s, then limp) (round 1: held to 3.4 s)
 				if want ~= (sp.spreading == true) then
 					sp.spreading = want
 					applyProfile(rig, if want then "Airborne" else "Ragdoll")
