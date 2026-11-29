@@ -19,6 +19,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -396,6 +397,36 @@ function FirstVisit.start()
 					h.OutlineTransparency = 0
 					h:SetAttribute("Body", true)
 					TweenService:Create(h, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { FillTransparency = 0.75, OutlineTransparency = 0.2 }):Play()
+					-- (GUIDE_GLOW_ARROW, blind score 6.3: pale yellow on a pale-grey body read weakly, and a body behind
+					-- something had nothing to follow. A warm orange-gold fill and a bouncing arrow over its head, drawn
+					-- on top of everything, so it is found from across the lab; it goes with the glow.)
+					if (Config :: any).GUIDE_GLOW_ARROW and b then
+						h.FillColor = Color3.fromRGB(255, 170, 30)
+						h.OutlineColor = Color3.fromRGB(255, 230, 120)
+						h.FillTransparency = 0.3
+						TweenService:Create(h, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { FillTransparency = 0.6, OutlineTransparency = 0.1 }):Play()
+						-- (a gold gem over its head, spinning and bobbing: a part INSIDE the body's model, so the glow (drawn
+						-- on top) carries it through walls too. A world BillboardGui did not draw here.)
+						local gem = Instance.new("Part")
+						gem.Name = "FirstVisitArrow"
+						gem.Size = Vector3.new(1.1, 1.1, 1.1)
+						gem.Material = Enum.Material.Neon
+						gem.Color = Color3.fromRGB(255, 185, 40)
+						gem.Anchored, gem.CanCollide, gem.CanQuery, gem.CanTouch, gem.CastShadow = true, false, false, false, false
+						gem.Parent = b
+						local spin = RunService.RenderStepped:Connect(function()
+							local owner = gem.Parent
+							local hd = owner and owner:FindFirstChild("Head")
+							if hd and hd:IsA("BasePart") then
+								local t = os.clock()
+								gem.CFrame = CFrame.new(hd.Position + Vector3.new(0, 3 + math.sin(t * 5) * 0.4, 0)) * CFrame.Angles(0, t * 2.5, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45))
+							end
+						end)
+						h.Destroying:Connect(function()
+							spin:Disconnect()
+							gem:Destroy()
+						end)
+					end
 				end
 				return h
 			end
@@ -416,10 +447,14 @@ function FirstVisit.start()
 					lastPick = time()
 					local nb = nearestBody()
 					if nb and nb ~= target then
+						local gem = target and (target :: Instance):FindFirstChild("FirstVisitArrow")
 						target = nb
 						if hl then
 							hl.Adornee = nb
 							hl.Parent = nb
+							if gem then
+								gem.Parent = nb
+							end
 						else
 							hl = bodyGlow(nb)
 						end
