@@ -22,6 +22,18 @@ end
 local Poses = {}
 
 Poses.REST = table.freeze({}) :: Pose
+-- (KO_SPREAD round 2, both reviewers: the leader's KO bodies lie stretched with the arms 30-45 degrees out and the legs a
+-- little apart; REST hangs the arms at the sides, which read folded)
+Poses.SPREAD = table.freeze({
+	RightShoulder = ang(0, 0, 38),
+	LeftShoulder = ang(0, 0, -38),
+	RightElbow = ang(8, 0, 0),
+	LeftElbow = ang(8, 0, 0),
+	RightHip = ang(0, 0, 9),
+	LeftHip = ang(0, 0, -9),
+	Waist = ang(0, 0, 0),
+	Neck = ang(0, 0, 0),
+}) :: Pose
 
 -- Small hit: forearms up in front of the face, head turned away from the hit.
 -- side: +1 if the hit came from the dummy's right, -1 from its left.

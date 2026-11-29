@@ -3002,13 +3002,13 @@ local function update(dt: number)
 			-- 0.5 s down a soft tone pulls the joints to REST (straight), then it goes limp again.)
 			if (GameConfig :: any).KO_SPREAD and state == "Ragdoll" and rig.held == 0 and not flying then
 				local sp: any = rig
-				local want = rig.stateTime > 0.5 and rig.stateTime < 1.9 and sp.writhing ~= true
+				local want = rig.stateTime > 0.5 and rig.stateTime < 2.4 and sp.writhing ~= true
 				if want ~= (sp.spreading == true) then
 					sp.spreading = want
 					applyProfile(rig, if want then "Airborne" else "Ragdoll")
 				end
 				if want then
-					applyPose(rig, Poses.REST)
+					applyPose(rig, Poses.SPREAD)
 				end
 			end
 			if not flying and rig.held == 0 then
