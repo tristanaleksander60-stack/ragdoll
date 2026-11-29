@@ -22,6 +22,11 @@
 - **28 Nov morning (cloud):** BATCH 0 in RUN.md: CALM_GUARD (fling stop + cause log), CAP_NEVER_YOURS (punched body sent away), GYRO_RIDE/GYRO_AUTO, TRY_OFF, PRESS_HOLD, SPIDER_REAL_BODY, V7_ON_AXIS (X-ray bones + holes on arms/legs), KEEP_CLEAR/TerrainClear (weapon range in the hill), CPR_CLEAR; plus the OWNER REQUEST LEDGER (every request since 26 Nov, to verify one by one).
 
 
+## 29 Nov day, /klar loop (PC): ANATOMY_PLAN A-D
+- Done: the blocky body ON (blind A/B 7.5 vs v6 4.2), classic faces, plasters, X-ray on the blocks, heavy purple blood (GORE_LEVEL mild_heavy), shirts and trousers, darker floors and a blue ring, phone shading, C2 one next goal after the first KO, FIRST_UNLOCK_2, D6 heavy hit-stop, D4 loose broken shoulders/hips.
+- Gate: 0.80.7 passed the smoke round (60 fps, 0 errors); waiting for the owner's Alt+P.
+- Left: the look's blind score is 5.8-7.5 (under 9): the causes are in RUN.md NEXT WORK 00 (a 3-reviewer panel next). D1-D3, D5 and E-J of ANATOMY_PLAN.
+
 ## 29 Nov night, /klar loop (PC): phases B-E
 - READY to publish: 0.80.3 (Alt+P; never restart servers). Smoke PC/phone/tablet 60 fps, 0 errors; money ids verified; council 2 ship-with-caveats, 1 hold.
 - Done: FTUE_LINE_NEW, first shot into first person, FRIEND_INVITE_MP on, GUIDE_NUDGE_HONEST, 9 ledger lines ticked.
