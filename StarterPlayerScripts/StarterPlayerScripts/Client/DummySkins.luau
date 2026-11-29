@@ -506,7 +506,7 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 		-- the slugs, on the bone the round reaches first
 		local slugs = 0
 		for _, hole in limb:GetChildren() do
-			if hole.Name == "BulletHole" and hole:IsA("BasePart") and slugs < 15 then
+			if hole.Name == "BulletHole" and hole:IsA("BasePart") and slugs < (if XRAY_PHONE then 4 else 6) then -- (B: fewer slugs, less to rebuild on every shot)
 				slugs += 1
 				local l = limb.CFrame:PointToObjectSpace(hole.Position)
 				local scale = hole:GetAttribute("Scale")
@@ -771,10 +771,10 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 				local scale = hole:GetAttribute("Scale")
 				local force = if type(scale) == "number" then scale else 1
 				if force >= 1.35 then
-					local crack = Color3.fromRGB(70, 60, 54)
-					bit(Enum.PartType.Block, Vector3.new(thick * 1.5, thick * 0.12, thick * 1.3), CFrame.new(bx, y, 0) * CFrame.Angles(0, 0, math.rad(14)), crack)
+					local crack = Color3.fromRGB(120, 108, 96) -- (A1/B: a thin crack line, not a dark plate that read as a black box)
+					bit(Enum.PartType.Block, Vector3.new(thick * 1.5, thick * 0.08, thick * 0.35), CFrame.new(bx, y, 0) * CFrame.Angles(0, 0, math.rad(14)), crack)
 					if force >= 1.6 then
-						bit(Enum.PartType.Block, Vector3.new(thick * 1.5, thick * 0.12, thick * 1.3), CFrame.new(bx + thick * 0.12, y + thick * 0.5, 0) * CFrame.Angles(0, 0, math.rad(-10)), crack)
+						bit(Enum.PartType.Block, Vector3.new(thick * 1.5, thick * 0.08, thick * 0.35), CFrame.new(bx + thick * 0.12, y + thick * 0.5, 0) * CFrame.Angles(0, 0, math.rad(-10)), crack)
 					end
 				end
 			end
@@ -787,14 +787,15 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 	local stages = if model then model:GetAttribute("BoneStages") else nil
 	local stage = if type(stages) == "string" then tonumber(string.match(stages, limb.Name .. ":(%d)")) else nil
 	if stage and stage > 0 and not (key == "UpperTorso" or key == "LowerTorso") then
-		local crack = Color3.fromRGB(54, 44, 40)
+		local crack = Color3.fromRGB(120, 108, 96) -- (A1/B: lines, not near-black plates)
 		local w = thick * 1.25
+		local wz = w * 0.3
 		local y0 = len * 0.08
 		if stage == 1 then
-			bit(Enum.PartType.Block, Vector3.new(w, thick * 0.07, w), CFrame.new(0, y0, 0) * CFrame.Angles(0, 0, math.rad(18)), crack)
+			bit(Enum.PartType.Block, Vector3.new(w, thick * 0.07, wz), CFrame.new(0, y0, 0) * CFrame.Angles(0, 0, math.rad(18)), crack)
 		else
 			for k = -1, 1 do
-				bit(Enum.PartType.Block, Vector3.new(w * 0.55, thick * 0.1, w), CFrame.new(k * w * 0.3, y0 + (if k == 0 then thick * 0.18 else 0), 0) * CFrame.Angles(0, 0, math.rad(if k == 0 then -32 else 32)), crack)
+				bit(Enum.PartType.Block, Vector3.new(w * 0.55, thick * 0.08, wz), CFrame.new(k * w * 0.3, y0 + (if k == 0 then thick * 0.18 else 0), 0) * CFrame.Angles(0, 0, math.rad(if k == 0 then -32 else 32)), crack)
 			end
 			if stage >= 3 then
 				bit(Enum.PartType.Block, Vector3.new(w * 1.1, thick * (if stage == 4 then 0.55 else 0.3), w * 1.1), CFrame.new(0, y0 - thick * 0.3, 0), if XRAY_SOFT_BREAK then CHIP else MARROW)
@@ -1424,7 +1425,7 @@ local function dress(model: Model)
 			return
 		end
 		for _, s in skins:GetDescendants() do
-			if s:GetAttribute("Xray") ~= nil then
+			if s:GetAttribute("Xray") ~= nil and risen[s.Name] then -- (B lag: only the limb whose bone cracked is drawn again, not all of them)
 				s:SetAttribute("Xray", nil)
 			end
 		end

@@ -3457,6 +3457,24 @@ function LabOwnerMap.build(folder: Instance, origin: Vector3)
 		end)
 	end
 	hills(origin)
+	-- (B lag, owner 29 Nov "still very laggy"; MAP_STREAMING plan step 3, Config.MAP_LOD): every big model of the map streams
+	-- whole (Atomic) and keeps a cheap stand-in mesh when it is streamed out (StreamingMesh), so a phone that gives far parts
+	-- back to save memory still shows the far buildings instead of empty ground. The radius stays 1200 for the whole map.
+	if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).MAP_LOD then
+		task.delay(8, function()
+			local n = 0
+			for _, m in into:GetDescendants() do
+				if m:IsA("Model") and m.Parent and not (m.Parent :: Instance):IsA("Model") and #m:GetDescendants() >= 12 then
+					pcall(function()
+						m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+						m.LevelOfDetail = Enum.ModelLevelOfDetail.StreamingMesh
+					end)
+					n += 1
+				end
+			end
+			into:SetAttribute("LodModels", n)
+		end)
+	end
 end
 
 return LabOwnerMap
