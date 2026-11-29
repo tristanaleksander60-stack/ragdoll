@@ -8,6 +8,19 @@ The owner is putting USD 500 into ads with these.
 
 The ad tile on Roblox is mostly the **icon**, so the icon matters most.
 
+## v2 (ANATOMY_PLAN F1, 29 Nov 2026): the blocky body and mild_heavy look
+Use these instead of the older prompts below (the dummy is now the classic Roblox blocky body: grey head and arms, a bright shirt, dark trousers, a big flat cartoon face).
+
+**Icon:** "A glossy 3D render in the Roblox style, a classic blocky Roblox ragdoll (grey square head with a big black cartoon face, scared eyes, a bright blue shirt, dark trousers), flying backwards toward the camera, half of its body in blue X-ray glass showing white cartoon bones with a crack glowing on the ribs, purple cartoon splats flying, a thick dark outline round the figure, a bright yellow-to-orange background, very high contrast, readable at 150 px, no text."
+
+**Thumbnail 1, X-RAY:** "A wide glossy 3D Roblox-style scene: a blocky Roblox ragdoll mid-air after a hit, its torso in see-through blue X-ray glass with white bones and 3 cracked ribs glowing, slow-motion streaks, the big text 'BREAK EVERY BONE' in chunky white letters with a black outline at the top, a lab background softly blurred."
+
+**Thumbnail 2, SPLAT:** "A glossy 3D Roblox-style scene: three blocky ragdolls in red, green and orange shirts tumbling, big purple cartoon paint-like splats (clearly not real blood) on a light floor, plasters on their arms, comic 'KO! 7 BONES' stamp, bright colours, a thick outline on each figure."
+
+**Thumbnail 3, LAUNCH:** "A glossy 3D Roblox-style scene: a blocky ragdoll launched from a cannon into the sky over a toy-like lab, a bear and a whale in the background, motion lines, the text 'EVERY WEAPON FREE' at the top, bright blue sky."
+
+Test 3-4 icons with Roblox's thumbnail experiments and put the money on the winner.
+
 ## How to use them (owner)
 1. **Open ChatGPT** and start a new chat.
 2. **Attach 2-3 real screenshots from the game:**

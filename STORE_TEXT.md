@@ -10,7 +10,23 @@ build is live. Written fresh; nothing is taken from another game's page.
 3. `[UPD] Ragdoll Havoc 💥` (use only in an update week)
 4. `Ragdoll Havoc: Launch the Dummies 💥`
 
-## Description v6 (English, release 0.31.0; recommended)
+## Title v7 (ANATOMY_PLAN F2, 29 Nov 2026; recommended once 0.80.7 is live)
+`Ragdoll Anatomy 🩸` (or `Ragdoll Anatomy 💥`)
+
+## Description v7 (English, 0.80.7; only what is live; recommended)
+
+Break EVERY bone. Watch it in X-ray.
+
+🦴 Classic blocky ragdolls that grab where it hurts, limp on broken legs and count their broken bones
+🩻 X-ray any time: see the cracks, then a slow-mo X-ray moment on every KO you score
+🔫 EVERY weapon open from the start, on a 10-slot bar
+🎯 Cannons, a bear, a whale, a giant fan, a press, a T-rex and more, plus 5 big maps
+
+🎁 CODES (SHOP → HAVE A CODE?): RELEASE · BETA · RAGDOLL
+
+(The blood is purple and cartoon-like: the questionnaire stays Mild. Every line above is in 0.80.7.)
+
+## Description v6 (English, release 0.31.0)
 
 💥 Crash-test dummies, a lab full of toys, and 5 big maps to wreck. Make them fly!
 
