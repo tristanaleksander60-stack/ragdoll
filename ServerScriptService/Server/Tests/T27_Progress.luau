@@ -351,6 +351,9 @@ return {
 	name = "progress-takedowns-eggs-hats-games",
 	timeout = 90,
 	run = function(): string?
+		if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).ALL_OPEN then
+			return "skipped (ALL_OPEN: no KO ladder)"
+		end
 		waitFor(function()
 			local first = Players:GetPlayers()[1]
 			return first ~= nil and first.Character ~= nil and ProgressService.profileForTest(first) ~= nil

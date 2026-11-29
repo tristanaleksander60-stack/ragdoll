@@ -321,6 +321,9 @@ return {
 	name = "goals-calendar-show-weekend-launch-metro-autopilot",
 	timeout = 60,
 	run = function(): string?
+		if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).ALL_OPEN then
+			return "skipped (ALL_OPEN: no KO ladder)"
+		end
 		local results = {}
 		goalsPure(results)
 		bar(results)

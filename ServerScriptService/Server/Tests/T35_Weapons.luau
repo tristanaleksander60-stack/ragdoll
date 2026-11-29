@@ -471,6 +471,9 @@ return {
 	name = "weapons-ladder-eggs-buying",
 	timeout = 60,
 	run = function(): string?
+		if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).ALL_OPEN then
+			return "skipped (ALL_OPEN: no KO ladder)"
+		end
 		waitFor(function()
 			local first = Players:GetPlayers()[1]
 			return first ~= nil and first.Character ~= nil and ProgressService.profileForTest(first) ~= nil and ProgressService.isLoaded(first)

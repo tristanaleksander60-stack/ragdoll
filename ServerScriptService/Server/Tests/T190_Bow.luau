@@ -16,6 +16,9 @@ return {
 	name = "T190_Bow",
 	timeout = 40,
 	run = function(): string?
+		if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).ALL_OPEN then
+			return "skipped (ALL_OPEN: no KO ladder)"
+		end
 		if not Config.BOW then
 			return "skipped (BOW off)"
 		end

@@ -167,6 +167,14 @@ local function add(id: string, spec: Spec)
 		sh.unlockAt = hard
 		spec = sh
 	end
+	-- (I-1 ALL_OPEN, ANATOMY_PLAN I, owner 29 Nov "nothing locked; do as the biggest ragdoll games": every weapon on
+	-- the KO ladder is open from the first second, like Hyper Realistic Ragdoll; KOs stay the score. rank keeps the
+	-- old ladder order for sorting. Robux-only weapons and GOD MODE stay paid; the buy-now tiers have nothing left.)
+	if Config.ALL_OPEN and (spec.unlockAt or 0) > 0 then
+		local so = table.clone(spec) :: any
+		so.unlockAt = 0
+		spec = so
+	end
 	local mild = if Config.TOY_NAMES then TOY_NAMES[id] else nil
 	if mild then
 		local s = table.clone(spec) :: any

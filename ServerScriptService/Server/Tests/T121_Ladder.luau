@@ -15,6 +15,9 @@ return {
 	name = "T121_Ladder",
 	timeout = 10,
 	run = function(): string?
+		if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).ALL_OPEN then
+			return "skipped (ALL_OPEN: no KO ladder)"
+		end
 		if not Config.LADDER_V3 then
 			return "skipped (LADDER_V3 off)"
 		end

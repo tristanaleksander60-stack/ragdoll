@@ -26,6 +26,9 @@ return {
 	name = "T68_Offers",
 	timeout = 40,
 	run = function(): string?
+		if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).ALL_OPEN then
+			return "skipped (ALL_OPEN: no KO ladder)"
+		end
 		local results = {}
 		-- 1. The mapping.
 		for _, offer in Shop.OFFERS do

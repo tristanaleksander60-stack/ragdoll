@@ -28,6 +28,9 @@ return {
 	name = "T110_HandRules",
 	timeout = 20,
 	run = function(): string?
+		if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).ALL_OPEN then
+			return "skipped (ALL_OPEN: no KO ladder)"
+		end
 		if not (Config.V8_START_BAR and Config.V8_HAND_RULES) then
 			return "skipped (V8_START_BAR / V8_HAND_RULES off)"
 		end

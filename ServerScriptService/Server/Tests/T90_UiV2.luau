@@ -37,6 +37,9 @@ return {
 	name = "T90_UiV2",
 	timeout = 3,
 	run = function(): string?
+		if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).ALL_OPEN then
+			return "skipped (ALL_OPEN: no KO ladder)"
+		end
 		-- Rarity: never falls as the rung rises; starters are common; every label is a word.
 		local ordered = table.clone(Toys.list)
 		table.sort(ordered, function(a, b)

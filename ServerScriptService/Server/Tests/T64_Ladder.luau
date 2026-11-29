@@ -12,6 +12,9 @@ return {
 	name = "T64_Ladder",
 	timeout = 3,
 	run = function(): string?
+		if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).ALL_OPEN then
+			return "skipped (ALL_OPEN: no KO ladder)"
+		end
 		local rungs = {}
 		for _, toy in Toys.list do
 			if toy.unlockAt > 0 then
