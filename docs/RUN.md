@@ -66,6 +66,8 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
 7. **The ledger lines** not ticked, each with a capture.
 8. **The death effects:** icons, texts and prices for the owner (49/49/79/99/99).
 9. **MAP_STREAM_V2 steps 3-4:** StreamingMesh LOD on the big models, persistent landmarks.
+   - **Step 3 DONE (PC 29 Nov, a place change: it goes live with the next Alt+P):** `Model.LevelOfDetail` cannot be set by a running script (PluginOrOpenCloud capability), so it is set in Edit on the TEMPLATES the lab clones: 16 static ones of 30+ studs in ServerStorage (TreePalm, Rocket, TreeRound, TreePine, SlideTower, CastleTower, Rails, Mountain, Hedge, CityBuildings, CityRoads, CityProps, SiteMeshes, Crane, Farm, Military), each marked `LodSet`; moving ones (creatures, vehicles, train, trampoline, gyro, mixer) left as they were. Play: 58 placed clones carry StreamingMesh; capture `lod_horizon` (the map over the lab, nothing missing or broken); 0 errors. A streamed-out model now shows a low-detail mesh instead of nothing, which is what a phone at radius 1200 needs when memory pushes parts out: the look on a weak phone is an OWNER CHECK.
+   - **Step 4 (persistent landmarks): NOT done on purpose:** Persistent models never stream out, which adds memory on exactly the weak phones the council worried about; ModelStreamingMode was tested settable at runtime if it is wanted later.
 10. **Then:** make the next item from the live data (klar.md).
 
 **THE GATE RULE (no shortcuts):** a phase is READY only when its State shows ALL of these:
