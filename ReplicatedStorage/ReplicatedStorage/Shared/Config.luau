@@ -239,6 +239,7 @@ local Config = {
 	GUIDE_NUDGE_HONEST = true, -- the stuck nudge says "follow the glow" only when something glows (with GUIDE_GLOW_TARGET off the first step has no glow; 0.80.3 shows the line to new players) (FirstVisit)
 	MP_LABEL_SMALL = true, -- the Multiplayer caption reads "Online" on any small touch screen (Android reports touch+keyboard+mouse, so it came back as "Multipla") (PortalUI)
 	PERF_SKIP_BOOT = true, -- the visit record's fps p5/p50 leave out the first 15 s (boot), so short and long visits compare fairly (SessionClient)
+	TORSO_RIB_SPOT = true, -- TORSO_CHALK step 2: the torso crack sits where the round hit (the newest hole's height, side, front or back), on that rib, not one fixed front spot (DummySkins)
 	HOLE_POOL_SAFE = true, -- DISLIKES 29 Nov: the top live error (BulletHole Parent locked): a hole is on the spare pile once, and a destroyed one is dropped (BulletHoles)
 	SEAT_STALE_FIX = true, -- DISLIKES 29 Nov: after being put out of a locked seat the client's SeatPart stayed set (speedometer stuck on screen); a stale seat is left properly (VehicleClient)
 	SEAT_NO_AUTO_BUY = true, -- DISLIKES 29 Nov: jumping onto a locked vehicle's seat no longer opens Roblox's buy window by itself (only the Drive prompt does); a notice says how (VehicleService)

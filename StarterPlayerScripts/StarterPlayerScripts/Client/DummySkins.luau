@@ -550,19 +550,36 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 				local crackC = Color3.fromRGB(54, 44, 40)
 				local zf = -D * 0.36 -- (the front of the ribcage / pelvis)
 				local yc = if chest then Hh * 0.08 else -Hh * 0.05
+				local xc = 0
+				-- (TORSO_RIB_SPOT, step 2 "the separate ribs": the crack goes on the bone the round hit, at the newest bullet
+				-- hole's height and side, on the front or the back (a back hole cracks the ribs behind), not one fixed spot)
+				if torsoCfg.TORSO_RIB_SPOT then
+					local newest: BasePart? = nil
+					for _, h in limb:GetChildren() do
+						if h.Name == "BulletHole" and h:IsA("BasePart") then
+							newest = h
+						end
+					end
+					if newest then
+						local l = limb.CFrame:PointToObjectSpace(newest.Position)
+						yc = math.clamp(l.Y, -Hh * 0.38, Hh * 0.38)
+						xc = math.clamp(l.X, -W * 0.3, W * 0.3)
+						zf = if l.Z > 0 then D * 0.36 else -D * 0.36
+					end
+				end
 				local t = math.min(W, D) * 0.1 -- (0.05 was too thin to read at 3 m)
 				if st == 1 then
-					bit(Enum.PartType.Block, Vector3.new(W * 0.5, t * 0.5, t), at(CFrame.new(0, yc, zf) * CFrame.Angles(0, 0, math.rad(14))), crackC)
+					bit(Enum.PartType.Block, Vector3.new(W * 0.5, t * 0.5, t), at(CFrame.new(xc, yc, zf) * CFrame.Angles(0, 0, math.rad(14))), crackC)
 				else
 					for k = -1, 1 do
-						bit(Enum.PartType.Block, Vector3.new(W * 0.24, t * 0.7, t), at(CFrame.new(k * W * 0.2, yc + (if k == 0 then t * 1.5 else 0), zf) * CFrame.Angles(0, 0, math.rad(if k == 0 then -30 else 30))), crackC)
+						bit(Enum.PartType.Block, Vector3.new(W * 0.24, t * 0.7, t), at(CFrame.new(xc + k * W * 0.2, yc + (if k == 0 then t * 1.5 else 0), zf) * CFrame.Angles(0, 0, math.rad(if k == 0 then -30 else 30))), crackC)
 					end
 					if st >= 3 then
-						bit(Enum.PartType.Block, Vector3.new(W * 0.7, t * (if st == 4 then 4 else 2.2), t * 1.4), at(CFrame.new(0, yc - t * 2, zf)), crackC)
+						bit(Enum.PartType.Block, Vector3.new(W * 0.7, t * (if st == 4 then 4 else 2.2), t * 1.4), at(CFrame.new(xc, yc - t * 2, zf)), crackC)
 					end
 					if st == 4 then
 						for i = 1, 6 do
-							local cx = (i - 3.5) * W * 0.11
+							local cx = xc + (i - 3.5) * W * 0.11
 							bit(Enum.PartType.Block, Vector3.new(t * 2, t * 1.6, t * 1.6), at(CFrame.new(cx, yc - t * (6 + (i % 3) * 3), zf + D * 0.08) * CFrame.Angles(math.rad(i * 37), math.rad(i * 53), 0)), BONE_END)
 						end
 					end

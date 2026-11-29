@@ -71,6 +71,7 @@ Shop.WHATS_NEW = table.freeze({
 		version = "0.80.4",
 		lines = {
 			"Phones: the Online button reads right",
+			"X-ray: the rib cracks where you hit it",
 			"Small fixes for new players",
 		},
 	},
