@@ -6,15 +6,15 @@
 -- (BLOCKY_BODY, ANATOMY_PLAN A3, 29 Nov: our own faces in the classic flat Roblox style, black oval eyes and a simple
 -- mouth (art/faces/classic/make_faces.py); every mood maps onto one of the 8. No pupils, no talking mouths.)
 local Config = require(script.Parent:WaitForChild("Config"))
--- (score round 4: re-uploaded 1.33x bigger so they read at phone distance)
+-- (score round 4: re-uploaded 1.33x bigger; 00e: bolder strokes, bigger eyes)
 local CLASSIC = {
-	Smirk = "rbxassetid://134911796421966",
-	Smile = "rbxassetid://136978841449467",
-	Worried = "rbxassetid://121158302981467",
+	Smirk = "rbxassetid://95724124680923",
+	Smile = "rbxassetid://137677157625288",
+	Worried = "rbxassetid://98963189809098",
 	Scared = "rbxassetid://73295724880870",
-	Angry = "rbxassetid://125491856569930",
-	Hurt = "rbxassetid://110636244295241",
-	KO = "rbxassetid://124308765943052",
+	Angry = "rbxassetid://137160320286146",
+	Hurt = "rbxassetid://80830867159111",
+	KO = "rbxassetid://114944681417676",
 	Dizzy = "rbxassetid://126977223312031",
 }
 local CLASSIC_MOOD = {

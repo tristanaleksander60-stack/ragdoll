@@ -75,6 +75,9 @@ function BoxingPit.dress(pool: BasePart, floorY: number): Folder
 				p.Anchored = true
 				if p.Name == "RingCanvas" or p.Name == "RingBase" then
 					canvas = canvas or p
+					if p.Name == "RingCanvas" and (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).BLOCKY_FLOORS then
+						p.Color = Color3.fromRGB(52, 78, 140) -- (00d: a boxing-blue canvas, not white, so the bodies read on it)
+					end
 					p.CanCollide = true
 					p.CanTouch = true
 					p.CanQuery = true

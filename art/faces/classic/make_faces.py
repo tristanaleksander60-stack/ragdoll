@@ -5,16 +5,17 @@ from PIL import Image, ImageDraw
 S = 4; N = 256 * S; K = (0, 0, 0, 255); OUT = os.path.dirname(os.path.abspath(__file__))
 def P(x, y): return (x * S, y * S)
 def canvas(): im = Image.new("RGBA", (N, N), (0, 0, 0, 0)); return im, ImageDraw.Draw(im)
-def eye(d, cx, cy, w=13, h=22): d.ellipse([P(cx - w, cy - h), P(cx + w, cy + h)], fill=K)
+# (00e: bolder for phones: eyes 16x27, every stroke 1.5x)
+def eye(d, cx, cy, w=16, h=27): d.ellipse([P(cx - w, cy - h), P(cx + w, cy + h)], fill=K)
 def eyes(d, **k): eye(d, 98, 108, **k); eye(d, 158, 108, **k)
-def arc(d, cx, cy, rx, ry, a0, a1, w=9):
+def arc(d, cx, cy, rx, ry, a0, a1, w=14):
     pts = [P(cx + rx * math.cos(math.radians(a)), cy + ry * math.sin(math.radians(a))) for a in range(a0, a1 + 1, 3)]
     d.line(pts, fill=K, width=w * S, joint="curve")
     for p in (pts[0], pts[-1]): d.ellipse([p[0] - w * S / 2, p[1] - w * S / 2, p[0] + w * S / 2, p[1] + w * S / 2], fill=K)
-def line(d, a, b, w=9):
+def line(d, a, b, w=14):
     d.line([P(*a), P(*b)], fill=K, width=w * S)
     for p in (a, b): d.ellipse([P(p[0] - w / 2, p[1] - w / 2), P(p[0] + w / 2, p[1] + w / 2)], fill=K)
-def wavy(d, x0, x1, y, amp=6, w=8):
+def wavy(d, x0, x1, y, amp=7, w=12):
     pts = [P(x, y + amp * math.sin((x - x0) / (x1 - x0) * 3 * math.pi)) for x in range(x0, x1 + 1, 2)]
     d.line(pts, fill=K, width=w * S, joint="curve")
 # (score round 4: the faces read as tiny dots at phone distance: the drawing is cropped to its middle and scaled up 1.33x)

@@ -21,6 +21,12 @@ local GRASS = Color3.fromRGB(110, 140, 85) -- (M4 OBJECT BY OBJECT: the table's 
 local WALK = Color3.fromRGB(205, 205, 200) -- (M4 OBJECT BY OBJECT: the table's walkway; was 212, 212, 206)
 local GRANITE = Color3.fromRGB(128, 128, 132)
 local CAP = Color3.fromRGB(196, 196, 192)
+-- (00d BLOCKY_FLOORS, the blind reviewers' contrast cause, round 2: the light block bodies melted into the near-white
+-- walkways and plaza tops (205 and 196 grey); one step darker so a body stands out on them.)
+if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).BLOCKY_FLOORS then
+	WALK = Color3.fromRGB(158, 158, 156)
+	CAP = Color3.fromRGB(146, 146, 144)
+end
 local STEEL = Color3.fromRGB(170, 174, 180)
 local RAIL = Color3.fromRGB(70, 70, 72)
 local SLEEPER = Color3.fromRGB(100, 72, 48)
