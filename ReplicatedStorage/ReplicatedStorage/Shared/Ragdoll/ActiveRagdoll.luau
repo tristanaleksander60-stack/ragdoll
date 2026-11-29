@@ -1101,6 +1101,17 @@ local function enter(rig: Rig, state: State)
 		local g = rig.mass * Config.NORMAL_GRAVITY
 		lift.MaxAxesForce = Vector3.new(g * 3, g * 4, g * 3) -- (1.2 g let the idle legs push it 0.06-0.28 studs off its spot in 10 s)
 		lift.Position = rig.pelvis.Position - Vector3.new(0, WALK_HOVER - 0.02, 0)
+		-- (owner 29 Nov, pictures: "they still float a little over the ground at spawn". The hold took the pelvis where it
+		-- happened to be: a body that stopped mid-step, at the top of a get-up or just after it was set down stood frozen in
+		-- the air. Now it holds at the ground under it plus its leg length, the feet 0.02 over the floor; STAND_ON_GROUND.)
+		if (GameConfig :: any).STAND_ON_GROUND then
+			local p = rig.pelvis.Position
+			local hit = Workspace:Raycast(p + Vector3.new(0, 1, 0), Vector3.new(0, -(rig.standOffset + 4), 0), rig.rayParams)
+			if hit then
+				rig.groundY = hit.Position.Y
+				lift.Position = Vector3.new(p.X, hit.Position.Y + rig.standOffset + 0.02, p.Z)
+			end
+		end
 		lift.Enabled = true
 		-- (with the feet off the floor nothing stops it turning: the balance holds the way it faces too, or it spins)
 		rig.heading = flatLook(rig.pelvis)
@@ -1856,6 +1867,14 @@ local function think(rig: Rig)
 	if rig.state == "Standing" and rig.lift.Enabled and (GameConfig :: any).STAND_HOLD and rig.seatW == nil then
 		local want = rig.pelvis.Position - Vector3.new(0, WALK_HOVER - 0.02, 0)
 		if (rig.lift.Position - want).Magnitude > 1.5 then
+			if (GameConfig :: any).STAND_ON_GROUND then -- (the new spot on the ground under it, not in the air)
+				local p = rig.pelvis.Position
+				local hit = Workspace:Raycast(p + Vector3.new(0, 1, 0), Vector3.new(0, -(rig.standOffset + 4), 0), rig.rayParams)
+				if hit then
+					rig.groundY = hit.Position.Y
+					want = Vector3.new(p.X, hit.Position.Y + rig.standOffset + 0.02, p.Z)
+				end
+			end
 			rig.lift.Position = want
 		end
 	end
