@@ -526,6 +526,21 @@ function BodyCard.place(anchor: Vector2, position: UDim2, fit: number)
 		local tap = 40 / math.max(fit, 0.2) -- (a fingertip, whatever the card's size)
 		hide.Size = UDim2.fromOffset(tap, tap)
 	end
+	-- (CARD_CLEAR_SHOOT, found 29 Nov on the A06 phone: the card ran from y 30 to 190 and covered the top of the SHOOT
+	-- button (y 176). On a touch screen it is shrunk so its bottom ends 6 px above SHOOT.)
+	if (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).CARD_CLEAR_SHOOT and (require(script.Parent:WaitForChild("ViewMode")) :: any).isTouch() then
+		local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		local ts = pg and pg:FindFirstChild("TouchShoot")
+		local shoot = ts and ts:FindFirstChild("Shoot", true)
+		local base = u.card.AbsoluteSize / math.max(u.scale.Scale, 0.01)
+		if shoot and shoot:IsA("GuiObject") and shoot.Visible and base.Y > 0 then
+			local top = u.card.AbsolutePosition.Y - u.card.AbsoluteSize.Y * 0 -- (the card's top edge on screen)
+			local room = shoot.AbsolutePosition.Y - 6 - top
+			if room > 40 and base.Y * fit > room then
+				fit = room / base.Y
+			end
+		end
+	end
 	if u.scale:GetAttribute("Base") ~= fit then
 		u.scale:SetAttribute("Base", fit)
 		u.scale.Scale = fit
