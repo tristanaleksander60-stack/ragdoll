@@ -523,6 +523,7 @@ The owner said things were skipped. This is the full list from the chat since 26
   - the flower beds are real beds, not flickering circles (**NEW check**);
   - the parking lot: each vehicle straight over its plaque (1.19); **TICKED 28 Nov late:** capture `ledger_parking` from above: bicycle, Silvia, truck, tank, go-kart, police, monster truck, bulldozer and fire truck in a row, each straight in its bay over its plaque, all upright (1.00);
   - no orange boxes; banners clear of the arch; the plant faces the path (1.14-1.16).
+    - **"no orange boxes; banners clear of the arch": TICKED by data (PC 29 Nov).** Every opaque orange block over 1.5 studs in the lab (28) belongs to a built thing: the shooting range's kerb, pier, fire and counter lines, the bowling stripes, the stretch machine's levers and rim, the rocket model, one lava strip; no loose orange box. The 4 ArchBanners touch no gantry, brace or letter (GetPartsInPart: 0).
 - Vehicles:
   - you are never kicked out of a car while driving (**NEW check**); launch pads launch cars (`PAD_CARS`); vehicles never poke through things (wheelchairs through the ground);
     - **"wheelchairs through the ground": PART (PC 29 Nov).** Parked: the 3 lab wheelchairs' lowest point 0.01 under the ground ray (flush), every wheel 0.00-0.01. Driving could not be staged: seated by the server's Sit, the chair keeps 1 anchored part and MaxSpeed 0 and did not move on W (MCP keys) in 5 s; whether a chair sat in by the prompt drives and stays on the ground is an OWNER CHECK.
