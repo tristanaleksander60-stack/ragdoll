@@ -203,11 +203,12 @@ Every system keeps reading BLOOD, SEVERING and GORE as now. Test T57_MildContent
 4. **The guide's objective at step 0 on a phone:** ONE line, "Tap SHOOT", never over a button.
 5. **Measure:** the share of new phone visits with a first shot inside 15 s (Session_v1, the FirstHit time), on the live builds before and after.
 
-### C2. The next goal after the first KO (`Client/HudV3.luau` Next pill, `FirstVisit`)
-1. **Within 1.5 s of the first KO:**
-   - the X-ray flash (0.4 s slow motion with the skeleton showing, the broken bone flashing white);
-   - then the Next pill moves to the top middle for 3 s, big: "2 more KOs -> SHOTGUN".
-2. **The first unlock at 3 KOs**, with the WEAPONS wiggle. The second goal: "Put a ragdoll in the cannon", with a glow on the cannon.
+### C2. The next thing to do after the first KO (`Client/HudV3.luau` Next pill, `FirstVisit`; no unlocks: see batch I)
+1. **Within 1.5 s of the first KO:** the X-ray flash (0.4 s slow motion with the skeleton showing, the broken bone flashing white).
+2. **Then ONE short prompt** at the top middle for 3 s, never over a button. In turn:
+   - "GRAB it and THROW it!" (the grab button pulses);
+   - "Try the SHOTGUN" (the weapon bar pulses on it);
+   - "Launch it from the CANNON" (a glow on the cannon).
 3. **Measure:** the share leaving within 30 s after the first KO, before and after.
 
 ### C3. Proof
@@ -287,6 +288,48 @@ Every system keeps reading BLOOD, SEVERING and GORE as now. Test T57_MildContent
 3. Each level: a capture set. The questionnaire answers for it go in `docs/MATURITY.md` (the owner sends them).
 
 ---
+
+## I. DO IT LIKE THE BIG ONES (owner 29 Nov: "nothing locked per machine; do exactly as the biggest Roblox ragdoll games do right now")
+
+**What the leaders do (web research, 29 Nov 2026):**
+- **Hyper Realistic Ragdoll** (on Roblox's Top Playing Now in Nov 2026; the most popular and most complete ragdoll game):
+  - dummy NPCs spread over the whole map;
+  - MOST WEAPONS FREE FROM THE START, no real progression; a few extra by in-game cash or a kill milestone (the grenade at 50); premium ones for Robux;
+  - grab with the mouse, the scroll wheel sets the distance, then throw;
+  - a hotbar of about 10 weapons on 1-0;
+  - a BODY SCAN that shows the dummy in X-ray with its broken bones;
+  - players chase KOs.
+- **Ragdoll Playground:** grab and fling; slow motion on G; black holes, tornadoes, meteors and time stop.
+- **Admin Ragdoll Engine:** fling OTHER PLAYERS, run NPCs over with a car, F to ragdoll yourself.
+- **New hits on the November chart:** Ragdoll Soccer and Realistic Ragdoll MMA, both multiplayer, playing against each other.
+
+**What we change:**
+1. **Everything open from the start (`ALL_OPEN`).**
+   - Every machine is always open. Every weapon that is unlocked by KOs today (`Shared/Toys.luau` unlockAt, 72 steps up to 1,600 KOs) is free from the first second.
+   - Weapons sold for Robux stay paid (WeaponShop, MapShopService), as the leaders do.
+   - KOs stay as the SCORE: the counter, the leaderboard, the badges, and cosmetic rewards (weapon skins and death-effect colours at KO milestones). Never a lock.
+   - Remove the "Next: x / y KOs" lock text (NEXT_TOTALS becomes "KOs: 37 · best 120"), and the WEAPONS wiggle on unlocks (WEAPON_WIGGLE has nothing to show).
+   - Check the economy: what Bolts are still for (cosmetics, GOD MODE patterns).
+2. **The weapon bar like theirs:** up to 10 favourite weapons on 1-0 (PC) and a scrollable bar on the phone. The full list opens from WEAPONS.
+3. **Grab, hold at a distance, throw:** the scroll wheel (PC) or a slider (phone) sets the hold distance, as Hyper Realistic Ragdoll does (GrabController).
+4. **BODY SCAN:** aim at a body and press the scan key (PC) or the X-ray button (phone). A card shows that body's bones (the E-batch counter and the broken-bone list) on PC; on the phone only the X-ray view, no card.
+5. **Ragdoll yourself:** check our own key works on every device (the RAGDOLL button exists on phones).
+6. **Multiplayer like Ragdoll Engine and the MMA and soccer hits:** an obvious PLAY WITH OTHERS button on the HUD (the multiplayer place: fling each other, shared machines), and later a short PvP mode (ragdoll MMA, ragdoll soccer) as an event. Solo stays the default; the button is never hidden.
+
+**Proof:** a capture of a fresh account with every weapon in the bar at second 0; the scan on PC and phone; a grab at 3 distances; the multiplayer button. Then measure the like ratio and the median minutes for 2 live days.
+
+---
+
+## J. AROUND THE RAGDOLL (the cloud's review, 29 Nov; after batch I)
+1. **Phone FPS beyond the skin.**
+   - Today: 89 per-frame hooks on the client (FxController 4, BloodFx 4, HudV3, HospitalCharts, Speedometer, RocketPilot, BowClient, StuntHud, HitWords, EventShop and more), 117 modules started at join, 72 ScreenGuis made in code.
+   - Fix: one frame scheduler where each system runs only while it is needed; start rare modules on first use; merge the ScreenGuis.
+   - Measure: client script time on the A06 profile, before and after.
+2. **The script errors:** 12-27 % of visits had errors (it was 3-7 %). Each live build: read the top 10 error signatures from Session_v1 and fix them.
+3. **A reason to come back on phones:** PHONE_QUIET hides the daily gift on phones (D1 is about 1 %). Add a quiet daily gift chip on phones: no pop-up, a small number on the chip.
+4. **The switch clean-up:** 575 Config switches (510 on). After batch A, delete the OFF paths of every switch that is proven ON, and the switches with them (RUN.md 4.3). Aim: under 250.
+5. **The walker flings at boot** (about 1 a boot, caught by the guards): stage a walker heading for Aquarium#2 from the spawn, log on the client, find the cause.
+6. **Studio saves must never go live again:** check the live place version numbers do not move without a gate (CAUSE 0 in RUN.md).
 
 ## Measuring after each live build (always, from `tools/SessionReport`, per build and device)
 - The like ratio (the owner pastes it), the share of phone visits that leave within 60 s, the median minutes, and the phone fps p5.
