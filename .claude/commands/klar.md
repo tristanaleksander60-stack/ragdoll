@@ -31,6 +31,12 @@ Do `RUN.md` section 0 "RUN ORDER", steps 1-12, in that order, in its 5 phases; a
 
 **NEVER stop for the owner:** not for a test, a look, a yes or a question. Those go in the final message: under OWNER CHECK in the test list, or under Questions with the default you chose. A step waiting for the owner's opinion is built behind its switch, proven, and you move on.
 
+**THE END RULE (owner 29 Nov: "it goes in circles doing the same thing 7 times"):**
+- When phase E's FINAL RELEASE CHECK has passed, you are DONE: write the ONE final message at once and stop. Nothing more is built or rescored after it.
+- An item that is LEFT or switched OFF is NEVER tried again in the same run, and in a later run only when a NEW cause is written down first. Rescoring the same thing with a small tweak is not a new try.
+- The newcomer phase score is a MEASUREMENT for the gate, not a loop: if it is higher than live, publish and move on; the next cause goes into the final message.
+- Each item gets at most 4 rounds in TOTAL, counted across runs (the State shows the count).
+
 **Stop ONLY when:**
 - (a) every step of RUN.md section 0 is DONE or LEFT, the FINAL RELEASE CHECK passes and phase E is published; or
 - (b) Studio or the MCP cannot be reached after 3 tries.

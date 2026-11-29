@@ -31,6 +31,8 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
   - **Phase D:** 2.6 (the other killers' deaths), 2.7, 2.5, 1.12, the hero drag; the death effects' icons, texts and prices for the final message; 38 ledger lines.
   - **Phase E:** the full smoke round, the council, the final release check.
 
+**STATE 29 Nov 01:35 (cloud): the run is FINISHED.** 0.80.3 passed the smoke round, the final release check and the council (ship with caveats). The PC then kept retrying the guide glow (rounds 1-4: 6.3, 7.5, 7.1, still off) and CPR hand samples: that is the circle the owner saw. Per klar.md's END RULE these stay LEFT and go in the final message. The next `/klar` writes the final message FIRST (0.80.3 ready for Alt+P; the owner checks: a cheap phone's FPS with the 1200 radius, cut to 600 if it stutters; the friend invite with 2 accounts) and builds nothing old again.
+
 **THE GATE RULE (no shortcuts):** a phase is READY only when its State shows ALL of these:
 1. a quality-score line for each of its items (9+ or switched OFF);
 2. the newcomer phase score (2 blind reviewers, the mean) of 9+, or higher than live with the cause named;
