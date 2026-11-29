@@ -71,6 +71,7 @@ Shop.WHATS_NEW = table.freeze({
 		version = "0.80.6",
 		lines = {
 			"Your first new weapon comes after 2 KOs",
+			"New players: one clear next step after the first KO",
 		},
 	},
 	{
