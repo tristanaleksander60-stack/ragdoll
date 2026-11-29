@@ -70,6 +70,10 @@ local function description(): HumanoidDescription
 	if (Config :: any).BLOCKY_BODY and (Config :: any).BODY_LEADER then
 		-- (RUN item 2 round 2, both blind reviewers' first cause: the engine's default R15 read as "R6-style boxes"; the
 		-- leader's body is the Robloxian 2.0 package: rounded limbs, a tapered torso, mitten hands, round feet.)
+		-- (round 7: 3 bodies side by side, 2 reviewers: Robloxian 2.0 at 1.0 scored 6 and 7, at 0.85 7.5 and 6, the engine R15
+		-- 3 and 3; between the two: width and depth 0.92)
+		d.WidthScale = 0.92
+		d.DepthScale = 0.92
 		d.Torso = 27112025
 		d.LeftArm = 27112039
 		d.RightArm = 27112056

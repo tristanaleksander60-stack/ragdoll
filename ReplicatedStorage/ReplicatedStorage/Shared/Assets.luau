@@ -41,6 +41,9 @@ if (Config :: any).BODY_LEADER then
 	-- (round 4: the leader's bodies keep the grumpy-deadpan face at rest; only pain, KO, fear and anger change it)
 	CLASSIC_MOOD.Smile = "Smirk"
 	CLASSIC_MOOD.Relieved = "Smirk"
+	-- (round 7: the persona moods (Worried, Sad) showed in the captures; the leader's bodies wear one face at rest)
+	CLASSIC_MOOD.Worried = "Smirk"
+	CLASSIC_MOOD.Sad = "Smirk"
 end
 local Assets = {
 	Faces = table.freeze({

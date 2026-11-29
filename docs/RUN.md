@@ -89,6 +89,7 @@ Build `ServerScriptService/Server/Tests/Stage.luau`, Studio-only behind `Config.
   b. Face: the capture forces the resting mood (the staging sets Mood = Neutral and holds it) so the reviewers judge the resting face.
   c. Gloss: a SurfaceAppearance-free route: Material Glass/Plastic tests in the same side-by-side.
   d. The curl: a body never collides with itself (NoCollisionConstraint per pair), so it is the joint cones or the Ragdoll muscle tone; measure the joint angles of a settled KO body.
+**Round 7 (PC 29 Nov):** a. three bodies side by side on a clean platform, 2 shape reviewers: Robloxian 2.0 at 1.0 = 6 and 7, at 0.85 = 7.5 and 6, the engine R15 = 3 and 3; built: Robloxian 2.0 at width/depth 0.92. b. the persona moods Worried and Sad now wear the resting face too (the captures had caught them). Pairs retaken (lying body now lies flatter).
 **DONE LIST:**
 - [ ] 4 side-by-side pairs (standing; lying in purple blood; from above; the face close up), ours next to theirs, PC and A06 phone;
 - [ ] 2 blind reviewers score "looks the same" 9+ (the mean);
