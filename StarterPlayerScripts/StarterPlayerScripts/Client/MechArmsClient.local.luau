@@ -607,7 +607,8 @@ local function startGrab(useTouch: boolean)
 		return
 	end
 	-- (BODY_V2 0, owner 26 Nov 2026: gore off: with Config.SEVERING off there is no pulling a piece off at all.)
-	if not (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).SEVERING then
+	-- (ARMS_STRETCH, 29 Nov: the arms only stretch a limb and let it spring back, so they work with SEVERING off too.)
+	if not STRETCH and not (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).SEVERING then
 		return
 	end
 	local here = rootPos()
