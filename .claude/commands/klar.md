@@ -4,6 +4,9 @@ argument-hint: "[optional: what the owner wants first]"
 ---
 # /klar (rewritten 29 Nov 13:00; the old file is docs/KLAR_ARCHIVE_29NOV.md)
 
+## 0. THE WAY WE WORK (owner, 29 Nov 2026; wins over every Play, capture, gate and reviewer line below)
+Read it in `docs/RUN.md` ("THE WAY WE WORK"). Short: the owner tests; Claude never starts Play; build the whole item, check it without Play (compile in Edit, grep the names, read the diff against the references), push into Studio, commit, and give ONE Danish test list (what to press, what he should see). His screenshots are the captures.
+
 ## 1. Read (nothing else first)
 1. `docs/RUN.md`: THE ORDER, THE RULES and the INBOX. It is the only plan.
 2. `CLAUDE.md`.
@@ -13,7 +16,7 @@ argument-hint: "[optional: what the owner wants first]"
 1. `git pull --rebase`.
 2. Parse every `.luau` file changed by commits that are not yours since your last commit (`stylua --syntax Luau - < file`).
 3. Push them into Studio via the MCP with a length check.
-4. One Play: fix every error first.
+4. No Play (THE WAY WE WORK): compile the changed modules in Edit instead.
 
 ## 3. THE 6 RULES (they win over everything else in every file)
 1. **Only the NOW item** (the first in THE ORDER not DONE). Never start the next item, or a small side job, before the NOW item's DONE LIST is fully ticked. The only exception is a live script error or crash: fix it, then go back.

@@ -6,7 +6,7 @@ Studio place "[💥] Ragdoll Havoc", placeId 126037745825106, universe 107747753
 - **The owner types `/klar`** (or runs `/loop 1m /klar`). Read `docs/RUN.md` first: THE ORDER (top to bottom, only the NOW item until its DONE LIST is ticked), THE 6 RULES and the INBOX. Follow `.claude/commands/klar.md`. Never stop, never wait for the owner. After each item, the gate and one line "Klar: tryk Alt+P". The details for each item are in `docs/ANATOMY_PLAN.md`; the leader's reference pictures are in `art/reference/`. Old plans (`docs/RUN_ARCHIVE_29NOV.md`, OVERVIEW, NOW, V8/V9 plans) are history: grep them, never work from them.
 - **Who fixes bugs:** the PC session owns every bug end to end (reproduce, measure, cause, fix, prove). A cloud session writes the owner's reports into RUN.md's INBOX and THE ORDER.
 - **No patch stacking:** a new switch names what it replaces; replaced paths are deleted once proven. (V7 is OFF for good: the skin did not follow the bones; V7-2 was measured not worth it.)
-- **Proof, not runs:** no long play sessions, benches or suites. But nothing is DONE without a capture that shows it working.
+- **The owner tests (29 Nov 2026):** Claude never starts Play. Build the whole item, check it without Play (compile in Edit, grep, read the diff against the references), push, and give one short Danish test list (what to press, what to see). The owner's screenshots are the captures. Details: RUN.md "THE WAY WE WORK".
 - **Publishing:** the PC cannot save or publish (saving makes it live). After each finished item it passes the gate and writes "Klar: tryk Alt+P (vX)"; the owner publishes both places. **Never restart or shut down old servers.**
 - **Cost:**
   - read only what you need (grep first);

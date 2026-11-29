@@ -206,7 +206,19 @@ Read the live data, take the biggest loss, write it here as item 11 with its DON
 
 ---
 
-## 2. THE RULES (the same 6 rules as klar.md; they win over everything in every other file)
+## THE WAY WE WORK (owner, 29 Nov 2026: "I test everything; save the most; the best product the first time I test". This wins over every Play, capture, gate and reviewer line below and in klar.md)
+- **The owner tests. Claude never starts Play** (no captures, no smoke rounds, no benches, no Stage runs). Staged hits do not even show the client's blood, so Play by the MCP costs a lot and proves little.
+- **Claude, for each item:**
+  1. read only the code that is touched (grep first) and the item's reference pictures;
+  2. build all of the item's steps in one go, each behind its Config switch, the switches ON;
+  3. check it without Play: every changed module compiles in Edit (`require` a temp copy), every name it uses exists (grep), both halves of a remote match, nothing runs at startup that can error; then read the whole diff once more against the reference pictures and the owner's words, and fix what does not match;
+  4. push it into Studio (length check), bump the version, commit and push;
+  5. give the owner ONE test list for the whole item, in Danish: numbered steps (where, what to press) and for each what he should see. Under 10 lines.
+- **The owner** tests, then answers "OK" or what is wrong (a screenshot helps). A screenshot is the capture for the DONE LIST; a reviewer is used only when a score is asked for, and only on the owner's screenshots.
+- **Fixes:** only what the owner reports, then a new short test list for just that.
+- **Cost:** no subagents unless the owner asks; no workflows; small reads; never print Config line 8.
+
+## 2. THE RULES (the same 6 rules as klar.md; THE WAY WE WORK above wins over them)
 1. **Only the NOW item.** Never start the next item, or a small side job, before the NOW item's DONE LIST is fully ticked. The only exception is a live script error or crash seen in the data: fix it, then go back.
 2. **Big items are split first.** Write the item's steps into its State before building. Do them one by one, commit after each.
 3. **"Could not stage", "not enough measurements" and "needs the owner" are never reasons to stop.**
