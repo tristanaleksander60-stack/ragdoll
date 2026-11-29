@@ -47,7 +47,7 @@ if (Config :: any).BLOCKY_BODY then
 	TONE = nil
 end
 DummyFactory.MATERIAL = if TONE then TONE.material else Enum.Material.SmoothPlastic
-DummyFactory.REFLECTANCE = if TONE then (TONE.reflectance or 0) elseif (Config :: any).BLOCKY_BODY then 0.05 else 0.04 -- (V10: glossy, head and body alike)
+DummyFactory.REFLECTANCE = if TONE then (TONE.reflectance or 0) elseif (Config :: any).BLOCKY_BODY and (Config :: any).BODY_LEADER then 0.12 elseif (Config :: any).BLOCKY_BODY then 0.05 else 0.04 -- (V10: glossy, head and body alike)
 DummyFactory.HEAD = if (Config :: any).BLOCKY_BODY then 1 elseif game:GetService("ReplicatedStorage"):FindFirstChild("DummySkin2") then 1 else 0.86 -- the head's size after the build (a real body's head is smaller than Roblox's)
 -- (Slender human proportions: Roblox's own scales at their thin end, the body type towards Rthro's
 -- longer limbs and smaller head.)
@@ -143,7 +143,11 @@ local function segment(model: Model)
 	-- (00g BLOCKY_SHIRTS, the blind reviewers' "one pale colour, no outfit" (6.7): each body gets a bright shirt and
 	-- dark trousers, the classic Roblox two-tone, so it reads on any floor and looks finished.)
 	local SHIRTS = { Color3.fromRGB(214, 72, 64), Color3.fromRGB(52, 128, 214), Color3.fromRGB(240, 180, 48), Color3.fromRGB(70, 168, 92), Color3.fromRGB(156, 84, 206), Color3.fromRGB(236, 120, 40) }
-	local shirt: Color3? = if (Config :: any).BLOCKY_BODY and (Config :: any).BLOCKY_SHIRTS then SHIRTS[math.random(1, #SHIRTS)] else nil
+	-- (RUN item 2 BODY_LEADER, owner 29 Nov "1:1 like the screenshots": the leader's bodies are plain, ONE near-white glossy
+	-- colour all over (measured lit 206-226, shade 172-183 in art/reference/leader_body_standing.png); it replaces the shirts
+	-- and the three tones below.)
+	local leader = (Config :: any).BLOCKY_BODY and (Config :: any).BODY_LEADER
+	local shirt: Color3? = if leader then nil elseif (Config :: any).BLOCKY_BODY and (Config :: any).BLOCKY_SHIRTS then SHIRTS[math.random(1, #SHIRTS)] else nil
 	for _, d in model:GetChildren() do
 		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
 			d.Material = DummyFactory.MATERIAL
@@ -151,7 +155,8 @@ local function segment(model: Model)
 			if (Config :: any).BLOCKY_BODY then
 				-- (score round 4: one flat tone read as a slab; the classic body's own split: a lighter head and arms
 				-- ("skin"), the torso ("shirt"), darker hips and legs ("trousers"))
-				d.Color = if string.find(d.Name, "Arm") or string.find(d.Name, "Hand") or d.Name == "Head" then Color3.fromRGB(172, 168, 196)
+				d.Color = if leader then Color3.fromRGB(232, 230, 226)
+					elseif string.find(d.Name, "Arm") or string.find(d.Name, "Hand") or d.Name == "Head" then Color3.fromRGB(172, 168, 196)
 					elseif string.find(d.Name, "Leg") or string.find(d.Name, "Foot") or d.Name == "LowerTorso" then (if shirt then Color3.fromRGB(58, 62, 88) else Color3.fromRGB(96, 92, 122))
 					else (shirt or DummyFactory.SHELL)
 			elseif LOW[d.Name] then
@@ -198,7 +203,7 @@ local function giveExpressiveFace(model: Model)
 		-- (00b: the face filled under a third of the head front at phone distance; 1.3x, centred, the rest clips)
 		image.AnchorPoint = Vector2.new(0.5, 0.5)
 		image.Position = UDim2.fromScale(0.5, 0.5)
-		image.Size = UDim2.fromScale(1.55, 1.55) -- (faces round 3, the 3-reviewer panel: 1.3 still read as a small smudge at play distance)
+		image.Size = if (Config :: any).BODY_LEADER then UDim2.fromScale(1.1, 1.1) else UDim2.fromScale(1.55, 1.55) -- (RUN item 2 BODY_LEADER: the leader's face fills about 60 % of the head front (art/reference/leader_body_standing.png); 1.55 filled about 85 %) (faces round 3, the 3-reviewer panel: 1.3 still read as a small smudge at play distance)
 	end
 	image.Image = Assets.Faces.Neutral
 	image.Parent = gui
@@ -354,6 +359,12 @@ function DummyFactory.spawn(at: Vector3, lookAt: Vector3?, owner: Player?, lift:
 	local model = Players:CreateHumanoidModelFromDescription(description(), Enum.HumanoidRigType.R15)
 	model.Name = "Dummy"
 	model:SetAttribute("IsDummy", true)
+	-- (RUN item 2 BODY_LEADER: every ragdoll has a first name, like the leader's "Anton"; the body card shows it. A
+	-- crowd or horde body sets its own PersonName afterwards.)
+	if (Config :: any).BODY_LEADER then
+		local names = { "Anton", "Bert", "Carl", "Dana", "Eddie", "Frank", "Gus", "Hank", "Ivy", "Jules", "Kurt", "Lola", "Milo", "Nora", "Otto", "Pam", "Quinn", "Rudy", "Sam", "Tina", "Ugo", "Vic", "Walt", "Xena", "Yuri", "Zoe", "Benny", "Doug", "Greta", "Lenny" }
+		model:SetAttribute("PersonName", names[math.random(1, #names)])
+	end
 	-- Lighter (round 3, M1, no lag): what a ragdoll dummy never uses goes before it is sent to every
 	-- client: the walking avatar's Animate script and its animation values, the rig's scaling
 	-- leftovers (a dummy is never rescaled) and layered-clothing wrap targets (it wears none).

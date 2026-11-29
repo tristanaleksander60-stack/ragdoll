@@ -70,6 +70,7 @@ Build `ServerScriptService/Server/Tests/Stage.luau`, Studio-only behind `Config.
 - Face size and position as theirs.
 - Names on bodies; speech in dark boxes ("I could do with a coffee.", the angry "Come here!").
 
+**State (PC 29 Nov, round 1):** cause found: under BLOCKY the client skin was a plain Part copy of each block (DummySkins.dress), so square slabs, in 3 tones + a random shirt (DummyFactory), with an outline, and the light's EnvironmentDiffuseScale 1 lit every side (shadow side 210-229 vs the leader's 172-183). BODY_LEADER (ON) replaces the Part skin, BLOCKY_SHIRTS and BLOCKY_OUTLINE: the skin is a copy of the default R15 MeshPart (rounded), one colour (232,230,226) Reflectance 0.12, diffuse held at 0.6, the face 1.1 (about 60 % of the head), a first name on every body (the card shows it), the speech box (20,20,24) at 80 % with 8 px corners. Measured on the A06: lit side 208-220 (theirs 206-226), shadow side 178-193 (theirs 172-183). Phone fps with 18 own bodies: 60, p95 19 ms, worst 30 ms (gate before: 60/20/41). PC pairs: the Studio emulator is stuck on the A06 (known), so the 4 pairs are A06 only.
 **DONE LIST:**
 - [ ] 4 side-by-side pairs (standing; lying in purple blood; from above; the face close up), ours next to theirs, PC and A06 phone;
 - [ ] 2 blind reviewers score "looks the same" 9+ (the mean);

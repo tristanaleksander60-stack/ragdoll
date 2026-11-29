@@ -1569,7 +1569,7 @@ local function showLine(life: Life, kind: string, now: number, given: { string }
 		box.BorderSizePixel = 0
 		box.Parent = g
 		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 4)
+		corner.CornerRadius = UDim.new(0, (DummyLines :: any).BOX_CORNER or 4)
 		corner.Parent = box
 		local pad = Instance.new("UIPadding")
 		pad.PaddingLeft = UDim.new(0, 9)

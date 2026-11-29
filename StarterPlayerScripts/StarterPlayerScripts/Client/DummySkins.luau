@@ -40,6 +40,7 @@ local BAD_AT = 0.58 -- bleed (%/s, all its wounds) a piece is badly hurt from
 -- bruises and bandages that work on a skin keep working; no sculpted mesh, no shape fit, no crash-test rings.)
 local BLOCKY = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).BLOCKY_BODY == true
 local WET = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).HEAVY_BLOOD == true
+local LEADER = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).BODY_LEADER == true
 local INJURY_V2 = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).INJURY_V2 == true
 local INJURY_HEAL = INJURY_V2 and (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).INJURY_HEAL == true
 local GAUZE = Color3.fromRGB(235, 232, 222)
@@ -947,7 +948,13 @@ local function dress(model: Model)
 	for _, d in model:GetChildren() do
 		if d:IsA("BasePart") and d.Name ~= "Head" and d.Name ~= "HumanoidRootPart" then
 			local src: BasePart? = nil
-			if BLOCKY then
+			if BLOCKY and LEADER and d:IsA("MeshPart") then
+				-- (RUN item 2 BODY_LEADER: the leader's bodies are Roblox's default R15 with its soft rounded limbs; the plain
+				-- Part copy below drew square slabs. The skin is now a copy of the body's own default R15 MeshPart.)
+				local p = d:Clone()
+				p.Transparency = 0
+				src = p
+			elseif BLOCKY then
 				local p = Instance.new("Part")
 				p.Size = d.Size
 				p.CFrame = d.CFrame
@@ -1558,10 +1565,24 @@ function DummySkins.xrayIsOn(): boolean
 end
 
 function DummySkins.start()
+	-- (RUN item 2 BODY_LEADER, measured 29 Nov: with EnvironmentDiffuseScale 1 the sky lit every side, so our shadow side
+	-- read 210-229 against the leader's 172-183 and the body looked flat and bluish; at 0.25 it went too dark (133-176).
+	-- 0.6 gives the leader's lit/shadow split. Every zone and tween is held to it.)
+	if LEADER then
+		local Lighting = game:GetService("Lighting")
+		local function cap()
+			if Lighting.EnvironmentDiffuseScale > 0.6 then
+				Lighting.EnvironmentDiffuseScale = 0.6
+			end
+		end
+		cap()
+		Lighting:GetPropertyChangedSignal("EnvironmentDiffuseScale"):Connect(cap)
+	end
 	-- (00a BLOCKY_OUTLINE, the blind reviewers' cause named in all 4 rounds: the light body melts into the near-white
 	-- floors. The nearest bodies get a thin dark outline (a Highlight, outline only, hidden behind walls); Highlights
 	-- are capped per screen, so at most 6 on a phone and 10 on a PC, moved to the nearest every 0.5 s.)
-	if BLOCKY and (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).BLOCKY_OUTLINE then
+	-- (BODY_LEADER: the leader's bodies have no outline; it is replaced.)
+	if BLOCKY and not LEADER and (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).BLOCKY_OUTLINE then
 		task.spawn(function()
 			local UIS = game:GetService("UserInputService")
 			local cap = if UIS.TouchEnabled and not UIS.KeyboardEnabled then 6 else 10

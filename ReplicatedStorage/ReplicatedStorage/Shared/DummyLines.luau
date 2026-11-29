@@ -124,6 +124,14 @@ DummyLines.FEAR_COLOR = Color3.fromRGB(255, 205, 64)
 DummyLines.IDLE_COLOR = Color3.fromRGB(245, 245, 245)
 DummyLines.BOX_COLOR = Color3.fromRGB(16, 16, 18)
 DummyLines.BOX_ALPHA = 0.3 -- the box's transparency
+-- (RUN item 2 BODY_LEADER: the leader's speech box, measured in art/reference/leader_body_standing.png: (20, 20, 24) at
+-- about 80 % with rounded 8 px corners; DummyLife reads BOX_CORNER.)
+DummyLines.BOX_CORNER = 4
+if (require(script.Parent:WaitForChild("Config")) :: any).BODY_LEADER then
+	DummyLines.BOX_COLOR = Color3.fromRGB(20, 20, 24)
+	DummyLines.BOX_ALPHA = 0.2
+	DummyLines.BOX_CORNER = 8
+end
 DummyLines.HOLD = 2.2 -- s a line stays up
 DummyLines.IDLE_GAP = Vector2.new(35, 75) -- s between one dummy's idle lines (random in the range)
 DummyLines.IDLE_MAX = 1 -- idle lines on one screen at once (UI audit 21 Nov 2026: 2 -> 1, fewer floating words)
