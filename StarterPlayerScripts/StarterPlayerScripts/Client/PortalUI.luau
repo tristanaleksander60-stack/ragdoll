@@ -248,6 +248,13 @@ function PortalUI.start()
 					return
 				end
 				local touch = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("TouchFirst")) :: any).get()
+				-- (MP_LABEL_SMALL: an Android phone reports touch AND keyboard AND mouse, so TouchFirst can say "not touch" and
+				-- the caption came back as "Multiplayer", cut to "Multipla" (seen on the A06 emulator); a small touch screen
+				-- reads "Online" whatever else it reports)
+				local cam = workspace.CurrentCamera
+				if (Config :: any).MP_LABEL_SMALL and UIS.TouchEnabled and cam and math.min(cam.ViewportSize.X, cam.ViewportSize.Y) < 600 then
+					touch = true
+				end
 				for _, d in (root :: Instance):GetDescendants() do
 					if d:IsA("TextLabel") and (d.Text == "Multiplayer" or d.Text == "Online") then
 						d.Text = if touch then "Online" else "Multiplayer"

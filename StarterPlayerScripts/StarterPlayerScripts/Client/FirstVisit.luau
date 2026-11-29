@@ -409,7 +409,7 @@ function FirstVisit.start()
 						-- on top) carries it through walls too. A world BillboardGui did not draw here.)
 						local gem = Instance.new("Part")
 						gem.Name = "FirstVisitArrow"
-						gem.Size = Vector3.new(1.1, 1.1, 1.1)
+						gem.Size = Vector3.new(0.8, 0.8, 0.8)
 						gem.Material = Enum.Material.Neon
 						gem.Color = Color3.fromRGB(255, 185, 40)
 						gem.Anchored, gem.CanCollide, gem.CanQuery, gem.CanTouch, gem.CastShadow = true, false, false, false, false
@@ -421,17 +421,31 @@ function FirstVisit.start()
 						edgeGui.IgnoreGuiInset = true
 						edgeGui.ResetOnSpawn = false
 						edgeGui.DisplayOrder = 5
+						-- (round 4, blind 7.5: "the edge arrow is small and thin on a phone": 80 px on a dark round
+						-- backing, pulsing, so it reads on the pale plaza)
 						local edge = Instance.new("TextLabel")
 						edge.AnchorPoint = Vector2.new(0.5, 0.5)
-						edge.Size = UDim2.fromOffset(54, 54)
-						edge.BackgroundTransparency = 1
+						edge.Size = UDim2.fromOffset(80, 80)
+						edge.BackgroundColor3 = Color3.fromRGB(30, 22, 10)
+						edge.BackgroundTransparency = 0.25
 						edge.Font = Enum.Font.FredokaOne
 						edge.TextScaled = true
 						edge.Text = "\u{2192}"
-						edge.TextColor3 = Color3.fromRGB(255, 185, 40)
+						edge.TextColor3 = Color3.fromRGB(255, 195, 50)
 						edge.TextStrokeTransparency = 0
 						edge.TextStrokeColor3 = Color3.fromRGB(80, 40, 0)
 						edge.Visible = false
+						local round = Instance.new("UICorner")
+						round.CornerRadius = UDim.new(0.5, 0)
+						round.Parent = edge
+						local ring = Instance.new("UIStroke")
+						ring.Color = Color3.fromRGB(255, 195, 50)
+						ring.Thickness = 3
+						ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+						ring.Parent = edge
+						local pulse = Instance.new("UIScale")
+						pulse.Parent = edge
+						TweenService:Create(pulse, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.15 }):Play()
 						edge.Parent = edgeGui
 						edgeGui.Parent = player:FindFirstChildOfClass("PlayerGui")
 						local spin = RunService.RenderStepped:Connect(function()
@@ -453,7 +467,7 @@ function FirstVisit.start()
 											dir = -dir
 										end
 										dir = if dir.Magnitude > 1 then dir.Unit else Vector2.new(0, 1)
-										local reach = math.min((vs.X / 2 - 60) / math.max(math.abs(dir.X), 0.001), (vs.Y / 2 - 60) / math.max(math.abs(dir.Y), 0.001))
+										local reach = math.min((vs.X / 2 - 70) / math.max(math.abs(dir.X), 0.001), (vs.Y / 2 - 70) / math.max(math.abs(dir.Y), 0.001))
 										local at = c + dir * reach
 										edge.Position = UDim2.fromOffset(at.X, at.Y)
 										edge.Rotation = math.deg(math.atan2(dir.Y, dir.X))
