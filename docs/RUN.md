@@ -523,6 +523,7 @@ The owner said things were skipped. This is the full list from the chat since 26
   - the flower beds are real beds, not flickering circles (**NEW check**);
   - the parking lot: each vehicle straight over its plaque (1.19); **TICKED 28 Nov late:** capture `ledger_parking` from above: bicycle, Silvia, truck, tank, go-kart, police, monster truck, bulldozer and fire truck in a row, each straight in its bay over its plaque, all upright (1.00);
   - no orange boxes; banners clear of the arch; the plant faces the path (1.14-1.16).
+    - **"the plant faces the path": TICKED (PC 29 Nov).** The plant's -Look points at its nearest path (38 studs away) with dot 0.85; capture `plant_from_path` from that path: the plant's open mouths and teeth turned towards the camera (partly behind the shark tank's frame).
     - **"no orange boxes; banners clear of the arch": TICKED by data (PC 29 Nov).** Every opaque orange block over 1.5 studs in the lab (28) belongs to a built thing: the shooting range's kerb, pier, fire and counter lines, the bowling stripes, the stretch machine's levers and rim, the rocket model, one lava strip; no loose orange box. The 4 ArchBanners touch no gantry, brace or letter (GetPartsInPart: 0).
 - Vehicles:
   - you are never kicked out of a car while driving (**NEW check**); launch pads launch cars (`PAD_CARS`); vehicles never poke through things (wheelchairs through the ground);
