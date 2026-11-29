@@ -15,6 +15,8 @@ local RagdollDirector = {}
 
 RagdollDirector.PARK = 140
 RagdollDirector.WAKE = 120
+RagdollDirector.PARK_TOUCH = 70 -- (PARK_NEAR_PHONE)
+RagdollDirector.WAKE_TOUCH = 55
 RagdollDirector.MAX_CHANGES = 8
 
 local function inUse(m: Model, pe: BasePart): boolean
@@ -39,6 +41,18 @@ local function step()
 			table.insert(eyes, r.Position)
 		end
 	end
+	-- (PARK_NEAR_PHONE, owner 29 Nov "fix the stutter on phones": a phone or tablet runs every ragdoll within PARK studs
+	-- in full physics, in a lab that is nearly all of them. With a phone or tablet in the server the bodies park (and then
+	-- sleep, PARK_SLEEP) from PARK_TOUCH studs, and wake at WAKE_TOUCH.)
+	local park, wake = RagdollDirector.PARK, RagdollDirector.WAKE
+	if (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).PARK_NEAR_PHONE then
+		for _, p in Players:GetPlayers() do
+			local dev = p:GetAttribute("Device")
+			if dev == "phone" or dev == "tablet" then
+				park, wake = RagdollDirector.PARK_TOUCH, RagdollDirector.WAKE_TOUCH
+			end
+		end
+	end
 	local changes = 0
 	for _, m in dummies:GetChildren() do
 		local pe = m:FindFirstChild("LowerTorso")
@@ -48,10 +62,10 @@ local function step()
 				near = math.min(near, (e - pe.Position).Magnitude)
 			end
 			local parked = m:GetAttribute("Parked") == true
-			if parked and (near < RagdollDirector.WAKE or inUse(m, pe)) then
+			if parked and (near < wake or inUse(m, pe)) then
 				m:SetAttribute("Parked", nil)
 				changes += 1
-			elseif not parked and near > RagdollDirector.PARK and not inUse(m, pe) then
+			elseif not parked and near > park and not inUse(m, pe) then
 				m:SetAttribute("Parked", true)
 				changes += 1
 			end
