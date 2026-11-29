@@ -124,6 +124,31 @@ local function screenDiet()
 	end
 	noShadows()
 	Lighting:GetPropertyChangedSignal("GlobalShadows"):Connect(noShadows)
+	-- (00c BLOCKY_SHADE, the blind reviewers' "flat, unlit" in all 4 rounds: with no shadows on a phone the only depth
+	-- cue is the lit vs the unlit side of each block, and the zones' high OutdoorAmbient (128-165 grey) washed that
+	-- out. On a phone it is dimmed to 65 % (Ambient 75 %) every time a zone sets it; tweens set absolute values, so
+	-- it never compounds.)
+	if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).BLOCKY_SHADE then
+		local mine: { [string]: Color3 } = {}
+		local function dim(prop: string, k: number)
+			local c = (Lighting :: any)[prop] :: Color3
+			local m = mine[prop]
+			if m and math.abs(c.R - m.R) + math.abs(c.G - m.G) + math.abs(c.B - m.B) < 0.01 then
+				return
+			end
+			local v = Color3.new(c.R * k, c.G * k, c.B * k)
+			mine[prop] = v;
+			(Lighting :: any)[prop] = v
+		end
+		dim("OutdoorAmbient", 0.65)
+		dim("Ambient", 0.75)
+		Lighting:GetPropertyChangedSignal("OutdoorAmbient"):Connect(function()
+			dim("OutdoorAmbient", 0.65)
+		end)
+		Lighting:GetPropertyChangedSignal("Ambient"):Connect(function()
+			dim("Ambient", 0.75)
+		end)
+	end
 	for _, d in Lighting:GetChildren() do
 		effect(d)
 	end
