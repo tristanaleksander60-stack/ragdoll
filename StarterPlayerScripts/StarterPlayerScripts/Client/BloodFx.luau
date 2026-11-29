@@ -23,7 +23,7 @@ local BloodFx = {}
 
 local Anatomy = require(Shared:WaitForChild("Anatomy"))
 
-local RED = Anatomy.BLOOD -- (the name stays: it is the blood's colour, now purple)
+local RED = if (require(Shared:WaitForChild("Config")) :: any).HEAVY_BLOOD then Color3.fromRGB(118, 38, 190) else Anatomy.BLOOD -- (score round 3: the pale lilac read as paint on the light floor; mild_heavy is a deeper purple) (the name stays: it is the blood's colour, now purple)
 local LIGHT = Color3.fromRGB(196, 130, 255) -- highlight drops
 local INK = Anatomy.BLOOD_DARK -- the thin dark edge under the blobs (cartoon outline)
 local GRAVITY = 80 -- studs/s², snappier than the world: cartoon arcs

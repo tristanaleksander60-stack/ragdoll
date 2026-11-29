@@ -39,6 +39,7 @@ local BAD_AT = 0.58 -- bleed (%/s, all its wounds) a piece is badly hurt from
 -- (BLOCKY_BODY, ANATOMY_PLAN A2/A5: the drawn limb is a plain copy of the block itself, same size and place, so the X-ray,
 -- bruises and bandages that work on a skin keep working; no sculpted mesh, no shape fit, no crash-test rings.)
 local BLOCKY = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).BLOCKY_BODY == true
+local WET = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).HEAVY_BLOOD == true
 local INJURY_V2 = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).INJURY_V2 == true
 local INJURY_HEAL = INJURY_V2 and (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).INJURY_HEAL == true
 local GAUZE = Color3.fromRGB(235, 232, 222)
@@ -1164,6 +1165,10 @@ local function dress(model: Model)
 			if skin and d:IsA("BasePart") then
 				skin.Color = shade(d.Color, tint[d.Name])
 				local n = shots[d.Name] or 0
+				-- (B6 wet limbs, GORE_LEVEL mild_heavy: a block with 3+ shots shines wet; a heal brings it back)
+				if BLOCKY and WET then
+					skin.Reflectance = if n >= 3 then 0.18 else d.Reflectance
+				end
 				if (d.Name == "UpperTorso" or d.Name == "LowerTorso") and (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).XRAY_TORSO then
 					-- (F59: the torso's wounds are not counted per piece: its bullet holes are)
 					n = 0
