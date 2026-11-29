@@ -377,6 +377,8 @@ local XRAY_MESH_BONES = XCfg.XRAY_MESH_BONES == true
 -- (XRAY_SHATTER, owner 28 Nov: "you must SEE the bones being smashed". With GORE off every mark was cleared, so the bone
 -- never broke. Now the shots chip it away bit by bit, kid-safe: ivory with grey shadow in the gaps, never red.)
 local XRAY_SOFT_BREAK = XCfg.XRAY_SHATTER == true and XCfg.GORE == false
+local SLUG = Color3.fromRGB(236, 178, 52) -- (owner 29 Nov: the bullets in an X-ray bone are brass, never white)
+local HEAVY_SCALE, HEAVY_TIME = 0.52, 2 -- (XRAY_ON_HEAVY; hole Scale is 0.42 x sqrt(wound): a pistol 0.42, the Deagle 0.53, a shotgun 0.56, the sniper 0.68)
 local CHIP = Color3.fromRGB(226, 220, 206) -- (owner 29 Nov: no brown in a smashed bone; was 150, 140, 124)
 local buildSlot, buildSlotAt = 0, 0
 local function nextBuildDelay(): number
@@ -440,8 +442,10 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 	local size = skin.Size
 	local len = size.Y * 0.94
 	local thick = math.min(size.X, size.Z) * 0.2 * (if not XRAY_PHONE then 1 elseif key == "Hand" or key == "Foot" then 1.35 else 1.6)
+	local built: { Part } = {} -- (XRAY_BREAK_SPOT: the torso's bone pieces, to break the ones a round reached)
 	local function bit(shape: Enum.PartType, s: Vector3, at: CFrame, colour: Color3, round: boolean?): Part
 		local p = Instance.new("Part")
+		table.insert(built, p)
 		p.Name = "XrayBone"
 		p:SetAttribute("Of", limb.Name)
 		p.Shape = if round then Enum.PartType.Block else shape
@@ -511,7 +515,11 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 		end
 		local spineZ = if key == "UpperTorso" then D * 0.26 else D * 0.2
 		local chest = key == "UpperTorso"
-		local meshDone = XRAY_MESH_BONES
+		local shotAt = false
+		for _, h in limb:GetChildren() do
+			shotAt = shotAt or h.Name == "BulletHole"
+		end
+		local meshDone = XRAY_MESH_BONES and not (shotAt and torsoCfg.XRAY_BREAK_SPOT)
 			and meshBit(if chest then "XRibcage" else "XPelvis", Vector3.new(W * 0.95, Hh * (if chest then 0.98 else 0.9), D * (if chest then 0.86 else 0.8)), at(CFrame.new(0, if chest then 0 else -Hh * 0.05, if chest then D * 0.02 else 0))) ~= nil
 		if meshDone then
 			-- (XRAY_MESH_BONES: the whole ribcage or pelvis in one mesh; the slugs still go in below)
@@ -555,6 +563,7 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 		end
 		-- the slugs, on the bone the round reaches first
 		local slugs = 0
+		local breaks: { { at: Vector3, force: number } } = {}
 		for _, hole in limb:GetChildren() do
 			if hole.Name == "BulletHole" and hole:IsA("BasePart") and slugs < (if XRAY_PHONE then 4 else 6) then -- (B: fewer slugs, less to rebuild on every shot)
 				slugs += 1
@@ -587,14 +596,39 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 				local dir = Vector3.new(-l.X, 0, -l.Z)
 				dir = if dir.Magnitude > 0.01 then dir.Unit else Vector3.new(0, 0, 1)
 				local rs = if XRAY_PHONE then 0.2 else 0.15
-				local slug = bit(Enum.PartType.Cylinder, Vector3.new(rs * 2.2, rs, rs), at(CFrame.lookAt(spot, spot + dir) * CFrame.Angles(0, math.rad(90), 0)), Color3.fromRGB(205, 210, 218))
+				local slug = bit(Enum.PartType.Cylinder, Vector3.new(rs * 2.2, rs, rs), at(CFrame.lookAt(spot, spot + dir) * CFrame.Angles(0, math.rad(90), 0)), SLUG)
 				slug.Material = Enum.Material.Metal
 				slug.Name = "XraySlug"
+				table.insert(breaks, { at = spot, force = force })
 				if force >= 1.35 then
 					local crack = Color3.fromRGB(70, 60, 54)
 					local t = math.min(W, D) * 0.12
 					if force >= 1.6 then
 					end
+				end
+			end
+		end
+		-- (XRAY_BREAK_SPOT, owner 29 Nov: "they must break each piece right where they hit, by what you hit with"): every
+		-- bone piece (a rib, a vertebra, the sternum, a shoulder blade, the pelvis) a round reached is gone at that spot, the
+		-- gap as wide as the round was heavy (a pistol takes a rib, a shotgun or a sniper a whole patch), with white
+		-- splinters left in it.
+		if torsoCfg.XRAY_BREAK_SPOT then
+			for _, b in breaks do
+				local world = limb.CFrame:PointToWorldSpace(b.at)
+				local reach = math.min(W, D) * (0.06 + 0.35 * math.clamp(b.force, 0.3, 1.3))
+				for _, p in built do
+					if p.Parent and p.Name == "XrayBone" then
+						local l = p.CFrame:PointToObjectSpace(world)
+						local along = if p.Shape == Enum.PartType.Cylinder then math.clamp(l.X, -p.Size.X / 2, p.Size.X / 2) else 0
+						local off = Vector3.new(l.X - along, l.Y, l.Z)
+						if off.Magnitude < reach + math.min(p.Size.Y, p.Size.Z) * 0.5 then
+							p:Destroy()
+						end
+					end
+				end
+				for i = 1, (if b.force >= HEAVY_SCALE then 4 else 2) do
+					local c = math.min(W, D) * rng:NextNumber(0.03, 0.06)
+					bit(Enum.PartType.Block, Vector3.new(c, c * 1.4, c), at(CFrame.new(b.at + Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-0.5, 0.5)) * reach * 0.8) * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), 0)), Color3.fromRGB(240, 236, 224))
 				end
 			end
 		end
@@ -650,7 +684,9 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 	for _, hole in limb:GetChildren() do
 		if hole.Name == "BulletHole" and hole:IsA("BasePart") and #marks < 20 then
 			local l = skin.CFrame:PointToObjectSpace(hole.Position)
-			table.insert(marks, { y = math.clamp(l.Y, -len * 0.44, len * 0.44), x = l.X, hard = 1 })
+			local sc = hole:GetAttribute("Scale")
+			local hard = if XCfg.XRAY_BREAK_SPOT and type(sc) == "number" then math.clamp(sc * 2.4, 0.6, 2.2) else 1 -- (XRAY_BREAK_SPOT: a heavy round takes more bone)
+			table.insert(marks, { y = math.clamp(l.Y, -len * 0.44, len * 0.44), x = l.X, hard = hard })
 		end
 	end
 	for i = 1, math.clamp(hits - #marks, 0, 8) do
@@ -810,7 +846,7 @@ local function xrayBone(limb: BasePart, skin: BasePart, folder: Instance, key: s
 					bx = math.clamp(l.X, -thick * 1.4, thick * 1.4)
 				end
 				local r = if XRAY_PHONE then 0.2 else 0.15
-				local slug = bit(Enum.PartType.Ball, Vector3.one * r, CFrame.new(bx + math.sign(l.X) * thick * 0.25, y, math.sign(l.Z) * thick * 0.2), Color3.fromRGB(205, 210, 218))
+				local slug = bit(Enum.PartType.Ball, Vector3.one * r, CFrame.new(bx + math.sign(l.X) * thick * 0.25, y, math.sign(l.Z) * thick * 0.2), SLUG)
 				slug.Material = Enum.Material.Metal
 				slug.Name = "XraySlug"
 				local scale = hole:GetAttribute("Scale")
@@ -1334,7 +1370,7 @@ local function dress(model: Model)
 				x.n = n
 				if n > prev then
 					if x.till > 0 and XRAY_SOFT_BREAK then
-						x.till = os.clock() + XRAY_TIME -- (XRAY_SHATTER: each new hit on a showing limb keeps it showing)
+						x.till = os.clock() + (if XCfg.XRAY_ON_HEAVY then HEAVY_TIME else XRAY_TIME) -- (XRAY_SHATTER: each new hit on a showing limb keeps it showing)
 					end
 					for other, ox in xrays do
 						if other ~= d.Name and ox.till == 0 then
@@ -1342,8 +1378,29 @@ local function dress(model: Model)
 						end
 					end
 				end
-				if x.till == 0 and n - x.from >= XRAY_SHOTS then
-					x.till = os.clock() + XRAY_TIME
+				-- (XRAY_ON_HEAVY, owner 29 Nov: "heavy damage shows the X-ray on that limb for 2 s by itself, not 3 shots"): a
+				-- heavy round (hole Scale >= HEAVY_SCALE: the magnums, shotguns, rifles and up) or the limb's bone breaking (its
+				-- stage reaching 3) opens it for HEAVY_TIME; a lighter round keeps an open one open.
+				local heavy = false
+				if XCfg.XRAY_ON_HEAVY then
+					local st = tonumber(string.match(tostring(model:GetAttribute("BoneStages") or ""), d.Name .. ":(%d)")) or 0
+					if st >= 3 and (x.st or 0) < 3 then
+						heavy = true
+					end
+					x.st = st
+					if n > prev then
+						local newest: Instance? = nil
+						for _, h in d:GetChildren() do
+							if h.Name == "BulletHole" then
+								newest = h
+							end
+						end
+						local sc = newest and newest:GetAttribute("Scale")
+						heavy = heavy or (type(sc) == "number" and sc >= HEAVY_SCALE)
+					end
+				end
+				if x.till == 0 and (if XCfg.XRAY_ON_HEAVY then heavy else n - x.from >= XRAY_SHOTS) then
+					x.till = os.clock() + (if XCfg.XRAY_ON_HEAVY then HEAVY_TIME else XRAY_TIME)
 					local name = d.Name
 					local function endLater(wait: number)
 						task.delay(wait, function()
@@ -1358,7 +1415,7 @@ local function dress(model: Model)
 							showHurt()
 						end)
 					end
-					endLater(XRAY_TIME)
+					endLater(if XCfg.XRAY_ON_HEAVY then HEAVY_TIME else XRAY_TIME)
 					local _ = name
 				end
 				local clear = (x.till > 0 and n > 0) or xrayAll[model] == true
