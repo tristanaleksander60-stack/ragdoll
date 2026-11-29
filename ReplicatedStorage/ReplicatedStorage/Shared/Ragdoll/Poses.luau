@@ -25,12 +25,15 @@ Poses.REST = table.freeze({}) :: Pose
 -- (KO_SPREAD round 2, both reviewers: the leader's KO bodies lie stretched with the arms 30-45 degrees out and the legs a
 -- little apart; REST hangs the arms at the sides, which read folded)
 Poses.SPREAD = table.freeze({
-	RightShoulder = ang(0, 0, 38),
-	LeftShoulder = ang(0, 0, -38),
-	RightElbow = ang(8, 0, 0),
-	LeftElbow = ang(8, 0, 0),
-	RightHip = ang(0, 0, 9),
-	LeftHip = ang(0, 0, -9),
+	-- (per-point round 1: POSE 5/6: "arms at the sides or slightly out, legs straight and close together": 38 and 9 read thrown)
+	RightShoulder = ang(0, 0, 18),
+	LeftShoulder = ang(0, 0, -18),
+	RightElbow = ang(4, 0, 0),
+	LeftElbow = ang(4, 0, 0),
+	RightHip = ang(0, 0, 3),
+	LeftHip = ang(0, 0, -3),
+	RightKnee = ang(0, 0, 0),
+	LeftKnee = ang(0, 0, 0),
 	Waist = ang(0, 0, 0),
 	Neck = ang(0, 0, 0),
 }) :: Pose
