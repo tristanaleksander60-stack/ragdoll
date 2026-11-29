@@ -72,8 +72,8 @@ local function description(): HumanoidDescription
 		-- leader's body is the Robloxian 2.0 package: rounded limbs, a tapered torso, mitten hands, round feet.)
 		-- (round 7: 3 bodies side by side, 2 reviewers: Robloxian 2.0 at 1.0 scored 6 and 7, at 0.85 7.5 and 6, the engine R15
 		-- 3 and 3; between the two: width and depth 0.92)
-		d.WidthScale = 0.92
-		d.DepthScale = 0.92
+		d.WidthScale = 0.86 -- (per-point round 4, both reviewers: limbs and torso "a bit thicker and puffier"; 0.92 -> 0.86)
+		d.DepthScale = 0.86
 		d.HeadScale = 0.9 -- (per-point rounds 1-2, both reviewers both times: "the head is a little large and boxy for its body")
 		d.Torso = 27112025
 		d.LeftArm = 27112039
