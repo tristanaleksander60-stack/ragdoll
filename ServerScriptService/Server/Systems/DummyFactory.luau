@@ -38,12 +38,20 @@ if TONE then
 	DummyFactory.SHELL_LOW = TONE.low
 	DummyFactory.JOINT = TONE.ends
 end
+-- (BLOCKY_BODY, ANATOMY_PLAN A1, owner 29 Nov "it looks like the Michelin man": the classic Roblox R15 block body in
+-- one light grey, hands and feet alike; the blocks ARE the drawn body (no v6 skin, no mannequin mesh).)
+if (Config :: any).BLOCKY_BODY then
+	DummyFactory.SHELL = Color3.fromRGB(196, 198, 204)
+	DummyFactory.SHELL_LOW = DummyFactory.SHELL
+	DummyFactory.JOINT = DummyFactory.SHELL
+	TONE = nil
+end
 DummyFactory.MATERIAL = if TONE then TONE.material else Enum.Material.SmoothPlastic
-DummyFactory.REFLECTANCE = if TONE then (TONE.reflectance or 0) else 0.04 -- (V10: glossy, head and body alike)
-DummyFactory.HEAD = if game:GetService("ReplicatedStorage"):FindFirstChild("DummySkin2") then 1 else 0.86 -- the head's size after the build (a real body's head is smaller than Roblox's)
+DummyFactory.REFLECTANCE = if TONE then (TONE.reflectance or 0) elseif (Config :: any).BLOCKY_BODY then 0.05 else 0.04 -- (V10: glossy, head and body alike)
+DummyFactory.HEAD = if (Config :: any).BLOCKY_BODY then 1 elseif game:GetService("ReplicatedStorage"):FindFirstChild("DummySkin2") then 1 else 0.86 -- the head's size after the build (a real body's head is smaller than Roblox's)
 -- (Slender human proportions: Roblox's own scales at their thin end, the body type towards Rthro's
 -- longer limbs and smaller head.)
-local SCALE = if game:GetService("ReplicatedStorage"):FindFirstChild("DummySkin2") then { width = 0.95, depth = 0.95, height = 1, head = 1, bodyType = 0, proportion = 0 } else { width = 0.7, depth = 0.75, height = 1, head = 0.95, bodyType = 0.7, proportion = 1 }
+local SCALE = if (Config :: any).BLOCKY_BODY then { width = 1, depth = 1, height = 1, head = 1, bodyType = 0, proportion = 0 } elseif game:GetService("ReplicatedStorage"):FindFirstChild("DummySkin2") then { width = 0.95, depth = 0.95, height = 1, head = 1, bodyType = 0, proportion = 0 } else { width = 0.7, depth = 0.75, height = 1, head = 0.95, bodyType = 0.7, proportion = 1 }
 
 local function description(): HumanoidDescription
 	local d = Instance.new("HumanoidDescription")
@@ -144,7 +152,7 @@ local function segment(model: Model)
 		end
 	end
 	-- Every screen dresses it in the sculpted mannequin (client DummySkins: nothing extra is sent).
-	model:SetAttribute("Mannequin", true)
+	model:SetAttribute("Mannequin", not (Config :: any).BLOCKY_BODY) -- (BLOCKY_BODY: the blocks are shown, no sculpted skin)
 	model:SetAttribute("Seed", math.random() * 10) -- (its own zigzag when it panics: ActiveRagdoll)
 end
 -- The engine gives a dynamic head with the face baked into its texture. Dummies need a face that

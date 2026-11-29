@@ -44,6 +44,7 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
    - G: re-check every machine;
    - H: the red and severing levels, built OFF.
    After each batch: the gate and "Klar: tryk Alt+P". The decisions in its section 0 are made: do not ask.
+   - **A1+A2 DONE (PC 29 Nov), `BLOCKY_BODY`:** DummyFactory: scales 1/1/1, head 1, one grey (196,198,204), SmoothPlastic, Reflectance 0.05, Mannequin = false (DummySkins strips, SmoothBody never attaches); SMOOTH_BODY, SMOOTH_BODY_V6, BODY_FIT, V6_EVERYONE set false. Play: nearest body 18 parts, only the HumanoidRootPart hidden, 0 skin meshes, torso 2x1.6x1; 3 SMG hits = 3 holes welded to RightLowerLeg, LeftUpperArm, UpperTorso, the leg hole seen on the block's surface. Phone A06: 60 fps, p95 frame 20 ms, worst 27 ms; captures show grey blocks with a face on PC and phone. NEXT: A3 faces, A4 plasters/bandages/props, A5 X-ray, A6 poses, A8 score; then the gate. Not published yet (the gate comes after batch A).
 1. **39 % of PHONE visits leave within 60 s (the PC's own finding, 29 Nov; the biggest loss).**
    - **Measure first,** split by what happened before they left:
      - seconds from join to the first frame;
