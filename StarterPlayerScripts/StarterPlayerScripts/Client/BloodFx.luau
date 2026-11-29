@@ -511,8 +511,8 @@ end
 -- A pool under a body that lies still and bleeds (round 3, M2): it starts small where the body
 -- lies and grows slowly while it bleeds (POOL_GROW), up to POOL_MAX; it never moves with the body
 -- (a body dragged away leaves it and starts another) and fades a while after the bleeding stops.
-local POOL_GROW = if HEAVY then 0.16 else 0.07 -- studs of radius a second
-local POOL_START = 0.25
+local POOL_GROW = if HEAVY and (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then 0.45 elseif HEAVY then 0.16 else 0.07 -- studs of radius a second
+local POOL_START = if (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then 0.6 else 0.25 -- (per-point round 9, both reviewers: 'no pool under the body': at 0.16/s it was a speck 3 s after the KO; under BODY_LEADER it starts bigger and grows faster)
 local POOL_MAX = if HEAVY and (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then 1.5 elseif HEAVY then 3.6 else 2.2 -- (round 3 BODY_LEADER: theirs is a smaller stain, about half)
 local POOL_STAY = if HEAVY then 60 else 20 -- s a pool stays once its body stopped bleeding (or went)
 local MAX_POOLS = if HEAVY and HEAVY_PHONE then 6 else 12
