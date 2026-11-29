@@ -58,6 +58,16 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
      - **NET_QUIET_WAIT, DONE (Shared/Net, PC 29 Nov):** the output held `Infinite yield possible on Remotes:WaitForChild("EventBuy")` (EventShop.start on the client, the server makes EventBuy only when Events starts, ~5 s into its boot behind the lab). Net.event/unreliable/func now wait with the timeout math.huge: the same endless wait, no warning. Play: EventBuy arrives, the warning gone, 0 errors/warnings.
      - **Walker flings (`[CALM_GUARD]`, no fix yet):** seen 3 times in ~6 boots, always early, a Walking body heading to watch a machine (Aquarium#2 twice, RagdollBowling#2 once), vy 18-22, CALM_GUARD caught each. Two server-side watches (130 s and 75 s, ground height under the pelvis) saw none: the bodies are client-simulated, so the next try must log on the CLIENT (ground height, the lift's target) around the fling. A client-side 80-s watch (every own Walking body, ground height and vy) saw none either, but the same Play logged `[S][Lab] dummy 1/12 moving impossibly fast; sent home` twice: the same rare event caught by the Lab guard. Rate so far ~1 per boot, early; both guards catch it. LEFT for now (3 watches, no reproduction); a new try needs a staged cause (a walker set to watch Aquarium#2 from the plaza spawn).
      - NEXT: (1) whether the never-shooters touched the screen at all (the read was throttled; retry); (2) what the 32 KO-then-leave players saw after the first KO; (3) compare 0.80.3 after a day of data.
+1b. **BUILD FOR THE TWO MEASURED GROUPS (cloud, 29 Nov; the measurement in item 1 is done, now the fix; this is the next thing to do):**
+   - **(i) 42 % never shot, 4 of 5 touched the screen, and 51 of 67 left while the guide's "objective" was on screen:** they tried and did not find how to shoot.
+     - Read what the objective says at guide step 0 on a phone, and where the SHOOT button and a body are at that moment (capture).
+     - Then the first 10 s must be: a body walks up in front of the camera, the SHOOT button pulses with a finger icon, and the first tap hits it (aim help on the first 3 shots).
+     - Measure: the share of new phone visits with a first shot inside 15 s (Session_v1 FirstHit time), before and after.
+   - **(ii) 48 % got a KO and left 8-26 s later; none opened the shop or saw a prompt:** nothing pulled them on after the first KO.
+     - Within 2 s of the first KO show ONE next goal with a reward they can reach in 30 s. For example "2 more KOs -> the Launcher", the Next pill moved to the middle for 3 s, or the nearest machine with a body in it glowing, with "Put it in!".
+     - Keep the first unlock at 2-3 KOs.
+     - Measure: the share leaving within 30 s after the first KO, before and after.
+   - Both behind switches, captures in the phone emulator, quality-score 9+, then the gate and "Klar: tryk Alt+P".
 2. **The guide glow** (4 rounds, 6.3-7.5, OFF): touch it only with a new measured cause from item 1's data.
 3. **The CPR hands** (3.2 studs in one sample): find why that sample differs (another body in the kneel spot, a slope?), then fix it.
 4. **Step 5's run** (LEFT): fleeing bodies limp or stay under 6 studs/s. Find why the run gait is not reached.
