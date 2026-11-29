@@ -369,7 +369,7 @@ function FirstTwo.start()
 			-- (FIRST_GOAL_ORDER, NEXT WORK 1b(i): a new player saw TWO first goals: this line "Bowl a STRIKE!" (walk to the
 			-- lane, carry a body there) and the guide's "Knock a ragdoll over!" with a body right in front; 42 % of early phone
 			-- leavers never shot. The bowling goal now waits for the first knock-over; until then this line stays empty.)
-			if Config.FIRST_GOAL_ORDER and player:GetAttribute("Newcomer") == true and ((player:GetAttribute("Takedowns") :: number?) or 0) <= firstTD then
+			if Config.FIRST_GOAL_ORDER and player:GetAttribute("Newcomer") == true and (((player:GetAttribute("Takedowns") :: number?) or 0) <= firstTD or ((Config :: any).C2_GRAB_NEXT and ((player:GetAttribute("ClientThrows") :: number?) or 0) == 0)) then
 				gui.Enabled = false
 				continue
 			end

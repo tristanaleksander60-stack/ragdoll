@@ -57,7 +57,9 @@ FirstVisit.STEPS = table.freeze({
 if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).FIRST_TWO then
 	local kept = {}
 	for _, s in FirstVisit.STEPS do
-		if s.id ~= "Throw" and s.id ~= "Cannon" and s.id ~= "Wrecking" then
+		-- (C2_GRAB_NEXT, ANATOMY_PLAN C2: 48 % of phone newcomers left 8-26 s after the first KO with no next thing on
+		-- screen; the grab-and-throw step stays as the one line right after the first knock-over)
+		if (s.id ~= "Throw" or (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).C2_GRAB_NEXT) and s.id ~= "Cannon" and s.id ~= "Wrecking" then
 			table.insert(kept, s)
 		end
 	end
