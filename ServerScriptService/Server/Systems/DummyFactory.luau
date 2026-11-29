@@ -140,6 +140,10 @@ local function segment(model: Model)
 			end
 		end
 	end
+	-- (00g BLOCKY_SHIRTS, the blind reviewers' "one pale colour, no outfit" (6.7): each body gets a bright shirt and
+	-- dark trousers, the classic Roblox two-tone, so it reads on any floor and looks finished.)
+	local SHIRTS = { Color3.fromRGB(214, 72, 64), Color3.fromRGB(52, 128, 214), Color3.fromRGB(240, 180, 48), Color3.fromRGB(70, 168, 92), Color3.fromRGB(156, 84, 206), Color3.fromRGB(236, 120, 40) }
+	local shirt: Color3? = if (Config :: any).BLOCKY_BODY and (Config :: any).BLOCKY_SHIRTS then SHIRTS[math.random(1, #SHIRTS)] else nil
 	for _, d in model:GetChildren() do
 		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
 			d.Material = DummyFactory.MATERIAL
@@ -148,8 +152,8 @@ local function segment(model: Model)
 				-- (score round 4: one flat tone read as a slab; the classic body's own split: a lighter head and arms
 				-- ("skin"), the torso ("shirt"), darker hips and legs ("trousers"))
 				d.Color = if string.find(d.Name, "Arm") or string.find(d.Name, "Hand") or d.Name == "Head" then Color3.fromRGB(172, 168, 196)
-					elseif string.find(d.Name, "Leg") or string.find(d.Name, "Foot") or d.Name == "LowerTorso" then Color3.fromRGB(96, 92, 122)
-					else DummyFactory.SHELL
+					elseif string.find(d.Name, "Leg") or string.find(d.Name, "Foot") or d.Name == "LowerTorso" then (if shirt then Color3.fromRGB(58, 62, 88) else Color3.fromRGB(96, 92, 122))
+					else (shirt or DummyFactory.SHELL)
 			elseif LOW[d.Name] then
 				d.Color = DummyFactory.SHELL_LOW
 			elseif ENDS[d.Name] then
@@ -183,7 +187,7 @@ local function giveExpressiveFace(model: Model)
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 	gui.CanvasSize = Vector2.new(256, 256)
-	gui.LightInfluence = 1
+	gui.LightInfluence = if (Config :: any).BLOCKY_BODY then 0 else 1 -- (00h: lit, the face went grey at a distance; unlit it stays black)
 	gui.MaxDistance = 220
 	gui.ResetOnSpawn = false
 	local image = Instance.new("ImageLabel")

@@ -254,6 +254,7 @@ local Config = {
 	BLOCKY_OUTLINE = true, -- RUN.md NEXT WORK 00a: a thin dark outline (Highlight, outline only) on the 6 (phone) / 10 (PC) nearest block bodies so they read on the near-white floors (DummySkins.start)
 	BLOCKY_SHADE = true, -- RUN.md NEXT WORK 00c: phones (no shadows) dim OutdoorAmbient to 65 % and Ambient to 75 % so the lit and unlit sides of the blocks differ (PhoneDiet.screenDiet)
 	BLOCKY_FLOORS = true, -- RUN.md NEXT WORK 00d: walkways (205 -> 158) and plaza tops (196 -> 146) a step darker and the boxing canvas blue, so the light block bodies stand out (LabOwnerMap, BoxingPit)
+	BLOCKY_SHIRTS = true, -- RUN.md NEXT WORK 00g: each block body gets one of 6 bright shirts and dark trousers (DummyFactory), the classic two-tone
 	HOLE_POOL_SAFE = true, -- DISLIKES 29 Nov: the top live error (BulletHole Parent locked): a hole is on the spare pile once, and a destroyed one is dropped (BulletHoles)
 	SEAT_STALE_FIX = true, -- DISLIKES 29 Nov: after being put out of a locked seat the client's SeatPart stayed set (speedometer stuck on screen); a stale seat is left properly (VehicleClient)
 	SEAT_NO_AUTO_BUY = true, -- DISLIKES 29 Nov: jumping onto a locked vehicle's seat no longer opens Roblox's buy window by itself (only the Drive prompt does); a notice says how (VehicleService)

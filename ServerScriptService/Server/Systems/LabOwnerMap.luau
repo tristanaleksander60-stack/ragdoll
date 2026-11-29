@@ -2892,7 +2892,7 @@ local function spawnSet(into: Instance, o: Vector3, top: number)
 	-- THE FLOOR: a compass rose with the bone logo in the middle
 	local rose = Vector3.new(c.X, ft, c.Z + 4)
 	part(set, "RoseRing", Vector3.new(0.1, 34, 34), CFrame.new(rose + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(120, 110, 96), Enum.Material.Slate, true, Enum.PartType.Cylinder)
-	part(set, "RoseInner", Vector3.new(0.1, 30, 30), CFrame.new(rose + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(222, 214, 196), Enum.Material.Marble, true, Enum.PartType.Cylinder)
+	part(set, "RoseInner", Vector3.new(0.1, 30, 30), CFrame.new(rose + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).BLOCKY_FLOORS then Color3.fromRGB(150, 142, 128) else Color3.fromRGB(222, 214, 196), Enum.Material.Marble, true, Enum.PartType.Cylinder)
 	for k = 0, 7 do
 		local long = k % 2 == 0
 		local a = k * math.pi / 4
