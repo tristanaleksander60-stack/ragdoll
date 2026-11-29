@@ -320,4 +320,6 @@ function Personas.start()
 	end)
 end
 
+Personas.heroDrag = heroDrag -- (tests: stage a drag without waiting for a hero to react)
+
 return Personas
