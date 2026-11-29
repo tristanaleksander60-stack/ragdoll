@@ -118,6 +118,7 @@ Build `ServerScriptService/Server/Tests/Stage.luau`, Studio-only behind `Config.
 **Per-point round 8 (limp at 1.8 s, uneven spreads):** A: SHAPE 7, FACE 7, POSE 6, BLOOD 4. B: SHAPE 7, FACE 7, POSE 6, BLOOD 5. POSE 6/6 (B up from 5). Both named 'star/cross spiky outlines' on the splats: the ring of 2-3 small dots round each splat is gone under BODY_LEADER (one soft oval stain each; capture: small scattered ovals). The amount stays the owner's choice.
 **POSE round 9:** both round-8 reviewers: 'arms near the sides, legs together'. The spread is narrower: shoulders 0-14 out, hips 0-3 apart. Measured 3 s after a KO: shoulders 7/15, hips 9/6, knees 4/4, limp (capture: arms by the sides, legs straight).
 **Per-point round 9 (arms by the sides):** A: SHAPE 7, FACE 5, POSE 6, BLOOD 4. B: SHAPE 7, FACE 7, POSE 5, BLOOD 4 (B was also shown a round-8 lying capture). Both: 'no pool under the body' (apart from the amount): the pool grew 0.16/s from 0.25, a speck at 3 s. Under BODY_LEADER it starts at 0.6 and grows 0.45/s: measured radius 1.5 (its max) 3 s after the KO.
+**FACE by pixels (INBOX 1 a):** the leader's darkest face pixels (97,100,103), ours (5,11,18): the face image is now 35 % see-through over the white head under BODY_LEADER (DummyFactory).
 **DONE LIST:**
 - [ ] 4 side-by-side pairs (standing; lying in purple blood; from above; the face close up), ours next to theirs, PC and A06 phone;
 - [ ] 2 blind reviewers score "looks the same" 9+ (the mean);

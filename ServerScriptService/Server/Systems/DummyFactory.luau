@@ -219,6 +219,11 @@ local function giveExpressiveFace(model: Model)
 		-- (00b: the face filled under a third of the head front at phone distance; 1.3x, centred, the rest clips)
 		image.AnchorPoint = Vector2.new(0.5, 0.5)
 		image.Position = if (Config :: any).BODY_LEADER then UDim2.fromScale(0.5, 0.54) else UDim2.fromScale(0.5, 0.5) -- (round 3: theirs sits a little lower)
+		if (Config :: any).BODY_LEADER then
+			-- (INBOX 1 (a) allows a face change only on a pixel measure: the leader's darkest face pixels read (97,100,103), ours
+			-- (5,11,18): see-through 0.35 over the white head lands near (90,90,95))
+			image.ImageTransparency = 0.35
+		end
 		image.Size = if (Config :: any).BODY_LEADER then UDim2.fromScale(1.8, 1.8) else UDim2.fromScale(1.55, 1.55) -- (RUN item 2 BODY_LEADER: the leader's face fills about 60 % of the head front (art/reference/leader_body_standing.png); 1.55 filled about 85 %) (faces round 3, the 3-reviewer panel: 1.3 still read as a small smudge at play distance)
 	end
 	image.Image = Assets.Faces.Neutral
