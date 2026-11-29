@@ -48,7 +48,14 @@ local function makeMarker(): BillboardGui
 	local touch = game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").KeyboardEnabled
 	g.Size = if V2 then (if touch then UDim2.fromOffset(120, 60) else UDim2.fromOffset(150, 74)) else UDim2.fromScale(8, 4)
 	g.StudsOffsetWorldSpace = Vector3.new(0, if V2 then 4 else 5, 0)
-	g.AlwaysOnTop = true
+	-- (BILLBOARD_NO_AOT, PC 29 Nov: measured in Play, a BillboardGui with AlwaysOnTop = true is never drawn in this game
+	-- (the same sign with it false is); the owner's 27 Nov "der er slet ingen DROP HERE" was this. Drawn in the world now,
+	-- a little higher so the machine does not hide it.)
+	local cfgAot = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).BILLBOARD_NO_AOT
+	g.AlwaysOnTop = not cfgAot
+	if cfgAot then
+		g.StudsOffsetWorldSpace = Vector3.new(0, if V2 then 6 else 7, 0)
+	end
 	g.LightInfluence = 0
 	g.MaxDistance = if V2 then 60 else 200
 	local text = Instance.new("TextLabel")

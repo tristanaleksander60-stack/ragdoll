@@ -57,7 +57,7 @@ local function billboard(at: Vector3, text: string, color: Color3, rise: number,
 	local g = Instance.new("BillboardGui")
 	g.Size = UDim2.fromScale(6, 3)
 	g.LightInfluence = 0
-	g.AlwaysOnTop = true
+	g.AlwaysOnTop = not Config.BILLBOARD_NO_AOT -- (BILLBOARD_NO_AOT: an always-on-top billboard is not drawn here)
 	g.MaxDistance = DeathFx.REACH
 	g.Adornee = a
 	local t = Instance.new("TextLabel")
