@@ -76,9 +76,10 @@ if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForC
 			table.insert(list, { id = "Unlock2", text = "" })
 			-- (CREATURE_STEP, owner 29 Nov "find something else": in 260 visits the ones who stayed 5+ min used the creatures
 			-- (mole 80% vs 50%, washer 30% vs 9%, slingshot 24% vs 6%), found after 1.5-4 min; the guide now points at one.)
-			if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).CREATURE_STEP then
-				table.insert(list, { id = "Creature", text = "Throw a ragdoll to a creature!", pad = "Throw a ragdoll to a creature!", attr = "CreatureUses" })
-			end
+		end
+		-- (29 Nov guide review: after the grab-and-throw lesson, not before it; feeding works by the creature's button too)
+		if s.id == "Throw" and (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).CREATURE_STEP then
+			table.insert(list, { id = "Creature", text = "Feed a ragdoll to a creature!", pad = "Feed a ragdoll to a creature!", attr = "CreatureUses" })
 		end
 	end
 	FirstVisit.STEPS = table.freeze(list) :: any

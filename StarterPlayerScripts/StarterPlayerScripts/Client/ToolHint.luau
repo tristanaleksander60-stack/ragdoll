@@ -100,6 +100,14 @@ function ToolHint.start()
 		token += 1
 		local mine = token
 		pill.Text = text
+		-- (29 Nov guide review: with the first-visit goal line up, the hint goes just under it, never on top of it)
+		local top = 62
+		local goalGui = player:FindFirstChildOfClass("PlayerGui") and (player:FindFirstChildOfClass("PlayerGui") :: PlayerGui):FindFirstChild("FirstVisitGoal")
+		local goal = goalGui and goalGui:FindFirstChild("Goal")
+		if goal and goal:IsA("GuiObject") and goal.Visible and (goalGui :: any).Enabled ~= false then
+			top = math.max(top, goal.Position.Y.Offset + goal.AbsoluteSize.Y + 8)
+		end
+		pill.Position = UDim2.new(0.5, 0, 0, top)
 		TweenService:Create(pill, TweenInfo.new(0.2), { BackgroundTransparency = 0.3, TextTransparency = 0 }):Play()
 		task.delay(ToolHint.HOLD, function()
 			if token == mine then
