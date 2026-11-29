@@ -1143,6 +1143,36 @@ local function dress(model: Model)
 			mark("UpperTorso", CFrame.new(chest.Size.X * 0.22, chest.Size.Y * 0.12, -(chest.Size.Z / 2 * 0.8)), chest.Size.Y * 0.32) -- (V10: on the chest, behind the holes)
 		end
 	end
+	-- (HEAD_OVAL, RUN item 2 per-point rounds 1-3: both reviewers every round: "the head is a rounded cube; theirs a soft oval".
+	-- A head skin from our Blender mesh (art/models/head_oval, asset 90529597983824, ReplicatedStorage.HeadOval) is welded over
+	-- the head; the engine head goes see-through and keeps its face (the SurfaceGui still draws).)
+	if LEADER and (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).HEAD_OVAL then
+		local tpl = ReplicatedStorage:FindFirstChild("HeadOval")
+		local mesh = if tpl then tpl:FindFirstChildWhichIsA("MeshPart", true) else nil
+		local hd = model:FindFirstChild("Head")
+		if mesh and hd and hd:IsA("BasePart") then
+			local hs = mesh:Clone()
+			hs:ClearAllChildren()
+			hs.Name = "HeadSkin"
+			hs.Size = Vector3.new(hd.Size.X, hd.Size.Y, hd.Size.Z * 0.96)
+			hs.CFrame = hd.CFrame * CFrame.Angles(0, math.pi, 0)
+			hs.Anchored = false
+			hs.CanCollide = false
+			hs.CanQuery = false
+			hs.CanTouch = false
+			hs.Massless = true
+			hs.CastShadow = true
+			hs.Color = hd.Color
+			hs.Material = hd.Material
+			hs.Reflectance = hd.Reflectance
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = hd
+			w.Part1 = hs
+			w.Parent = hs
+			hs.Parent = folder
+			hd.Transparency = 1
+		end
+	end
 	folder.Parent = model
 	local hadHoles: { [string]: boolean } = {}
 	local xrays: { [string]: { from: number, till: number, n: number? } } = {}

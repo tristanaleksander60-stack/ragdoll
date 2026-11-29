@@ -268,6 +268,7 @@ local Config = {
 	BAR_PAGES = true, -- ANATOMY_PLAN I-2: on a phone the 10-slot bar pages with a small arrow after the last slot that fits (PokeController.layout)
 	BODY_LEADER = true, -- RUN item 2 (owner 29 Nov "1:1 like the screenshots"): the body is the default R15 MeshParts (rounded), one near-white (232,230,226: warm, so the blue sky light ends neutral) glossy colour (Reflectance 0.12), no shirt, no outline, the light's EnvironmentDiffuseScale held at 0.6 (the leader's shadow side); replaces the plain-Part skin, BLOCKY_SHIRTS and BLOCKY_OUTLINE (DummyFactory, DummySkins)
 	BLOOD_LEADER = false, -- RUN item 2 BLOOD (built OFF, the owner's choice): at most 4 drops a hit like the leader (one pool + 3-5 drops) instead of HEAVY_BLOOD's ~20; the owner writes "som lederen" to turn it on
+	HEAD_OVAL = true, -- RUN item 2: a soft oval head skin (our Blender mesh, ReplicatedStorage.HeadOval) over the engine head under BODY_LEADER; DummySkins
 	KO_SPREAD = true, -- RUN item 2: a KO body is pulled straight for 1.4 s after it lands (it froze folded 73-81 degrees at the hips); ActiveRagdoll step
 	STAGE_HOOKS = false, -- RUN.md item 1: the staging tool (Server/Tests/Stage, Client/StageClient); false for release (the gate checks it); in Studio the attribute workspace.StageOn turns it on for a test
 	HOLE_POOL_SAFE = true, -- DISLIKES 29 Nov: the top live error (BulletHole Parent locked): a hole is on the spare pile once, and a destroyed one is dropped (BulletHoles)
