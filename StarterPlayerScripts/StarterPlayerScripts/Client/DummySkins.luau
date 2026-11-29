@@ -984,6 +984,15 @@ local function dress(model: Model)
 					end
 				end
 				skin.Color = d.Color
+				-- (RUN item 2 round 10, BODY_LEADER: "no plastic gloss" in 9 rounds; Reflectance and Material could not make it. A new
+				-- way: a SurfaceAppearance with a low RoughnessMap (ReplicatedStorage.BodyGloss, made in Studio) gives a real PBR
+				-- highlight on the rounded limbs.)
+				if LEADER and skin:IsA("MeshPart") then
+					local gloss = ReplicatedStorage:FindFirstChild("BodyGloss")
+					if gloss then
+						gloss:Clone().Parent = skin
+					end
+				end
 				-- (V10, owner: "legs and hips must hang together"): the thighs reach up into the hips (LEG_REACH of their
 				-- length, upward only, so the knees stay where they are).
 				local up = if BLOCKY then 0 elseif d.Name == "LeftUpperLeg" or d.Name == "RightUpperLeg" then DummySkins.LEG_REACH elseif d.Name == "LowerTorso" then -DummySkins.HIP_REACH else 0
