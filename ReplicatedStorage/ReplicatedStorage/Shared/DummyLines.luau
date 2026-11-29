@@ -131,6 +131,7 @@ if (require(script.Parent:WaitForChild("Config")) :: any).BODY_LEADER then
 	DummyLines.BOX_COLOR = Color3.fromRGB(20, 20, 24)
 	DummyLines.BOX_ALPHA = 0.2
 	DummyLines.BOX_CORNER = 8
+	DummyLines.FEAR_COLOR = DummyLines.IDLE_COLOR -- (round 2: the leader's lines are all white; the yellow read as a different game)
 end
 DummyLines.HOLD = 2.2 -- s a line stays up
 DummyLines.IDLE_GAP = Vector2.new(35, 75) -- s between one dummy's idle lines (random in the range)

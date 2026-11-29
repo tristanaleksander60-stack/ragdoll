@@ -24,6 +24,21 @@ local CLASSIC_MOOD = {
 	Dead = "KO", LookC = "Smirk", LookL = "Smirk", LookR = "Smirk", LookU = "Smirk", LookD = "Smirk",
 	TalkA = "Smirk", TalkB = "Smirk", Smile = "Smile",
 }
+-- (RUN item 2 round 2, BODY_LEADER: both blind reviewers: "a big cartoon face; theirs is small and plain: thin brows,
+-- small eyes, a short flat mouth". The thin set (art/faces/thin/make_thin.py), drawn on the full canvas; the resting face
+-- is the leader's smirk.)
+if (Config :: any).BODY_LEADER then
+	CLASSIC.Smirk = "rbxassetid://114142377409842"
+	CLASSIC.Smile = "rbxassetid://123034215539646"
+	CLASSIC.Worried = "rbxassetid://91610481664502"
+	CLASSIC.Scared = "rbxassetid://74947700105141"
+	CLASSIC.Angry = "rbxassetid://134356951767027"
+	CLASSIC.Hurt = "rbxassetid://128477047905097"
+	CLASSIC.KO = "rbxassetid://82015528183554"
+	CLASSIC.Dizzy = "rbxassetid://90813264253317"
+	CLASSIC_MOOD.Neutral = "Smirk"
+	CLASSIC_MOOD.Blink = "Smirk"
+end
 local Assets = {
 	Faces = table.freeze({
 		Neutral = "rbxassetid://94304467307380",

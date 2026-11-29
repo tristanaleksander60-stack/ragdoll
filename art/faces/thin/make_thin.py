@@ -1,0 +1,32 @@
+# RUN item 2 round 2 (BODY_LEADER): the leader's face is small and plain: thin brows, small dark eyes, a short flat
+# mouth, about 35-40 % of the head width, low on the head. 256x256, transparent, drawn at 4x, no crop (full canvas).
+import math, os
+from PIL import Image, ImageDraw
+S = 4; N = 256 * S; K = (24, 24, 28, 255); OUT = os.path.dirname(os.path.abspath(__file__))
+def P(x, y): return (x * S, y * S)
+def canvas(): im = Image.new("RGBA", (N, N), (0, 0, 0, 0)); return im, ImageDraw.Draw(im)
+def eye(d, cx, cy, w=6, h=9): d.ellipse([P(cx - w, cy - h), P(cx + w, cy + h)], fill=K)
+def eyes(d, **k): eye(d, 112, 124, **k); eye(d, 144, 124, **k)
+def line(d, a, b, w=5): d.line([P(*a), P(*b)], fill=K, width=w * S)
+def arc(d, cx, cy, rx, ry, a0, a1, w=5):
+    pts = [P(cx + rx * math.cos(math.radians(t)), cy + ry * math.sin(math.radians(t))) for t in range(a0, a1 + 1, 4)]
+    d.line(pts, fill=K, width=w * S, joint="curve")
+def wavy(d, x0, x1, y, amp=3, w=4):
+    pts = [P(x, y + amp * math.sin((x - x0) / 5)) for x in range(x0, x1 + 1)]
+    d.line(pts, fill=K, width=w * S, joint="curve")
+def brows(d, tilt=0): line(d, (102, 108 - tilt), (120, 108 + tilt), 4); line(d, (136, 108 + tilt), (154, 108 - tilt), 4)
+def save(im, name): im.resize((256, 256), Image.LANCZOS).save(os.path.join(OUT, name + ".png"))
+im, d = canvas(); eyes(d); brows(d, 2); arc(d, 132, 146, 12, 5, 10, 120); save(im, "smirk")
+im, d = canvas(); eyes(d); brows(d); arc(d, 128, 144, 14, 7, 20, 160); save(im, "smile")
+im, d = canvas(); eyes(d); brows(d, -3); wavy(d, 118, 138, 152); save(im, "worried")
+im, d = canvas(); eyes(d, w=5, h=10); brows(d, -4); d.ellipse([P(123, 146), P(133, 158)], fill=K); save(im, "scared")
+im, d = canvas(); eyes(d, h=6); brows(d, 4); line(d, (118, 152), (138, 152), 4); save(im, "angry")
+im, d = canvas(); eye(d, 112, 124); line(d, (138, 124), (150, 124), 4); brows(d, -2); wavy(d, 118, 138, 152); save(im, "hurt")
+im, d = canvas()
+for cx in (112, 144): line(d, (cx - 6, 118), (cx + 6, 130), 4); line(d, (cx - 6, 130), (cx + 6, 118), 4)
+wavy(d, 118, 138, 152); save(im, "ko")
+im, d = canvas()
+for cx in (112, 144):
+    pts = [P(cx + (a / 720) * 8 * math.cos(math.radians(a)), 124 + (a / 720) * 8 * math.sin(math.radians(a))) for a in range(0, 721, 8)]
+    d.line(pts, fill=K, width=3 * S, joint="curve")
+d.ellipse([P(124, 146), P(132, 154)], fill=K); save(im, "dizzy")
