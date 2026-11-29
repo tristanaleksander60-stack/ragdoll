@@ -74,6 +74,8 @@ Shop.WHATS_NEW = table.freeze({
 			"Bigger purple splats and pools",
 			"New faces that react when you hit them",
 			"Ragdolls wear coloured shirts now",
+			"Hit ragdolls grab where it hurts",
+			"Broken arms and legs hang loose",
 		},
 	},
 	{
