@@ -138,7 +138,7 @@ end
 -- V8-0.3 (Config.V8_START_BAR): rungs moved for the full start bar: its tools open from the start,
 -- the Rocket is the first unlock; Poke, Slap and Shove leave the early rungs and Heal comes later.
 local V8_RUNGS: { [string]: number } = if Config.START_BAR_V9
-	then (if Config.BOW then { Bat = 0, Grenade = 0, Bow = 0, Launch = 3, SMG = 0, Poke = 18, Shove = 22, Slap = 24, Heal = 60 } -- (V9-NOW 23: the Bow on the bar, Launch the first present at 3)
+	then (if Config.BOW then { Bat = 0, Grenade = 0, Bow = 0, Launch = if Config.FIRST_UNLOCK_2 then 2 else 3, SMG = 0, Poke = 18, Shove = 22, Slap = 24, Heal = 60 } -- (V9-NOW 23: the Bow on the bar, Launch the first present at 3)
 		else { Bat = 0, Grenade = 0, Launch = 0, SMG = 0, Poke = 18, Shove = 22, Slap = 24, Heal = 60 })
 	else { Bat = 0, Grenade = 0, Launch = 0, Rocket = 3, Poke = 18, Shove = 22, Slap = 24, Heal = 60 }
 -- Start bar v9 (Config.START_BAR_V9): rungs set as they finally stand (after the squeeze): the Rocket is
