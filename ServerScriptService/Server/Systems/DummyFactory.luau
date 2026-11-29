@@ -168,7 +168,7 @@ local function segment(model: Model)
 			if (Config :: any).BLOCKY_BODY then
 				-- (score round 4: one flat tone read as a slab; the classic body's own split: a lighter head and arms
 				-- ("skin"), the torso ("shirt"), darker hips and legs ("trousers"))
-				d.Color = if leader then Color3.fromRGB(238, 236, 232) -- (round 8: both reviewers: near-white 235-240, no blue cast; the shade now comes from the light (diffuse 0.45, OutdoorAmbient 96), so white keeps its form) -- (round 5: both reviewers asked for the near-white back; the depth now comes from a darker OutdoorAmbient, DummySkins.start) -- (round 4, calibrated on the RENDERED pixels: 205,205,218 rendered 217-225 lit and 180 shaded vs the leader's 199-207 and 157)
+				d.Color = if leader then Color3.fromRGB(228, 228, 234) -- (round 8: both reviewers: near-white 235-240, no blue cast; the shade now comes from the light (diffuse 0.45, OutdoorAmbient 96), so white keeps its form) -- (round 5: both reviewers asked for the near-white back; the depth now comes from a darker OutdoorAmbient, DummySkins.start) -- (round 4, calibrated on the RENDERED pixels: 205,205,218 rendered 217-225 lit and 180 shaded vs the leader's 199-207 and 157)
 					
 					elseif string.find(d.Name, "Arm") or string.find(d.Name, "Hand") or d.Name == "Head" then Color3.fromRGB(172, 168, 196)
 					elseif string.find(d.Name, "Leg") or string.find(d.Name, "Foot") or d.Name == "LowerTorso" then (if shirt then Color3.fromRGB(58, 62, 88) else Color3.fromRGB(96, 92, 122))

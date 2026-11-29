@@ -23,7 +23,7 @@ local BloodFx = {}
 
 local Anatomy = require(Shared:WaitForChild("Anatomy"))
 
-local RED = if (require(Shared:WaitForChild("Config")) :: any).HEAVY_BLOOD and (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then Color3.fromRGB(120, 40, 220) elseif (require(Shared:WaitForChild("Config")) :: any).HEAVY_BLOOD then Color3.fromRGB(118, 38, 190) else Anatomy.BLOOD -- (score round 3: the pale lilac read as paint on the light floor; mild_heavy is a deeper purple) (the name stays: it is the blood's colour, now purple)
+local RED = if (require(Shared:WaitForChild("Config")) :: any).HEAVY_BLOOD and (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then Color3.fromRGB(104, 34, 204) elseif (require(Shared:WaitForChild("Config")) :: any).HEAVY_BLOOD then Color3.fromRGB(118, 38, 190) else Anatomy.BLOOD -- (score round 3: the pale lilac read as paint on the light floor; mild_heavy is a deeper purple) (the name stays: it is the blood's colour, now purple)
 local LIGHT = Color3.fromRGB(196, 130, 255) -- highlight drops
 local INK = Anatomy.BLOOD_DARK -- the thin dark edge under the blobs (cartoon outline)
 local GRAVITY = 80 -- studs/s², snappier than the world: cartoon arcs
@@ -635,7 +635,7 @@ local function tendPool(model: Model, dt: number, bleeding: boolean)
 		-- (RUN item 2 round 2, BODY_LEADER: both reviewers: theirs is a darker, slightly see-through violet stain, ours read as
 		-- an opaque bright disc; RED is (96, 34, 168) and the pool lets a little floor through)
 		if (require(Shared:WaitForChild("Config")) :: any).BODY_LEADER then
-			blob.Transparency = 0.25 -- (round 5: both reviewers: a brighter, lighter, see-through violet, a third of the torso)
+			blob.Transparency = 0 -- (round 9: both reviewers: see-through went pastel lilac on light and blue floors; theirs is solid) (round 5: both reviewers: a brighter, lighter, see-through violet, a third of the torso)
 			ink.Transparency = 1 -- (round 3: the dark ink ring read as a rim; theirs has none)
 		end
 		blob.CFrame = poolCFrame(below.Position, below.Normal, FLOOR_LIFT(below.Normal) + 0.01)
