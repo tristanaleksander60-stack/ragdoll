@@ -46,6 +46,13 @@ The old plan (1,183 lines, every proof and history) is `docs/RUN_ARCHIVE_28NOV.m
      - (b) **A black or empty screen** while LoadCover waits.
      - (c) **Nothing to do in the first 10 s:** no body close, the guide line late.
    - **Fix the measured one,** then prove it with the phone emulator's join-to-first-hit time and the share leaving in 60 s on the next live build.
+   - **MEASURED (PC 29 Nov, Session_v1 READ-ONLY, the newest 350 visits of the last 72 h, phones only: 177; 67 left inside 60 s):**
+     - (a) load: REJECTED. Early leavers' median boot 1.6 s and first frame 2.7 s, stayers 1.6 s / 3.3 s; 6 of 67 had a load time-out.
+     - (b) black screen: REJECTED. 0 of 67 without a first frame.
+     - fps: NOT a proven cause. Early p5 median 1.6 vs stayers 10.5, but the 30-s report of a short visit holds the boot seconds (p5 = the 2nd-worst second of ~30) while a stayer's last report is a late 60-s window; the p50 is the same (34.6 vs 30). In Studio the first 4 s hold 678/522 ms frames, but server and client share one process there. A fair split needs the report to skip the boot (OPEN: `PERF_SKIP_BOOT`).
+     - (c) nothing to do: the two real groups. **28 of 67 (42 %) never shot** (23 at guide step 0); **32 of 67 got a KO and still left inside 60 s**. Leaving time: <15 s 11, 15-30 s 15, 30-45 s 19, 45-60 s 21. Last screen state: "objective" 51, play 9, window 5. All landscape.
+     - By build (early/total, small n): 0.80.0 20/58, 0.80.1 19/40, 0.80.3 3/10 (live since 00:17 UTC, FTUE_LINE_NEW shows the guide line to new players now).
+     - NEXT: (1) whether the never-shooters touched the screen at all (the read was throttled; retry); (2) what the 32 KO-then-leave players saw after the first KO; (3) compare 0.80.3 after a day of data.
 2. **The guide glow** (4 rounds, 6.3-7.5, OFF): touch it only with a new measured cause from item 1's data.
 3. **The CPR hands** (3.2 studs in one sample): find why that sample differs (another body in the kneel spot, a slope?), then fix it.
 4. **Step 5's run** (LEFT): fleeing bodies limp or stay under 6 studs/s. Find why the run gait is not reached.
