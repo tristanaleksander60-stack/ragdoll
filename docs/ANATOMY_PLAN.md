@@ -138,6 +138,24 @@ Fix only what a capture shows wrong. Numbers in the State.
 
 ---
 
+### A9. THE CAUSES THE REVIEWERS NAMED (written 29 Nov after the 4 rounds 6.0 / 5.0 / 6.7 / 6.7; do these NOW, before B)
+The 4 rounds changed only the body colour. All 4 reviews named the same 3 causes, and none of them is the body's colour:
+
+1. **The floors are almost white**, so a grey or lavender body melts into them.
+   - Make the lab and plaza floors mid-tone: concrete or stone about (120-140, 120-140, 125-145), the paths a shade darker; the grass stays.
+   - Find the colours in `LabOwnerMap` (ground and plaza) and `Lab.dressPlot`, and `Config.GREEN_TILES` for the lawn.
+   - Proof: a capture where a standing body reads clearly against the floor at 20 studs on the A06 phone.
+2. **The body looks flat and unlit:**
+   - `Lighting`: keep the technology, set OutdoorAmbient lower (about 70, 70, 80), EnvironmentDiffuseScale 1, EnvironmentSpecularScale 0.5, ShadowSoftness about 0.2, so every block has a light side and a shadow side;
+   - the bodies SmoothPlastic with Reflectance 0.08;
+   - check the lab still looks bright and friendly (one capture of the whole lab).
+3. **The faces are too small on a phone:** the face fills 90 % of the head's front, with lines twice as thick. Proof: the mood reads at 20 studs on the A06 phone.
+4. **Then turn the owner's order back ON:** `BLOCKY_BODY = true`, SMOOTH_BODY / SMOOTH_BODY_V6 / BODY_FIT / V6_EVERYONE false, PLASTER_VISIBLE true, `GORE_LEVEL = "mild_heavy"`.
+5. **Score both the same way:** 2 blind reviewers, the same 4 captures (a body standing, a body mid-air after a hit, the lab with 9 bodies, the face close up), for the OLD v6 body AND the blocky body. Compare both with in-game screenshots of the leading games (not the store render).
+   - The blocky body stays ON if it scores at least as well as v6 (klar.md "OWNER ORDERS STAY ON").
+   - Any new cause the reviewers name goes in here as A9.6, A9.7 and so on, and gets fixed; up to 9+.
+6. Then go on with B-J on the blocky body.
+
 ## B. HEAVY BLOOD (`GORE_LEVEL = "mild_heavy"`)
 
 ### B1. The switch (`ReplicatedStorage/Shared/Config.luau`)

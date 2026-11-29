@@ -42,6 +42,16 @@ YOU write the new cause; never ask the owner or the cloud for it.
 - If a tick must end (the context is full, or you wait for Studio), schedule the next one with `ScheduleWakeup` and **`delaySeconds: 60`**, the minimum. NEVER 1200-1800: there is always work, so it is never an "idle tick". The reason: "more work in RUN.md: <next item>".
 - Never set `noop: true` while items are open.
 
+**OWNER ORDERS STAY ON, CAUSES GO INTO THE PLAN BY THEMSELVES (owner 29 Nov, after batch A was switched off: "write the fixes into the plan automatically, never stop like this again, everything 9+"):**
+- **An owner-ordered change is never switched off for a score.** That covers ANATOMY_PLAN section 0, the blocky body, the heavy blood, and any item that quotes the owner. If it is under 9:
+  1. Score the OLD thing it replaces with the same reviewers on the same captures.
+  2. If the new one is equal or better, it stays ON and ships; never go back.
+  3. Then fix the causes the reviewers named until it is 9+.
+- **Every cause a reviewer names, or you find, goes AUTOMATICALLY into the plan.** Write it as a new item at the top of RUN.md NEXT WORK (or the batch it belongs to): the cause, the fix, the proof. Start it at once. A named cause is a NEW cause, so NO CIRCLES allows it.
+- **Rounds count per CAUSE, not per item.** Four colour tweaks are one cause tried four times. When the reviewers keep naming the same thing (the floors, the light, small faces), fix THAT thing, not the item again.
+- **Never stop a run or a /loop job to make the owner choose.** Pick the option closest to the owner's last order, write it in the State, and go on.
+- **Score fairly:** compare with IN-GAME screenshots or footage of the leading games (Hyper Realistic Ragdoll, Superpower Ragdoll Physics). Never compare with their store renders: studio light always wins.
+
 **NO CIRCLES (owner 29 Nov: "it does the same thing 7 times"):**
 - An item LEFT or switched OFF is not touched again until YOU have measured a NEW cause and written it in its State. A small tweak plus a rescore is not a new cause. Move to the next item instead.
 - At most 4 rounds per item in total, across runs.

@@ -228,7 +228,7 @@ Owner line: "Fase B+C klar: tryk Alt+P (0.80.3)".
 **The self-test loop, every item (the 9/10 bar):**
 1. Prove the item with captures (PC and phone emulator), then score it with the `quality-score` skill ON THE CAPTURES (not from memory) on the 4 points in "HOW /klar WORKS" rule 2.
 2. Under 9: find what holds it back, fix it, capture again and score again. Up to 4 rounds.
-3. Still under 9 after 4 rounds: its Config switch goes OFF, so it is NOT in the build that gets published. Mark it LEFT with the score and what holds it back, and go on. Nothing under 9 is ever published.
+3. Still under 9 after 4 rounds: its Config switch goes OFF, so it is NOT in the build that gets published. Mark it LEFT with the score and what holds it back, and go on. Nothing under 9 is ever published. **EXCEPT an owner-ordered change** (klar.md "OWNER ORDERS STAY ON"): it stays ON when it scores at least as well as what it replaces, and the reviewers' causes go into the plan as new items.
 
 **The PUBLISH GATE, after each phase, in this order:**
 1. Every item of the phase is DONE with a score of 9+, or switched OFF and LEFT.
