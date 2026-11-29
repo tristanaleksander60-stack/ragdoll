@@ -653,6 +653,27 @@ function Poses.patientStill(t: number): Pose
 	return patient(t, 0)
 end
 
-Poses.MOODS = { WrapHigh = Poses.wrapHigh, WrapMid = Poses.wrapMid, WrapLow = Poses.wrapLow, PatientLeft = Poses.patientLeft, PatientRight = Poses.patientRight, PatientStill = Poses.patientStill, Sit = Poses.sit, Ride = Poses.ride, Check = Poses.check, Breath = Poses.breath, CPRFast = Poses.cprFast, CPRSlam = Poses.cprSlam, CPROne = Poses.cprOne, Gasp = Poses.gasp, Point = Poses.point, Cheer = Poses.cheer, Relief = Poses.relief, Hug = Poses.hug, Despair = Poses.despair, Sky = Poses.sky, Rage = Poses.rage, Angry = Poses.fists, Box = Poses.box, Shock = Poses.shock, Mourn = Poses.mourn, CPR = Poses.cpr, Dizzy = Poses.dizzy, Peek = Poses.peek } :: { [string]: (number) -> Pose }
+-- (D1 HIT_CLUTCH, ANATOMY_PLAN D: a light hit on a standing body: a hand to the spot for 1.2 s, standing (no kneel,
+-- no bandage winding): high = the head, mid = the belly, low = the thigh.)
+local clutchOut: Pose = {}
+local function clutch(waist: number, lift: number, elbow: number): Pose
+	stand(clutchOut, waist, ang(-6, 0, 0), CFrame.identity, CFrame.identity, 0, 0)
+	clutchOut.RightShoulder = ang(lift, 0, -14)
+	clutchOut.LeftShoulder = ang(lift, 0, 14)
+	clutchOut.RightElbow = ang(elbow, 0, 0)
+	clutchOut.LeftElbow = ang(elbow, 0, 0)
+	return clutchOut
+end
+function Poses.clutchHigh(_t: number): Pose
+	return clutch(-6, 118, 70)
+end
+function Poses.clutchMid(_t: number): Pose
+	return clutch(-18, 48, 64)
+end
+function Poses.clutchLow(_t: number): Pose
+	return clutch(-34, 12, 20)
+end
+
+Poses.MOODS = { ClutchHigh = Poses.clutchHigh, ClutchMid = Poses.clutchMid, ClutchLow = Poses.clutchLow, WrapHigh = Poses.wrapHigh, WrapMid = Poses.wrapMid, WrapLow = Poses.wrapLow, PatientLeft = Poses.patientLeft, PatientRight = Poses.patientRight, PatientStill = Poses.patientStill, Sit = Poses.sit, Ride = Poses.ride, Check = Poses.check, Breath = Poses.breath, CPRFast = Poses.cprFast, CPRSlam = Poses.cprSlam, CPROne = Poses.cprOne, Gasp = Poses.gasp, Point = Poses.point, Cheer = Poses.cheer, Relief = Poses.relief, Hug = Poses.hug, Despair = Poses.despair, Sky = Poses.sky, Rage = Poses.rage, Angry = Poses.fists, Box = Poses.box, Shock = Poses.shock, Mourn = Poses.mourn, CPR = Poses.cpr, Dizzy = Poses.dizzy, Peek = Poses.peek } :: { [string]: (number) -> Pose }
 
 return Poses

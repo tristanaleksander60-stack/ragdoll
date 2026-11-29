@@ -122,6 +122,17 @@ function Bones.hit(model: Model, part: BasePart, power: number, kind: string, to
 	if before <= 0 then
 		return nil
 	end
+	-- (D1 HIT_CLUTCH: a standing body that is hit puts a hand to the spot for 1.2 s, unless it has a mood of its own)
+	local st = model:GetAttribute("RagdollState")
+	if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).HIT_CLUTCH and model:GetAttribute("Mood") == nil and (st == "Standing" or st == "Walking") then
+		local mood = if name == "Head" then "ClutchHigh" elseif string.find(name, "Leg") or string.find(name, "Foot") then "ClutchLow" else "ClutchMid"
+		model:SetAttribute("Mood", mood)
+		task.delay(1.2, function()
+			if model:GetAttribute("Mood") == mood then
+				model:SetAttribute("Mood", nil)
+			end
+		end)
+	end
 	local dmg = Bones.damageFor(toyId, charge, range, kind, power) * factor
 	local after = math.max(0, before - dmg)
 	b.hp[name] = after
