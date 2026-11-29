@@ -37,6 +37,11 @@ Do `RUN.md` section 0 "RUN ORDER", steps 1-12, in that order, in its 5 phases; a
 3. Find its cause in the code, write it into NEXT WORK yourself, then build it, prove it and score it.
 YOU write the new cause; never ask the owner or the cloud for it.
 
+**IN /loop (owner 29 Nov: "no 20 minutes between my /klar loops"):**
+- Under `/loop klar`, do NOT end a tick while RUN.md or ANATOMY_PLAN has work left: keep working in the same tick.
+- If a tick must end (the context is full, or you wait for Studio), schedule the next one with `ScheduleWakeup` and **`delaySeconds: 60`**, the minimum. NEVER 1200-1800: there is always work, so it is never an "idle tick". The reason: "more work in RUN.md: <next item>".
+- Never set `noop: true` while items are open.
+
 **NO CIRCLES (owner 29 Nov: "it does the same thing 7 times"):**
 - An item LEFT or switched OFF is not touched again until YOU have measured a NEW cause and written it in its State. A small tweak plus a rescore is not a new cause. Move to the next item instead.
 - At most 4 rounds per item in total, across runs.
