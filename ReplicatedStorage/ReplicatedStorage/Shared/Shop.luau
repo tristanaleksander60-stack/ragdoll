@@ -80,6 +80,7 @@ Shop.WHATS_NEW = table.freeze({
 			"Broken arms and legs hang loose",
 			"The KO stamp counts the broken bones",
 			"Every KO you score gets a slow-mo X-ray moment",
+			"Fixed: an error after lots of shots",
 		},
 	},
 	{

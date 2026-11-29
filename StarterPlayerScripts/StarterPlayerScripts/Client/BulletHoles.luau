@@ -60,11 +60,20 @@ local spare: { Part } = {}
 -- that can no longer be parented is dropped.)
 local POOL_SAFE = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).HOLE_POOL_SAFE == true
 local inSpare: { [Part]: boolean } = {}
+-- (HOLE_POOL_PROBE, live read 29 Nov: on 0.80.5 still 8 % of visits with "The Parent property of BulletHole/Hole is
+-- locked, current parent: NULL" and every error signature was this one. The cause: the check above set Parent = nil,
+-- which never fails on a destroyed part whose parent is already nil; only a NON-nil parent fails. A spare is now
+-- tried on a probe folder outside the game, then taken off it; a destroyed one fails there and is dropped.)
+local probe = Instance.new("Folder")
+local PROBE = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).HOLE_POOL_PROBE == true
 local function takeSpare(): Part?
 	while #spare > 0 do
 		local q = table.remove(spare) :: Part
 		inSpare[q] = nil
 		if not POOL_SAFE or pcall(function()
+			if PROBE then
+				q.Parent = probe
+			end
 			q.Parent = nil
 		end) then
 			return q
