@@ -246,6 +246,7 @@ local Config = {
 	BUILD_HOLD_BODIES = true, -- walker flings at boot: bodies within 400 studs are held still while a place builds (its floor came up into them), lifted onto the new floor if inside it, then let go (Playground.build)
 	BILLBOARD_NO_AOT = true, -- measured: a BillboardGui with AlwaysOnTop = true is never drawn in this game; DROP HERE (LabGuideClient) and the KO effect signs (DeathFx) draw in the world instead
 	FUNNEL_ORDER_V2 = true, -- the onboarding funnel follows the new first minute: FirstShot, FirstKO, then BowlingTry, FirstStrike (bowling-first hid every shooter who had not bowled) (Funnels)
+	HERO_DRAG = false, -- NEXT WORK 6: a HERO that reaches a body that is down takes its chest in its right hand (a ball joint) and walks 10 studs away from the danger with it, then lets go; one drag per body (Personas)
 	HOLE_POOL_SAFE = true, -- DISLIKES 29 Nov: the top live error (BulletHole Parent locked): a hole is on the spare pile once, and a destroyed one is dropped (BulletHoles)
 	SEAT_STALE_FIX = true, -- DISLIKES 29 Nov: after being put out of a locked seat the client's SeatPart stayed set (speedometer stuck on screen); a stale seat is left properly (VehicleClient)
 	SEAT_NO_AUTO_BUY = true, -- DISLIKES 29 Nov: jumping onto a locked vehicle's seat no longer opens Roblox's buy window by itself (only the Drive prompt does); a notice says how (VehicleService)
