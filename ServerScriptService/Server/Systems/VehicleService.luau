@@ -408,6 +408,9 @@ local function make(kind: Kind, home: CFrame): (Model, BasePart, VehicleSeat)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Drive"
 	prompt.ActionText = if VehicleService.SOON[kind] and (VehicleService.PASSES[kind] or 0) == 0 then "Coming soon" else "Drive" -- (owner 27 Nov late: a SOON vehicle never says Drive)
+	if (Config :: any).PAID_RIDE_LABEL and (VehicleService.PASSES[kind] or 0) > 0 then
+		prompt.ActionText = "Get pass to drive" -- (DISLIKES 29 Nov: "Drive" opened a Robux window by surprise; now it says so first)
+	end
 	prompt.ObjectText = spec.label
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.MaxActivationDistance = 12
