@@ -1392,13 +1392,33 @@ local function breakLimb(rig: Rig, part: BasePart): boolean
 		return false
 	end
 	local count = 0
-	for _ in rig.broken do
-		count += 1
+	local chain = (rig :: any).chainBroken or {}
+	for name in rig.broken do
+		if not chain[name] then
+			count += 1
+		end
 	end
 	if count >= MAX_BROKEN then
 		return false
 	end
 	rig.broken[jointName] = true
+	chain[jointName] = nil
+	-- (LIMP_ARM, owner 29 Nov: "a broken bone must show without X-ray: the arm goes completely limp if it is broken"): a
+	-- broken shoulder or elbow takes the whole arm with it, the shoulder, the elbow and the wrist all loose, so it hangs and
+	-- swings on physics alone (no animation, no cost). These extra joints do not count towards MAX_BROKEN.
+	if (GameConfig :: any).LIMP_ARM then
+		local side = string.match(jointName, "^Left") or string.match(jointName, "^Right")
+		if side and (jointName == side .. "Shoulder" or jointName == side .. "Elbow") then
+			for _, j in { side .. "Shoulder", side .. "Elbow", side .. "Wrist" } do
+				if rig.joints[j] and not rig.broken[j] then
+					rig.broken[j] = true
+					chain[j] = true
+					loosen(rig.model, j, true)
+				end
+			end
+			;(rig :: any).chainBroken = chain
+		end
+	end
 	applyBroken(rig)
 	loosen(rig.model, jointName, true)
 	if RunService:IsServer() then
@@ -3954,6 +3974,7 @@ function ActiveRagdoll.heal(model: Model)
 		return
 	end
 	rig.broken = {}
+	;(rig :: any).chainBroken = nil -- (LIMP_ARM: the whole arm mends with it)
 	model:SetAttribute("Broken", 0)
 	loosen(model, nil, false)
 	if RunService:IsServer() then
@@ -3989,6 +4010,7 @@ function ActiveRagdoll.reset(model: Model)
 		thawLocal(rig)
 	end
 	rig.broken = {}
+	;(rig :: any).chainBroken = nil -- (LIMP_ARM: the whole arm mends with it)
 	loosen(model, nil, false)
 	rig.held = 0
 	-- A fresh start: no memory of being hurt, not out cold, not running from anyone.
