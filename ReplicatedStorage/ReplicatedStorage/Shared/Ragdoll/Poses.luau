@@ -28,8 +28,8 @@ Poses.SPREAD = table.freeze({
 	-- (per-point round 1: POSE 5/6: "arms at the sides or slightly out, legs straight and close together": 38 and 9 read thrown)
 	RightShoulder = ang(0, 0, 18),
 	LeftShoulder = ang(0, 0, -18),
-	RightElbow = ang(4, 0, 0),
-	LeftElbow = ang(4, 0, 0),
+	RightElbow = ang(0, 0, 0), -- (per-point round 3: from above the arms read bent up; straight)
+	LeftElbow = ang(0, 0, 0),
 	RightHip = ang(0, 0, 3),
 	LeftHip = ang(0, 0, -3),
 	RightKnee = ang(0, 0, 0),
