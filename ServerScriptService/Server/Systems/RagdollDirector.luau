@@ -164,6 +164,12 @@ end
 local MORE_ROOM = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).MORE_ROOM == true
 RagdollDirector.CAP = if MORE_ROOM then { phone = 5, tablet = 6 } else { phone = 7, tablet = 9 }
 RagdollDirector.CAP_PC = if MORE_ROOM then 8 else 12 -- (MORE_ROOM, owner 27 Nov late: fewer close by)
+-- (NEAR_THREE, owner 29 Nov: "far too many near the player: only 2-3 close, the rest 1-2 at the machines": 3 on every
+-- device; the extras go to the watch slots by the machines (slotAway), 2 a machine (Slots.PER_MACHINE).)
+if (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).NEAR_THREE then
+	RagdollDirector.CAP = { phone = 3, tablet = 3 }
+	RagdollDirector.CAP_PC = 3
+end
 local sentAway: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local function capStep()
 	local dummies = Workspace:FindFirstChild("Dummies")
@@ -268,7 +274,7 @@ local function shoo(m: Model, to: Vector3)
 	end
 end
 local CAP_NEVER_YOURS = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).CAP_NEVER_YOURS == true
-RagdollDirector.KEEP_NEAR = 25 -- studs: a body this close to you is yours, never sent off
+RagdollDirector.KEEP_NEAR = if (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).NEAR_THREE then 10 else 25 -- studs: a body this close to you is yours, never sent off (NEAR_THREE: 10, or 6 within 25 all stayed)
 RagdollDirector.KEEP_HIT = 60 -- s after any hit or touch (its Hits count went up) it is never sent off
 local lastHits: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local hitKeep: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any

@@ -15,7 +15,7 @@ Slots.APART = 4
 Slots.CELL = 20
 Slots.CELL_MAX = 4
 Slots.RING = { 7, 9 } -- studs from the machine's spot
-Slots.PER_MACHINE = 3
+Slots.PER_MACHINE = if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).NEAR_THREE then 2 else 3 -- (NEAR_THREE, owner 29 Nov: 1-2 a machine)
 
 local function homes(): { Vector3 }
 	local out = {}
