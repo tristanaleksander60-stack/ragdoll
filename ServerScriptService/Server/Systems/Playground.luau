@@ -1812,6 +1812,37 @@ function Playground.build(labOrigin: Vector3, name: string?)
 		end)
 	end
 	origin = Vector3.new(labOrigin.X, labOrigin.Y - 0.5, labOrigin.Z)
+	-- (BUILD_HOLD_BODIES, walker flings: a standing body was flung right as "built Plaza" logged, touching the new plaza
+	-- floor (v 18, vy 17): the floor was built under/into bodies already standing there and the solver threw them up.
+	-- While this place builds, the bodies within 400 studs are held still; after it, each is lifted onto the new floor
+	-- if it ended inside it, then let go.)
+	local heldParts: { BasePart } = {}
+	local heldModels: { Model } = {}
+	local released = false
+	if (Config :: any).BUILD_HOLD_BODIES then
+		local dummies = Workspace:FindFirstChild("Dummies")
+		for _, m in if dummies then dummies:GetChildren() else {} do
+			local pe = m:FindFirstChild("LowerTorso")
+			if m:IsA("Model") and pe and pe:IsA("BasePart") and (pe.Position - labOrigin).Magnitude < 400 then
+				table.insert(heldModels, m)
+				for _, p in m:GetDescendants() do
+					if p:IsA("BasePart") and not p.Anchored then
+						p.Anchored = true
+						table.insert(heldParts, p)
+					end
+				end
+			end
+		end
+		task.delay(15, function()
+			if heldModels[1] ~= nil and not released then
+				for _, p in heldParts do
+					if p.Parent and p.Anchored then
+						p.Anchored = false -- (fail-safe: the build broke off before it let them go)
+					end
+				end
+			end
+		end)
+	end
 	folder = Instance.new("Folder")
 	folder.Name = name or "Plaza"
 	buildTower()
@@ -2023,6 +2054,28 @@ function Playground.build(labOrigin: Vector3, name: string?)
 		if not ok then
 			log.warn("WORLD_V2 dressing failed in " .. into.Name .. ": " .. tostring(err))
 		end
+	end
+	if #heldParts > 0 then
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		for _, m in heldModels do
+			local pe = m:FindFirstChild("LowerTorso")
+			if m.Parent and pe and pe:IsA("BasePart") then
+				params.FilterDescendantsInstances = { m }
+				local hit = Workspace:Raycast(pe.Position + Vector3.new(0, 6, 0), Vector3.new(0, -12, 0), params)
+				if hit and pe.Position.Y < hit.Position.Y + 1.4 then
+					m:PivotTo(m:GetPivot() + Vector3.new(0, hit.Position.Y + 2.2 - pe.Position.Y, 0))
+				end
+			end
+		end
+		released = true
+		task.delay(0.3, function()
+			for _, p in heldParts do
+				if p.Parent then
+					p.Anchored = false
+				end
+			end
+		end)
 	end
 	log.info("built " .. folder.Name)
 end

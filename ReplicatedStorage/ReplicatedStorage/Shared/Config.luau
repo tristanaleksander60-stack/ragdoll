@@ -243,6 +243,7 @@ local Config = {
 	FIRST_FACE_BODY = true, -- NEXT WORK 1b(i): a new player turns once, after the intro, to the nearest standing/walking ragdoll (the first view faced the boards, nothing to shoot) (FirstVisit)
 	SHOOT_PULSE = true, -- NEXT WORK 1b(i): the SHOOT button pulses (grow + white ring, no words) for a NEW player until the first shot (TouchShoot)
 	FIRST_GOAL_ORDER = true, -- NEXT WORK 1b(i): a new player's "Bowl a STRIKE!" goal line waits for the first knock-over (two first goals competed with the guide) (FirstTwo)
+	BUILD_HOLD_BODIES = true, -- walker flings at boot: bodies within 400 studs are held still while a place builds (its floor came up into them), lifted onto the new floor if inside it, then let go (Playground.build)
 	HOLE_POOL_SAFE = true, -- DISLIKES 29 Nov: the top live error (BulletHole Parent locked): a hole is on the spare pile once, and a destroyed one is dropped (BulletHoles)
 	SEAT_STALE_FIX = true, -- DISLIKES 29 Nov: after being put out of a locked seat the client's SeatPart stayed set (speedometer stuck on screen); a stale seat is left properly (VehicleClient)
 	SEAT_NO_AUTO_BUY = true, -- DISLIKES 29 Nov: jumping onto a locked vehicle's seat no longer opens Roblox's buy window by itself (only the Drive prompt does); a notice says how (VehicleService)
