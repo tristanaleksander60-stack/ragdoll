@@ -24,6 +24,12 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Funnels = {}
 
 Funnels.ONBOARDING = { "Joined", "Loaded", "BowlingTry", "FirstStrike", "FirstShot", "FirstKO", "FirstXray", "SecondMachine", "ThirdMachine", "FirstCare", "FiveMinutes" }
+-- (FUNNEL_ORDER_V2, ledger "funnels follow the new map": a step is logged only once every step before it is done (climb),
+-- and since FIRST_GOAL_ORDER a new player shoots and knocks one over BEFORE the bowling goal shows; with bowling first a
+-- player who shot and got a KO but never bowled read as stuck at "Loaded". The order now follows the game.)
+if Config.FUNNEL_ORDER_V2 then
+	Funnels.ONBOARDING = { "Joined", "Loaded", "FirstShot", "FirstKO", "BowlingTry", "FirstStrike", "FirstXray", "SecondMachine", "ThirdMachine", "FirstCare", "FiveMinutes" }
+end
 -- What counts as a machine for SecondMachine / ThirdMachine (bowling is the first one).
 Funnels.MACHINES = { Cannon = true, Wrecking = true, Spider = true, Plant = true, Frog = true, Whale = true, Chicken = true, Washer = true, Slingshot = true, Mole = true, Vacuum = true, Tower = true, Compressor = true, Shredder = true, Gyro = true, Fan = true } :: { [string]: boolean }
 Funnels.PLAYTIME = { { 30, "30s" }, { 60, "1min" }, { 120, "2min" }, { 300, "5min" }, { 600, "10min" }, { 1200, "20min" } }
