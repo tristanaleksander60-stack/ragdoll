@@ -85,6 +85,8 @@ local function folder(): Folder
 end
 
 function Net.event(name: string): RemoteEvent
+	-- (a client waits for a remote the server makes later in its boot (EventBuy after the lab, ~5 s): the wait has
+	-- the timeout math.huge, the same endless wait without Studio's "Infinite yield possible" warning)
 	local f = folder()
 	local existing = f:FindFirstChild(name)
 	if existing and existing:IsA("RemoteEvent") then
@@ -96,7 +98,7 @@ function Net.event(name: string): RemoteEvent
 		e.Parent = f
 		return e
 	end
-	return f:WaitForChild(name) :: RemoteEvent
+	return f:WaitForChild(name, math.huge) :: RemoteEvent
 end
 
 -- An unreliable remote (often-sent, losable: the aim of a gun).
@@ -112,7 +114,7 @@ function Net.unreliable(name: string): UnreliableRemoteEvent
 		e.Parent = f
 		return e
 	end
-	return f:WaitForChild(name) :: UnreliableRemoteEvent
+	return f:WaitForChild(name, math.huge) :: UnreliableRemoteEvent
 end
 
 function Net.func(name: string): RemoteFunction
@@ -127,7 +129,7 @@ function Net.func(name: string): RemoteFunction
 		fn.Parent = f
 		return fn
 	end
-	return f:WaitForChild(name) :: RemoteFunction
+	return f:WaitForChild(name, math.huge) :: RemoteFunction
 end
 
 return Net
