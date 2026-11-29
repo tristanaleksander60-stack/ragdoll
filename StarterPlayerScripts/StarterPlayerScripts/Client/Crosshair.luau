@@ -198,7 +198,21 @@ local comboN, comboAt = 0, -math.huge
 function Crosshair.combo(): number
 	return comboN
 end
-function Crosshair.localHit(knocked: boolean)
+-- (E3 BONE_COUNT, ANATOMY_PLAN E: the KO stamp says how many bones the body has broken: "KO! 7 BONES". Read from the
+-- server's BoneStages ("Part:stage;..."): a stage 3 (broken) or 4 (shattered) counts.)
+function Crosshair.bonesOf(model: Instance?): number
+	local raw = if model then model:GetAttribute("BoneStages") else nil
+	local n = 0
+	if type(raw) == "string" then
+		for st in string.gmatch(raw, ":(%d)") do
+			if tonumber(st) and (tonumber(st) :: number) >= 3 then
+				n += 1
+			end
+		end
+	end
+	return n
+end
+function Crosshair.localHit(knocked: boolean, body: Instance?)
 	localMarkAt = os.clock()
 	if knocked then
 		comboN = if os.clock() - comboAt <= Crosshair.COMBO_GAP then comboN + 1 else 1
@@ -208,6 +222,10 @@ function Crosshair.localHit(knocked: boolean)
 	local ko = f and f:FindFirstChild("KO")
 	if ko and ko:IsA("TextLabel") then
 		ko.Text = if knocked and comboN > 1 then string.format("KO! x%d", comboN) else "KO!"
+		local bones = if knocked and (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).BONE_COUNT then Crosshair.bonesOf(body) else 0
+		if bones > 0 then
+			ko.Text = ko.Text .. string.format(" %d BONE%s", bones, if bones == 1 then "" else "S")
+		end
 	end
 	Crosshair.hit(false, knocked)
 end

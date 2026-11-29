@@ -1771,7 +1771,7 @@ local function tryUse(screenPosition: Vector2, phase: "press" | "tap"): boolean
 				if (Config :: any).V8_FIRST_HIT then
 					local knocked = after == "Ragdoll" and before ~= "Ragdoll" and before ~= "Out"
 					pcall(function()
-						(require(script.Parent:WaitForChild("Crosshair")) :: any).localHit(knocked)
+						(require(script.Parent:WaitForChild("Crosshair")) :: any).localHit(knocked, simulated)
 					end)
 					if knocked then
 						C.playSound("tick", 0.62)
@@ -1805,7 +1805,7 @@ local function tryUse(screenPosition: Vector2, phase: "press" | "tap"): boolean
 							body:SetAttribute("KOWatch", nil)
 							if dropped then
 								pcall(function()
-									(require(script.Parent:WaitForChild("Crosshair")) :: any).localHit(true)
+									(require(script.Parent:WaitForChild("Crosshair")) :: any).localHit(true, body)
 								end)
 								C.playSound("tick", 0.62)
 								if (Config :: any).AUDIO_V8 then
