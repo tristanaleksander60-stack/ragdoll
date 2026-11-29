@@ -121,10 +121,11 @@ Build `ServerScriptService/Server/Tests/Stage.luau`, Studio-only behind `Config.
 **FACE by pixels (INBOX 1 a):** the leader's darkest face pixels (97,100,103), ours (5,11,18): the face image is now 35 % see-through over the white head under BODY_LEADER (DummyFactory).
 **Per-point round 10 (face 35 %, arms by sides, quick pool):** A: SHAPE 7, FACE 7, POSE 5, BLOOD 3. B: SHAPE 7, FACE 7, POSE 4, BLOOD 4. FACE steady at 7. POSE fell: both 'crumpled, limbs folded under' (the limp at 1.8 s folds before the body settles; 3.4 s read stiff): the hold is now 2.6 s. The captures were crowded (a second dummy leaning over the KO body), which also pulled POSE down. BLOOD: the amount (the owner's choice) is the named cause again.
 **Per-point round 11 (clean captures: other bodies hidden; hold 2.6 s):** A: SHAPE 7, FACE 7, POSE 6, BLOOD 4. B: SHAPE 7, FACE 7, POSE 5, BLOOD 4. STABLE PLATEAU: SHAPE 7/7, FACE 7/7, POSE 5-6, BLOOD 4. POSE swings between 'a star' (arms 5-35 out) and 'a clump' (0-14): set between, 8-22, hips 0-6. BLOOD: every round's first cause is the amount and spread (HEAVY_BLOOD, the owner's choice; BLOOD_LEADER is built and scored 6/5 when ON). The item cannot reach 9 on BLOOD without the owner's word.
+**DONE LIST status (PC 29 Nov):** pairs: done many rounds on the A06 (the PC capture is not possible: the Studio emulator is stuck on the A06, known); fps: ticked; score 9+: SHAPE 7, FACE 7, POSE 5-6, COLOUR PASS by pixels, BLOOD 4 (blocked on the owner's blood choice).
 **DONE LIST:**
 - [ ] 4 side-by-side pairs (standing; lying in purple blood; from above; the face close up), ours next to theirs, PC and A06 phone;
 - [ ] 2 blind reviewers score "looks the same" 9+ (the mean);
-- [ ] Phone fps with 9 bodies is not lower than before.
+- [x] Phone fps with 9 bodies is not lower than before: 9 own bodies (the phone budget), 4 shot for 15 s with the oval head skin, flat blood and KO_SPREAD on: 60 fps, p95 20 ms, worst 27 ms (gate before: 60 / 20 / 41); 0 errors (PC 29 Nov).
 
 ### 3. SCAN EXACTLY LIKE THE LEADER (ANATOMY_PLAN "S"; the references are `art/reference/leader_scan_injured.png`, `leader_scan_fine.png` and `leader_scan_sitting.png`)
 Split into steps in its State first:
