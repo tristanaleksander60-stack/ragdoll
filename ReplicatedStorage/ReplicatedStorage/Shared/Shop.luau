@@ -68,6 +68,13 @@ Shop.STARTER_PACK_TEXT = "The Revolver + 300 BOLTS" -- (AUDIT 27 Nov 5: no paid 
 -- What changed, newest first (the What's New window shows the top entry once per version).
 Shop.WHATS_NEW = table.freeze({
 	{
+		version = "0.80.8",
+		lines = {
+			"Phones: an arrow on the weapon bar shows all 10 slots",
+			"Fixed: an error after lots of shots",
+		},
+	},
+	{
 		version = "0.80.7",
 		lines = {
 			"EVERY weapon is open from the start!",
