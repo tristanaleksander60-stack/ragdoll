@@ -42,6 +42,12 @@ This file replaces every earlier order:
 
 ## 1. THE ORDER (work strictly top to bottom; the first item not DONE is NOW; nothing else is worked on)
 
+**OWNER 29 Nov (after scan), "this first", in this order:**
+- **A. Bugs:** (1) a black box shows when you shoot in X-ray (a dark square among the bone pieces); (2) ragdolls walk/run floating over the ground and the legs bug now and then; (3) DROP HERE: dropping a ragdoll at the bowling lane must start it at once, and the same on every other machine with that fault.
+- **B. Lag:** the game is still very laggy, X-ray too; shooting in X-ray must feel really satisfying.
+- **C. Tutorial like the leaders:** the same kind of tutorial the very biggest games have (only what the leader has; nothing extra).
+- **D. Everything where we lag behind the leader, 1:1:** physics and the small things, not only the X-ray.
+
 Each item has a DONE LIST. The item is DONE only when every line of its list is ticked in its State, with the capture or number. A step that fails is not the item failing: change the way and do the step again (rule 3).
 
 ### 1. STAGE TOOL (first, about 1 hour; it removes every "could not stage" for good)
@@ -132,6 +138,8 @@ Build `ServerScriptService/Server/Tests/Stage.luau`, Studio-only behind `Config.
 - [ ] 4 side-by-side pairs (standing; lying in purple blood; from above; the face close up), ours next to theirs, PC and A06 phone;
 - [ ] 2 blind reviewers score "looks the same" 9+ (the mean);
 - [x] Phone fps with 9 bodies is not lower than before: 9 own bodies (the phone budget), 4 shot for 15 s with the oval head skin, flat blood and KO_SPREAD on: 60 fps, p95 20 ms, worst 27 ms (gate before: 60 / 20 / 41); 0 errors (PC 29 Nov).
+
+**State (PC 29 Nov, 0.81.0): BUILT, in Studio, waiting for the owner's test.** Client/Scan + Shared/ScanVitals (checked: a sample with 3 chest/arm shots reads "Injured, upright", "Losing blood · Resents you", 134/87, collapsed right lung, broken ribs), hooks in LabCamera (scan pick before a shot), DummySkins.xrayOnly, XRayToggle (hands I and the chip to Scan), BodyCard (off), HudV3 (REVIVE over Shop). Not done: the world organ glow, the PC hit pill restyle, "by you" and falls in What happened.
 
 ### 3. SCAN EXACTLY LIKE THE LEADER (ANATOMY_PLAN "S"; the references are `art/reference/leader_scan_injured.png`, `leader_scan_fine.png` and `leader_scan_sitting.png`)
 Split into steps in its State first:
