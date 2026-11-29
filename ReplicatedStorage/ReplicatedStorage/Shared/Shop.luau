@@ -78,6 +78,7 @@ Shop.WHATS_NEW = table.freeze({
 			"Ragdolls wear coloured shirts now",
 			"Hit ragdolls grab where it hurts",
 			"Broken arms and legs hang loose",
+			"The KO stamp counts the broken bones",
 		},
 	},
 	{
