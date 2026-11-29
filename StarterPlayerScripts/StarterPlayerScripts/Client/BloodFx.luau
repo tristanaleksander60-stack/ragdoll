@@ -254,6 +254,17 @@ function BloodFx.splat(at: Vector3, radius: number, normal: Vector3?)
 		local cf = CFrame.fromMatrix(centre, up, tangent)
 		local size = Vector3.new(0.04, diameter, diameter)
 		local p = newPart(Enum.PartType.Cylinder, Vector3.new(0.04, diameter * 0.15, diameter * 0.15), piece.color, cf)
+		if FLAT then
+			-- (per-point round 6, both reviewers: "perfect round polka dots"; a Cylinder part is always round, so each piece is a
+			-- Block with a Cylinder SpecialMesh, which follows the part's size: a random oval, turned at random)
+			p.Shape = Enum.PartType.Block
+			local m = Instance.new("SpecialMesh")
+			m.MeshType = Enum.MeshType.Cylinder
+			m.Parent = p
+			local k = rng:NextNumber(0.55, 1)
+			size = Vector3.new(0.04, diameter, diameter * k)
+			p.CFrame = cf * CFrame.Angles(rng:NextNumber(0, math.pi * 2), 0, 0)
+		end
 		table.insert(parts, { part = p, size = size })
 	end
 	-- Pop: every piece on the same curve, so the ink never runs ahead of its blob.
