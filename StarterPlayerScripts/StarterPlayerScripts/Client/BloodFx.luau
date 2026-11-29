@@ -353,6 +353,9 @@ function BloodFx.burst(position: Vector3, power: number, direction: Vector3?)
 	local groundY = if hit then hit.Position.Y else position.Y - 30
 	local normal = if hit then hit.Normal else Vector3.yAxis
 	local count = math.clamp(math.floor(5 + 7 * power), 4, 20)
+	if (require(Shared:WaitForChild("Config")) :: any).BLOOD_LEADER then
+		count = math.min(count, 4) -- (BLOOD_LEADER, OFF until the owner picks it: the leader's 3-5 drops, not HEAVY_BLOOD's ~20)
+	end
 	local bias = if direction and direction.Magnitude > 0.01 then direction.Unit else Vector3.zero
 	local splatting = 0
 	for _ = 1, count do
@@ -416,6 +419,9 @@ function BloodFx.wound(position: Vector3, power: number, direction: Vector3?, he
 		if behind then
 			BloodFx.splat(behind.Position, math.clamp(0.6 + 0.4 * power, 0.6, 1.8), behind.Normal)
 		end
+	end
+	if (require(Shared:WaitForChild("Config")) :: any).BLOOD_LEADER then
+		count = math.min(count, 4) -- (BLOOD_LEADER, OFF until the owner picks it: the leader's 3-5 drops, not HEAVY_BLOOD's ~20)
 	end
 	for i = 1, count do
 		local size = rng:NextNumber(0.14, 0.28)
