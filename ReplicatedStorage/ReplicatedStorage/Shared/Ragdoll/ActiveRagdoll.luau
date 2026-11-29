@@ -3849,6 +3849,30 @@ function ActiveRagdoll.hit(model: Model, part: BasePart, impulse: Vector3, posit
 		if localImpulse.Magnitude > cap then
 			localImpulse = localImpulse.Unit * cap
 		end
+		-- (SHOT_VARIETY, owner 29 Nov "every shot must react differently in the physics": a round on a standing body gave the
+		-- struck part a fixed 35 % jerk, capped, and a limb was damped again, so the shots looked alike. Now each round: a
+		-- random share (35-90 %), up to 25 degrees off its line, an arm or a hand 40 % more, and a random spin on the struck
+		-- part that grows with the round. The limb speed guard (FLINCH_REL_MAX) still holds it to the body.)
+		if (GameConfig :: any).SHOT_VARIETY and localImpulse.Magnitude > 1e-3 then
+			local share = if rig.state == "Flinch" then (0.35 + 0.55 * math.random()) / 0.35 else 0.85 + 0.3 * math.random()
+			local armish = string.find(part.Name, "Arm") ~= nil or string.find(part.Name, "Hand") ~= nil
+			if armish then
+				share *= 1.4
+			end
+			local axis = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5)
+			axis = if axis.Magnitude > 1e-3 then axis.Unit else Vector3.yAxis
+			local turned = CFrame.fromAxisAngle(axis, math.rad(math.random() * 25)):VectorToWorldSpace(localImpulse)
+			localImpulse = turned * share
+			local most = cap * (if armish then 1.6 else 1.3)
+			if localImpulse.Magnitude > most then
+				localImpulse = localImpulse.Unit * most
+			end
+			local k = math.clamp(deltaV / 6, 0.6, 3)
+			local spinAxis = localImpulse.Unit:Cross(axis)
+			if spinAxis.Magnitude > 1e-3 and not part.Anchored then
+				part.AssemblyAngularVelocity += spinAxis.Unit * (2 + 6 * math.random()) * k
+			end
+		end
 		-- (Remembered: a death from this round falls away from it.)
 		local flat = Vector3.new(impulse.X, 0, impulse.Z)
 		if flat.Magnitude > 1e-3 then
