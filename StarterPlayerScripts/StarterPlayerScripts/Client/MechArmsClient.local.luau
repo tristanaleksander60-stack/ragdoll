@@ -92,7 +92,11 @@ end
 type Shown = { source: BasePart, ghost: BasePart, was: number, decals: { [Decal]: number }, guis: { [SurfaceGui]: boolean } }
 type Pulled = { model: Model, piece: string, shown: { Shown }, at: BasePart, body: BasePart, made: { Instance }, beams: { Beam }, t: CFrame, out: number, done: boolean }
 local pulled: Pulled? = nil
-local PULL_OUT = 1.5 -- studs it is out of its joint when it lets go
+-- (ARMS_STRETCH, owner 29 Nov: "stretch the chosen limb fully out and then back again, so we do not break rules"): the
+-- arms never tear a piece off; at full strain it springs back into place with a wobble, no blood, nothing comes off.
+local STRETCH = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).ARMS_STRETCH == true
+local snapping = false
+local PULL_OUT = if STRETCH then 2.4 else 1.5 -- studs it is out of its joint when it lets go (ARMS_STRETCH: stretched further, it comes back)
 local CHAIN = {
 	LeftArm = { "LeftUpperArm", "LeftLowerArm", "LeftHand" },
 	RightArm = { "RightUpperArm", "RightLowerArm", "RightHand" },
@@ -554,7 +558,7 @@ local function drawHint()
 		hint.Text = if touch then "PULL!" else "PULL the mouse away!"
 		stroke.Color = Color3.fromRGB(220, 40, 40)
 	else
-		hint.Text = if touch then "HOLD: RIP" else "Hold [Q] on a limb  \u{00B7}  [X] Take off machine"
+		hint.Text = if touch then (if STRETCH then "HOLD: STRETCH" else "HOLD: RIP") else "Hold [Q] on a limb  \u{00B7}  [X] Take off machine"
 		stroke.Color = Color3.fromRGB(235, 120, 30)
 	end
 end
@@ -713,6 +717,9 @@ RunService.Heartbeat:Connect(function(dt)
 	local g = grab
 	if not g then
 		bar.Visible = false
+		if snapping then
+			return -- (ARMS_STRETCH: the limb is springing back)
+		end
 		local p = pulled
 		if p then
 			if not p.model.Parent or not p.done or os.clock() - tornAt > 1.2 then
@@ -743,7 +750,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if rate > 0 then
 		g.kick = os.clock() + 0.05 -- (the claws tug)
 		local at = jointPoint(g.model, g.piece) or g.part.Position
-		if os.clock() >= nextSpurt then
+		if not STRETCH and os.clock() >= nextSpurt then
 			nextSpurt = os.clock() + 0.3 - strain * 0.18
 			burst(at, 4 + math.floor(strain * 14))
 		end
@@ -769,6 +776,28 @@ RunService.Heartbeat:Connect(function(dt)
 		if camera then
 			camera.CFrame *= CFrame.Angles(0, 0, math.rad((math.random() - 0.5) * 0.5 * strain))
 		end
+	end
+	if strain >= 1 and os.clock() - g.t0 > 0.4 and STRETCH then
+		-- (ARMS_STRETCH: fully out, then it springs back in half a second with a wobble, and the claws let go)
+		local model = g.model
+		release(false)
+		snapping = true
+		task.spawn(function()
+			local t0 = os.clock()
+			local last = t0
+			while os.clock() - t0 < 0.5 and pulled do
+				local now = os.clock()
+				local u = (now - t0) / 0.5
+				local s = (1 - u) * math.abs(math.cos(u * math.pi * 1.5))
+				stepPulled(s, lastClaw, now - last)
+				last = now
+				RunService.Heartbeat:Wait()
+			end
+			snapping = false
+			dropPulled()
+			remote:FireServer("Let", model)
+		end)
+		return
 	end
 	if strain >= 1 and os.clock() - g.t0 > 0.4 then
 		remote:FireServer("Tear", g.model, g.piece)

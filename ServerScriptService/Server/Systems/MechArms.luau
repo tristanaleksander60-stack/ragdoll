@@ -376,6 +376,9 @@ local function onTear(player: Player, kind: unknown, target: unknown, asked: unk
 		return
 	end
 	bk.n -= 1
+	if kind == "Tear" and (require(Shared:WaitForChild("Config")) :: any).ARMS_STRETCH then
+		return -- (ARMS_STRETCH, owner 29 Nov: the arms only stretch a limb, nothing is torn off)
+	end
 	if kind == "TakeOff" then
 		if player:GetAttribute("MechArms") == true then
 			MechArms.toggle(player)
