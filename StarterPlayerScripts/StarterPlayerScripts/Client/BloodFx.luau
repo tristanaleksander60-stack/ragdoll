@@ -264,6 +264,7 @@ function BloodFx.splat(at: Vector3, radius: number, normal: Vector3?)
 			local k = rng:NextNumber(0.55, 1)
 			size = Vector3.new(0.04, diameter, diameter * k)
 			p.CFrame = cf * CFrame.Angles(rng:NextNumber(0, math.pi * 2), 0, 0)
+			p.Color = piece.color:Lerp(Color3.new(0, 0, 0), 0.3) -- (measured: the mesh ovals rendered lighter, (129,103,186) vs the round (94,62,175))
 		end
 		table.insert(parts, { part = p, size = size })
 	end
