@@ -44,6 +44,8 @@ local Config = {
 	LIMP_ARM = true, -- owner 29 Nov: a broken arm bone shows without X-ray: the whole arm (shoulder, elbow, wrist) goes limp and dangles on physics (ActiveRagdoll.breakLimb); the extra joints do not count towards MAX_BROKEN
 	ARMS_PLAY_MIN = 15, -- owner 29 Nov ("time played", not likes): the mechanical arms unlock after this many minutes played in all (MechArms prompt)
 	ARMS_SIGN = true, -- owner 29 Nov: a wooden sign beside the arms stand by the spawn: PLAY 15 MIN, a mechanical-arm icon, MECHANICAL ARMS (MechArms.buildStand); the stand is kept (LabOwnerMap)
+	ARMS_PAID = true, -- owner 1 Dec "the mechanical arms cost Robux": once Shop.OFFERS MechArmsPass has an id, the stand sells the pass; players with ARMS_PLAY_MIN played at their first join after that keep them (ArmsKeep_v1); id 0 = earned by play time as before (MechArms.mayWear)
+	ARMS_HURL = true, -- owner 1 Dec "make the arms worth the money, without tearing limbs off": reach 26 (was 16) and letting go of Q hurls the held body the way the camera looks (MechArms "Throw", MechArmsClient)
 	BOARD_TOP20 = true, -- map round 2 (owner): the 4 leaderboards show the top 20 in a scrolling list, 5 rows in view (LeaderboardService)
 	SPAWN_UPRIGHT = true, -- OVERVIEW 0.5: ragdolls on the raised spawn plaza are set on top of it, upright, once the map stands (LabOwnerMap)
 	MACHINE_WATCHERS = true, -- OVERVIEW 0.7: a real ragdoll watching at the 4 machines nearest you (Systems/Watchers), light stand-ins at the rest (Client/WatcherStandIns); spots: Shared/WatchSpots
@@ -817,7 +819,7 @@ local Config = {
 		Kart = table.freeze({ speed = 58, reverse = 58, accel = 3.0, turn = 2.1 }), -- (V9-NOW 26: the go-kart, quick and twitchy)
 		Jeep = table.freeze({ speed = 56, reverse = 56, accel = 2.3, turn = 1.7 }), -- (owner 21 Nov 2026: the jeep on its own pad)
 		Bike = table.freeze({ speed = 44, reverse = 44, accel = 2.8, turn = 2.2 }), -- (BikeService)
-		Bicycle = table.freeze({ speed = 26, reverse = 12, accel = 2.4, turn = 2.4 }), -- (F76: the free pedal bicycle, slower than the motorbike)
+		Bicycle = table.freeze({ speed = 40, reverse = 18, accel = 3.2, turn = 2.4 }), -- (owner 1 Dec "make the bike faster": was 26, barely over walking 16) (F76: the free pedal bicycle, slower than the motorbike)
 		Wheelchair = table.freeze({ speed = 18, reverse = 8, accel = 2, turn = 2.6 }), -- (row 14: the 3 free wheelchairs)
 		Wheelchair2 = table.freeze({ speed = 18, reverse = 8, accel = 2, turn = 2.6 }),
 		Wheelchair3 = table.freeze({ speed = 18, reverse = 8, accel = 2, turn = 2.6 }),

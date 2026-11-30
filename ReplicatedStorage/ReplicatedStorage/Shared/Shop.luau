@@ -448,6 +448,9 @@ Shop.OFFERS = table.freeze({
 	table.freeze({ key = "Weapon_RPG", kind = "pass", name = "Rocket Tube", robux = 79, id = 0, gives = "The Rocket Tube, for good", stand = 7, weapon = "RPG" }),
 	table.freeze({ key = "Weapon_LaserRifle", kind = "pass", name = "Laser Rifle", robux = 79, id = 0, gives = "The Laser Rifle, for good", stand = 8, weapon = "LaserRifle" }),
 	table.freeze({ key = "AllEight", kind = "pass", name = "All 8 Weapons", robux = 299, id = 0, gives = "All 8 stand weapons, for good", stand = 0 }),
+	-- (ARMS_PAID, owner 1 Dec "the mechanical arms cost Robux, and better so they are worth it": grab further, stretch, HURL.
+	-- Until id is set the arms stay earned by ARMS_PLAY_MIN; players with that much play time keep them free: MechArms.)
+	table.freeze({ key = "MechArmsPass", kind = "pass", name = "Mechanical Arms", robux = 149, id = 0, gives = "Four steel arms on your back: grab ragdolls from far, stretch them and hurl them" }),
 })
 
 return table.freeze(Shop)

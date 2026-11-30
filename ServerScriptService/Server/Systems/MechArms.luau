@@ -17,7 +17,9 @@ local Zones = require(Shared:WaitForChild("Zones"))
 
 local MechArms = {}
 
-MechArms.REACH = 16 -- studs from your middle to the body's
+MechArms.REACH = if (require(Shared:WaitForChild("Config")) :: any).ARMS_HURL then 26 else 16 -- studs from your middle to the body's (ARMS_HURL: further)
+MechArms.HURL = 150 -- studs/s the arms throw a held body where you look (ARMS_HURL)
+MechArms.HURL_UP = 55
 MechArms.GAP = 0.7 -- s between two tears
 MechArms.ORDER = { "LeftArm", "RightArm", "LeftLeg", "RightLeg", "Head", "Waist" }
 MechArms.STAND_ANGLE = -35 -- degrees from the spawn's facing (left)
@@ -33,6 +35,82 @@ local lastTear: { [Player]: number } = {}
 
 local function lazy(name: string): any
 	return require(script.Parent:WaitForChild(name)) :: any
+end
+
+-- (ARMS_PAID, owner 1 Dec "the mechanical arms cost Robux"): once Shop.OFFERS MechArmsPass has an id, the arms are the
+-- pass's. Whoever had already earned them (ARMS_PLAY_MIN of play) at their first join after that keeps them for good:
+-- ArmsKeep_v1 holds true/false per UserId, written once. Before the id exists nothing changes (play time unlocks them).
+local function passOffer(): any?
+	for _, o in (require(Shared:WaitForChild("Shop")) :: any).OFFERS do
+		if o.key == "MechArmsPass" then
+			return o
+		end
+	end
+	return nil
+end
+function MechArms.paidLive(): boolean
+	local o = passOffer()
+	return (require(Shared:WaitForChild("Config")) :: any).ARMS_PAID == true and o ~= nil and (o.id or 0) ~= 0
+end
+local keep: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function loadKeep(player: Player)
+	if not MechArms.paidLive() or game:GetService("RunService"):IsStudio() then
+		return
+	end
+	task.spawn(function()
+		local okD, ds = pcall(function()
+			return game:GetService("DataStoreService"):GetDataStore("ArmsKeep_v1")
+		end)
+		if not okD then
+			return
+		end
+		local key = tostring(player.UserId)
+		local okG, v = pcall(function()
+			return ds:GetAsync(key)
+		end)
+		if not okG then
+			return
+		end
+		if type(v) == "boolean" then
+			keep[player] = v
+			return
+		end
+		local t0 = os.clock()
+		while player.Parent and not lazy("ProgressService").isLoaded(player) and os.clock() - t0 < 30 do
+			task.wait(0.5)
+		end
+		local played = lazy("ProgressService").playSecondsOf(player)
+		if not player.Parent or type(played) ~= "number" then
+			return -- (no profile read: decide another visit, never a wrong "no")
+		end
+		local need = (require(Shared:WaitForChild("Config")) :: any).ARMS_PLAY_MIN or 15
+		local yes = played >= need * 60
+		keep[player] = yes
+		pcall(function()
+			-- lihfolk-ignore: datastore-setasync-player (written once per UserId, a grandfather flag, never progress)
+			ds:SetAsync(key, yes, { player.UserId })
+		end)
+	end)
+end
+-- Whether this player may wear the arms now, and why not (nil when they may).
+function MechArms.mayWear(player: Player): (boolean, string?)
+	if player:GetAttribute("MechArms") == true then
+		return true, nil
+	end
+	if MechArms.paidLive() then
+		if player:GetAttribute("Offer_MechArmsPass") == true or keep[player] == true then
+			return true, nil
+		end
+		return false, "pass"
+	end
+	local need = (require(Shared:WaitForChild("Config")) :: any).ARMS_PLAY_MIN
+	if type(need) == "number" and need > 0 then
+		local played = lazy("ProgressService").playSecondsOf(player) or 0
+		if played < need * 60 then
+			return false, string.format("Play %d more min to unlock the MECHANICAL ARMS", math.max(1, math.ceil(need - played / 60)))
+		end
+	end
+	return true, nil
 end
 
 local function event(): RemoteEvent
@@ -258,16 +336,22 @@ function MechArms.buildStand(folder: Instance, origin: Vector3)
 	prompt.Triggered:Connect(function(player: Player)
 		-- (ARMS_PLAY_MIN, owner 29 Nov: the arms are earned by time played, not by likes: locked until the player has played
 		-- that many minutes in all; the sign beside the stand says it.)
-		local need = (require(Shared:WaitForChild("Config")) :: any).ARMS_PLAY_MIN
-		if type(need) == "number" and need > 0 and player:GetAttribute("MechArms") ~= true then
-			local played = lazy("ProgressService").playSecondsOf(player) or 0
-			if played < need * 60 then
-				local left = math.max(1, math.ceil(need - played / 60))
+		-- (ARMS_PAID, owner 1 Dec: once the pass is on sale, the stand offers it to whoever has not got the arms.)
+		local may, why = MechArms.mayWear(player)
+		if not may then
+			if why == "pass" then
+				local o = passOffer()
+				if o then
+					pcall(function()
+						game:GetService("MarketplaceService"):PromptGamePassPurchase(player, o.id)
+					end)
+				end
+			elseif why then
 				pcall(function()
-					lazy("ProgressService").notice(player, string.format("Play %d more min to unlock the MECHANICAL ARMS", left))
+					lazy("ProgressService").notice(player, why)
 				end)
-				return
 			end
+			return
 		end
 		if player:GetAttribute("MechArms") == true then
 			local okS, rec = pcall(function()
@@ -308,7 +392,8 @@ function MechArms.buildStand(folder: Instance, origin: Vector3)
 			list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 			list.VerticalAlignment = Enum.VerticalAlignment.Center
 			list.Parent = gui
-			for i, line in { { string.format("PLAY %d MIN", cfg.ARMS_PLAY_MIN), 0.22, Color3.fromRGB(255, 236, 200) }, { "\u{1F9BE}", 0.4, Color3.new(1, 1, 1) }, { "MECHANICAL ARMS", 0.24, Color3.fromRGB(255, 255, 255) } } do
+			local top = if MechArms.paidLive() then "R$ " .. tostring((passOffer() :: any).robux) else string.format("PLAY %d MIN", cfg.ARMS_PLAY_MIN) -- (ARMS_PAID: the price)
+			for i, line in { { top, 0.22, Color3.fromRGB(255, 236, 200) }, { "\u{1F9BE}", 0.4, Color3.new(1, 1, 1) }, { "MECHANICAL ARMS", 0.24, Color3.fromRGB(255, 255, 255) } } do
 				local t = Instance.new("TextLabel")
 				t.LayoutOrder = i
 				t.BackgroundTransparency = 1
@@ -363,9 +448,9 @@ local function letGo(model: Model)
 	end
 end
 
--- lihfolk-ignore: remote-unvalidated-args (kind is checked first: only TakeOff, Grab, Let and Tear pass)
 -- (AUDIT 27 Nov 7: a token bucket per player on this remote: 10 calls a second, a burst of 20; the rest is dropped)
 local tearBucket: { [Player]: { n: number, t: number } } = setmetatable({}, { __mode = "k" }) :: any
+-- lihfolk-ignore: remote-unvalidated-args (kind is checked first: only TakeOff, Grab, Let, Throw and Tear pass)
 local function onTear(player: Player, kind: unknown, target: unknown, asked: unknown)
 	local now = os.clock()
 	local bk = tearBucket[player] or { n = 20, t = now }
@@ -385,7 +470,7 @@ local function onTear(player: Player, kind: unknown, target: unknown, asked: unk
 		end
 		return
 	end
-	if (kind ~= "Tear" and kind ~= "Grab" and kind ~= "Let") or typeof(target) ~= "Instance" or not (target :: Instance):IsA("Model") then
+	if (kind ~= "Tear" and kind ~= "Grab" and kind ~= "Let" and kind ~= "Throw") or typeof(target) ~= "Instance" or not (target :: Instance):IsA("Model") then
 		return
 	end
 	local model = target :: Model
@@ -395,6 +480,43 @@ local function onTear(player: Player, kind: unknown, target: unknown, asked: unk
 	if kind == "Let" then
 		if held[model] and held[model].by == player then
 			letGo(model)
+		end
+		return
+	end
+	-- (ARMS_HURL, owner 1 Dec "make the arms worth the money, never tear limbs off"): let go of a held body and the arms
+	-- throw it the way you look (asked: a flat-ish direction), knocking it over; only a body you hold.
+	if kind == "Throw" then
+		local h = held[model]
+		if not (h and h.by == player) then
+			return
+		end
+		letGo(model)
+		if not (require(Shared:WaitForChild("Config")) :: any).ARMS_HURL then
+			return
+		end
+		local dir = if typeof(asked) == "Vector3" and (asked :: Vector3).Magnitude > 0.1 and (asked :: Vector3).Magnitude < 1e4 then (asked :: Vector3).Unit else nil
+		local ch = player.Character
+		local r = ch and ch:FindFirstChild("HumanoidRootPart")
+		if not dir and r and r:IsA("BasePart") then
+			dir = r.CFrame.LookVector
+		end
+		if not dir then
+			return
+		end
+		local flat = Vector3.new(dir.X, math.clamp(dir.Y, -0.2, 0.6), dir.Z)
+		flat = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zAxis
+		local pelvis = model:FindFirstChild("LowerTorso")
+		local point = if pelvis and pelvis:IsA("BasePart") then pelvis.Position else nil
+		if point then
+			event():FireAllClients("Reach", player, point)
+		end
+		pcall(function()
+			lazy("DummyControl").push(model, flat * MechArms.HURL + Vector3.new(0, MechArms.HURL_UP, 0), player)
+		end)
+		if point then
+			pcall(function()
+				lazy("FxService").hit(point, 70, "Launch")
+			end)
 		end
 		return
 	end
@@ -488,6 +610,10 @@ function MechArms.start()
 	task.spawn(function()
 		event().OnServerEvent:Connect(onTear)
 	end)
+	Players.PlayerAdded:Connect(loadKeep) -- (ARMS_PAID)
+	for _, player in Players:GetPlayers() do
+		loadKeep(player)
+	end
 	Players.PlayerAdded:Connect(function(player)
 		player.CharacterAdded:Connect(function()
 			if player:GetAttribute("MechArms") == true then

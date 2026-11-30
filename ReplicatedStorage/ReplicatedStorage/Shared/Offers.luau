@@ -56,6 +56,7 @@ Offers.GRANTS = table.freeze({
 	Weapon_RPG = table.freeze({ toys = { "#RPG" } }),
 	Weapon_LaserRifle = table.freeze({ toys = { "#LaserRifle" } }),
 	AllEight = table.freeze({ toys = { "#Nuke", "#PlasmaBlade", "#GoldenDeagle", "#Railgun", "#GravityGun", "#BlackHole", "#RPG", "#LaserRifle" } }),
+	MechArmsPass = table.freeze({}), -- (ARMS_PAID: the arms stand reads Offer_MechArmsPass: MechArms)
 } :: { [string]: Grant })
 
 Offers.byKey = {} :: { [string]: any }

@@ -26,8 +26,19 @@ if not (remote and remote:IsA("RemoteEvent")) then
 	return
 end
 
-local REACH = 16
+-- (ARMS_HURL, owner 1 Dec "worth the money, never tear limbs off": reach further, and letting go HURLS the body the way
+-- the camera looks; the server checks you hold it: MechArms "Throw")
+local HURL = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).ARMS_HURL == true
+local REACH = if HURL then 26 else 16
 local REACH_TIME = 0.55
+local function letOrThrow(model: Model)
+	local camera = workspace.CurrentCamera
+	if HURL and camera then
+		remote:FireServer("Throw", model, camera.CFrame.LookVector)
+	else
+		remote:FireServer("Let", model)
+	end
+end
 local HOLD_MAX = 10
 local BLOOD = Color3.fromRGB(140, 14, 24)
 local FLESH = Color3.fromRGB(160, 40, 52)
@@ -558,12 +569,13 @@ local function drawHint()
 		hint.Text = if touch then "PULL!" else "PULL the mouse away!"
 		stroke.Color = Color3.fromRGB(220, 40, 40)
 	else
-		hint.Text = if touch then (if STRETCH then "HOLD: STRETCH" else "HOLD: RIP") else "Hold [Q] on a limb  \u{00B7}  [X] Take off machine"
+		hint.Text = if HURL then (if touch then "HOLD: THROW" else "Hold [Q] on a ragdoll, let go to HURL  \u{00B7}  [X] Take off")
+			elseif touch then (if STRETCH then "HOLD: STRETCH" else "HOLD: RIP") else "Hold [Q] on a limb  \u{00B7}  [X] Take off machine"
 		stroke.Color = Color3.fromRGB(235, 120, 30)
 	end
 end
 
-local function release(tell: boolean)
+local function release(tell: boolean, throw: boolean?)
 	if tell then
 		dropPulled()
 	end
@@ -576,7 +588,9 @@ local function release(tell: boolean)
 			TweenService:Create(gash, TweenInfo.new(1.2), { Transparency = 1 }):Play()
 			game:GetService("Debris"):AddItem(gash, 1.3)
 		end
-		if tell then
+		if tell and throw and os.clock() - g.t0 > 0.25 then
+			letOrThrow(g.model) -- (ARMS_HURL: Q let go: hurl it)
+		elseif tell then
 			remote:FireServer("Let", g.model)
 		end
 	end
@@ -796,7 +810,7 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 			snapping = false
 			dropPulled()
-			remote:FireServer("Let", model)
+			letOrThrow(model) -- (ARMS_HURL: stretched full, then hurled)
 		end)
 		return
 	end
@@ -834,7 +848,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 end)
 UserInputService.InputEnded:Connect(function(input)
 	if (input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonL1) and grab and not touchGrab then
-		release(true)
+		release(true, true)
 	end
 end)
 if touch then
@@ -844,7 +858,7 @@ if touch then
 	end)
 	hint.MouseButton1Up:Connect(function()
 		if grab and touchGrab then
-			release(true)
+			release(true, true)
 		end
 	end)
 end
