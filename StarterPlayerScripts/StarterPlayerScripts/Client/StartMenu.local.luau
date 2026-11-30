@@ -129,7 +129,30 @@ local function button(word: string, sub: string, color: Color3, order: number): 
 	return b
 end
 local single = button("SINGLEPLAYER", "Your own lab", Color3.fromRGB(46, 160, 80), 1)
-local multi = button("MULTIPLAYER", "One lab with everyone", Color3.fromRGB(50, 120, 210), 2)
+local multi = button("MULTIPLAYER", "Everyone in the SAME lab", Color3.fromRGB(50, 120, 210), 2)
+-- (MENU_WARN, owner 1 Dec "choose before you load in, say everyone is in the same lab and warn of extreme chaos"): a red
+-- tag on the MULTIPLAYER button's top edge.
+do
+	local warn = Instance.new("TextLabel")
+	warn.Name = "Warn"
+	warn.AnchorPoint = Vector2.new(0.5, 0.5)
+	warn.Position = UDim2.new(0.5, 0, 0, 0)
+	warn.Size = UDim2.new(0.86, 0, 0, 26)
+	warn.BackgroundColor3 = Color3.fromRGB(215, 40, 40)
+	warn.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Heavy)
+	warn.TextScaled = true
+	warn.TextColor3 = Color3.new(1, 1, 1)
+	warn.Text = "\u{26A0}\u{FE0F} WARNING: EXTREME CHAOS!"
+	warn.ZIndex = 3
+	local wc = Instance.new("UICorner")
+	wc.CornerRadius = UDim.new(1, 0)
+	wc.Parent = warn
+	local wp = Instance.new("UIPadding")
+	wp.PaddingLeft, wp.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
+	wp.PaddingTop, wp.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
+	wp.Parent = warn
+	warn.Parent = multi
+end
 local note = Instance.new("TextLabel")
 note.BackgroundTransparency = 1
 note.AnchorPoint = Vector2.new(0.5, 0)
