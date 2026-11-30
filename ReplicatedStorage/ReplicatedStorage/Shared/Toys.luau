@@ -116,6 +116,20 @@ local PAID_EIGHT: { [string]: string } = {
 }
 local PAID_ORDER = { "Nuke", "PlasmaBlade", "GoldenDeagle", "Railgun", "GravityGun", "BlackHole", "RPG", "LaserRifle" }
 local PAID_AT = 1000000 -- (the lock: a rung nobody reaches; every locked-state check works unchanged)
+-- (PAID_LIVE, 30 Nov double check: a weapon is locked only once its own pass is on sale (Shop.OFFERS id), so a publish
+-- before the owner pastes the ids changes nothing for players. Studio locks them all, for testing. Shop requires nothing.)
+local PAID_LIVE: { [string]: boolean } = {}
+do
+	local okShop, Shop = pcall(require, script.Parent:WaitForChild("Shop"))
+	local studio = game:GetService("RunService"):IsStudio()
+	if okShop then
+		for _, o in (Shop :: any).OFFERS do
+			if o.weapon and (studio or (tonumber(o.id) or 0) > 0) then
+				PAID_LIVE[o.weapon] = true
+			end
+		end
+	end
+end
 local byId: { [string]: Toy } = {}
 
 local MAX_HIT_SPEED = 135 -- the hardest hit sets the power bar to full
@@ -193,7 +207,7 @@ local function add(id: string, spec: Spec)
 		se.unlockAt = early
 		spec = se
 	end
-	local paidKey = if (Config :: any).PAID_EIGHT then PAID_EIGHT[id] else nil
+	local paidKey = if (Config :: any).PAID_EIGHT and PAID_LIVE[id] then PAID_EIGHT[id] else nil
 	if paidKey then
 		local sp = table.clone(spec) :: any
 		sp.unlockAt = PAID_AT

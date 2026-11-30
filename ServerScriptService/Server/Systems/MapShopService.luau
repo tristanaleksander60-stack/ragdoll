@@ -428,6 +428,16 @@ function MapShopService.buildWeaponStand(into: Instance, origin: Vector3): Model
 		return nil
 	end
 	local studio = RunService:IsStudio()
+	-- (PAID_LIVE: live, no stand until a pass is on sale: "Coming soon" over weapons everyone still has would only confuse)
+	local anyLive = false
+	for _, o in STAND_LIST do
+		if (tonumber(o.id) or 0) > 0 then
+			anyLive = true
+		end
+	end
+	if not anyLive and not studio then
+		return nil
+	end
 	local stand = Instance.new("Model")
 	stand.Name = "WeaponStand"
 	local base = origin + MapShopService.STAND_AT -- (the plaza floor under the counter's middle)
