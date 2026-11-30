@@ -18,7 +18,9 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config")) :: any
-if Config.START_MENU == false then
+-- (OPEN_LAB, owner 30 Nov: the start place is one shared lab: no single/multi choice, straight into the new lab;
+-- MULTIPLAYER here sent you to the second place.)
+if Config.START_MENU == false or (Config.OPEN_LAB == true and game.PlaceId == Config.START_PLACE) then
 	return
 end
 local okT, tp = pcall(function()

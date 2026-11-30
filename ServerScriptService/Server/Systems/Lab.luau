@@ -2382,6 +2382,16 @@ function Lab.build()
 		-- Every avatar starts in its own lab (the plaza when there is none; a shared server's guests in the host's).
 		player.CharacterAdded:Connect(function(character)
 			local plot = plotOf[player] or guestOf[player]
+			-- (OPEN_LAB, owner 30 Nov "never spawn on the plaza": a body with no lab on a shared start server goes into the
+			-- shared lab (or hosts it), never left at the plaza's SpawnLocation.)
+			if not plot and (Config :: any).OPEN_LAB and game.PlaceId == (Config :: any).START_PLACE and game.PrivateServerId == "" then
+				Workspace:SetAttribute("SharedLab", true)
+				if not Lab.joinShared(player) then
+					claim(player)
+					Lab.joinShared(player)
+				end
+				plot = plotOf[player] or guestOf[player]
+			end
 			if plot then
 				task.defer(function()
 					if player.Character == character and (plotOf[player] or guestOf[player]) == plot then

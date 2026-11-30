@@ -36,7 +36,7 @@ PortalService.GAP = 3 -- s between two requests from one player
 local ADJECTIVES = { "ZIPPY", "FUZZY", "WOBBLY", "CRISPY", "SNEAKY", "BOUNCY", "SPICY", "GOOFY", "TURBO", "SLEEPY", "MIGHTY", "SQUISHY", "LUCKY", "FROSTY", "JOLLY", "RUSTY" }
 local ANIMALS = { "PUFFIN", "OTTER", "LLAMA", "WOMBAT", "GECKO", "PANDA", "BADGER", "GOOSE", "KOALA", "LOBSTER", "MOOSE", "NARWHAL", "PENGUIN", "RACCOON", "SLOTH", "WALRUS" }
 
-export type Entry = { id: string, name: string, region: string, players: number, max: number, t: number, shared: number? }
+export type Entry = { id: string, name: string, region: string, players: number, max: number, t: number, shared: number?, place: number? }
 
 -- A server's fun name from its job id (the same on every machine, never typed by anyone).
 function PortalService.nameOf(jobId: string): string
@@ -61,7 +61,7 @@ function PortalService.entry(): Entry
 			shared += 1
 		end
 	end
-	return { id = jobId(), name = PortalService.nameOf(jobId()), region = region, players = #Players:GetPlayers(), max = Players.MaxPlayers, t = os.time(), shared = shared }
+	return { id = jobId(), name = PortalService.nameOf(jobId()), region = region, players = #Players:GetPlayers(), max = Players.MaxPlayers, t = os.time(), shared = shared, place = game.PlaceId }
 end
 
 -- PLAY NOW's choice: the fullest server with room that is not this one (nil: none).
@@ -71,7 +71,9 @@ function PortalService.fullest(list: { Entry }, selfId: string): Entry?
 		-- (The most players in a shared lab first, then the most players: 23 Nov 2026, "nobody feels alone".)
 		local b = best
 		local better = b == nil or (e.shared or 0) > (b.shared or 0) or ((e.shared or 0) == (b.shared or 0) and e.players > b.players)
-		if e.id ~= selfId and e.players < e.max and better then
+		-- (OPEN_LAB, 30 Nov: only servers of the place PLAY NOW goes to; an old entry with no place is skipped then)
+		local placeOk = PortalService.targetPlace == nil or e.place == PortalService.targetPlace
+		if placeOk and e.id ~= selfId and e.players < e.max and better then
 			best = e
 		end
 	end
@@ -87,7 +89,11 @@ local listAt = 0
 -- place of the same experience, Config.MULTI_PLACE. 0 = one place only: Play is sent on, a second load.)
 local START_PLACE: number = (require(ReplicatedStorage.Shared.Config) :: any).START_PLACE
 local MULTI: number = (require(ReplicatedStorage.Shared.Config) :: any).MULTI_PLACE
-local multiPlace = if MULTI ~= 0 then MULTI else game.PlaceId
+-- (OPEN_LAB, owner 30 Nov "spawn in the new lab, see each other, never the old lab or the plaza": the start place IS
+-- the multiplayer now; MULTIPLAYER, PLAY NOW, JOIN and OWN go to start-place servers, never to the second place.)
+local OPEN_LAB = (require(ReplicatedStorage.Shared.Config) :: any).OPEN_LAB == true and START_PLACE ~= 0
+local multiPlace = if OPEN_LAB then START_PLACE elseif MULTI ~= 0 then MULTI else game.PlaceId
+PortalService.targetPlace = if OPEN_LAB then START_PLACE else nil :: number?
 local Config = require(ReplicatedStorage.Shared.Config)
 local function isPublic(): boolean
 	return game.PrivateServerId == "" and game.JobId ~= "" and (MULTI == 0 or game.PlaceId == MULTI)
@@ -498,7 +504,7 @@ local function onRequest(player: Player, kind: unknown, arg: unknown)
 		-- server is the fullest: the shared lab here.
 			-- (23 Nov 2026, owner: "load in as fast and lag-free as possible"): with anyone else on this server, the shared
 		-- lab here (no teleport); alone, the fullest multiplayer server.
-		if MULTI ~= 0 and game.PlaceId ~= MULTI then
+		if MULTI ~= 0 and game.PlaceId ~= MULTI and not OPEN_LAB then -- (OPEN_LAB: the shared lab is here)
 			go(player, "Multi", PortalService.fullest(PortalService.list(), jobId()))
 			return
 		end
