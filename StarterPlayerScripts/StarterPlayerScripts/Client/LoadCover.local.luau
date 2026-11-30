@@ -101,7 +101,15 @@ local function ready(): boolean
 	if player:GetAttribute("LabPlot") == nil and type(host) == "number" then
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if not (root and root:IsA("BasePart")) or Vector2.new(root.Position.X - origin.X, root.Position.Z - origin.Z).Magnitude > 90 then
+		-- (GUEST_READY, 30 Nov, live data: 9 of 9 visits after OPEN_LAB waited the whole cover, 6 left within 60 s. The owner's
+		-- map puts the spawn 130+ studs from the lab's origin, so "within 90 of the origin" never held for a guest. Now:
+		-- standing anywhere in the host's plot.)
+		local Zones = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Zones")) :: any
+		if not (root and root:IsA("BasePart")) then
+			return false
+		end
+		local here = Zones.plotAt(root.Position)
+		if here == nil or here == 0 or here ~= Zones.plotAt(origin) then
 			return false
 		end
 		local dummies = Workspace:FindFirstChild("Dummies")
@@ -189,11 +197,17 @@ pcall(function()
 		local why = ""
 		pcall(function()
 			local labs = Workspace:FindFirstChild("Labs")
-			local pf = labs and labs:FindFirstChild("Lab" .. tostring(player:GetAttribute("LabPlot")))
+			-- (GUEST_READY: a guest's lab is the host's: its plot and ragdolls count; "g1" marks a guest)
+			local host = player:GetAttribute("SharedGuest")
+			local guest = player:GetAttribute("LabPlot") == nil and type(host) == "number"
+			local hostPlayer = if guest then Players:GetPlayerByUserId(host :: number) else nil
+			local plotNo = if hostPlayer then hostPlayer:GetAttribute("LabPlot") else player:GetAttribute("LabPlot")
+			local ownerId = if guest then host else player.UserId
+			local pf = labs and labs:FindFirstChild("Lab" .. tostring(plotNo))
 			local dm = Workspace:FindFirstChild("Dummies")
 			local mine, dressed = 0, 0
 			for _, m in if dm then dm:GetChildren() else {} do
-				if m:GetAttribute("LabOwner") == player.UserId then
+				if m:GetAttribute("LabOwner") == ownerId then
 					mine += 1
 					if m:FindFirstChild("Skins") then
 						dressed += 1
@@ -203,6 +217,7 @@ pcall(function()
 			why = string.format("o%df%dm%dd%ds%d", if typeof(player:GetAttribute("LabOrigin")) == "Vector3" then 1 else 0,
 				if pf and pf:FindFirstChild("LabFloor", true) then 1 else 0, math.min(mine, 99), math.min(dressed, 99),
 				if ReplicatedStorage:FindFirstChild("DummySkin2") or ReplicatedStorage:FindFirstChild("DummySkin") then 1 else 0)
+				.. (if guest then "g1" else "")
 		end)
 		r:FireServer("Loaded", { at = os.clock() - t0, timedOut = os.clock() - t0 >= MAX_WAIT, why = why })
 	end
