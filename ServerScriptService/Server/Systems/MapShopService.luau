@@ -355,6 +355,8 @@ end)
 
 MapShopService.STAND_AT = Vector3.new(-23, 4, -145) -- (STAND_FREE 1 Dec: a free spot left-behind the spawn, facing it; placeStandFree moves it to the nearest free floor once the map stands) (from the lab's origin: the plaza is 4 high, the spawn at (0, -132))
 MapShopService.STAND_GAP = 4 -- studs between two items
+MapShopService.STAND_SPOT = Vector2.new(40, -70) :: Vector2? -- (owner 1 Dec: on the lawn between the gate flagpole and the sandcastle, lab-relative X, Z; placeStandFree)
+MapShopService.SPAWN_REL = Vector3.new(0, 4, -132) -- (the spawn from the lab origin, as LabOwnerMap passes it)
 
 local function standLabel(on: BasePart, title: string, price: string, gold: boolean)
 	local sign = Instance.new("BillboardGui")
@@ -507,11 +509,11 @@ function MapShopService.buildWeaponStand(into: Instance, origin: Vector3): Model
 	if bundle then
 		table.insert(rows[1], math.floor(#rows[1] / 2) + 1, bundle)
 	end
-	local placed: { { o: any, spot: CFrame } } = {}
+	local placed: { { o: any, row: number, spot: CFrame } } = {}
 	for r, row in rows do
 		for i, o in row do
 			local x = (i - (#row + 1) / 2) * MapShopService.STAND_GAP
-			table.insert(placed, { o = o, spot = if r == 1 then face * CFrame.new(x, 3.5, -1.3) else face * CFrame.new(x, 4.7, 1.3) })
+			table.insert(placed, { o = o, row = r, spot = if r == 1 then face * CFrame.new(x, 3.5, -1.3) else face * CFrame.new(x, 4.7, 1.3) })
 		end
 	end
 	for _, pl in placed do
@@ -540,6 +542,13 @@ function MapShopService.buildWeaponStand(into: Instance, origin: Vector3): Model
 			bg.Parent = box
 			local save = if (live or studio) and sum > o.robux then string.format("  (save %d)", sum - o.robux) else ""
 			standLabel(plinth, "ALL 8 WEAPONS", price .. save, true)
+		end
+		-- (STAND_FREE: the back row's labels stood behind the front row's: raised clear of them)
+		if pl.row == 2 then
+			local sign = plinth:FindFirstChild("StandSign")
+			if sign and sign:IsA("BillboardGui") then
+				sign.StudsOffsetWorldSpace += Vector3.new(0, 1.9, 0)
+			end
 		end
 		local p = prompt(plinth, if o.weapon then "Buy" else "Buy all 8", o.name, Enum.KeyCode.E, 0)
 		p.MaxActivationDistance = 7
@@ -596,7 +605,22 @@ function MapShopService.placeStandFree(stand: Model, spawnAt: Vector3, facing: V
 		end
 		return nil
 	end
-	-- (first the spawn plaza's own height, then any lab floor near it)
+	-- (owner 1 Dec "move it out between the flag and the sand tower so it does not take up so much of the spawn": first the
+	-- lawn at STAND_SPOT (lab-relative, between the gate's flagpole and the sandcastle), facing the spawn gate; the lawn is
+	-- the lab's own BaseplateEast, so this spot reads any flat floor)
+	local spot = MapShopService.STAND_SPOT
+	if spot then
+		local base = spawnAt - MapShopService.SPAWN_REL
+		local hit = Workspace:Raycast(Vector3.new(base.X + spot.X, spawnAt.Y + 40, base.Z + spot.Y), Vector3.new(0, -80, 0), rays)
+		if hit and hit.Normal.Y > 0.95 then
+			local pivot = CFrame.lookAt(hit.Position, Vector3.new(spawnAt.X, hit.Position.Y, spawnAt.Z))
+			if #Workspace:GetPartBoundsInBox(pivot * CFrame.new(0, 1 + tall / 2, 0), Vector3.new(long + 2, tall, deep + 2), params) == 0 then
+				stand:PivotTo(pivot)
+				return true
+			end
+		end
+	end
+	-- (then the spawn plaza's own height, then any lab floor near it)
 	for _, band in { 1.5, 12 } do
 	for dist = 26, 110, 6 do
 		for step = 0, 35 do
