@@ -84,6 +84,7 @@ export type Record = {
 	firstMissionDoneAt: number?,
 	used: { [string]: number }?, -- first-use second per machine, creature, map and event
 	friendsMax: number?, -- most Roblox friends in the server at once
+	peersMax: number?, -- (PEERS, 30 Nov) most other players in the server at once (0 = alone the whole visit)
 	screen: string?, -- what was on screen last: "play", "window", "chase", "objective"
 	stage: number?, -- V8 funnel: 1 Joined, 2 FirstHit, 3 FirstKO, 4 FirstLaunch, 5 FirstMission, 6 Min3, 7 Min5, 8 Min10
 }
@@ -536,6 +537,10 @@ function SessionStats.start()
 	local function countFriends()
 		for player, r in records do
 			if player.Parent then
+				local peers = #Players:GetPlayers() - 1
+				if peers > (r.peersMax or -1) then
+					r.peersMax = peers
+				end
 				local n = friendsHere(player)
 				if n > (r.friendsMax or 0) then
 					r.friendsMax = n
