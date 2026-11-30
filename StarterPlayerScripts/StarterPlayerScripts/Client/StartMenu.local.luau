@@ -20,7 +20,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config")) :: any
 -- (OPEN_LAB, owner 30 Nov: the start place is one shared lab: no single/multi choice, straight into the new lab;
 -- MULTIPLAYER here sent you to the second place.)
-if Config.START_MENU == false or (Config.OPEN_LAB == true and game.PlaceId == Config.START_PLACE) then
+-- (MENU_SKIP_TOUCH, owner 1 Dec "base it on phone and tablet, 99% of players": in the live data the phone and tablet
+-- visits that never shot left 7-31 s in, before playing; the big ragdoll games drop you straight in. On a touch screen
+-- the menu is skipped: singleplayer, as its default; MULTIPLAYER stays under ONLINE.)
+-- (Not KeyboardEnabled: an Android phone reports touch AND keyboard AND mouse, measured on the A06: MP_LABEL_SMALL.)
+local touchOnly = game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").GamepadEnabled
+if Config.START_MENU == false or (Config.OPEN_LAB == true and game.PlaceId == Config.START_PLACE)
+	or (Config.MENU_SKIP_TOUCH == true and touchOnly) then
 	return
 end
 local okT, tp = pcall(function()
