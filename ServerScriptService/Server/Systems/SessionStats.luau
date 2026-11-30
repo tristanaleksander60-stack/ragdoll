@@ -22,6 +22,7 @@ local Net = require(Shared:WaitForChild("Net"))
 local SessionStats = {}
 
 SessionStats.STORE = "Session_v1"
+SessionStats.STORE_BY_TIME = "SessionByTime_v1" -- (SESSION_BY_TIME: the same rows keyed by UTC hour first)
 
 export type Record = {
 	v: string, -- Config.Version
@@ -492,6 +493,16 @@ local function write(player: Player)
 		-- lihfolk-ignore: datastore-setasync-player (a write-once log row under a new key per visit, never player progress)
 		(s :: DataStore):SetAsync(key, r)
 	end)
+	-- (SESSION_BY_TIME, 30 Nov: Session_v1 keys start with the UserId, so reading the last hours meant listing every key
+	-- (75 000+, 40+ min). The same row also goes under "YYYYMMDDHH_uid_joined" (UTC), so ListKeysAsync(prefix) reads an
+	-- hour at once. Write-once, a new key per visit.)
+	if (Config :: any).SESSION_BY_TIME then
+		pcall(function()
+			local ds = DataStoreService:GetDataStore(SessionStats.STORE_BY_TIME)
+			-- lihfolk-ignore: datastore-setasync-player (a write-once log row under a new key per visit, never player progress)
+			ds:SetAsync(os.date("!%Y%m%d%H", r.joined) .. "_" .. key, r)
+		end)
+	end
 	pending -= 1
 end
 
