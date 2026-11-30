@@ -2357,6 +2357,10 @@ function Lab.build()
 		-- public servers are shared labs too, like the multiplayer place. A reserved server (SOLO) stays your own.)
 		if (Config :: any).OPEN_LAB and game.PlaceId == (Config :: any).START_PLACE and game.PrivateServerId == "" then
 			multi = true
+			-- (double check 30 Nov: the start place builds ONE lab; without SharedLab the host is only marked after its lab
+			-- is built, so a friend joining in that time found no host and no free lab: no lab at all. With it, claim marks
+			-- the host at once and the next one is its guest.)
+			Workspace:SetAttribute("SharedLab", true)
 		end
 		-- (Bug hunt, 23 Nov 2026: someone who came in through Play onto a multiplayer server is sent straight on to
 		-- a server of their own by PortalService: no lab and 18 ragdolls built for a second here, lagging the players

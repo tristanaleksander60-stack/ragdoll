@@ -335,200 +335,6 @@ function MapShopService.build(labOrigin: Vector3)
 end
 
 ------------------------------------------------------------------------------------------------
--- The weapon stand (PAID_EIGHT, owner 30 Nov: "a stand at the spawn where you can buy each of the 8 best weapons, or all
--- of them cheaper"). A wooden counter on the spawn plaza, to the side of the spawn (clear of the first two ragdolls 7
--- studs in front and the leaderboards behind): 8 weapons turning on their plinths and the gold ALL 8 box in the middle,
--- each with its name, its price and a Buy prompt (Roblox's own game pass prompt; OfferService opens the weapon). Fixed
--- text from Shop.OFFERS, nobody types here. Id 0 reads "Coming soon" live and is a TEST buy in Studio.
-
-local STAND: { [string]: any } = {}
-local STAND_LIST: { any } = {}
-for _, o in Shop.OFFERS do
-	if o.stand ~= nil then
-		STAND[o.key] = o
-		table.insert(STAND_LIST, o)
-	end
-end
-table.sort(STAND_LIST, function(a, b)
-	return a.stand < b.stand
-end)
-
-MapShopService.STAND_AT = Vector3.new(-27, 4, -133.5) -- (from the lab's origin: the plaza is 4 high, the spawn at (0, -132))
-MapShopService.STAND_GAP = 4 -- studs between two items
-
-local function standLabel(on: BasePart, title: string, price: string, gold: boolean)
-	local sign = Instance.new("BillboardGui")
-	sign.Name = "StandSign"
-	sign.Size = UDim2.fromScale(if gold then 4.6 else 3.8, 1.7) -- (in studs: it shrinks with distance)
-	sign.StudsOffsetWorldSpace = Vector3.new(0, if gold then 4.4 else 3.6, 0)
-	sign.MaxDistance = 50
-	sign.LightInfluence = 0
-	sign.Adornee = on
-	local card = Instance.new("Frame")
-	card.Size = UDim2.fromScale(1, 1)
-	card.BackgroundColor3 = if gold then Color3.fromRGB(60, 44, 10) else Color3.fromRGB(22, 24, 30)
-	card.BackgroundTransparency = 0.1
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0.2, 0)
-	c.Parent = card
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(255, 196, 90)
-	stroke.Thickness = if gold then 2 else 1
-	stroke.Parent = card
-	for i, text in { title, price } do
-		local t = Instance.new("TextLabel")
-		t.BackgroundTransparency = 1
-		t.Position = UDim2.fromScale(0.06, if i == 1 then 0.06 else 0.54)
-		t.Size = UDim2.fromScale(0.88, if i == 1 then 0.46 else 0.4)
-		t.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", if i == 1 then Enum.FontWeight.Heavy else Enum.FontWeight.Bold)
-		t.TextScaled = true
-		t.TextColor3 = if i == 1 then Color3.fromRGB(255, 255, 255) else Color3.fromRGB(120, 230, 140)
-		t.Text = text
-		t.Parent = card
-	end
-	card.Parent = sign
-	sign.Parent = on
-end
-
--- The weapon on its plinth (the same models the hands hold: ReplicatedStorage N7Assets.Weapons), turning slowly.
-local function standPiece(id: string, at: CFrame, into: Instance)
-	local assets = game:GetService("ReplicatedStorage"):FindFirstChild("N7Assets")
-	local weapons = assets and assets:FindFirstChild("Weapons")
-	local src = weapons and weapons:FindFirstChild(id)
-	if not (src and src:IsA("Model")) then
-		return
-	end
-	local m = src:Clone()
-	m.Name = "Show_" .. id
-	for _, d in m:GetDescendants() do
-		if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
-			d:Destroy()
-		elseif d:IsA("BasePart") then
-			d.Anchored = true
-			d.CanCollide = false
-			d.CanQuery = false
-			d.CanTouch = false
-			d.CastShadow = false
-		end
-	end
-	local _, s = m:GetBoundingBox()
-	local longest = math.max(s.X, s.Y, s.Z)
-	if longest > 0 then
-		m:ScaleTo(m:GetScale() * 2.8 / longest)
-	end
-	m:PivotTo(at)
-	local cf, s2 = m:GetBoundingBox()
-	m:PivotTo(m:GetPivot() + (at.Position - cf.Position) + Vector3.new(0, s2.Y / 2, 0))
-	CollectionService:AddTag(m, "BoothSpin")
-	m.Parent = into
-end
-
-function MapShopService.buildWeaponStand(into: Instance, origin: Vector3): Model?
-	if not (Config :: any).PAID_EIGHT or #STAND_LIST == 0 then
-		return nil
-	end
-	local studio = RunService:IsStudio()
-	local stand = Instance.new("Model")
-	stand.Name = "WeaponStand"
-	local base = origin + MapShopService.STAND_AT -- (the plaza floor under the counter's middle)
-	-- (The floor itself where the map has one: the plaza's top, within a few studs of the plan's height.)
-	local hit = Workspace:Raycast(base + Vector3.new(0, 20, 0), Vector3.new(0, -40, 0))
-	if hit and math.abs(hit.Position.Y - base.Y) < 3 then
-		base = Vector3.new(base.X, hit.Position.Y, base.Z)
-	end
-	-- (The counter faces the spawn, +X: its length runs along Z, its back board on the far side.)
-	local face = CFrame.lookAt(base, base + Vector3.xAxis)
-	local length = #STAND_LIST * MapShopService.STAND_GAP + 2
-	local wood = Color3.fromRGB(122, 84, 52)
-	part(stand, "Counter", Vector3.new(length, 3.2, 3), face * CFrame.new(0, 1.6, 0), wood, Enum.Material.WoodPlanks)
-	part(stand, "CounterTop", Vector3.new(length + 0.4, 0.3, 3.4), face * CFrame.new(0, 3.35, 0), Color3.fromRGB(40, 42, 48), Enum.Material.SmoothPlastic)
-	local back = part(stand, "BackBoard", Vector3.new(length, 6, 0.5), face * CFrame.new(0, 6.5, 1.6), Color3.fromRGB(30, 32, 38), Enum.Material.SmoothPlastic)
-	for _, x in { -length / 2, length / 2 } do
-		part(stand, "Post", Vector3.new(0.6, 12, 0.6), face * CFrame.new(x, 6, 1.6), wood, Enum.Material.Wood)
-	end
-	local title = part(stand, "Title", Vector3.new(16, 2.6, 0.4), face * CFrame.new(0, 11.2, 1.4), Color3.fromRGB(30, 32, 38), Enum.Material.SmoothPlastic)
-	local sg = Instance.new("SurfaceGui")
-	sg.Face = Enum.NormalId.Front
-	sg.PixelsPerStud = 24
-	sg.MaxDistance = 160
-	sg.LightInfluence = 0
-	local tt = Instance.new("TextLabel")
-	tt.BackgroundTransparency = 1
-	tt.Size = UDim2.fromScale(1, 1)
-	tt.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Heavy)
-	tt.TextScaled = true
-	tt.TextColor3 = Color3.fromRGB(255, 200, 70)
-	tt.Text = "WEAPON STAND"
-	tt.Parent = sg
-	sg.Parent = title
-	local glow = Instance.new("SurfaceLight")
-	glow.Face = Enum.NormalId.Front
-	glow.Range = 10
-	glow.Brightness = 1.2
-	glow.Color = Color3.fromRGB(255, 226, 170)
-	glow.Parent = back
-	-- (The ALL 8 price beside what the 8 cost one by one.)
-	local sum = 0
-	for _, o in STAND_LIST do
-		if o.weapon then
-			sum += o.robux
-		end
-	end
-	-- The items: the bundle in the middle, the weapons either side in their stand order.
-	local order: { any } = {}
-	local bundle: any = nil
-	for _, o in STAND_LIST do
-		if o.weapon then
-			table.insert(order, o)
-		else
-			bundle = o
-		end
-	end
-	if bundle then
-		table.insert(order, math.floor(#order / 2) + 1, bundle)
-	end
-	for i, o in order do
-		local x = (i - (#order + 1) / 2) * MapShopService.STAND_GAP
-		local spot = face * CFrame.new(x, 3.5, -0.2)
-		local plinth = part(stand, "Plinth_" .. o.key, Vector3.new(2.6, 0.3, 2.4), spot, Color3.fromRGB(20, 21, 26), Enum.Material.SmoothPlastic)
-		local rim = part(stand, "Rim_" .. o.key, Vector3.new(2.8, 0.1, 2.6), spot * CFrame.new(0, -0.1, 0), Color3.fromRGB(255, 196, 90), Enum.Material.Neon)
-		rim.CanCollide = false
-		local live = (tonumber(o.id) or 0) > 0
-		local price = if live then "\u{E002} " .. tostring(o.robux) elseif studio then "TEST \u{E002} " .. tostring(o.robux) else "Coming soon"
-		if o.weapon then
-			standPiece(o.weapon, spot * CFrame.new(0, 0.2, 0), stand)
-			standLabel(plinth, string.upper(o.name), price, false)
-		else
-			local box = part(stand, "AllEightBox", Vector3.new(2.2, 1.8, 2.2), spot * CFrame.new(0, 1.1, 0), Color3.fromRGB(240, 196, 60), Enum.Material.Foil)
-			box.CanCollide = false
-			local bg = Instance.new("SurfaceGui")
-			bg.Face = Enum.NormalId.Front -- (the side towards the spawn)
-			bg.PixelsPerStud = 40
-			bg.MaxDistance = 80
-			bg.LightInfluence = 0
-			local bt = tt:Clone()
-			bt.Text = "ALL 8"
-			bt.TextColor3 = Color3.fromRGB(60, 40, 0)
-			bt.Parent = bg
-			bg.Parent = box
-			local save = if (live or studio) and sum > o.robux then string.format("  (save %d)", sum - o.robux) else ""
-			standLabel(plinth, "ALL 8 WEAPONS", price .. save, true)
-		end
-		local p = prompt(plinth, if o.weapon then "Buy" else "Buy all 8", o.name, Enum.KeyCode.E, 0)
-		p.MaxActivationDistance = 7
-		p.Triggered:Connect(function(player: Player)
-			local c = player.Character
-			local r = c and c:FindFirstChild("HumanoidRootPart")
-			if r and r:IsA("BasePart") and (r.Position - plinth.Position).Magnitude < 12 then
-				MapShopService.buy(player, o.key)
-			end
-		end)
-	end
-	stand.Parent = into
-	return stand
-end
-
-------------------------------------------------------------------------------------------------
 -- Try and buy
 
 function MapShopService.try(player: Player, key: string): string?
@@ -558,7 +364,7 @@ function MapShopService.try(player: Player, key: string): string?
 end
 
 function MapShopService.buy(player: Player, key: string): string?
-	local o = BY_KEY[key] or STAND[key] -- (PAID_EIGHT: the weapon stand's passes too)
+	local o = BY_KEY[key]
 	if not o then
 		return "junk"
 	end
@@ -570,9 +376,6 @@ function MapShopService.buy(player: Player, key: string): string?
 	end
 	lastBuy[player] = now
 	if not sellable(o) then
-		if o.stand ~= nil then
-			lazy("ProgressService").notice(player, "Coming soon!")
-		end
 		return "noid"
 	end
 	local okClosing, closing = pcall(function()
@@ -584,22 +387,6 @@ function MapShopService.buy(player: Player, key: string): string?
 	if o.kind == "pass" and player:GetAttribute("Offer_" .. key) == true then
 		lazy("ProgressService").notice(player, "You own the " .. o.name .. "!")
 		return "owned"
-	end
-	if o.stand ~= nil then
-		-- (PAID_EIGHT: already yours some other way, AllEight, an ALL pass or Everything: never sold twice)
-		local PS = lazy("ProgressService")
-		local Toys = require(Shared:WaitForChild("Toys")) :: any
-		local all = true
-		for _, id in (if o.weapon then { o.weapon } else Toys.PAID_EIGHT) do
-			local t = Toys.byId[id]
-			if t and not PS.isUnlocked(player, t, true) then
-				all = false
-			end
-		end
-		if all then
-			PS.notice(player, if o.weapon then "The " .. o.name .. " is yours already!" else "All 8 are yours already!")
-			return "owned"
-		end
 	end
 	local id = tonumber(o.id) or 0
 	if id <= 0 then

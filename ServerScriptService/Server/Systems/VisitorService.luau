@@ -100,7 +100,17 @@ local function fill(player: Player)
 	local record = SessionStats.recordFor(player)
 	local cap = math.min(VisitorService.VISITORS, DeviceTier.caps(DeviceTier.of(record and record.plat)).visitors)
 	-- (Release 0.20.0: the VIP LAB pass, Shop.OFFERS: a few more of them. OfferService sets VipLab.)
-	if player:GetAttribute("VipLab") == true then
+	-- (OPEN_LAB, 30 Nov: in a shared lab a guest's VIP LAB counts for the host's lab, the one they play in.)
+	local vip = player:GetAttribute("VipLab") == true
+	if not vip and player:GetAttribute("SharedHost") == true then
+		for _, o in Players:GetPlayers() do
+			if o:GetAttribute("SharedGuest") == player.UserId and o:GetAttribute("VipLab") == true then
+				vip = true
+				break
+			end
+		end
+	end
+	if vip then
 		cap += Config.VIP_LAB_VISITORS
 	end
 	local want = cap - #list
