@@ -367,7 +367,11 @@ function DummyControl.stampServerHit(model: Model, by: number?)
 end
 
 -- gun: a gun's round (HitMath.gunOf): where it lands decides what the body does (round 3, M2).
-DummyControl.HANDOFF_GAP = 1.5
+-- (MP_CALM, owner 1 Dec "everyone lags badly in multiplayer, even on a good PC", at 60 fps: with several players shooting
+-- the same bodies the simulation went to each new hitter every 1.5 s, and every hand-over was a jump on every screen.
+-- Now at most every 6 s, and only to a hitter clearly nearer the body than the machine that runs it now.)
+DummyControl.HANDOFF_GAP = if (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).MP_CALM then 6 else 1.5
+DummyControl.HANDOFF_NEARER = 12 -- studs nearer than the current simulator (MP_CALM)
 local lastHandoff: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 function DummyControl.hit(model: Model, part: BasePart, impulse: Vector3, position: Vector3, maxBodySpeed: number?, by: Player?, gun: number?): string?
@@ -392,7 +396,22 @@ function DummyControl.hit(model: Model, part: BasePart, impulse: Vector3, positi
 	local current = owners[model]
 	if by and current and by ~= current and by.Parent and (by:GetAttribute("SharedGuest") ~= nil or by:GetAttribute("SharedHost") == true)
 		and model:GetAttribute("Mood") == nil -- (F93: never hand off a body in a mood: a kneeling CPR giver stays on one screen)
-		and os.clock() - (lastHandoff[model] or -math.huge) >= DummyControl.HANDOFF_GAP then
+		and os.clock() - (lastHandoff[model] or -math.huge) >= DummyControl.HANDOFF_GAP
+		and (function(): boolean
+			-- (MP_CALM: only to a hitter clearly nearer the body than its present simulator; one far off keeps it)
+			if not (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).MP_CALM then
+				return true
+			end
+			local pelvis = model:FindFirstChild("LowerTorso")
+			local function far(p: Player): number
+				local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+				if not (pelvis and pelvis:IsA("BasePart") and r and r:IsA("BasePart")) then
+					return math.huge
+				end
+				return (r.Position - pelvis.Position).Magnitude
+			end
+			return far(by) + DummyControl.HANDOFF_NEARER < far(current)
+		end)() then
 		lastHandoff[model] = os.clock()
 		DummyControl.setOwner(model, by)
 	end

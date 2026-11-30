@@ -1475,7 +1475,9 @@ function CrowdService.start(labOrigin: Vector3)
 	end
 	-- (23 Nov 2026: in singleplayer the plaza fills when someone comes near, and empties again: no people built at the join.)
 	local cfg = require(game:GetService("ReplicatedStorage").Shared.Config) :: any
-	local solo = cfg.MULTI_PLACE ~= 0 and game.PlaceId == cfg.START_PLACE
+	-- (MP_CALM, 1 Dec: on the multiplayer place too: the plaza's people only while someone is near, never all visit long on
+	-- a server that already runs everyone's shots and bodies)
+	local solo = (cfg.MULTI_PLACE ~= 0 and game.PlaceId == cfg.START_PLACE) or cfg.MP_CALM == true
 	if solo then
 		(plaza :: Zone).persistent = false
 	end
