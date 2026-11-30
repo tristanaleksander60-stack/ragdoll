@@ -262,7 +262,13 @@ local function go(player: Player, how: string, target: Entry?, auto: boolean?)
 	options:SetTeleportData((require(script.Parent:WaitForChild("JoinSign")) :: any).sign({ from = how })) -- (AUDIT 8: signed)
 	local ok, err = pcall(function()
 		local place = multiPlace
-		if how == "Solo" and MULTI ~= 0 then
+		if how == "Solo" and MULTI ~= 0 and (require(ReplicatedStorage.Shared.Config) :: any).OPEN_LAB then
+			-- (OPEN_LAB: the start place's public servers are shared labs now; SOLO is a reserved one of your own there)
+			place = START_PLACE
+			local code, sid = TeleportService:ReserveServer(START_PLACE)
+			options.ReservedServerAccessCode = code
+			task.spawn(listSolo, player, code, sid)
+		elseif how == "Solo" and MULTI ~= 0 then
 			place = START_PLACE -- (a server of size 1: your own)
 		elseif how == "Solo" or how == "Own" then
 			local code, sid = ownServer()

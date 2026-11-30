@@ -53,7 +53,7 @@ local function watch(p: Player)
 end
 
 function SoloHide.start()
-	if not Config.SOLO_HIDE then
+	if not Config.SOLO_HIDE or Config.OPEN_LAB then -- (OPEN_LAB: the start place is a shared lab now, everyone shows)
 		return
 	end
 	local multi = Config.MULTI_PLACE or 0

@@ -61,6 +61,7 @@ local Config = {
 	WALL_FAST_RESET = true, -- ledger: the brick wall rebuilds 12 s after the last hit (was 45) and its loose bricks fade after 10 s (was 30) (BrickWall)
 	BRICK_WALL = true, -- OVERVIEW 1d: the crash wall breaks one brick at a time with gravity (hybrid panels, sleeping debris, cap 50; Systems/BrickWall)
 	SOLO_HIDE = true, -- OVERVIEW 2 / F30: in the START place, other players (characters, name tags, sounds, effects) are hidden on this screen if a server ever holds 2+ (Client/SoloHide)
+	OPEN_LAB = true, -- owner 30 Nov "Ja, åbn laben" (209 visits, not one with a friend in the server): the start place's public servers are one shared lab like the multiplayer place (Lab onJoin, joinShared); replaces SOLO_HIDE and the server-of-1 there (the owner sets the start place's server size above 1); SOLO = a reserved server of your own (PortalService, HudV3)
 	M10_CANNON = true, -- MACHINES_10 3.1: the cannon's fuse spark + "Cover your ears!", then the landing distance pops ("123 studs!", NEW BEST, 1 in 20 GOLDEN) (Playground cannonWindUp/cannonScore)
 	RAGDOLL_NAV = true, -- OVERVIEW 0.95: every walk longer than 8 studs follows a PathfindingService path (radius 2, no-go lava/water/beds/rails), with a stuck guard (Systems/RagdollNav)
 	SIGNS_V2 = true, -- F39: every name sign is a framed board on 2 side posts (nothing across the text), in its room's material and colour, with bolts, an outlined chunky text and the room pictogram (LabOwnerMap signV2)

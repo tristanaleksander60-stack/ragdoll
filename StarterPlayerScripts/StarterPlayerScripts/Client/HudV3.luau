@@ -44,7 +44,8 @@ HudV3.DOCK = 6 -- px of the nav dock round its squares (24 Nov 2026 layout)
 -- (UI audit 21 Nov 2026: Shop and Lab only; WEAPONS is the bar's own slab, one button, not two.)
 -- (SOLO_BUTTON, owner 29 Nov: "no singleplayer portal in multiplayer; a singleplayer button there instead": on the multiplayer
 -- place a SOLO square sits under ONLINE and takes you to a server of your own.)
-local SOLO_HERE = (Config :: any).SOLO_BUTTON == true and ((Config :: any).MULTI_PLACE or 0) ~= 0 and game.PlaceId == (Config :: any).MULTI_PLACE
+local SOLO_HERE = (Config :: any).SOLO_BUTTON == true and ((Config :: any).MULTI_PLACE or 0) ~= 0 and (game.PlaceId == (Config :: any).MULTI_PLACE
+	or ((Config :: any).OPEN_LAB == true and game.PlaceId == (Config :: any).START_PLACE and game.PrivateServerId == "")) -- (OPEN_LAB: the start place is shared too)
 local LEFT_N = #require(script.Parent:WaitForChild("HudV3Layout")).LEFT + (if (Config :: any).MP_ICON then 1 else 0) + (if SOLO_HERE then 1 else 0) -- (F11: the Multiplayer square is in the same dock)
 
 local player = Players.LocalPlayer

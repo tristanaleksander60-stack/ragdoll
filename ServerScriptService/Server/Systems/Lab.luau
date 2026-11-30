@@ -2353,6 +2353,11 @@ function Lab.build()
 		if multiId ~= 0 and game.PlaceId == multiId and game.PrivateServerId == "" then
 			multi = true -- (the multiplayer place: one shared lab for everyone in it)
 		end
+		-- (OPEN_LAB, owner 30 Nov "Ja, åbn laben": 209 visits, not one with a friend in the server; the start place's
+		-- public servers are shared labs too, like the multiplayer place. A reserved server (SOLO) stays your own.)
+		if (Config :: any).OPEN_LAB and game.PlaceId == (Config :: any).START_PLACE and game.PrivateServerId == "" then
+			multi = true
+		end
 		-- (Bug hunt, 23 Nov 2026: someone who came in through Play onto a multiplayer server is sent straight on to
 		-- a server of their own by PortalService: no lab and 18 ragdolls built for a second here, lagging the players
 		-- who stay. If that teleport fails, PortalService calls Lab.ensureLab.)
