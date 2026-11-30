@@ -1077,6 +1077,7 @@ local Config = {
 	SHOT_FLINCH = true,
 	SHOT_ONE_KILL_POWER = 2.4,
 	PAID_EIGHT = true, -- owner 30 Nov "the 8 best weapons locked and sold for Robux, a stand at the spawn, each one or all of them cheaper": overrides ALL_OPEN for these 8 only (Toys.PAID_EIGHT): game passes Shop.OFFERS Weapon_<id> and AllEight, never from the KO ladder, eggs, BOLTS or the Weapon product; the stand: MapShopService.buildWeaponStand
+	PAID_KEEP_OLD = true, -- 30 Nov (dislike guard for PAID_EIGHT): every player with a save from before 0.84.1 keeps the 8 paid weapons for good (ProgressService.grandfather, ladder 9); only new players buy them at the stand
 	NEAR_WALK = true, -- 30 Nov (NEAR_THREE still showed 6 near: every body in view was kept): a body in view 20+ studs off, not yours, walks to a machine's watch slot, one per step (RagdollDirector capStep)
 	SPAWN_CAMERA = true, -- 30 Nov (measured in a Play: 0 ragdolls on screen at 2, 6 and 10 s): after the lab spawn move the camera is turned behind the avatar, the way the spawn faces (Client/SpawnCamera, Lab placeOnPlot); the first two chatters stand in front of that
 	NEWCOMER_DAMAGE = 2.5,

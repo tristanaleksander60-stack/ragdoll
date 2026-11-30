@@ -103,7 +103,7 @@ export type Goals = { day: number, p: { number }, claimed: { boolean }, bonus: b
 -- went from 3 up among the hardest; a profile from before keeps both as it had them.
 -- Ladder 6 (V9-3b, Config.LADDER_V9, 21 Nov 2026): the rungs above the first ones were stretched; a
 -- profile from before keeps every weapon its takedowns had reached on the old rungs (Toys.V8_UNLOCK).
-local LADDER = if (Config :: any).BOW and (Config :: any).LADDER_V9 and (Config :: any).START_BAR_V9 then 8 elseif (Config :: any).LADDER_V9 and (Config :: any).START_BAR_V9 then 6 elseif (Config :: any).START_BAR_V9 then 5 else 4
+local LADDER = if (Config :: any).PAID_EIGHT and (Config :: any).PAID_KEEP_OLD then 9 elseif (Config :: any).BOW and (Config :: any).LADDER_V9 and (Config :: any).START_BAR_V9 then 8 elseif (Config :: any).LADDER_V9 and (Config :: any).START_BAR_V9 then 6 elseif (Config :: any).START_BAR_V9 then 5 else 4
 local ROUND5_STARTERS = { "Bat", "Crowbar", "Shove" } -- (on everyone's bar before round 5)
 -- Ladder 4 (V8-0.3, Config.V8_START_BAR): Poke, Shove, Slap and Heal moved up the ladder. What a
 -- player had already earned on their old rungs stays theirs (blind review, 21 Nov).
@@ -1781,6 +1781,13 @@ function ProgressService.grandfather(profile: Profile, takedowns: number, eggs: 
 	end
 	if was < 8 and takedowns >= 4 then
 		profile.owned.Portal = true -- (23 Nov 2026: it opened at 4; now it is hard to get, and whoever had it keeps it)
+	end
+	if was < 9 and (Config :: any).PAID_EIGHT and (Config :: any).PAID_KEEP_OLD then
+		-- (PAID_KEEP_OLD, 30 Nov: everyone with a save from before the weapon stand had the 8 open (ALL_OPEN, or reached on the
+		-- ladder): they keep them for good; only new players find them at the stand. Never a dislike for taking them away.)
+		for _, id in Toys.PAID_EIGHT do
+			profile.owned[id] = true
+		end
 	end
 	profile.ladder = LADDER
 end
