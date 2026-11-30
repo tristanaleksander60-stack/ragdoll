@@ -464,6 +464,25 @@ local ZAP_COLORS = { Color3.fromRGB(255, 250, 140), Color3.fromRGB(255, 255, 255
 local POP_COLORS = { Color3.fromRGB(255, 90, 170), Color3.fromRGB(255, 200, 230), Color3.fromRGB(255, 255, 255) }
 local HOLE_COLORS = { Color3.fromRGB(150, 90, 255), Color3.fromRGB(60, 30, 120), Color3.fromRGB(220, 200, 255) }
 local localUserId = game:GetService("Players").LocalPlayer.UserId
+-- (FULL_SERVER_FX, owner 30 Nov "lag-free even with full servers": with OPEN_LAB up to a server of players shoot in one lab;
+-- every small hit and shot of the OTHERS was drawn here with no limit (8 players on auto guns: 50-80 a second on a phone).
+-- They now get a budget per second by this screen's Quality level (QualityGovernor 0-3). Our own, the world's (0) and
+-- every other kind (blasts, landings, breaks) are never dropped.)
+local OTHERS_PER_S = { [0] = 8, [1] = 14, [2] = 24, [3] = 40 }
+local othersAt, othersN = 0, 0
+local function othersBudget(): boolean
+	local now = os.clock()
+	if now - othersAt >= 1 then
+		othersAt, othersN = now, 0
+	end
+	local q = game:GetService("Players").LocalPlayer:GetAttribute("Quality")
+	local cap = OTHERS_PER_S[if type(q) == "number" then math.clamp(math.floor(q), 0, 3) else 2]
+	if othersN >= cap then
+		return false
+	end
+	othersN += 1
+	return true
+end
 -- Our own taps already played locally: one entry per tap, so a fast double tap skips both echoes.
 local predicted: { [string]: { number } } = {}
 local PREDICT_EXPIRY = 2 -- s an own tap waits for its echo (round 4, M10: up from 1, for high ping)
@@ -1235,6 +1254,10 @@ local function onFx(kind: string, position: Vector3, speed: number, toyId: strin
 	if kind == "BombFall" then
 		bombFall(position, speed)
 		return
+	end
+	if (kind == "Hit" or kind == "Shot") and not priority and type(sourceUserId) == "number" and sourceUserId ~= 0 and sourceUserId ~= localUserId
+		and not (type(toyId) == "string" and isBig(toyId)) and (require(Shared:WaitForChild("Config")) :: any).FULL_SERVER_FX and not othersBudget() then
+		return -- (FULL_SERVER_FX: another player's small moment over this second's budget)
 	end
 	-- Everyone in earshot looks round (our own predicted ones too, and again when they come back).
 	local heardToy = if type(toyId) == "string" then Toys.byId[toyId] else nil
