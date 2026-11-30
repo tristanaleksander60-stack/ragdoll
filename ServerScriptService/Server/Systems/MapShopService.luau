@@ -353,7 +353,7 @@ table.sort(STAND_LIST, function(a, b)
 	return a.stand < b.stand
 end)
 
-MapShopService.STAND_AT = Vector3.new(-27, 4, -133.5) -- (from the lab's origin: the plaza is 4 high, the spawn at (0, -132))
+MapShopService.STAND_AT = Vector3.new(-23, 4, -145) -- (STAND_FREE 1 Dec: a free spot left-behind the spawn, facing it; placeStandFree moves it to the nearest free floor once the map stands) (from the lab's origin: the plaza is 4 high, the spawn at (0, -132))
 MapShopService.STAND_GAP = 4 -- studs between two items
 
 local function standLabel(on: BasePart, title: string, price: string, gold: boolean)
@@ -448,15 +448,19 @@ function MapShopService.buildWeaponStand(into: Instance, origin: Vector3): Model
 	end
 	-- (The counter faces the spawn, +X: its length runs along Z, its back board on the far side.)
 	local face = CFrame.lookAt(base, base + Vector3.xAxis)
-	local length = #STAND_LIST * MapShopService.STAND_GAP + 2
+	-- (STAND_FREE, 1 Dec: two rows, 22 studs wide instead of one 38-stud row: the long one fitted nowhere on the spawn
+	-- plaza without standing through something. Front row low, back row on a raised step.)
+	local perRow = math.ceil(#STAND_LIST / 2)
+	local length = perRow * MapShopService.STAND_GAP + 2
 	local wood = Color3.fromRGB(122, 84, 52)
-	part(stand, "Counter", Vector3.new(length, 3.2, 3), face * CFrame.new(0, 1.6, 0), wood, Enum.Material.WoodPlanks)
-	part(stand, "CounterTop", Vector3.new(length + 0.4, 0.3, 3.4), face * CFrame.new(0, 3.35, 0), Color3.fromRGB(40, 42, 48), Enum.Material.SmoothPlastic)
-	local back = part(stand, "BackBoard", Vector3.new(length, 6, 0.5), face * CFrame.new(0, 6.5, 1.6), Color3.fromRGB(30, 32, 38), Enum.Material.SmoothPlastic)
+	part(stand, "Counter", Vector3.new(length, 3.2, 5.4), face * CFrame.new(0, 1.6, 0), wood, Enum.Material.WoodPlanks)
+	part(stand, "CounterTop", Vector3.new(length + 0.4, 0.3, 5.8), face * CFrame.new(0, 3.35, 0), Color3.fromRGB(40, 42, 48), Enum.Material.SmoothPlastic)
+	part(stand, "Riser", Vector3.new(length, 1.2, 2.6), face * CFrame.new(0, 4.1, 1.3), Color3.fromRGB(40, 42, 48), Enum.Material.SmoothPlastic)
+	local back = part(stand, "BackBoard", Vector3.new(length, 6, 0.5), face * CFrame.new(0, 7.2, 2.8), Color3.fromRGB(30, 32, 38), Enum.Material.SmoothPlastic)
 	for _, x in { -length / 2, length / 2 } do
-		part(stand, "Post", Vector3.new(0.6, 12, 0.6), face * CFrame.new(x, 6, 1.6), wood, Enum.Material.Wood)
+		part(stand, "Post", Vector3.new(0.6, 12.6, 0.6), face * CFrame.new(x, 6.3, 2.8), wood, Enum.Material.Wood)
 	end
-	local title = part(stand, "Title", Vector3.new(16, 2.6, 0.4), face * CFrame.new(0, 11.2, 1.4), Color3.fromRGB(30, 32, 38), Enum.Material.SmoothPlastic)
+	local title = part(stand, "Title", Vector3.new(16, 2.6, 0.4), face * CFrame.new(0, 11.8, 2.6), Color3.fromRGB(30, 32, 38), Enum.Material.SmoothPlastic)
 	local sg = Instance.new("SurfaceGui")
 	sg.Face = Enum.NormalId.Front
 	sg.PixelsPerStud = 24
@@ -494,12 +498,25 @@ function MapShopService.buildWeaponStand(into: Instance, origin: Vector3): Model
 			bundle = o
 		end
 	end
-	if bundle then
-		table.insert(order, math.floor(#order / 2) + 1, bundle)
-	end
+	-- (STAND_FREE two rows: the front row holds the first half with the bundle in its middle, the back row the rest)
+	local front = math.ceil(#order / 2)
+	local rows: { { any } } = { {}, {} }
 	for i, o in order do
-		local x = (i - (#order + 1) / 2) * MapShopService.STAND_GAP
-		local spot = face * CFrame.new(x, 3.5, -0.2)
+		table.insert(rows[if i <= front then 1 else 2], o)
+	end
+	if bundle then
+		table.insert(rows[1], math.floor(#rows[1] / 2) + 1, bundle)
+	end
+	local placed: { { o: any, spot: CFrame } } = {}
+	for r, row in rows do
+		for i, o in row do
+			local x = (i - (#row + 1) / 2) * MapShopService.STAND_GAP
+			table.insert(placed, { o = o, spot = if r == 1 then face * CFrame.new(x, 3.5, -1.3) else face * CFrame.new(x, 4.7, 1.3) })
+		end
+	end
+	for _, pl in placed do
+		local o = pl.o
+		local spot = pl.spot
 		local plinth = part(stand, "Plinth_" .. o.key, Vector3.new(2.6, 0.3, 2.4), spot, Color3.fromRGB(20, 21, 26), Enum.Material.SmoothPlastic)
 		local rim = part(stand, "Rim_" .. o.key, Vector3.new(2.8, 0.1, 2.6), spot * CFrame.new(0, -0.1, 0), Color3.fromRGB(255, 196, 90), Enum.Material.Neon)
 		rim.CanCollide = false
@@ -534,8 +551,78 @@ function MapShopService.buildWeaponStand(into: Instance, origin: Vector3): Model
 			end
 		end)
 	end
+	stand.WorldPivot = face -- (STAND_FREE: the pivot on the floor, LookVector = the counter's front)
 	stand.Parent = into
 	return stand
+end
+
+-- (STAND_FREE, owner 1 Dec "fix ASAP so things in the spawn do not stand on top of each other"): the counter stood at a
+-- fixed spot from the plan, through the arms stand and its sign, the fountain and the plaza rail. Once the map stands,
+-- it is moved to the nearest free floor round the spawn: nothing above the floor in its box (2 studs of room round it),
+-- level floor under it, and never in the spawn camera's view (40 degrees each side of where the spawn faces), turned to
+-- face the spawn. No free spot: it stays where it is.
+function MapShopService.placeStandFree(stand: Model, spawnAt: Vector3, facing: Vector3?)
+	if not stand.Parent then
+		return false
+	end
+	local look = if facing and facing.Magnitude > 0.1 then Vector3.new(facing.X, 0, facing.Z).Unit else Vector3.zAxis
+	local _, size = stand:GetBoundingBox()
+	local long = math.max(size.X, size.Z)
+	local deep = math.min(size.X, size.Z)
+	local tall = size.Y
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip: { Instance } = { stand }
+	local dummies = Workspace:FindFirstChild("Dummies")
+	if dummies then
+		table.insert(skip, dummies)
+	end
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	params.FilterDescendantsInstances = skip
+	local rays = RaycastParams.new()
+	rays.FilterType = Enum.RaycastFilterType.Exclude
+	rays.FilterDescendantsInstances = skip
+	rays.RespectCanCollide = true
+	-- (measured 1 Dec in a Play: the open ground beyond the gate is a Baseplate, outside the lab; a rail's flat top read
+	-- as floor: neither counts)
+	local function floorAt(x: number, z: number): Vector3?
+		local hit = Workspace:Raycast(Vector3.new(x, spawnAt.Y + 40, z), Vector3.new(0, -80, 0), rays)
+		if hit and hit.Normal.Y > 0.95 and not string.find(hit.Instance.Name, "^Baseplate") and not string.find(hit.Instance.Name, "Rail") then
+			return hit.Position
+		end
+		return nil
+	end
+	-- (first the spawn plaza's own height, then any lab floor near it)
+	for _, band in { 1.5, 12 } do
+	for dist = 26, 110, 6 do
+		for step = 0, 35 do
+			local a = math.rad(step * 10)
+			local dir = Vector3.new(math.sin(a), 0, math.cos(a))
+			if dir:Dot(look) < math.cos(math.rad(40)) then
+				local at = Vector3.new(spawnAt.X, 0, spawnAt.Z) + dir * dist
+				local floor = floorAt(at.X, at.Z)
+				if floor and math.abs(floor.Y - spawnAt.Y) < band then
+					local pivot = CFrame.lookAt(floor, Vector3.new(spawnAt.X, floor.Y, spawnAt.Z))
+					-- (the counter runs across the way it faces: its long side is the pivot's X)
+					local box = pivot * CFrame.new(0, 1 + tall / 2, 0)
+					local ok = #Workspace:GetPartBoundsInBox(box, Vector3.new(long + 4, tall, deep + 4), params) == 0
+					-- (level floor at both ends too: never hanging off a step)
+					local e1 = floorAt((pivot * CFrame.new(-long / 2, 0, 0)).Position.X, (pivot * CFrame.new(-long / 2, 0, 0)).Position.Z)
+					local e2 = floorAt((pivot * CFrame.new(long / 2, 0, 0)).Position.X, (pivot * CFrame.new(long / 2, 0, 0)).Position.Z)
+					if ok and e1 and e2 and math.abs(e1.Y - floor.Y) < 0.6 and math.abs(e2.Y - floor.Y) < 0.6 then
+						stand:PivotTo(pivot)
+						return true
+					end
+				end
+			end
+		end
+	end
+	end
+	return false
 end
 
 ------------------------------------------------------------------------------------------------

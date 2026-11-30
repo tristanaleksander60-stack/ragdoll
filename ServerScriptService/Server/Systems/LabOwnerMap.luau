@@ -2738,6 +2738,25 @@ local function hideOld(folder: Instance, o: Vector3)
 			end
 		end)
 	end
+	-- (STAND_FREE, owner 1 Dec "fix ASAP so things in the spawn do not stand on top of each other": the weapon stand stood
+	-- through the arms stand, its sign, the fountain and the rail. After the arms stand has moved, it goes to the nearest
+	-- free floor round the spawn, out of the spawn camera's view: MapShopService.placeStandFree.)
+	task.spawn(function()
+		local PlanSpot = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("PlanSpot")) :: any
+		local sp = PlanSpot.at("Spawn", Vector2.new(0, -132))
+		local t0 = os.clock()
+		task.wait(8)
+		local stand = folder:FindFirstChild("WeaponStand")
+		while not stand and os.clock() - t0 < 40 do
+			task.wait(1)
+			stand = folder:FindFirstChild("WeaponStand")
+		end
+		if stand and stand:IsA("Model") then
+			pcall(function()
+				require(script.Parent:WaitForChild("MapShopService")).placeStandFree(stand, o + Vector3.new(sp.X, 4, sp.Y), Vector3.zAxis)
+			end)
+		end
+	end)
 	local labs = Workspace:FindFirstChild("Labs")
 	for _, plot in if labs then labs:GetChildren() else {} do
 		local fl = plot:FindFirstChild("LabFloor", true)
