@@ -184,7 +184,27 @@ pcall(function()
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	local r = remotes and remotes:FindFirstChild("Session")
 	if r and r:IsA("RemoteEvent") then
-		r:FireServer("Loaded", { at = os.clock() - t0, timedOut = os.clock() - t0 >= MAX_WAIT })
+		-- (LOAD_WHY, 30 Nov: 18% of visits (mostly phones) hit MAX_WAIT; which step was missing: o = lab origin known,
+		-- f = lab floor here, m = own ragdolls here, d = dressed ones, s = skin template loaded; e.g. "o1f1m3d0s1")
+		local why = ""
+		pcall(function()
+			local labs = Workspace:FindFirstChild("Labs")
+			local pf = labs and labs:FindFirstChild("Lab" .. tostring(player:GetAttribute("LabPlot")))
+			local dm = Workspace:FindFirstChild("Dummies")
+			local mine, dressed = 0, 0
+			for _, m in if dm then dm:GetChildren() else {} do
+				if m:GetAttribute("LabOwner") == player.UserId then
+					mine += 1
+					if m:FindFirstChild("Skins") then
+						dressed += 1
+					end
+				end
+			end
+			why = string.format("o%df%dm%dd%ds%d", if typeof(player:GetAttribute("LabOrigin")) == "Vector3" then 1 else 0,
+				if pf and pf:FindFirstChild("LabFloor", true) then 1 else 0, math.min(mine, 99), math.min(dressed, 99),
+				if ReplicatedStorage:FindFirstChild("DummySkin2") or ReplicatedStorage:FindFirstChild("DummySkin") then 1 else 0)
+		end)
+		r:FireServer("Loaded", { at = os.clock() - t0, timedOut = os.clock() - t0 >= MAX_WAIT, why = why })
 	end
 end)
 local fade = TweenInfo.new(0.5)

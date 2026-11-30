@@ -344,6 +344,11 @@ function SessionStats.onClient(player: Player, kind: unknown, data: unknown)
 			(require(script.Parent:WaitForChild("Funnels")) :: any).loaded(player)
 		end)
 		rr.loadTimedOut = if type(data) == "table" and (data :: any).timedOut == true then true else nil
+		-- (LOAD_WHY: the load cover's steps when it lifted, "o1f1m3d0s1"; only letters and digits, at most 16)
+		local why = if type(data) == "table" then (data :: any).why else nil
+		if type(why) == "string" and #why <= 16 and string.match(why, "^[%w]*$") then
+			rr.loadWhy = why
+		end
 	elseif kind == "FirstShot" and r.clientShot == nil then
 		r.clientShot = clean(data, 0, 36000)
 	-- V8-0.8: the first frame, the orientation after load, the client's health and what is on screen.
