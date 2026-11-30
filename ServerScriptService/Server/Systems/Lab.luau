@@ -1011,6 +1011,7 @@ local COMER_LINES = { "Hi!", "Can I help you?", "You dropped something.", "Are y
 type Roles = { comer: Model?, chatters: { Model }, swapAt: number, chatAt: number, turn: number, comerFrom: Vector3? }
 local roles: { [Player]: Roles } = setmetatable({}, { __mode = "k" }) :: any
 local firstFront: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- (FIRST_TWO_FRONT)
+local firstSeen: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any -- (FRONT_WAIT)
 
 local function bubble(model: Model, line: string)
 	model:SetAttribute("MoodSay", line)
@@ -1062,6 +1063,15 @@ local function assignRoles(player: Player, root: BasePart, near: { Model }, now:
 	if not r then
 		if #near < 2 then
 			return
+		end
+		-- (FRONT_WAIT, 30 Nov: the first two were placed as soon as two stood near, which could be before placeOnPlot turned
+		-- the player to the lab (SpawnFacing): they went in front of the old facing, behind the camera. The first round now
+		-- waits for SpawnFacing, at most 6 s.)
+		if (Config :: any).SPAWN_CAMERA and (Config :: any).FIRST_TWO_FRONT and not firstFront[player] and player:GetAttribute("SpawnFacing") == nil then
+			firstSeen[player] = firstSeen[player] or now
+			if now - (firstSeen[player] :: number) < 6 then
+				return
+			end
 		end
 		-- New roles: shuffle, then 1 comer (or none, 1 in 4) and 2 chatters.
 		local list = table.clone(near)
