@@ -13,7 +13,22 @@ build is live. Written fresh; nothing is taken from another game's page.
 ## Title v7 (ANATOMY_PLAN F2, 29 Nov 2026; recommended once 0.80.7 is live)
 `Ragdoll Anatomy 🩸` (or `Ragdoll Anatomy 💥`)
 
-## Description v7 (English, 0.80.7; only what is live; recommended)
+## Description v8 (LIVE since 30 Nov 2026, set through Open Cloud on the start place; 0.84.1, OPEN_LAB)
+
+🦴 Ragdoll physics sandbox! Shoot, punch, grab and throw ragdolls and watch every body part react.
+
+👥 Everyone in the server shares one big lab: throw your friends around too!
+🎯 Hit a leg and they limp. Break an arm and it hangs loose. Knock them out cold.
+🩻 Body Scan: see bones, pulse, blood and every injury.
+🔫 Dozens of weapons, open from the first second.
+🎳 Ragdoll bowling, a cannon, a hydraulic press and hungry lab creatures.
+🦾 Play 15 minutes to unlock the Mechanical Arms.
+🗺️ Free maps: Tropical Island, Downtown, Building Site, Old Farm and Army Base.
+🚲 Ride a bike or drive the pickup truck.
+
+📱 PC, phone, tablet and console.
+
+## Description v7 (English, 0.80.7; replaced by v8)
 
 Break EVERY bone. Watch it in X-ray.
 
