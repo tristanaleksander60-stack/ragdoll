@@ -736,7 +736,14 @@ function VitalsService.wound(model: Model, part: BasePart, position: Vector3, by
 			if o.round and not blunt and power >= ((Config :: any).SHOT_ONE_KILL_POWER or math.huge) then
 				share *= power -- (a Sniper or Railgun round tears a great hole: most of the blood at once)
 			end
-			v.blood = math.max(0, v.blood - zone.loss * power * share * (o.boost or 1))
+			local lost = zone.loss * power * share * (o.boost or 1)
+			-- (NEWCOMER_KO2, 30 Nov: 183 visits showed ~15 s of shooting before the first KO: a newcomer hits arms and legs, which
+			-- bleed little, and only the blood knocks out. While the newcomer boost runs (their first FIRST_HITS KO's), every
+			-- hit costs at least NEWCOMER_MIN_BLOOD: two hits and it is out cold, like the leaders' first minute.)
+			if (o.boost or 1) > 1 and type((Config :: any).NEWCOMER_MIN_BLOOD) == "number" then
+				lost = math.max(lost, (Config :: any).NEWCOMER_MIN_BLOOD)
+			end
+			v.blood = math.max(0, v.blood - lost)
 		elseif blunt then
 			-- (A blow costs a little blood, never past BRUISE_FLOOR.)
 			v.blood = math.max(math.min(v.blood, BRUISE_FLOOR), v.blood - zone.loss * power * BLUNT_BLEED)
