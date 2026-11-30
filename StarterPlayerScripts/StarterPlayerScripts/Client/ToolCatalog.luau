@@ -103,7 +103,7 @@ local function stateOf(toy: Toys.Toy, owned: { [string]: boolean }): (string, nu
 		return "open", have
 	end
 	-- (Release 0.20.0: an owned ALL ... pass covers its shelves: OfferService sets PassToys.)
-	if Offers.covers(Players.LocalPlayer:GetAttribute("PassToys"), toy.category) then
+	if Offers.covers(Players.LocalPlayer:GetAttribute("PassToys"), toy.category, toy.id) then
 		return "open", have
 	end
 	return if known == nil then "loading" else "locked", have
@@ -204,7 +204,7 @@ local function refreshEquip()
 	local nextId: string? = nil
 	local nextAt = math.huge
 	for _, t in Toys.list do
-		if t.unlockAt < nextAt and (stateOf(t, owned)) == "locked" then
+		if t.unlockAt < nextAt and t.pass == nil and (stateOf(t, owned)) == "locked" then
 			nextId, nextAt = t.id, t.unlockAt
 		end
 	end
@@ -298,6 +298,11 @@ local function refreshEquip()
 			local koCount = (Config :: any).WEAPONS_KO_COUNT == true
 			progress.bar.setText(if koCount then string.format("%s / %s KOs", commas(have), commas(need))
 				elseif Config.WEAPONS_NO_BUY then string.format("%d KOs to go", math.max(1, need - have)) else ToolCatalog.killsText(have, need))
+			if toy.pass ~= nil then
+				-- (PAID_EIGHT: never earned with KOs; sold at the weapon stand by the spawn)
+				progress.bar.setValue(0, false)
+				progress.bar.setText("At the WEAPON STAND")
+			end
 			progress.row.Visible = state == "locked" and (koCount or id == nextId or not Config.WEAPONS_NO_BUY)
 		end
 	end
@@ -837,7 +842,18 @@ local function build()
 								end
 							end
 						end
-						if first then
+						local passId = 0
+						for _, o in Shop.OFFERS do
+							if toy.pass ~= nil and o.key == toy.pass then
+								passId = tonumber(o.id) or 0
+							end
+						end
+						if toy.pass ~= nil and passId > 0 then
+							-- (PAID_EIGHT: its own game pass, Roblox's prompt; OfferService opens it when bought)
+							game:GetService("MarketplaceService"):PromptGamePassPurchase(Players.LocalPlayer, passId)
+						elseif toy.pass ~= nil then
+							Toast.show("The " .. toy.label .. " is coming soon to the WEAPON STAND by the spawn")
+						elseif first then
 							Toast.show(string.format("Take down %d more for the %s!", math.max(1, toy.unlockAt - have), toy.label))
 						else
 							Toast.show("Locked. Earn KOs to unlock the next weapon first")

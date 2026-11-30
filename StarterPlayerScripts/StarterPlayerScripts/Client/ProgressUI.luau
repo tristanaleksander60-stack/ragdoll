@@ -655,7 +655,7 @@ function ProgressUI.start()
 			local prev, nextAt = 0, math.huge
 			for _, toy in Toys.list do
 				local at = toy.unlockAt
-				if at > 0 then
+				if at > 0 and toy.pass == nil then -- (PAID_EIGHT: never the next rung)
 					if at <= state.takedowns then
 						prev = math.max(prev, at)
 					else

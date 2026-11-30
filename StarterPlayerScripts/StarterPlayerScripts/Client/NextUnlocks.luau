@@ -41,7 +41,7 @@ NextUnlocks.onCount = nil :: ((n: number) -> ())? -- the number of cards changed
 function NextUnlocks.listFor(takedowns: number, owned: { [string]: boolean }, n: number?): { { id: string, have: number, need: number } }
 	local pool = {}
 	for _, toy in Toys.list do
-		if toy.unlockAt > 0 and toy.unlockAt > takedowns and not owned[toy.id] then
+		if toy.unlockAt > 0 and toy.pass == nil and toy.unlockAt > takedowns and not owned[toy.id] then
 			table.insert(pool, toy)
 		end
 	end

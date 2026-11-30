@@ -46,6 +46,16 @@ Offers.GRANTS = table.freeze({
 	GiantFan = table.freeze({}),
 	SpiderDeluxe = table.freeze({}),
 	BoltCrate = table.freeze({ bolts = 500 }),
+	-- (PAID_EIGHT: one weapon each, "#<id>" in PassToys; AllEight all of them)
+	Weapon_Nuke = table.freeze({ toys = { "#Nuke" } }),
+	Weapon_PlasmaBlade = table.freeze({ toys = { "#PlasmaBlade" } }),
+	Weapon_GoldenDeagle = table.freeze({ toys = { "#GoldenDeagle" } }),
+	Weapon_Railgun = table.freeze({ toys = { "#Railgun" } }),
+	Weapon_GravityGun = table.freeze({ toys = { "#GravityGun" } }),
+	Weapon_BlackHole = table.freeze({ toys = { "#BlackHole" } }),
+	Weapon_RPG = table.freeze({ toys = { "#RPG" } }),
+	Weapon_LaserRifle = table.freeze({ toys = { "#LaserRifle" } }),
+	AllEight = table.freeze({ toys = { "#Nuke", "#PlasmaBlade", "#GoldenDeagle", "#Railgun", "#GravityGun", "#BlackHole", "#RPG", "#LaserRifle" } }),
 } :: { [string]: Grant })
 
 Offers.byKey = {} :: { [string]: any }
@@ -90,12 +100,18 @@ function Offers.effectsOf(ownedKeys: { [string]: boolean }): Effects
 	return e
 end
 
--- Whether the PassToys attribute covers a toy's shelf.
-function Offers.covers(passToys: unknown, category: string?): boolean
-	if type(passToys) ~= "string" or category == nil then
+-- Whether the PassToys attribute covers a toy's shelf, or (PAID_EIGHT) the toy itself ("#<id>").
+function Offers.covers(passToys: unknown, category: string?, id: string?): boolean
+	if type(passToys) ~= "string" then
 		return false
 	end
-	return passToys == "*" or string.find(passToys, "," .. category .. ",", 1, true) ~= nil
+	if passToys == "*" then
+		return true
+	end
+	if category ~= nil and string.find(passToys, "," .. category .. ",", 1, true) ~= nil then
+		return true
+	end
+	return id ~= nil and string.find(passToys, ",#" .. id .. ",", 1, true) ~= nil
 end
 
 return Offers

@@ -22,6 +22,10 @@
 - **28 Nov morning (cloud):** BATCH 0 in RUN.md: CALM_GUARD (fling stop + cause log), CAP_NEVER_YOURS (punched body sent away), GYRO_RIDE/GYRO_AUTO, TRY_OFF, PRESS_HOLD, SPIDER_REAL_BODY, V7_ON_AXIS (X-ray bones + holes on arms/legs), KEEP_CLEAR/TerrainClear (weapon range in the hill), CPR_CLEAR; plus the OWNER REQUEST LEDGER (every request since 26 Nov, to verify one by one).
 
 
+## 30 Nov, 0.84.1: PAID_EIGHT weapon stand
+- Done: Nuke, Plasma Blade, Golden Popper, Railgun, Gravity Gun, Black Hole, Rocket Tube, Laser Rifle locked (Toys.PAID_EIGHT, unlockAt 1e6, `pass`), sold as 9 game passes (Shop.OFFERS Weapon_<id> + AllEight, id 0 = "Coming soon") at a stand on the spawn plaza (MapShopService.buildWeaponStand, built by Playground after LabOwnerMap). ALL / Everything pass owners and old `owned` keep them.
+- Left: the owner creates the 9 passes and sends the ids; check the stand's spot in a Play (STAND_AT (-27, 4, -133.5) from the lab origin).
+
 ## 29 Nov day, /klar loop (PC): ANATOMY_PLAN A-D
 - Done: the blocky body ON (blind A/B 7.5 vs v6 4.2), classic faces, plasters, X-ray on the blocks, heavy purple blood (GORE_LEVEL mild_heavy), shirts and trousers, darker floors and a blue ring, phone shading, C2 one next goal after the first KO, FIRST_UNLOCK_2, D6 heavy hit-stop, D4 loose broken shoulders/hips.
 - Gate: 0.80.7 passed the smoke round (60 fps, 0 errors); waiting for the owner's Alt+P.

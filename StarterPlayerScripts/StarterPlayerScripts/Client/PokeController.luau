@@ -2474,7 +2474,7 @@ function PokeController.start()
 		local toy = Toys.byId[toyId]
 		if reason == "Unlock" and toy then
 			local have = (player:GetAttribute("Takedowns") :: number?) or 0
-			hint(string.format("Take down %d more for the %s, or get it in WEAPONS", math.max(1, toy.unlockAt - have), toy.label))
+			hint(if toy.pass ~= nil then "Get the " .. toy.label .. " at the WEAPON STAND by the spawn" else string.format("Take down %d more for the %s, or get it in WEAPONS", math.max(1, toy.unlockAt - have), toy.label))
 		elseif reason ~= "TooFar" then
 			hint(REFUSALS[reason] or "That did not work. Try again")
 		end

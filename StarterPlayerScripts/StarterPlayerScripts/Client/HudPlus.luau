@@ -144,7 +144,7 @@ function HudPlus.nextOf(takedowns: number): (Toys.Toy?, number, number)
 	local prev, nextToy = 0, nil :: Toys.Toy?
 	for _, toy in Toys.list do
 		local at = toy.unlockAt
-		if at > 0 then
+		if at > 0 and toy.pass == nil then
 			if at <= takedowns then
 				prev = math.max(prev, at)
 			elseif not nextToy or at < nextToy.unlockAt then
@@ -182,7 +182,7 @@ function HudPlus.goalOf(takedowns: number, owned: { [string]: boolean }): (Toys.
 	local best: Toys.Toy? = nil
 	local from = 0
 	for _, toy in Toys.list do
-		if toy.unlockAt > 0 and exciting(toy) then
+		if toy.unlockAt > 0 and toy.pass == nil and exciting(toy) then
 			if toy.unlockAt <= takedowns or owned[toy.id] then
 				if toy.unlockAt <= takedowns then
 					from = math.max(from, toy.unlockAt)

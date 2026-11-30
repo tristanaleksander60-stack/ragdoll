@@ -75,6 +75,8 @@ export type Toy = {
 	-- the DMR, the Railgun, the RPG, the GoldenDeagle) is tap per round. LabCamera's hold-to-fire
 	-- loop only starts when this is true.
 	auto: boolean,
+	-- (PAID_EIGHT) the game pass that opens it (Shop.OFFERS key): never from the KO ladder, eggs or BOLTS.
+	pass: string?,
 }
 
 type Spec = {
@@ -106,6 +108,14 @@ type Spec = {
 }
 
 local list: { Toy } = {}
+-- (PAID_EIGHT, owner 30 Nov: "the 8 best weapons locked, sold for Robux at a stand by the spawn, one by one or all 8
+-- cheaper"): the top of the old KO ladder, none in the start bar or the guide. Each one's own pass, or AllEight.
+local PAID_EIGHT: { [string]: string } = {
+	Nuke = "Weapon_Nuke", PlasmaBlade = "Weapon_PlasmaBlade", GoldenDeagle = "Weapon_GoldenDeagle", Railgun = "Weapon_Railgun",
+	GravityGun = "Weapon_GravityGun", BlackHole = "Weapon_BlackHole", RPG = "Weapon_RPG", LaserRifle = "Weapon_LaserRifle",
+}
+local PAID_ORDER = { "Nuke", "PlasmaBlade", "GoldenDeagle", "Railgun", "GravityGun", "BlackHole", "RPG", "LaserRifle" }
+local PAID_AT = 1000000 -- (the lock: a rung nobody reaches; every locked-state check works unchanged)
 local byId: { [string]: Toy } = {}
 
 local MAX_HIT_SPEED = 135 -- the hardest hit sets the power bar to full
@@ -183,6 +193,12 @@ local function add(id: string, spec: Spec)
 		se.unlockAt = early
 		spec = se
 	end
+	local paidKey = if (Config :: any).PAID_EIGHT then PAID_EIGHT[id] else nil
+	if paidKey then
+		local sp = table.clone(spec) :: any
+		sp.unlockAt = PAID_AT
+		spec = sp
+	end
 	local mild = if Config.TOY_NAMES then TOY_NAMES[id] else nil
 	if mild then
 		local s = table.clone(spec) :: any
@@ -226,6 +242,7 @@ local function add(id: string, spec: Spec)
 			elseif spec.move == "Swing" or spec.move == "Chop" or spec.move == "Golf" then "Melee"
 			else nil),
 		auto = spec.auto == true,
+		pass = paidKey,
 	})
 	table.insert(list, toy)
 	byId[id] = toy
@@ -377,7 +394,7 @@ if (Config :: any).LADDER_V9 then
 	local keep = (Config :: any).LADDER_V9_KEEP
 	for _, toy in list do
 		local r = toy.unlockAt
-		if r > keep and r ~= math.huge and not table.find(stretchFrom, r) then
+		if r > keep and r ~= math.huge and toy.pass == nil and not table.find(stretchFrom, r) then -- (PAID_EIGHT: never on the ladder)
 			table.insert(stretchFrom, r)
 		end
 	end
@@ -390,7 +407,7 @@ if (Config :: any).LADDER_V9 then
 	end
 	for i, toy in list do
 		V8_UNLOCK[toy.id] = toy.unlockAt
-		local new = stretchTo[toy.unlockAt]
+		local new = if toy.pass == nil then stretchTo[toy.unlockAt] else nil
 		if new then
 			local t = table.clone(toy) :: any
 			t.unlockAt = new
@@ -431,11 +448,11 @@ local PRICE_TIERS = table.freeze({
 -- sold (the bar says how close it is). Client and server read it.
 local BUY_MIN_LEFT = 15
 local function canBuy(toy: Toy, takedowns: number): boolean
-	return toy.unlockAt > 0 and toy.unlockAt - takedowns >= BUY_MIN_LEFT
+	return toy.pass == nil and toy.unlockAt > 0 and toy.unlockAt - takedowns >= BUY_MIN_LEFT
 end
 
 local function priceTier(toy: Toy): { key: string, upTo: number, robux: number }?
-	if toy.unlockAt <= 0 then
+	if toy.unlockAt <= 0 or toy.pass ~= nil then
 		return nil
 	end
 	for _, tier in PRICE_TIERS do
@@ -463,6 +480,8 @@ return table.freeze({
 	canBuy = canBuy,
 	BUY_MIN_LEFT = BUY_MIN_LEFT,
 	SLOTS = SLOTS,
+	PAID_EIGHT = table.freeze(if (Config :: any).PAID_EIGHT then PAID_ORDER else {}), -- (the stand's order)
+	PAID_AT = PAID_AT,
 	default = "Blaster",
 	-- Rules both sides use (the server enforces them, the client checks first to answer at once).
 	REACH = 300, -- studs from your avatar to where a tool is used

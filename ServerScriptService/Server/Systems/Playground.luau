@@ -1693,7 +1693,8 @@ local function buildBigButton()
 			return
 		end
 		-- (The Lab Controls pass: its owner, in their own lab, waits LAB_CONTROLS_GAP instead.)
-		local gap = if player == owner and player:GetAttribute("LabControls") == true then Config.LAB_CONTROLS_GAP else Config.BIG_BUTTON_GAP
+		-- (OPEN_LAB, 30 Nov: a guest who owns the pass gets it too in the shared lab they play in.)
+		local gap = if (player == owner or (owner ~= nil and player:GetAttribute("SharedGuest") == owner.UserId)) and player:GetAttribute("LabControls") == true then Config.LAB_CONTROLS_GAP else Config.BIG_BUTTON_GAP
 		readyAt = now + gap
 		button.Color = dim
 		prompt.Enabled = false
@@ -1997,6 +1998,15 @@ function Playground.build(labOrigin: Vector3, name: string?)
 		end)
 		if not okM then
 			log.warn("LabOwnerMap failed in " .. folder.Name .. ": " .. tostring(errM))
+		end
+	end
+	-- (PAID_EIGHT: the weapon stand on the spawn plaza, after the map so it stands on its floor: MapShopService.)
+	if lab and (Config :: any).PAID_EIGHT and (Config :: any).LAB_OWNERMAP then
+		local okW, errW = pcall(function()
+			require(script.Parent:WaitForChild("MapShopService")).buildWeaponStand(folder, origin)
+		end)
+		if not okW then
+			log.warn("WeaponStand failed in " .. folder.Name .. ": " .. tostring(errW))
 		end
 	end
 	-- GUARD_DOG: the doghouse with its Whistle prompt (Systems/GuardDog).

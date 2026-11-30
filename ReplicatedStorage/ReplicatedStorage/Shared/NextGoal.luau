@@ -16,7 +16,7 @@ function NextGoal.of(takedowns: number, owned: { [string]: boolean }): (any?, nu
 	local best: any = nil
 	local from = 0
 	for _, toy in Toys.list do
-		if toy.unlockAt > 0 and NextGoal.exciting(toy) then
+		if toy.unlockAt > 0 and toy.pass == nil and NextGoal.exciting(toy) then
 			if toy.unlockAt <= takedowns or owned[toy.id] then
 				if toy.unlockAt <= takedowns then
 					from = math.max(from, toy.unlockAt)

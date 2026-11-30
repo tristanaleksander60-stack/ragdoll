@@ -437,6 +437,17 @@ Shop.OFFERS = table.freeze({
 	table.freeze({ key = "DeathGold", kind = "pass", name = "KO Gold Sparkle", robux = 99, id = 0, gives = "Gold sparkles on every ragdoll you knock out", deathFx = true, pitch = "Every KO shines like gold" }),
 	table.freeze({ key = "DeathBlast", kind = "pass", name = "KO Cartoon POW", robux = 99, id = 0, gives = "A cartoon POW! on every ragdoll you knock out", deathFx = true, pitch = "POW! Like a comic book" }),
 	table.freeze({ key = "BoltCrate", kind = "product", name = "Bolt Crate", robux = 49, id = 3733992403, gives = "500 BOLTS", map = true, show = "Crate", pitch = "500 BOLTS for your next weapons", places = { "Plaza", "City", "Island" } }),
+	-- (PAID_EIGHT, owner 30 Nov: the 8 best weapons, sold at the weapon stand by the spawn (MapShopService.buildWeaponStand),
+	-- one by one or all 8 cheaper. `stand` = its slot on the stand; `weapon` = the Toys id. Id 0 = "Coming soon" live.)
+	table.freeze({ key = "Weapon_Nuke", kind = "pass", name = "Nuke", robux = 129, id = 0, gives = "The Nuke, for good", stand = 1, weapon = "Nuke" }),
+	table.freeze({ key = "Weapon_PlasmaBlade", kind = "pass", name = "Plasma Blade", robux = 99, id = 0, gives = "The Plasma Blade, for good", stand = 2, weapon = "PlasmaBlade" }),
+	table.freeze({ key = "Weapon_GoldenDeagle", kind = "pass", name = "Golden Popper", robux = 99, id = 0, gives = "The Golden Popper, for good", stand = 3, weapon = "GoldenDeagle" }),
+	table.freeze({ key = "Weapon_Railgun", kind = "pass", name = "Railgun", robux = 99, id = 0, gives = "The Railgun, for good", stand = 4, weapon = "Railgun" }),
+	table.freeze({ key = "Weapon_GravityGun", kind = "pass", name = "Gravity Gun", robux = 99, id = 0, gives = "The Gravity Gun, for good", stand = 5, weapon = "GravityGun" }),
+	table.freeze({ key = "Weapon_BlackHole", kind = "pass", name = "Black Hole", robux = 79, id = 0, gives = "The Black Hole, for good", stand = 6, weapon = "BlackHole" }),
+	table.freeze({ key = "Weapon_RPG", kind = "pass", name = "Rocket Tube", robux = 79, id = 0, gives = "The Rocket Tube, for good", stand = 7, weapon = "RPG" }),
+	table.freeze({ key = "Weapon_LaserRifle", kind = "pass", name = "Laser Rifle", robux = 79, id = 0, gives = "The Laser Rifle, for good", stand = 8, weapon = "LaserRifle" }),
+	table.freeze({ key = "AllEight", kind = "pass", name = "All 8 Weapons", robux = 299, id = 0, gives = "All 8 stand weapons, for good", stand = 0 }),
 })
 
 return table.freeze(Shop)

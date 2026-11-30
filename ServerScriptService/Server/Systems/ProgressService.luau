@@ -1355,7 +1355,7 @@ ProgressService.WOW_POOL = if (Config :: any).START_BAR_V9
 local function lockedOf(p: Profile): { Toys.Toy }
 	local list = {}
 	for _, toy in Toys.list do
-		if toy.unlockAt > p.takedowns and not p.owned[toy.id] then
+		if toy.unlockAt > p.takedowns and not p.owned[toy.id] and toy.pass == nil then -- (PAID_EIGHT: never an egg's or a product's pick)
 			table.insert(list, toy)
 		end
 	end
@@ -1383,7 +1383,7 @@ end
 function ProgressService.grantWeapon(player: Player, id: string, how: string): boolean
 	local p = profiles[player]
 	local toy = Toys.byId[id]
-	if not p or not toy or toy.unlockAt <= 0 or p.owned[id] then
+	if not p or not toy or toy.unlockAt <= 0 or p.owned[id] or toy.pass ~= nil then -- (PAID_EIGHT: only its game pass opens it)
 		return false
 	end
 	p.owned[id] = true
@@ -2154,7 +2154,7 @@ function ProgressService.isUnlocked(player: Player, toy: { unlockAt: number, id:
 		end
 	end
 	-- (Release 0.20.0: a Shop.OFFERS pass covers its shelves while owned: OfferService, Offers.covers.)
-	if toy.id ~= nil and Offers.covers(player:GetAttribute("PassToys"), Toys.byId[toy.id] and Toys.byId[toy.id].category) then
+	if toy.id ~= nil and Offers.covers(player:GetAttribute("PassToys"), Toys.byId[toy.id] and Toys.byId[toy.id].category, toy.id) then
 		return true
 	end
 	local p = profiles[player]
@@ -2399,7 +2399,7 @@ end
 function ProgressService.isMine(player: Player, id: string): boolean
 	local p = profiles[player]
 	local toy = Toys.byId[id]
-	return p ~= nil and toy ~= nil and (p.owned[id] == true or p.takedowns >= toy.unlockAt or Offers.covers(player:GetAttribute("PassToys"), toy.category))
+	return p ~= nil and toy ~= nil and (p.owned[id] == true or p.takedowns >= toy.unlockAt or Offers.covers(player:GetAttribute("PassToys"), toy.category, id))
 end
 
 return ProgressService
