@@ -17,6 +17,26 @@ SpawnCamera.UP = 5 -- studs above its root
 
 local player = Players.LocalPlayer
 
+-- (CAM_SET, measured 30 Nov in a Play: Roblox's camera now runs inside the engine (no PlayerModule in PlayerScripts) and
+-- keeps its own turn: a CFrame written while it is Custom is put back the next frame. Switched to Scriptable for two
+-- frames, set, and back to Custom, the new turn stays. Never yields the caller.)
+function SpawnCamera.set(cf: CFrame)
+	local camera = Workspace.CurrentCamera
+	if not camera or camera.CameraType ~= Enum.CameraType.Custom then
+		return
+	end
+	task.spawn(function()
+		local RunService = game:GetService("RunService")
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = cf
+		RunService.RenderStepped:Wait()
+		RunService.RenderStepped:Wait()
+		if camera.CameraType == Enum.CameraType.Scriptable then
+			camera.CameraType = Enum.CameraType.Custom
+		end
+	end)
+end
+
 local function turn()
 	local facing = player:GetAttribute("SpawnFacing")
 	if typeof(facing) ~= "Vector3" then
@@ -28,13 +48,13 @@ local function turn()
 	end
 	flat = flat.Unit
 	-- (the move lands a frame or two after the attribute; wait for the root to stand there)
-	for _ = 1, 3 do
-		task.wait(0.1)
+	for _ = 1, 2 do
+		task.wait(0.2)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		local camera = Workspace.CurrentCamera
 		if root and root:IsA("BasePart") and camera and camera.CameraType == Enum.CameraType.Custom then
 			local at = root.Position
-			camera.CFrame = CFrame.lookAt(at - flat * SpawnCamera.BACK + Vector3.new(0, SpawnCamera.UP, 0), at + flat * 20)
+			SpawnCamera.set(CFrame.lookAt(at - flat * SpawnCamera.BACK + Vector3.new(0, SpawnCamera.UP, 0), at + flat * 20))
 		end
 	end
 end

@@ -324,7 +324,8 @@ function FirstVisit.start()
 				if (flat - root.Position).Magnitude > 0.5 then
 					root.CFrame = CFrame.lookAt(root.Position, flat)
 					local back = (root.Position - flat).Unit
-					cam.CFrame = CFrame.lookAt(root.Position + back * 10 + Vector3.new(0, 3, 0), best.Position)
+					-- (CAM_SET: a plain CFrame write is put back by the engine camera)
+					;(require(script.Parent:WaitForChild("SpawnCamera")) :: any).set(CFrame.lookAt(root.Position + back * 10 + Vector3.new(0, 3, 0), best.Position))
 				end
 			end
 		end)

@@ -306,7 +306,8 @@ local function arrived(id: string)
 			local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 			if look.Magnitude > 0.1 then
 				look = look.Unit
-				camera.CFrame = CFrame.lookAt(root.Position - look * 12 + Vector3.new(0, 5, 0), root.Position + look * 8)
+				-- (CAM_SET: a plain CFrame write is put back by the engine camera)
+				;(require(script.Parent:WaitForChild("SpawnCamera")) :: any).set(CFrame.lookAt(root.Position - look * 12 + Vector3.new(0, 5, 0), root.Position + look * 8))
 			end
 		end
 	end)
