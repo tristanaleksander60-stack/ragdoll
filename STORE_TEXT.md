@@ -13,11 +13,11 @@ build is live. Written fresh; nothing is taken from another game's page.
 ## Title v7 (ANATOMY_PLAN F2, 29 Nov 2026; recommended once 0.80.7 is live)
 `Ragdoll Anatomy 🩸` (or `Ragdoll Anatomy 💥`)
 
-## Description v8 (LIVE since 30 Nov 2026, set through Open Cloud on the start place; 0.84.1, OPEN_LAB)
+## Description v8 (LIVE, set through Open Cloud on the start place; 1 Dec: back to singleplayer, OPEN_LAB off)
 
 🦴 Ragdoll physics sandbox! Shoot, punch, grab and throw ragdolls and watch every body part react.
 
-👥 Everyone in the server shares one big lab: throw your friends around too!
+🧪 Your own lab, or tap ONLINE to play with others.
 🎯 Hit a leg and they limp. Break an arm and it hangs loose. Knock them out cold.
 🩻 Body Scan: see bones, pulse, blood and every injury.
 🔫 Dozens of weapons, open from the first second.
