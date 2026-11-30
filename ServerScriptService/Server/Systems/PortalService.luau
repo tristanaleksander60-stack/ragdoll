@@ -93,7 +93,7 @@ local MULTI: number = (require(ReplicatedStorage.Shared.Config) :: any).MULTI_PL
 -- the multiplayer now; MULTIPLAYER, PLAY NOW, JOIN and OWN go to start-place servers, never to the second place.)
 local OPEN_LAB = (require(ReplicatedStorage.Shared.Config) :: any).OPEN_LAB == true and START_PLACE ~= 0
 local multiPlace = if OPEN_LAB then START_PLACE elseif MULTI ~= 0 then MULTI else game.PlaceId
-PortalService.targetPlace = if OPEN_LAB then START_PLACE else nil :: number?
+PortalService.targetPlace = multiPlace :: number? -- (TELEPORT_771, 1 Dec: always the place JOIN and PLAY NOW go to; with nil, start-place entries (old OPEN_LAB servers still beating) were joined on the multiplayer place: "Server is no longer available" 771)
 local Config = require(ReplicatedStorage.Shared.Config)
 local function isPublic(): boolean
 	return game.PrivateServerId == "" and game.JobId ~= "" and (MULTI == 0 or game.PlaceId == MULTI or (OPEN_LAB and game.PlaceId == START_PLACE)) -- (OPEN_LAB: the start place's public servers are the multiplayer servers now)
