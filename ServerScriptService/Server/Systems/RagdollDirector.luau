@@ -294,6 +294,7 @@ local lastHits: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local hitKeep: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local SHOO_TO_SLOT = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).SHOO_TO_SLOT == true
 -- A free watch slot (Slots) far from every player (outside NEAR + 15), nearest to `from`; nil when none.
+RagdollDirector.NEAR_WALK_MIN = 20 -- studs (NEAR_WALK): a body in view closer than this is never sent off
 local function slotAway(p: Player, from: Vector3): (Vector3?, Vector3?)
 	local ok, Slots = pcall(function()
 		return require(script.Parent:WaitForChild("Slots")) :: any
@@ -423,9 +424,17 @@ local function capStepV2()
 		end
 		if CAP_NEVER_YOURS then
 			-- (the owner's rule: nobody walks off in your view; only the ones you cannot see leave)
+			-- (NEAR_WALK, 30 Nov: with NEAR_THREE on, up to 6 stood near in a Play, because every body in view was kept, and the
+			-- spawn camera now looks at them. A body in view that is NEAR_WALK_MIN+ studs off and not yours (KEEP_NEAR, hit)
+			-- may now walk to a free watch slot by a machine, one per step, so you see it go to the machine, never vanish.)
+			local walkSeen = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).NEAR_WALK == true and SHOO_TO_SLOT
+			local seenSent = 0
 			local unseen = {}
 			for _, e in movable do
 				if not e.seen then
+					table.insert(unseen, e)
+				elseif walkSeen and seenSent < 1 and e.d >= RagdollDirector.NEAR_WALK_MIN then
+					seenSent += 1
 					table.insert(unseen, e)
 				end
 			end
