@@ -1073,12 +1073,29 @@ function ShopV9.build(win: any, given: Api)
 	local b = blur :: BlurEffect
 	b.Name = "ShopBlur"
 	b.Size = 0
+	-- (BLUR_OFF, measured 30 Nov in a phone Play: the blur stood Enabled at Size 0 the whole visit, a full-screen pass on
+	-- every phone frame for nothing; it is on only while the shop is open or closing)
+	b.Enabled = false
 	b.Parent = Lighting
+	local blurToken = 0
 	Controller.onChanged(function(name: string, open: boolean)
 		if name ~= "Events" then
 			return
 		end
-		TweenService:Create(b, TweenInfo.new(0.25), { Size = if open then 10 else 0 }):Play()
+		blurToken += 1
+		local mine = blurToken
+		if open then
+			b.Enabled = true
+		end
+		local tw = TweenService:Create(b, TweenInfo.new(0.25), { Size = if open then 10 else 0 })
+		if not open then
+			tw.Completed:Connect(function()
+				if blurToken == mine then
+					b.Enabled = false
+				end
+			end)
+		end
+		tw:Play()
 		for _, t in drifts do
 			if open then
 				t:Play()
