@@ -77,7 +77,7 @@ title.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
 title.TextScaled = true
 title.TextColor3 = Color3.new(1, 1, 1)
 title.TextStrokeTransparency = 0.6
-title.Text = if type(Config.GameName) == "string" then Config.GameName else "Hyper Ragdoll Physics"
+title.Text = if type(Config.GameName) == "string" then Config.GameName else "Ragdoll Anatomy"
 title.Parent = back
 
 local row = Instance.new("Frame")
@@ -165,6 +165,34 @@ note.Text = ""
 note.Parent = back
 
 gui.Parent = player:WaitForChild("PlayerGui")
+-- (MENU_SMOOTH, owner 1 Dec "make sure it is not laggy"): the picture covers the whole screen, so the 3D world under it is not
+-- drawn while the menu is up (it still streams in), and Roblox's chat window and player list are folded away; both come
+-- back the moment the menu lifts (or is gone any other way).
+local StarterGui = game:GetService("StarterGui")
+local coreWas: { [Enum.CoreGuiType]: boolean } = {}
+local function restoreView()
+	pcall(function()
+		RunService:Set3dRenderingEnabled(true)
+	end)
+	for kind, was in coreWas do
+		pcall(function()
+			StarterGui:SetCoreGuiEnabled(kind, was)
+		end)
+	end
+	table.clear(coreWas)
+end
+if (Config :: any).MENU_SMOOTH then
+	pcall(function()
+		RunService:Set3dRenderingEnabled(false)
+	end)
+	for _, kind in { Enum.CoreGuiType.Chat, Enum.CoreGuiType.PlayerList } do
+		pcall(function()
+			coreWas[kind] = StarterGui:GetCoreGuiEnabled(kind)
+			StarterGui:SetCoreGuiEnabled(kind, false)
+		end)
+	end
+	gui.Destroying:Once(restoreView)
+end
 -- (23 Nov 2026, owner: "load in as fast as possible"): the world round the lab streams in while the menu is up.
 task.spawn(function()
 	local t0 = os.clock()
@@ -199,7 +227,7 @@ end
 local live = RunService.RenderStepped:Connect(function()
 	local t = os.clock() - t0
 	for i, b in { single, multi } do
-		local hop = math.abs(math.sin(t * 3 + i * 1.2)) * 14
+		local hop = if (Config :: any).MENU_SMOOTH then 0 else math.abs(math.sin(t * 3 + i * 1.2)) * 14 -- (MENU_SMOOTH: still buttons; a hop showed every load hitch)
 		b.Position = UDim2.new(if i == 1 then 0 else 0.5, if i == 1 then 0 else 9, 0, -hop) -- (SINGLEPLAYER left, the default)
 		local s = b:FindFirstChildOfClass("UIScale")
 		if s then
@@ -214,6 +242,7 @@ local function lift()
 		return
 	end
 	done = true
+	restoreView() -- (MENU_SMOOTH: the world is drawn again for the fade)
 	pcall(function()
 		GuiService.SelectedObject = nil
 	end)
