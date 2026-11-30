@@ -1099,6 +1099,10 @@ local function assignRoles(player: Player, root: BasePart, near: { Model }, now:
 		if front then
 			firstFront[player] = true
 			local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+			local sf = player:GetAttribute("SpawnFacing")
+			if (Config :: any).SPAWN_CAMERA and typeof(sf) == "Vector3" then
+				look = Vector3.new(sf.X, 0, sf.Z) -- (SPAWN_CAMERA: in front of where the spawn and the camera face)
+			end
 			look = if look.Magnitude > 0.1 then look.Unit else Vector3.new(0, 0, -1)
 			mid = root.Position + look * 7
 			side = Vector3.new(-look.Z, 0, look.X) * 1.7
@@ -1832,6 +1836,13 @@ local function placeOnPlot(player: Player, plot: Plot)
 	-- (V8-0.4: turned 50 degrees towards the cannon, which sat 82-97 degrees right of the spawn camera:
 	-- the dummies in the middle and the cannon both in view on PC, tablet and a landscape phone; T112.)
 	character:PivotTo(CFrame.lookAt(at, at + facing))
+	-- (SPAWN_CAMERA, 30 Nov, measured in a Play: the camera kept looking where the SpawnLocation faced (north, at the fence and
+	-- the boards) after this move, so a new player saw no ragdoll for 10 s+ (0 on screen at 2, 6 and 10 s). The facing goes
+	-- to the screen, which turns the camera behind the avatar; the first two chatters stand in front of it too.)
+	if (Config :: any).SPAWN_CAMERA then
+		player:SetAttribute("SpawnFacing", facing)
+		player:SetAttribute("SpawnTurn", ((player:GetAttribute("SpawnTurn") :: number?) or 0) + 1)
+	end
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
 		root.AssemblyLinearVelocity = Vector3.zero
