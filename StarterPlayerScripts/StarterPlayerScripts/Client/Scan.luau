@@ -654,6 +654,18 @@ setOn = function(want: boolean)
 	if not on then
 		clear()
 	else
+		-- (SCAN_HINT, owner 1 Dec "when you press Scan, a small notice: tap a ragdoll to see its X-ray, so everyone gets
+		-- it"): every time the scan turns on with nobody picked yet.
+		if (Config :: any).SCAN_HINT and body == nil then
+			pcall(function()
+				local pad = string.sub(UserInputService:GetLastInputType().Name, 1, 7) == "Gamepad"
+				local touch = UserInputService.TouchEnabled and not pad and not UserInputService.MouseEnabled
+					or (require(script.Parent:WaitForChild("ViewMode")) :: any).isTouch()
+				local text = if pad then "Aim at a ragdoll and press R2 to see its X-ray \u{1FA7B}"
+					elseif touch then "Tap a ragdoll to see its X-ray \u{1FA7B}" else "Click a ragdoll to see its X-ray \u{1FA7B}"
+				;(require(script.Parent:WaitForChild("Toast")) :: any).show(text)
+			end)
+		end
 		pcall(function()
 			local r = ReplicatedStorage:FindFirstChild("Remotes")
 			local e = r and r:FindFirstChild("Session")
