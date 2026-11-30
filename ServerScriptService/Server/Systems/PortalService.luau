@@ -96,7 +96,7 @@ local multiPlace = if OPEN_LAB then START_PLACE elseif MULTI ~= 0 then MULTI els
 PortalService.targetPlace = if OPEN_LAB then START_PLACE else nil :: number?
 local Config = require(ReplicatedStorage.Shared.Config)
 local function isPublic(): boolean
-	return game.PrivateServerId == "" and game.JobId ~= "" and (MULTI == 0 or game.PlaceId == MULTI)
+	return game.PrivateServerId == "" and game.JobId ~= "" and (MULTI == 0 or game.PlaceId == MULTI or (OPEN_LAB and game.PlaceId == START_PLACE)) -- (OPEN_LAB: the start place's public servers are the multiplayer servers now)
 end
 
 local function beat()
@@ -454,7 +454,7 @@ local function onRequest(player: Player, kind: unknown, arg: unknown)
 		local list = PortalService.list()
 		local rows = {}
 		for _, e in list do
-			if e.id ~= jobId() then
+			if e.id ~= jobId() and (PortalService.targetPlace == nil or e.place == PortalService.targetPlace) then -- (OPEN_LAB: start-place servers only)
 				table.insert(rows, { id = e.id, name = e.name, region = e.region, players = e.players, max = e.max })
 			end
 		end
@@ -471,7 +471,7 @@ local function onRequest(player: Player, kind: unknown, arg: unknown)
 		end
 	elseif kind == "Join" and type(arg) == "string" and #arg <= 64 then
 		for _, e in PortalService.list() do
-			if e.id == arg and e.players < e.max then
+			if e.id == arg and e.players < e.max and (PortalService.targetPlace == nil or e.place == PortalService.targetPlace) then
 				go(player, "Multi", e)
 				return
 			end

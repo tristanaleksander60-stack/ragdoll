@@ -29,6 +29,7 @@ local player = Players.LocalPlayer
 local remote: RemoteEvent
 local rowsFrame: Frame? = nil
 local hereLabel: TextLabel? = nil
+local soloParts: { Instance } = {} -- (ONLINE_SOLO: the ON YOUR OWN section, hidden on your own server)
 local friendsFrame: Frame? = nil
 
 local function blackScreen(text: string): ScreenGui
@@ -215,6 +216,20 @@ local function build()
 	C.Button({ text = "MAKE MY OWN", role = "info", size = UDim2.new(1, 0, 0, Theme.Size.buttonH), layoutOrder = 6, parent = multi.body, onActivated = function()
 		remote:FireServer("Own")
 	end })
+	-- (ONLINE_SOLO, owner 30 Nov "switch to singleplayer from ONLINE": your own server with your own lab.)
+	if (Config :: any).OPEN_LAB then
+		local head = C.SectionHeader("ON YOUR OWN", "daily", 7, multi.body)
+		local cap = C.Text("caption", "Your own lab, nobody else in it.", { wrap = true, autoY = true, layoutOrder = 8, parent = multi.body })
+		local btn = C.Button({ text = "SINGLEPLAYER", role = "info", size = UDim2.new(1, 0, 0, Theme.Size.buttonH), layoutOrder = 9, parent = multi.body, onActivated = function()
+			remote:FireServer("Solo")
+		end })
+		for _, x in { head, cap, btn } do
+			local inst = if typeof(x) == "Instance" then x elseif type(x) == "table" then ((x :: any).root or (x :: any).frame or (x :: any).hit) else nil
+			if typeof(inst) == "Instance" then
+				table.insert(soloParts, inst)
+			end
+		end
+	end
 	multi.defaultSelection = play.hit
 	Controller.register(multi)
 
@@ -292,6 +307,11 @@ function PortalUI.start()
 				hereLabel.Text = string.format("You are in %s (%d/%d)%s", tostring(here.name), tonumber(here.players) or 0, tonumber(here.max) or 10, if d.solo then ". PLAY NOW takes you back to a shared server." else "")
 			end
 			drawRows(if type(d.rows) == "table" then d.rows else {})
+			for _, x in soloParts do
+				if x:IsA("GuiObject") then
+					x.Visible = not d.solo
+				end
+			end
 		elseif kind == "Going" and type(d.kind) == "string" then
 			going(d.kind)
 		elseif kind == "Refused" and type(d.text) == "string" then
