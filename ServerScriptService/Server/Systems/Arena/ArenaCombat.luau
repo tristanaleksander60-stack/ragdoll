@@ -1389,9 +1389,9 @@ function ArenaCombat.dodge(f: Fighter, dir: Vector3?): boolean
 	f.iframesUntil = math.max(f.iframesUntil, t + T.DODGE_IFRAMES)
 	f.blocking = false
 	f.lastActive = t
-	if not f.player then
-		local d = if dir and dir.Magnitude > 0.1 then flat(dir) else -flat(f.root.CFrame.LookVector)
-		f.root.AssemblyLinearVelocity = d * (T.DODGE_DIST / T.DODGE_TIME) + Vector3.new(0, 2, 0)
+	-- (a DUCK: bots drop in place too; only a given direction adds the small shuffle, never a launch back)
+	if not f.player and dir and dir.Magnitude > 0.1 and T.DODGE_DIST > 0 then
+		f.root.AssemblyLinearVelocity = flat(dir) * (T.DODGE_DIST / T.DODGE_TIME) + Vector3.new(0, f.root.AssemblyLinearVelocity.Y, 0)
 	end
 	ArenaCombat.broadcast("Dodge", { a = f.model })
 	setAttr(f)

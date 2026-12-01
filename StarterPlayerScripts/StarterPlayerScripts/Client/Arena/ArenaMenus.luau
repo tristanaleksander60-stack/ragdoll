@@ -196,7 +196,24 @@ local function frame(title: string): (Frame, Frame)
 	w.ZIndex = 40
 	w.Parent = gui
 	corner(w, 18)
-	stroke(w, T.BONE, 3)
+	-- the owner's X-ray film window (fightui 17) as the frame, 9-sliced so it fits any size; the plain stroke otherwise
+	local film = art("film")
+	if film then
+		w.BackgroundTransparency = 1
+		local f = Instance.new("ImageLabel")
+		f.Name = "Film"
+		f.Size = UDim2.new(1, 24, 1, 24)
+		f.Position = UDim2.fromOffset(-12, -12)
+		f.BackgroundTransparency = 1
+		f.Image = film
+		f.ScaleType = Enum.ScaleType.Slice
+		f.SliceCenter = Rect.new(130, 130, 382, 382)
+		f.SliceScale = 0.45
+		f.ZIndex = 0
+		f.Parent = w
+	else
+		stroke(w, T.BONE, 3)
+	end
 	local sc = Instance.new("UISizeConstraint")
 	sc.MaxSize = Vector2.new(900, 560)
 	sc.Parent = w

@@ -154,6 +154,19 @@ local function button(parent: Instance, label: string, px: number, color: Color3
 	b.Parent = parent
 	corner(b, 1)
 	stroke(b, T.BONE, 3)
+	-- the owner's round action button art (fightui 22) over the colour: its rim and gloss, the colour shows through
+	local artId = (T.ART :: any).button
+	if type(artId) == "number" and artId > 0 then
+		local art = Instance.new("ImageLabel")
+		art.Name = "Art"
+		art.AnchorPoint = Vector2.new(0.5, 0.5)
+		art.Position = UDim2.fromScale(0.5, 0.5)
+		art.Size = UDim2.fromScale(1.12, 1.12)
+		art.BackgroundTransparency = 1
+		art.Image = "rbxassetid://" .. artId
+		art.ImageTransparency = 0.45
+		art.Parent = b
+	end
 	local l = text(b, label, UDim2.fromScale(0.84, 0.36), UDim2.fromScale(0.08, 0.32), Color3.new(1, 1, 1))
 	l.Name = "Label"
 	local scale = Instance.new("UIScale")
@@ -279,6 +292,8 @@ end
 ------------------------------------------------------------------------------------------------
 -- squared up / relaxed (predicted, corrected by the body's attribute)
 
+local fistArt = type((T.ART :: any).fist) == "number" and (T.ART :: any).fist > 0 -- fightui 28 on the FISTS button
+
 local function setSquaredLocal(on: boolean)
 	squared = on
 	predictedAt = os.clock()
@@ -295,7 +310,7 @@ local function setSquaredLocal(on: boolean)
 	end
 	local l = fistsBtn:FindFirstChild("Label") :: TextLabel?
 	if l then
-		l.Text = if on then "\u{270A} UP" else "\u{270B} DOWN"
+		l.Text = if fistArt then (if on then "UP" else "DOWN") elseif on then "\u{270A} UP" else "\u{270B} DOWN"
 	end
 	fistsBtn.BackgroundColor3 = if on then T.RED else Color3.fromRGB(60, 64, 74)
 end
@@ -434,13 +449,19 @@ local function doDodge()
 	if not squared then
 		setSquaredLocal(true)
 	end
+	-- the DUCK (owner 1 Dec late): the body drops where it stands; only a held stick adds a small shuffle that way,
+	-- never the old 12-stud launch backwards
 	local dir = h.MoveDirection
 	dir = Vector3.new(dir.X, 0, dir.Z)
-	if dir.Magnitude < 0.1 then
-		dir = -Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	if dir.Magnitude >= 0.1 and T.DODGE_DIST > 0 then
+		dir = dir.Unit
+		dash(dir, T.DODGE_DIST / T.DODGE_TIME, T.DODGE_TIME)
+	else
+		dir = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+		dir = if dir.Magnitude > 0.01 then dir.Unit else Vector3.new(0, 0, -1)
+		-- (stand still: no sliding on into the opponent)
+		root.AssemblyLinearVelocity = Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
 	end
-	dir = dir.Unit
-	dash(dir, T.DODGE_DIST / T.DODGE_TIME, T.DODGE_TIME)
 	ArenaAnim.play(c, "Dodge")
 	ArenaFx.sound("whoosh", root, 0.3, 1.3)
 	ArenaHud.ask("Dodge", dir)
@@ -862,6 +883,23 @@ function ArenaHud.build(): ScreenGui
 	fistsBtn = button(gui, "\u{270B} DOWN", if TOUCH then 110 else 88, Color3.fromRGB(60, 64, 74))
 	fistsBtn.Position = UDim2.fromScale(0.5, 0.9)
 	fistsBtn.Activated:Connect(toggleFists)
+	-- the owner's fist (fightui 28) above the word
+	if fistArt then
+		local icon = Instance.new("ImageLabel")
+		icon.Name = "Fist"
+		icon.AnchorPoint = Vector2.new(0.5, 0)
+		icon.Position = UDim2.fromScale(0.5, 0.08)
+		icon.Size = UDim2.fromScale(0.5, 0.5)
+		icon.BackgroundTransparency = 1
+		icon.Image = "rbxassetid://" .. (T.ART :: any).fist
+		icon.Parent = fistsBtn
+		local l = fistsBtn:FindFirstChild("Label") :: TextLabel? -- lihfolk-ignore: findfirstchild-chain (a cast; l is checked next)
+		if l then
+			l.Position = UDim2.fromScale(0.08, 0.58)
+			l.Size = UDim2.fromScale(0.84, 0.28)
+			l.Text = "DOWN"
+		end
+	end
 	if not TOUCH then
 		local chip = text(fistsBtn, "1", UDim2.fromOffset(24, 24), UDim2.new(1, -20, 0, -6), T.INK)
 		chip.BackgroundColor3 = T.BONE
@@ -1070,6 +1108,10 @@ function ArenaHud.lesson(d: { [string]: any })
 		running = false
 		lessonCamera(true)
 		aimAtCoachUntil = os.clock() + 0.5
+		-- fists up from the start (owner 1 Dec late; the server squares the student up too)
+		if not squared then
+			setSquaredLocal(true)
+		end
 	end
 	lessonFrame.Visible = true
 	local step = lessonStep

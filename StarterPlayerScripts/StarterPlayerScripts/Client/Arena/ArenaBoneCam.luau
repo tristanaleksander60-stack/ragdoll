@@ -220,7 +220,18 @@ local function build()
 		s.Color = T.BONE
 		s.Thickness = 2
 		s.Parent = b
-		text(b, "\u{1F3A5}", UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.15, 0.15), Color3.new(1, 1, 1))
+		-- the owner's phone camera (fightui 29), the emoji only if it is missing
+		local camArt = (T.ART :: any).camera
+		if type(camArt) == "number" and camArt > 0 then
+			local img = Instance.new("ImageLabel")
+			img.Size = UDim2.fromScale(0.72, 0.72)
+			img.Position = UDim2.fromScale(0.14, 0.14)
+			img.BackgroundTransparency = 1
+			img.Image = "rbxassetid://" .. camArt
+			img.Parent = b
+		else
+			text(b, "\u{1F3A5}", UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.15, 0.15), Color3.new(1, 1, 1))
+		end
 		b.Activated:Connect(toggle)
 		camBtn = b
 	end

@@ -30,6 +30,8 @@ type Lesson = {
 	nextMove: number,
 	koDone: boolean,
 	ended: boolean,
+	kickFrom: number, -- DODGE step: from the wind-up's start ...
+	kickTo: number, -- ... to LESSON_DUCK_SLACK s after the strike, any duck counts
 }
 
 local lessons: { [Player]: Lesson } = {}
@@ -159,7 +161,7 @@ function ArenaLesson.placeSpawn(player: Player, character: Model): boolean
 	end
 	local l = lessons[player]
 	if not l then
-		l = { player = player, slot = freeSlot(), step = 1, count = 0, stepAt = now(), coach = nil, nextMove = 0, koDone = false, ended = false }
+		l = { player = player, slot = freeSlot(), step = 1, count = 0, stepAt = now(), coach = nil, nextMove = 0, koDone = false, ended = false, kickFrom = 0, kickTo = 0 }
 		lessons[player] = l
 		ArenaCombat.step(player, "LessonStart")
 	end
@@ -192,6 +194,23 @@ function ArenaLesson.allows(player: Player, kind: string): boolean
 	if kind == "Fists" then
 		local f = ArenaCombat.ofPlayer(player)
 		return f ~= nil and not f.squared
+	end
+	-- DUCK HIS KICK: any duck from the wind-up's "!" until just after the strike counts (no frame-perfect timing);
+	-- the duck's i-frames are stretched over the kick so it visibly misses, and the step passes then
+	if kind == "Dodge" and s.id == "Dodge" then
+		local t = now()
+		local f = ArenaCombat.ofPlayer(player)
+		if f and t >= l.kickFrom and t <= l.kickTo then
+			local kickTo = l.kickTo
+			task.defer(function()
+				f.iframesUntil = math.max(f.iframesUntil, kickTo)
+			end)
+			task.delay(math.max(0.35, kickTo - t), function()
+				if not l.ended and stepId(l) == "Dodge" then
+					advance(l)
+				end
+			end)
+		end
 	end
 	return true
 end
@@ -235,19 +254,21 @@ function ArenaLesson.onLanded(att: Fighter, vic: Fighter, move: string, blocked:
 		if vic ~= l.coach or blocked or parried then
 			return
 		end
+		local need = (T.LESSON_STEPS[l.step] :: any).need or 1
 		if id == "Punch" and string.sub(move, 1, 5) == "Punch" then
 			l.count += 1
-			ArenaCombat.send(l.player, "LessonCount", { count = l.count, need = 3 })
-			if l.count >= 3 then
+			ArenaCombat.send(l.player, "LessonCount", { count = l.count, need = need })
+			if l.count >= need then
 				advance(l)
 			end
 		elseif (id == "Kick" and move == "Kick") or (id == "Elbow" and move == "Elbow") or (id == "Slam" and move == "Slam") then
 			advance(l)
 		end
 	elseif id == "Block" and att == l.coach and (blocked or parried) then
+		local need = (T.LESSON_STEPS[l.step] :: any).need or 1
 		l.count += 1
-		ArenaCombat.send(l.player, "LessonCount", { count = l.count, need = 2 })
-		if l.count >= 2 then
+		ArenaCombat.send(l.player, "LessonCount", { count = l.count, need = need })
+		if l.count >= need then
 			advance(l)
 		end
 	end
@@ -279,6 +300,10 @@ local function coachTick(l: Lesson)
 	if coach.coachOf ~= student then
 		coach.coachOf = student
 		student.student = true
+	end
+	-- the student's fists are up for the whole lesson (owner 1 Dec late: no FISTS step)
+	if not student.squared and student.state == "Ready" then
+		ArenaCombat.setSquared(student, true)
 	end
 	local t = now()
 	if t - l.stepAt > T.LESSON_STEP_SKIP then
@@ -319,6 +344,10 @@ local function coachTick(l: Lesson)
 			local move = if id == "Block" then "Punch" else "Kick"
 			local windup = if id == "Block" then T.LESSON_WINDUP_PUNCH else T.LESSON_WINDUP_KICK
 			l.nextMove = t + windup + 2.2
+			if id == "Dodge" then
+				l.kickFrom = t
+				l.kickTo = t + windup + T.MOVES.Kick.startup + T.LESSON_DUCK_SLACK
+			end
 			ArenaCombat.broadcast("Windup", { a = coach.model, m = move, t = windup })
 			task.delay(windup, function()
 				if not l.ended and coach.state == "Ready" and stepId(l) == id then

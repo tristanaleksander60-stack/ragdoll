@@ -59,9 +59,11 @@ T.PARRY_WINDOW = 0.18
 T.PARRY_SLACK = 0.06
 T.PARRY_STUN = 0.7
 T.TAP_BLOCK = 0.3 -- a phone tap blocks this long
-T.DODGE_DIST = 12
-T.DODGE_TIME = 0.28
-T.DODGE_IFRAMES = 0.25
+-- DODGE is a DUCK (owner 1 Dec late: "it must not launch you back, you dodge by ducking"): the body drops in place
+-- for DODGE_TIME with i-frames; DODGE_DIST is only a small shuffle in the stick's direction (0 = none)
+T.DODGE_DIST = 1.5
+T.DODGE_TIME = 0.45
+T.DODGE_IFRAMES = 0.4
 T.DODGE_COST = 3
 T.DODGE_COOLDOWN = 1.0
 T.WHIFF_RECOVERY = 0.5
@@ -186,11 +188,12 @@ T.BOT_COMBO_L1 = 2 -- L1-3 only jab-jab
 T.COACH = table.freeze({ name = "COACH BONES", level = 60, skin = "D9B38C", top = "6E6E78", legs = "2B2F3A", hat = nil, scale = 1.25 })
 -- `allow` is the one intent the step accepts (client and server; BlockOff is always fine), `btn` the phone button
 -- that stays on screen, `dist` how far in front of the student COACH BONES stands for it (root to root).
+-- (owner 1 Dec late: the fists are up from the start (no FISTS step), one punch and one block are enough, and the
+-- DODGE step passes on any duck while COACH BONES winds up or kicks, not only on a frame-perfect one)
 T.LESSON_STEPS = table.freeze({
-	{ id = "Fists", word = "FISTS UP", allow = "Fists", btn = "FISTS", dist = 8, pc = "[ 1 ]", pad = "[ D-PAD \u{2192} ]", phone = "TAP FISTS" },
-	{ id = "Punch", word = "PUNCH", allow = "Punch", btn = "PUNCH", dist = 4.6, pc = "[ LMB ]", pad = "[ R2 ]", phone = "TAP PUNCH", need = 3 },
-	{ id = "Block", word = "BLOCK", allow = "BlockOn", btn = "BLOCK", dist = 4.6, pc = "[ HOLD RMB ]", pad = "[ HOLD L2 ]", phone = "HOLD BLOCK", need = 2 },
-	{ id = "Dodge", word = "DODGE", allow = "Dodge", btn = "DODGE", dist = 5.5, pc = "[ SPACE ]", pad = "[ A ]", phone = "TAP DODGE" },
+	{ id = "Punch", word = "PUNCH", allow = "Punch", btn = "PUNCH", dist = 4.6, pc = "[ LMB ]", pad = "[ R2 ]", phone = "TAP PUNCH", need = 1 },
+	{ id = "Block", word = "BLOCK", allow = "BlockOn", btn = "BLOCK", dist = 4.6, pc = "[ HOLD RMB ]", pad = "[ HOLD L2 ]", phone = "HOLD BLOCK", need = 1 },
+	{ id = "Dodge", word = "DUCK HIS KICK", allow = "Dodge", btn = "DODGE", dist = 5.5, pc = "[ SPACE ]", pad = "[ A ]", phone = "TAP DODGE" },
 	{ id = "Kick", word = "KICK", allow = "Kick", btn = "KICK", dist = 5.5, pc = "[ E ]", pad = "[ B ]", phone = "TAP KICK" },
 	{ id = "Elbow", word = "ELBOW", allow = "Elbow", btn = "ELBOW", dist = 3.5, pc = "[ R ]", pad = "[ X ]", phone = "TAP ELBOW" },
 	{ id = "Slam", word = "SLAM", allow = "Slam", btn = "SLAM", dist = 3.8, pc = "[ Q ]", pad = "[ Y ]", phone = "TAP SLAM" },
@@ -202,7 +205,8 @@ T.LESSON_STEP_SKIP = 25 -- s (GUIDE_FAST): only repeats the instruction as a hin
 T.LESSON_FOV = 80 -- the lesson's first-person field of view (so the fists show)
 T.LESSON_CAMERA_OFFSET = Vector3.new(0, 0.15, 0.6) -- the lesson's eye sits a little back, so the fists look smaller (Phase 1)
 T.FIGHT_ME_TIME = 20 -- s RICO walks up to a new player (relaxed, never hitting first)
-T.LESSON_SKIP_AFTER = 3 -- the SKIP button shows after this step
+T.LESSON_SKIP_AFTER = 2 -- the SKIP button shows after this step (was 3 with the old FISTS step)
+T.LESSON_DUCK_SLACK = 0.6 -- s after the kick's strike a duck still counts in the DODGE step
 T.LESSON_WINDUP_PUNCH = 0.6
 T.LESSON_WINDUP_KICK = 0.8
 T.LESSON_OUT = 8
