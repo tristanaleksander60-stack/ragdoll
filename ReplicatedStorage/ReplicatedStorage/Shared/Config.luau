@@ -646,6 +646,13 @@ local Config = {
 	XMAS_SEASON_RESET = true, -- owner 1 Dec: the Christmas theme's "off" from 20 Nov (before the season) counts as "auto", so it is on from 1 Dec (ChristmasService adopt); a later admin choice stands
 	XMAS_FIT = true, -- owner 1 Dec "the scarf and Santa hat must fit them better": a smaller hat on the head and a round scarf ring at the neck with a tail down the chest, measured in Edit on the BODY_LEADER body (ChristmasService.dress); the old wrap was a flat slab across the face
 	KNEEL_GROUND = true, -- owner 1 Dec "when they kneel they are a little in the air": while kneeling, the gap between the legs' lowest point and the ground is taken off the lift (eased, max 1.6 studs), so the knee rests on the floor (ActiveRagdoll kneelExtra)
+	-- Physics pass (owner 1 Dec "find 5 things we do not do yet for better ragdoll physics, the number 1 thing players look for";
+	-- ActiveRagdoll): each one alone, false = as before.
+	SURFACE_GRIP = true, -- the floor's own friction counts as much as the body's (weight 1, was 3): bodies skid on ice and plastic, grip grass
+	LAND_TUMBLE = true, -- a body landing at 14+ studs/s along the ground rolls on over its head (spin up to 9 rad/s) instead of a flat stop
+	LIMB_DRAG = true, -- in a fast flight the hands, forearms, feet and shins are held back by the air: the limbs trail and flutter
+	BODY_KNOCK = true, -- a body flying at 24+ studs/s into a standing one knocks it over with 45% of its speed (bowling)
+	JOINT_RANGE = true, -- hips open 60 degrees (was 40), ankles 25 (10), the waist turns 45/35 (40/20): fallen legs splay, feet lie flat
 	TAKEDOWN_GUARD = true, -- AUDIT 27 Nov 4: one takedown per server-stamped hit (a client toggling Down/Standing needs a new real hit each time) and at most 120 takedowns a minute a player, the rest to Metrics (ProgressService)
 	PROFILE_LOCK = true, -- AUDIT 27 Nov 3: a session lock on the player profile (a fast hop waits up to 10 s for the other server's leave save) and the economy merged safely (BOLTS as a change since the last save, codes/got/journal unions, perks/counts the larger) (ProgressService)
 	ADVENT = true,

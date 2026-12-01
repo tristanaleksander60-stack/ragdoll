@@ -172,7 +172,23 @@ local BREAKABLE: { [string]: string } = { -- struck part -> joint that breaks
 local NOODLE_STRENGTH = 0.012
 local GROUND_PUSH_MAX = 10 -- studs/s a hit may push a grounded body down into the floor
 local BODY_FRICTION = 0.75
-local BODY_FRICTION_WEIGHT = 3 -- the body's friction wins over the floor's
+-- (SURFACE_GRIP, owner 1 Dec "better physics, the number 1 thing players look for": at weight 3 the body's own grip won
+-- on every floor, so ice, wood, grass and plastic all stopped a body the same way. At 1 the floor counts as much as the
+-- body: a body skids on ice, slides further on plastic and grips grass; the settle assist still calms it at rest.)
+local BODY_FRICTION_WEIGHT = if (GameConfig :: any).SURFACE_GRIP then 1 else 3 -- the body's friction against the floor's
+-- (Physics pass, owner 1 Dec: four more things the leading ragdoll games do, each behind its Config switch.)
+local GAME_LAND_TUMBLE = (GameConfig :: any).LAND_TUMBLE == true -- a fast landing rolls the body on instead of a flat stop
+local GAME_LIMB_DRAG = (GameConfig :: any).LIMB_DRAG == true -- hands, forearms, feet and shins trail in the air
+local GAME_BODY_KNOCK = (GameConfig :: any).BODY_KNOCK == true -- a flying body knocks over a standing one it hits
+local GAME_JOINT_RANGE = (GameConfig :: any).JOINT_RANGE == true -- hips, ankles and waist bend as far as a person's
+local TUMBLE_MIN = 14 -- studs/s along the ground at landing before it rolls on
+local TUMBLE_SPIN = 0.32 -- rad/s of roll per stud/s along the ground
+local TUMBLE_MAX = 9 -- rad/s at most
+local DRAG_PARTS = { LeftHand = 0.9, RightHand = 0.9, LeftLowerArm = 0.6, RightLowerArm = 0.6, LeftFoot = 0.7, RightFoot = 0.7, LeftLowerLeg = 0.4, RightLowerLeg = 0.4 }
+local DRAG_MIN = 18 -- studs/s before the air pulls the ends back
+local KNOCK_MIN = 24 -- studs/s a flying body must have to knock another over
+local KNOCK_REACH = 3.2 -- studs from its pelvis to the other's
+local KNOCK_SHARE = 0.45 -- of its speed passed on
 local FROZEN_TIME = Config.FROZEN_TIME
 local ICE_COLOR = Config.ICE_COLOR
 -- Getting about: tuning in Config.GetAbout.
@@ -3020,10 +3036,54 @@ local function update(dt: number)
 					if rig.bracing and P and P.CATCH_TIME then
 						rig.catchUntil = os.clock() + P.CATCH_TIME
 					end
+					-- (LAND_TUMBLE: a body that comes down fast along the ground rolls on over its head, as a real one does,
+					-- instead of stopping flat on the spot: the chest and the pelvis get a spin about the axis across its path.)
+					if GAME_LAND_TUMBLE then
+						local v = rig.pelvis.AssemblyLinearVelocity
+						local along = Vector3.new(v.X, 0, v.Z)
+						if along.Magnitude >= TUMBLE_MIN then
+							local axis = Vector3.yAxis:Cross(along.Unit)
+							local spin = math.min(TUMBLE_MAX, along.Magnitude * TUMBLE_SPIN)
+							for _, p in { rig.chest, rig.pelvis } do
+								if p and p.Parent and not p.Anchored then
+									p.AssemblyAngularVelocity += axis * spin
+								end
+							end
+						end
+					end
 				end
 				rig.bracing = false
 				rig.airborne = flying
 				rig.model:SetAttribute("Airborne", flying)
+			end
+			-- (LIMB_DRAG: in a fast flight the air holds back the light ends, hands and feet first, so the limbs trail behind
+			-- the trunk and flutter instead of flying along stiff with it.)
+			if GAME_LIMB_DRAG and flying and rig.held == 0 then
+				for name, k in DRAG_PARTS do
+					local p = rig.model:FindFirstChild(name)
+					if p and p:IsA("BasePart") and not p.Anchored then
+						local v = p.AssemblyLinearVelocity
+						if v.Magnitude > DRAG_MIN then
+							p.AssemblyLinearVelocity = v - v * math.min(0.5, k * dt)
+						end
+					end
+				end
+			end
+			-- (BODY_KNOCK: a body flying fast into one that stands knocks it over, part of its speed passed on, as in the
+			-- bowling of the big ragdoll games; once a second per body, only between bodies this machine simulates.)
+			if GAME_BODY_KNOCK and rig.held == 0 then
+				local pv = rig.pelvis.AssemblyLinearVelocity
+				if pv.Magnitude >= KNOCK_MIN then
+					local now = os.clock()
+					for otherModel, other in rigs do
+						if other ~= rig and other.held == 0 and (other.state == "Standing" or other.state == "Walking" or other.state == "Fleeing" or other.state == "Recovering")
+							and now - ((other :: any).knockedAt or -math.huge) > 1 and other.pelvis.Parent
+							and (other.pelvis.Position - rig.pelvis.Position).Magnitude < KNOCK_REACH then
+							(other :: any).knockedAt = now
+							ActiveRagdoll.push(otherModel, pv * KNOCK_SHARE)
+						end
+					end
+				end
 			end
 			-- Held: dangle and kick. Flying free: windmill. Lying: limp.
 			-- Out cold or dead: limp even in the air or in a grab (round 4, M10: no kicking).
@@ -3288,6 +3348,26 @@ function ActiveRagdoll.prepare(model: Model): (boolean, string?)
 				local k = P.JOINT_FRICTION[d.Parent.Name]
 				if k then
 					d.MaxFrictionTorque *= k
+				end
+			end
+		end
+	end
+	-- (JOINT_RANGE, physics pass 1 Dec: the engine's R15 sockets hold a limp body like an action figure: the hips open only
+	-- 40 degrees, the ankles 10, the waist turns 20 one way. A person's hips open about 60, ankles 25, the waist turns 35 each
+	-- way: a fallen body's legs splay and its feet lie flat. Widened once; a loose or broken joint still goes past (loosen).)
+	if GAME_JOINT_RANGE and model:GetAttribute("IsDummy") == true and not model:GetAttribute("RangeTuned") then
+		model:SetAttribute("RangeTuned", true)
+		for _, d in model:GetDescendants() do
+			if d:IsA("BallSocketConstraint") then
+				if d.Name == "LeftHipBallSocket" or d.Name == "RightHipBallSocket" then
+					d.UpperAngle = math.max(d.UpperAngle, 60)
+				elseif d.Name == "LeftAnkleBallSocket" or d.Name == "RightAnkleBallSocket" then
+					d.UpperAngle = math.max(d.UpperAngle, 25)
+					d.TwistLowerAngle = math.min(d.TwistLowerAngle, -15)
+					d.TwistUpperAngle = math.max(d.TwistUpperAngle, 15)
+				elseif d.Name == "WaistBallSocket" then
+					d.TwistLowerAngle = math.min(d.TwistLowerAngle, -45)
+					d.TwistUpperAngle = math.max(d.TwistUpperAngle, 35)
 				end
 			end
 		end
