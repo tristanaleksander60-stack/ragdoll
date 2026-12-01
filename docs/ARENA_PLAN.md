@@ -63,6 +63,33 @@
 
 The total with the ship line is about 4 h 20 min including the tests, so it fits 5 h with room. Blocks 5-7 can slip to the next run without hurting the ads.
 
+## Owner inputs (1 Dec 20:00)
+**Badge ids** (4 of 5 sent; the order is assumed to be SCHOOLED, OUT COLD, NO GETTING UP, ON FIRE):
+- 3630238195801798
+- 4431527816956136
+- 1892245901473956
+- 3538261895714115
+
+Block 0 checks each one's name with `BadgeService:GetBadgeInfoAsync(id)` in Edit and maps it by name. BELT HOLDER has no id yet (0 = not awarded), so ask the owner for it in the block-0 message.
+
+**Still missing:**
+- the group id (the group card stays hidden while it is 0);
+- the art PNGs cut out in `art/arena/`;
+- the name check.
+
+## Owner's final checklist (Claude reminds the owner of all of these at the SHIP LINE, in Danish, one list)
+1. Run ads with the new thumbnails (art/arena thumb_a/b/c).
+2. Change the game icon (art/arena/icon.png) on the experience page.
+3. Upload the badge icons to the 5 badges (art/arena/badge_*.png).
+4. Update the experience page:
+   - the title "RAGDOLL FIGHTS 🦴 [🎄 XMAS]" (after the name check);
+   - the description from `STORE_TEXT.md`;
+   - the genre Fighting;
+   - the maturity Mild / all ages;
+   - Roblox Events (the event titles in art/arena/assets.md).
+5. Set the server size to 12 on the start place.
+6. Save the place after the Creator Store models are inserted, then publish (Alt+P).
+
 ## State
 (One line per block: done, the commit, what is next.)
 - 1 Dec: the plan v3 is written; the build has not started.
