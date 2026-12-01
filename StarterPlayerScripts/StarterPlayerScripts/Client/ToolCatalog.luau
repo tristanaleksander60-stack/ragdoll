@@ -301,7 +301,7 @@ local function refreshEquip()
 			if toy.pass ~= nil then
 				-- (PAID_EIGHT: never earned with KOs; sold at the weapon stand by the spawn)
 				progress.bar.setValue(0, false)
-				progress.bar.setText("At the WEAPON STAND")
+				progress.bar.setText(if (Config :: any).WEAPON_STAND == false then "Buy it here" else "At the WEAPON STAND")
 			end
 			progress.row.Visible = state == "locked" and (koCount or id == nextId or not Config.WEAPONS_NO_BUY)
 		end

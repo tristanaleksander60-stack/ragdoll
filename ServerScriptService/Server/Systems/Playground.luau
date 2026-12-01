@@ -2001,7 +2001,7 @@ function Playground.build(labOrigin: Vector3, name: string?)
 		end
 	end
 	-- (PAID_EIGHT: the weapon stand on the spawn plaza, after the map so it stands on its floor: MapShopService.)
-	if lab and (Config :: any).PAID_EIGHT and (Config :: any).LAB_OWNERMAP then
+	if lab and (Config :: any).PAID_EIGHT and (Config :: any).LAB_OWNERMAP and (Config :: any).WEAPON_STAND ~= false then -- (WEAPON_STAND off: no stand, the arms stay)
 		local okW, errW = pcall(function()
 			require(script.Parent:WaitForChild("MapShopService")).buildWeaponStand(folder, origin)
 		end)
