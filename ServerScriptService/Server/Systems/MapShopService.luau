@@ -550,8 +550,11 @@ function MapShopService.buildWeaponStand(into: Instance, origin: Vector3): Model
 				sign.StudsOffsetWorldSpace += Vector3.new(0, 1.9, 0)
 			end
 		end
-		local p = prompt(plinth, if o.weapon then "Buy" else "Buy all 8", o.name, Enum.KeyCode.E, 0)
-		p.MaxActivationDistance = 7
+		-- (STAND_E, owner 1 Dec "you cannot buy at the stand, no press E shows": PromptGate hides every E panel for a click on
+		-- the thing itself, here a thin plinth nobody found. Named StandBuy, PromptGate keeps its E panel, with the price.)
+		local p = prompt(plinth, string.format("%s  R$ %d", if o.weapon then "Buy" else "Buy all 8", o.robux or 0), o.name, Enum.KeyCode.E, 0)
+		p.Name = "StandBuy"
+		p.MaxActivationDistance = 8
 		p.Triggered:Connect(function(player: Player)
 			local c = player.Character
 			local r = c and c:FindFirstChild("HumanoidRootPart")

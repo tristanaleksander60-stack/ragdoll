@@ -964,11 +964,24 @@ function ShopV9.build(win: any, given: Api)
 		heading(pages.ITEMS, "WEAPONS", 30)
 		grids.WEAPONS = grid(pages.ITEMS, 31)
 	end
+	-- (SHOP_STAND, owner 1 Dec "update the SHOP menu, so the stand's things can be bought here too"): the weapon stand's 8
+	-- passes, ALL 8 and the mechanical arms in their own row at the top of PASSES, ALL 8 first.
+	if (Config :: any).SHOP_STAND and pages.PASSES then
+		heading(pages.PASSES, "NEW: WEAPON STAND", 5)
+		grids.STAND = grid(pages.PASSES, 6)
+	end
+	local function standItem(key: string): boolean
+		return string.sub(key, 1, 7) == "Weapon_" or key == "AllEight" or key == "MechArmsPass"
+	end
 	local items = ShopArt.items()
 	local studio = RunService:IsStudio()
 	for i, item in items do
 		if item.id ~= 0 or studio then
-			makeCard(item, if item.kind == "weapon" then (grids.WEAPONS or grids[item.tab]) else grids[item.tab], i)
+			if grids.STAND and standItem(item.key) then
+				makeCard(item, grids.STAND, if item.key == "AllEight" then 0 elseif item.key == "MechArmsPass" then 1 else i + 2)
+			else
+				makeCard(item, if item.kind == "weapon" then (grids.WEAPONS or grids[item.tab]) else grids[item.tab], i)
+			end
 		end
 	end
 	-- FEATURED: the hero and a row of picks (their own cards, the same buying).

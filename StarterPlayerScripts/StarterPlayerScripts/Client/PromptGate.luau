@@ -14,7 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local PromptGate = {}
 
-PromptGate.KEEP = table.freeze({ Drive = true, TalkPrompt = true }) :: { [string]: boolean }
+PromptGate.KEEP = table.freeze({ Drive = true, TalkPrompt = true, StandBuy = true }) :: { [string]: boolean }
 PromptGate.EXTRA_REACH = 4 -- studs a click may come from past the prompt's own reach
 -- (A thing whose own screen takes the click (the Map Board picks the tile under it): its prompt gets no click of its own,
 -- E (USE) and a pad still press it.)

@@ -85,7 +85,7 @@ ShopArt.MODELS = table.freeze({ "Crate", "BigButton", "PetRobotDog", "PetParrot"
 ShopArt.HERO = "Everything"
 -- (NOW 8, 26 Nov 2026: a few strong, cheaper picks first instead of a wall of big passes.)
 ShopArt.FEATURED = if Config.SHOP_CHEAP_FIRST
-	then table.freeze({ "RainbowTrail", "AllMelee", "Ultra", "RobotDog", "AllGuns", "VIP" })
+	then table.freeze({ "AllEight", "MechArmsPass", "RainbowTrail", "Ultra", "RobotDog", "VIP" }) -- (1 Dec 2026, owner "update the shop": the new stand weapons and the arms first)
 	else table.freeze({ "God", "Ultra", "VIP", "RobotDog", "GorillaRampage", "MegaTrampoline" })
 
 -- The rarity frame by planned price (Robux).
