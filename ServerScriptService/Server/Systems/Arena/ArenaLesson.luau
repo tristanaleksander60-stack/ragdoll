@@ -1,0 +1,336 @@
+--!strict
+-- RAGDOLL FIGHTS' lesson (ARENA_SPEC 5.1): COACH BONES (our character: a big rig, grey, "[60] COACH BONES") teaches
+-- each new player in their own slot of the lesson yard, one big word at a time: FISTS UP, PUNCH x3, BLOCK 2 of his
+-- slow punches, DODGE his kick, KICK, ELBOW, SLAM, FINISH him while he is OUT. Each step is done by doing it (the
+-- combat hooks), skips itself after 25 s (GUIDE_FAST), and a SKIP button shows after step 3. The coach never goes
+-- OUT except in the FINISH step, and his hits on the student do 2 damage and never take them under 30 HP. At the end:
+-- CLASS OVER, the badge SCHOOLED, +$50, the record's `lesson` flag, a fresh body on the block, and RICO's FIGHT ME.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
+local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
+local ArenaBots = require(script.Parent:WaitForChild("ArenaBots"))
+local ArenaData = require(script.Parent:WaitForChild("ArenaData"))
+
+local ArenaLesson = {}
+
+type Fighter = ArenaCombat.Fighter
+type Lesson = {
+	player: Player,
+	slot: number,
+	step: number,
+	count: number,
+	stepAt: number,
+	coach: Fighter?,
+	nextMove: number,
+	koDone: boolean,
+	ended: boolean,
+}
+
+local lessons: { [Player]: Lesson } = {}
+local points: any = nil
+
+local function now(): number
+	return os.clock()
+end
+
+local function freeSlot(): number
+	local used = {}
+	for _, l in lessons do
+		used[l.slot] = true
+	end
+	for i = 1, #points.lessonSlots do
+		if not used[i] then
+			return i
+		end
+	end
+	return math.random(1, #points.lessonSlots)
+end
+
+local function tell(l: Lesson)
+	local s = T.LESSON_STEPS[l.step]
+	if not s then
+		return
+	end
+	ArenaCombat.send(l.player, "Lesson", {
+		step = l.step, total = #T.LESSON_STEPS, word = s.word, pc = s.pc, pad = s.pad, phone = s.phone,
+		need = (s :: any).need or 1, count = l.count, skip = l.step > T.LESSON_SKIP_AFTER,
+	})
+end
+
+local function studentOf(l: Lesson): Fighter?
+	return ArenaCombat.ofPlayer(l.player)
+end
+
+local function done(l: Lesson, skipped: boolean)
+	if l.ended then
+		return
+	end
+	l.ended = true
+	local p = l.player
+	ArenaData.edit(p, function(r)
+		r.lesson = true
+	end)
+	ArenaCombat.send(p, "LessonDone", { skipped = skipped })
+	if not skipped then
+		ArenaCombat.badge(p, "SCHOOLED")
+		ArenaCombat.reward(p, T.LESSON_CASH, 0, "CLASS OVER")
+	end
+	ArenaCombat.step(p, "LessonDone")
+	task.delay(if skipped then 0.3 else 2.6, function()
+		local coach = l.coach
+		if coach then
+			ArenaCombat.unregister(coach)
+			coach.model:Destroy()
+		end
+		lessons[p] = nil
+		if p.Parent ~= Players then
+			return
+		end
+		ArenaCombat.toBlock(p)
+		-- FIGHT ME: RICO comes once the new body stands on the block
+		task.delay(3, function()
+			local f = ArenaCombat.ofPlayer(p)
+			if f and not f.student then
+				ArenaBots.fightMe(f)
+			end
+		end)
+	end)
+end
+
+local function advance(l: Lesson)
+	ArenaCombat.send(l.player, "LessonTick", { step = l.step })
+	l.step += 1
+	l.count = 0
+	l.stepAt = now()
+	l.nextMove = now() + 1.2
+	l.koDone = false
+	if l.step > #T.LESSON_STEPS then
+		done(l, false)
+		return
+	end
+	tell(l)
+end
+
+local function lessonOf(f: Fighter?): Lesson?
+	if not f then
+		return nil
+	end
+	for _, l in lessons do
+		if l.coach == f or (f.player == l.player) then
+			return l
+		end
+	end
+	return nil
+end
+
+local function stepId(l: Lesson): string
+	local s = T.LESSON_STEPS[l.step]
+	return if s then s.id else ""
+end
+
+local function spawnCoach(l: Lesson)
+	local slot = points.lessonSlots[l.slot]
+	local f = ArenaBots.spawnBot(T.COACH, slot.coach, { coach = true, lessonOut = true })
+	l.coach = f
+end
+
+-- ArenaCombat.placeSpawn: a player whose lesson is not done is put in a yard slot (true), else nothing (false).
+function ArenaLesson.placeSpawn(player: Player, character: Model): boolean
+	local t0 = now()
+	while not ArenaData.get(player) and now() - t0 < 6 and player.Parent == Players do
+		task.wait(0.2)
+	end
+	local r = ArenaData.get(player)
+	if not r or r.lesson then
+		return false
+	end
+	local l = lessons[player]
+	if not l then
+		l = { player = player, slot = freeSlot(), step = 1, count = 0, stepAt = now(), coach = nil, nextMove = 0, koDone = false, ended = false }
+		lessons[player] = l
+		ArenaCombat.step(player, "LessonStart")
+	end
+	local lesson = l :: Lesson
+	if lesson.ended then
+		return false
+	end
+	character:PivotTo(points.lessonSlots[lesson.slot].player)
+	if not lesson.coach or not lesson.coach.model.Parent then
+		spawnCoach(lesson)
+	end
+	task.delay(0.5, tell, lesson)
+	return true
+end
+
+function ArenaLesson.skip(player: Player)
+	local l = lessons[player]
+	if l and l.step > T.LESSON_SKIP_AFTER then
+		done(l, true)
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- hooks from ArenaCombat (ArenaMain chains them)
+
+function ArenaLesson.filter(att: Fighter, vic: Fighter, _move: string, dmg: number): number
+	if vic.coachOf or ((vic.bot :: any) and (vic.bot :: any).coach) then
+		return 0
+	end
+	if att.coachOf or ((att.bot :: any) and (att.bot :: any).coach) then
+		return math.max(0, math.min(2, vic.hp - 30))
+	end
+	return dmg
+end
+
+function ArenaLesson.onSquared(f: Fighter)
+	local l = if f.player then lessons[f.player :: Player] else nil
+	if l and not l.ended and stepId(l) == "Fists" then
+		advance(l)
+	end
+end
+
+function ArenaLesson.onLanded(att: Fighter, vic: Fighter, move: string, blocked: boolean, parried: boolean)
+	local l = lessonOf(att) or lessonOf(vic)
+	if not l or l.ended then
+		return
+	end
+	local id = stepId(l)
+	local fromStudent = att.player == l.player
+	if fromStudent then
+		if id == "Punch" and string.sub(move, 1, 5) == "Punch" then
+			l.count += 1
+			ArenaCombat.send(l.player, "LessonCount", { count = l.count, need = 3 })
+			if l.count >= 3 then
+				advance(l)
+			end
+		elseif (id == "Kick" and move == "Kick") or (id == "Elbow" and move == "Elbow") or (id == "Slam" and move == "Slam") then
+			advance(l)
+		end
+	elseif id == "Block" and (blocked or parried) then
+		l.count += 1
+		ArenaCombat.send(l.player, "LessonCount", { count = l.count, need = 2 })
+		if l.count >= 2 then
+			advance(l)
+		end
+	end
+end
+
+function ArenaLesson.onAvoided(att: Fighter, vic: Fighter, move: string, how: string)
+	local l = lessonOf(vic)
+	if l and not l.ended and att == l.coach and stepId(l) == "Dodge" and move == "Kick" and how == "dodge" then
+		advance(l)
+	end
+end
+
+function ArenaLesson.onFinish(att: Fighter, vic: Fighter)
+	local l = lessonOf(vic)
+	if l and not l.ended and vic == l.coach and att.player == l.player then
+		advance(l)
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- the coach's own moves, per step
+
+local function coachTick(l: Lesson)
+	local coach = l.coach
+	local student = studentOf(l)
+	if not coach or not coach.model.Parent or not student or l.ended then
+		return
+	end
+	if coach.coachOf ~= student then
+		coach.coachOf = student
+		student.student = true
+	end
+	local t = now()
+	if t - l.stepAt > T.LESSON_STEP_SKIP then
+		advance(l)
+		return
+	end
+	local id = stepId(l)
+	if coach.state ~= "Ready" then
+		return
+	end
+	local cpos, spos = coach.root.Position, student.root.Position
+	local to = Vector3.new(spos.X - cpos.X, 0, spos.Z - cpos.Z)
+	local dist = to.Magnitude
+	local dir = if dist > 0.01 then to / dist else Vector3.new(0, 0, 1)
+	ArenaBots.face(coach, spos)
+	local h = coach.humanoid
+	h.WalkSpeed = 10
+	if id == "Fists" then
+		ArenaCombat.setSquared(coach, false)
+		if dist > 9 then
+			h:MoveTo(spos - dir * 7)
+		end
+		return
+	end
+	if not coach.squared then
+		ArenaCombat.setSquared(coach, true)
+	end
+	-- stay about 4 studs from the student
+	if dist > 5 then
+		h:MoveTo(spos - dir * 4)
+	elseif dist < 3 then
+		h:MoveTo(cpos - dir * 1.5)
+	end
+	if id == "Block" or id == "Dodge" then
+		if t >= l.nextMove and dist < 6.5 then
+			local move = if id == "Block" then "Punch" else "Kick"
+			local windup = if id == "Block" then T.LESSON_WINDUP_PUNCH else T.LESSON_WINDUP_KICK
+			l.nextMove = t + windup + 2.2
+			ArenaCombat.broadcast("Windup", { a = coach.model, m = move, t = windup })
+			task.delay(windup, function()
+				if not l.ended and coach.state == "Ready" and stepId(l) == id then
+					coach.lastPunchEnd = -10 -- (always a jab, never a combo)
+					local s2 = student.root.Position
+					local d2 = Vector3.new(s2.X - coach.root.Position.X, 0, s2.Z - coach.root.Position.Z)
+					ArenaCombat.attack(coach, move, if d2.Magnitude > 0.1 then d2.Unit else dir)
+				end
+			end)
+		end
+	elseif id == "Finish" then
+		if not l.koDone and t >= l.nextMove then
+			l.koDone = true
+			coach.hp = 1
+			ArenaCombat.knockOut(nil, coach, "Punch3", -dir)
+		end
+	end
+end
+
+function ArenaLesson.start(pts: any)
+	points = pts
+	Players.PlayerRemoving:Connect(function(p)
+		local l = lessons[p]
+		if l then
+			l.ended = true
+			local coach = l.coach
+			if coach then
+				ArenaCombat.unregister(coach)
+				coach.model:Destroy()
+			end
+			lessons[p] = nil
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			for _, l in lessons do
+				local ok, err = pcall(coachTick, l)
+				if not ok then
+					warn("[ArenaLesson] " .. tostring(err))
+				end
+				-- the coach got up in the FINISH step without being finished: down again in a moment
+				if l.koDone and l.coach and l.coach.state == "Ready" and stepId(l) == "Finish" then
+					l.koDone = false
+					l.nextMove = now() + 1
+				end
+			end
+		end
+	end)
+end
+
+return ArenaLesson

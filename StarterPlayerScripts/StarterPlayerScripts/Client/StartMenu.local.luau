@@ -1,5 +1,5 @@
 --!strict
-if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).SLED_CRASH then return end -- (Ragdoll Sled Crash: not in the sled game)
+do local C = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any; if C.SLED_CRASH or C.ARENA then return end end -- (Ragdoll Sled Crash, RAGDOLL FIGHTS: not in those games)
 -- StartMenu (V11 C8, owner 22 Nov 2026: "choose single or multiplayer before you load in, a nice 3D interactive menu
 -- that does not lag"). Over everything (LoadCover loads the world under it): a ViewportFrame with a small scene of
 -- our own (a round floor, three block ragdolls: one tumbling through the air, one wobbling on its feet, one

@@ -1,0 +1,1498 @@
+--!strict
+-- RAGDOLL FIGHTS' fighting (ARENA_SPEC 3, 4, 5.3-5.5, 10, 19). The server decides every hit, damage and state; a
+-- client only sends intents (ArenaMain checks and rate-limits them). One Fighter per body: players' characters and
+-- the bots (ArenaBots), both registered here. State that every screen needs lives in attributes on the body (HP,
+-- Squared, Blocking, Out, Level) and in its overhead tag; moments go out as events (Swing, Hit, KO, Finish, Slam).
+--
+-- v1 (ARENA_PLAN v3 point 3): no rewind. The hit cone gets 0.75 studs of slack plus up to 1.5 for a moving target
+-- (its speed x the attacker's ping x 0.5). An OUT body is owned by the server (players too, until they get up), so
+-- the launch, the slam and the finish are the same on every screen.
+
+local BadgeService = game:GetService("BadgeService")
+local AnalyticsService = game:GetService("AnalyticsService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local T = require(Shared:WaitForChild("Arena"):WaitForChild("ArenaTuning"))
+local SledBones = require(Shared:WaitForChild("Sled"):WaitForChild("SledBones"))
+local ArenaData = require(script.Parent:WaitForChild("ArenaData"))
+
+local ArenaCombat = {}
+
+export type Fighter = {
+	id: string,
+	model: Model,
+	humanoid: Humanoid,
+	root: BasePart,
+	player: Player?,
+	bot: { [string]: any }?,
+	name: string,
+	level: number,
+	hp: number,
+	stamina: number,
+	squared: boolean,
+	blocking: boolean,
+	blockAt: number,
+	blockUntil: number,
+	iframesUntil: number,
+	stunUntil: number,
+	busyUntil: number,
+	lastDodge: number,
+	combo: number,
+	lastPunchEnd: number,
+	token: number,
+	state: string, -- "Ready" | "Out" | "Grabbed" | "Down"
+	outUntil: number,
+	lastActive: number,
+	lastDamageAt: number,
+	lastStaminaUse: number,
+	lastHitBy: any?,
+	lastHitAt: number,
+	hitTimes: { number },
+	streak: number,
+	rookieUntil: number,
+	shieldUntil: number,
+	coachOf: any?, -- a coach: the student fighter it teaches
+	student: boolean,
+	limp: boolean,
+	sockets: { BallSocketConstraint },
+	motors: { Motor6D },
+	collide: { [BasePart]: boolean },
+	tag: BillboardGui?,
+	moving: boolean,
+	lastMove: string?,
+}
+
+ArenaCombat.fighters = {} :: { [string]: Fighter }
+ArenaCombat.byModel = {} :: { [Model]: Fighter }
+ArenaCombat.points = nil :: any
+ArenaCombat.send = function(_p: Player, _k: string, _a: any) end
+ArenaCombat.broadcast = function(_k: string, _a: any) end
+-- hooks for the lesson and the bots
+ArenaCombat.filter = nil :: ((att: Fighter, vic: Fighter, move: string, dmg: number) -> number)?
+ArenaCombat.onLanded = nil :: ((att: Fighter, vic: Fighter, move: string, blocked: boolean, parried: boolean) -> ())?
+ArenaCombat.onAvoided = nil :: ((att: Fighter, vic: Fighter, move: string, how: string) -> ())?
+ArenaCombat.onKO = nil :: ((att: Fighter?, vic: Fighter, move: string) -> ())?
+ArenaCombat.onFinish = nil :: ((att: Fighter, vic: Fighter) -> ())?
+ArenaCombat.onSquared = nil :: ((f: Fighter) -> ())?
+ArenaCombat.onAttack = nil :: ((f: Fighter, move: string) -> ())?
+ArenaCombat.botGone = nil :: ((f: Fighter) -> ())?
+ArenaCombat.placeSpawn = nil :: ((player: Player, character: Model) -> boolean)?
+
+local fighters = ArenaCombat.fighters
+local byModel = ArenaCombat.byModel
+local rng = Random.new()
+local beltHolder: Fighter? = nil
+local awarded: { [Player]: { [string]: boolean } } = {}
+local funnel: { [Player]: number } = {}
+local blockEntered: { [Player]: boolean } = {}
+
+local function now(): number
+	return os.clock()
+end
+
+------------------------------------------------------------------------------------------------
+-- profile, rewards, badges, analytics
+
+ArenaCombat.STEPS = { "Joined", "LessonStart", "LessonDone", "FirstKO", "FirstFinish", "Min3", "Min5", "Min10" }
+
+function ArenaCombat.step(player: Player, name: string)
+	local i = table.find(ArenaCombat.STEPS, name)
+	local at = funnel[player] or 0
+	if not i or i <= at then
+		return
+	end
+	funnel[player] = i
+	if not RunService:IsStudio() then
+		for k = at + 1, i do
+			pcall(function()
+				AnalyticsService:LogFunnelStepEvent(player, "RagdollFights", tostring(player.UserId), k, ArenaCombat.STEPS[k])
+			end)
+		end
+	end
+end
+
+function ArenaCombat.event(player: Player, name: string, value: number, label: string?)
+	if RunService:IsStudio() then
+		return
+	end
+	pcall(function()
+		if label then
+			AnalyticsService:LogCustomEvent(player, name, value, { [Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = label })
+		else
+			AnalyticsService:LogCustomEvent(player, name, value)
+		end
+	end)
+end
+
+function ArenaCombat.badge(player: Player, key: string)
+	local id = (T.BADGES :: any)[key] :: number?
+	local mine = awarded[player]
+	if not mine then
+		mine = {}
+		awarded[player] = mine
+	end
+	if not id or id == 0 or mine[key] then
+		return
+	end
+	mine[key] = true
+	task.spawn(function()
+		pcall(function()
+			if not BadgeService:UserHasBadgeAsync(player.UserId, id) then
+				BadgeService:AwardBadgeAsync(player.UserId, id)
+			end
+		end)
+	end)
+end
+
+function ArenaCombat.profile(player: Player)
+	local r = ArenaData.get(player)
+	if not r then
+		return
+	end
+	local level = T.level(r.xp)
+	local f = ArenaCombat.ofPlayer(player)
+	if f and f.level ~= level then
+		f.level = level
+		f.model:SetAttribute("Level", level)
+		ArenaCombat.refreshTag(f)
+	end
+	local ls = player:FindFirstChild("leaderstats")
+	if ls then
+		local lv = ls:FindFirstChild("Level") :: IntValue?
+		local cash = ls:FindFirstChild("Cash") :: IntValue?
+		if lv then
+			lv.Value = level
+		end
+		if cash then
+			cash.Value = r.cash
+		end
+	end
+	local thisLevelXp = 25 * (level - 1) ^ 2
+	local nextXp = 25 * level ^ 2
+	ArenaCombat.send(player, "Profile", {
+		cash = r.cash, xp = r.xp, level = level, rank = T.rank(level), kos = r.kos, finishers = r.finishers,
+		bestStreak = r.bestStreak, belts = r.belts, lesson = r.lesson,
+		progress = (r.xp - thisLevelXp) / math.max(1, nextXp - thisLevelXp),
+		gloves = r.gloves, glove = r.glove, kofx = r.kofx, fx = r.fx, group = r.group, advent = r.advent,
+	})
+end
+
+-- Cash and XP; `why` pops on the player's screen ("+$25").
+function ArenaCombat.reward(player: Player, cash: number, xp: number, why: string?)
+	local before = 0
+	ArenaData.edit(player, function(r)
+		before = T.level(r.xp)
+		r.cash = math.max(0, r.cash + math.floor(cash))
+		r.xp += math.floor(xp)
+	end)
+	local r = ArenaData.get(player)
+	if cash ~= 0 and why then
+		ArenaCombat.send(player, "Cash", { n = math.floor(cash), why = why })
+	end
+	if r and T.level(r.xp) > before then
+		local lv = T.level(r.xp)
+		ArenaCombat.send(player, "Toast", { text = "LEVEL " .. lv .. " \u{00B7} " .. T.rank(lv), color = "FFC83D" })
+	end
+	ArenaCombat.profile(player)
+end
+
+------------------------------------------------------------------------------------------------
+-- the overhead tag (server-built, so every screen shows the same)
+
+local function label(parent: Instance, name: string, size: UDim2, pos: UDim2, color: Color3, text: string): TextLabel
+	local l = Instance.new("TextLabel")
+	l.Name = name
+	l.Size = size
+	l.Position = pos
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.FredokaOne
+	l.TextScaled = true
+	l.TextColor3 = color
+	l.TextStrokeTransparency = 0.2
+	l.TextStrokeColor3 = Color3.new(0, 0, 0)
+	l.Text = text
+	l.Parent = parent
+	return l
+end
+
+local function makeTag(f: Fighter)
+	local head = f.model:FindFirstChild("Head") :: BasePart?
+	if not head then
+		return
+	end
+	local old = head:FindFirstChild("ArenaTag")
+	if old then
+		old:Destroy()
+	end
+	local g = Instance.new("BillboardGui")
+	g.Name = "ArenaTag"
+	g.Size = UDim2.fromScale(6, 2)
+	g.StudsOffset = Vector3.new(0, 2.6, 0)
+	g.MaxDistance = 140
+	g.LightInfluence = 0
+	g.ResetOnSpawn = false
+	if f.player then
+		g.PlayerToHideFrom = f.player
+	end
+	local status = label(g, "Status", UDim2.fromScale(1, 0.3), UDim2.fromScale(0, 0), T.GOLD, "")
+	status.Visible = false
+	local lv = Instance.new("Frame")
+	lv.Name = "Lv"
+	lv.Size = UDim2.fromScale(0.2, 0.32)
+	lv.Position = UDim2.fromScale(0, 0.32)
+	lv.BackgroundColor3 = T.GOLD
+	lv.BorderSizePixel = 0
+	lv.Parent = g
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.2, 0)
+	corner.Parent = lv
+	local lvText = label(lv, "Text", UDim2.fromScale(1, 1), UDim2.fromScale(0, 0), T.INK, tostring(f.level))
+	lvText.TextStrokeTransparency = 1
+	label(g, "Name", UDim2.fromScale(0.78, 0.32), UDim2.fromScale(0.22, 0.32), Color3.new(1, 1, 1), f.name).TextXAlignment = Enum.TextXAlignment.Left
+	local bar = Instance.new("Frame")
+	bar.Name = "Bar"
+	bar.Size = UDim2.fromScale(0.8, 0.13)
+	bar.Position = UDim2.fromScale(0.1, 0.72)
+	bar.BackgroundTransparency = 1
+	bar.Parent = g
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.Padding = UDim.new(0.02, 0)
+	list.Parent = bar
+	for i = 1, 5 do
+		local s = Instance.new("Frame")
+		s.Name = "S" .. i
+		s.Size = UDim2.fromScale(0.184, 1)
+		s.BackgroundColor3 = Color3.fromRGB(80, 220, 90)
+		s.BorderSizePixel = 0
+		s.LayoutOrder = i
+		s.Parent = bar
+	end
+	g.Parent = head
+	f.tag = g
+end
+
+function ArenaCombat.refreshTag(f: Fighter)
+	local g = f.tag
+	if not g or not g.Parent then
+		makeTag(f)
+		g = f.tag
+	end
+	if not g then
+		return
+	end
+	local lv = g:FindFirstChild("Lv")
+	local lvText = lv and lv:FindFirstChild("Text") :: TextLabel?
+	if lvText then
+		lvText.Text = tostring(f.level)
+	end
+	local nameLabel = g:FindFirstChild("Name") :: TextLabel?
+	if nameLabel then
+		nameLabel.TextColor3 = if f.streak >= T.FIRE_AT then Color3.fromHex("FF9A2E") else Color3.new(1, 1, 1)
+	end
+	local bar = g:FindFirstChild("Bar") :: Frame?
+	if bar then
+		bar.Visible = f.state ~= "Out" and (f.squared or f.hp < T.HP)
+		local segs = math.ceil(f.hp / T.HP * 5)
+		for i = 1, 5 do
+			local s = bar:FindFirstChild("S" .. i) :: Frame?
+			if s then
+				s.BackgroundColor3 = if i <= segs then Color3.fromRGB(80, 220, 90) else Color3.fromRGB(40, 40, 46)
+			end
+		end
+	end
+	local status = g:FindFirstChild("Status") :: TextLabel?
+	if status then
+		local bits = {}
+		if f.state == "Out" then
+			table.insert(bits, "OUT")
+		end
+		if beltHolder == f then
+			table.insert(bits, "\u{1F451} BELT")
+		end
+		if f.streak >= T.FIRE_AT then
+			table.insert(bits, "\u{1F525}" .. f.streak)
+		end
+		if f.streak >= T.BOUNTY_AT then
+			table.insert(bits, "BOUNTY $" .. T.BOUNTY_PER * f.streak)
+		end
+		if f.player and f.rookieUntil > now() then
+			table.insert(bits, "ROOKIE")
+		end
+		status.Text = table.concat(bits, "  ")
+		status.TextColor3 = if f.state == "Out" then T.RED else T.GOLD
+		status.Visible = #bits > 0
+	end
+end
+
+local function setAttr(f: Fighter)
+	local m = f.model
+	m:SetAttribute("HP", math.floor(f.hp + 0.5))
+	m:SetAttribute("Squared", f.squared)
+	m:SetAttribute("Blocking", f.blocking)
+	m:SetAttribute("Out", f.state == "Out" or f.state == "Grabbed" or f.state == "Down")
+	m:SetAttribute("Stamina", math.floor(f.stamina * 10) / 10)
+end
+
+------------------------------------------------------------------------------------------------
+-- ragdoll (server-owned while limp)
+
+local function prepRig(f: Fighter)
+	f.motors = {}
+	f.sockets = {}
+	f.collide = {}
+	for _, d in f.model:GetDescendants() do
+		if d:IsA("Motor6D") and d.Name ~= "Root" and d.Name ~= "RootJoint" and d.Part0 and d.Part1 then
+			local a0 = Instance.new("Attachment")
+			a0.Name = "ArenaRag0"
+			a0.CFrame = d.C0
+			a0.Parent = d.Part0
+			local a1 = Instance.new("Attachment")
+			a1.Name = "ArenaRag1"
+			a1.CFrame = d.C1
+			a1.Parent = d.Part1
+			local bs = Instance.new("BallSocketConstraint")
+			bs.Name = "ArenaRag"
+			bs.Attachment0 = a0
+			bs.Attachment1 = a1
+			bs.LimitsEnabled = true
+			bs.UpperAngle = if d.Name == "Neck" then 35 elseif string.find(d.Name, "Knee") or string.find(d.Name, "Elbow") then 70 else 80
+			bs.TwistLimitsEnabled = true
+			bs.TwistLowerAngle = -35
+			bs.TwistUpperAngle = 35
+			bs.Enabled = false
+			bs.Parent = d.Part1
+			table.insert(f.motors, d)
+			table.insert(f.sockets, bs)
+		end
+	end
+	for _, d in f.model:GetDescendants() do
+		if d:IsA("BasePart") then
+			f.collide[d] = d.CanCollide
+		end
+	end
+end
+
+local function limp(f: Fighter, on: boolean)
+	if f.limp == on then
+		return
+	end
+	f.limp = on
+	local h = f.humanoid
+	if on then
+		if f.player then
+			pcall(function()
+				f.root:SetNetworkOwner(nil)
+			end)
+		end
+		h.PlatformStand = true
+		if not f.player then
+			pcall(function()
+				h:ChangeState(Enum.HumanoidStateType.Physics)
+			end)
+		end
+		for _, m in f.motors do
+			m.Enabled = false
+		end
+		for _, s in f.sockets do
+			s.Enabled = true
+		end
+		for p in f.collide do
+			if p.Parent and p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and not p:FindFirstAncestorOfClass("Accessory") then
+				p.CanCollide = true
+			end
+		end
+		f.root.CanCollide = false
+	else
+		for _, s in f.sockets do
+			s.Enabled = false
+		end
+		for _, m in f.motors do
+			m.Enabled = true
+		end
+		for p, c in f.collide do
+			if p.Parent then
+				p.CanCollide = c
+			end
+		end
+		local pos = f.root.Position
+		local look = f.root.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		if flat.Magnitude < 0.1 then
+			flat = Vector3.new(0, 0, -1)
+		end
+		local ground = (ArenaCombat.points and ArenaCombat.points.ground or 0) :: number
+		local y = math.max(pos.Y, ground) + 3
+		f.root.AssemblyLinearVelocity = Vector3.zero
+		f.root.AssemblyAngularVelocity = Vector3.zero
+		f.root.CFrame = CFrame.lookAt(Vector3.new(pos.X, y, pos.Z), Vector3.new(pos.X, y, pos.Z) + flat.Unit)
+		h.PlatformStand = false
+		if f.player then
+			local p = f.player :: Player
+			pcall(function()
+				f.root:SetNetworkOwner(p)
+			end)
+			ArenaCombat.send(p, "GetUp", nil)
+		else
+			pcall(function()
+				h:ChangeState(Enum.HumanoidStateType.GettingUp)
+			end)
+		end
+	end
+end
+
+local function pushAll(f: Fighter, v: Vector3, spin: Vector3?)
+	for _, d in f.model:GetDescendants() do
+		if d:IsA("BasePart") and not d.Anchored then
+			d.AssemblyLinearVelocity = v
+			if spin then
+				d.AssemblyAngularVelocity = spin
+			end
+		end
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- registry
+
+local function newFighter(model: Model, humanoid: Humanoid, root: BasePart, player: Player?, bot: any?): Fighter
+	local f: Fighter = {
+		id = if player then tostring(player.UserId) else "B" .. tostring(bot and bot.name or "") .. "#" .. tostring(rng:NextInteger(1, 1e9)),
+		model = model, humanoid = humanoid, root = root, player = player, bot = bot,
+		name = if player then player.DisplayName else tostring(bot and bot.name or "BOT"),
+		level = if bot then (bot.level or 1) else 1,
+		hp = T.HP, stamina = T.STAMINA, squared = false, blocking = false, blockAt = 0, blockUntil = 0,
+		iframesUntil = 0, stunUntil = 0, busyUntil = 0, lastDodge = -10, combo = 0, lastPunchEnd = -10, token = 0,
+		state = "Ready", outUntil = 0, lastActive = now(), lastDamageAt = -10, lastStaminaUse = -10,
+		lastHitBy = nil, lastHitAt = -10, hitTimes = {}, streak = 0, rookieUntil = 0, shieldUntil = 0,
+		coachOf = nil, student = false, limp = false, sockets = {}, motors = {}, collide = {}, tag = nil, moving = false, lastMove = nil,
+	}
+	humanoid.BreakJointsOnDeath = false
+	humanoid.RequiresNeck = false
+	humanoid.MaxHealth = 100
+	humanoid.Health = 100
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	model:SetAttribute("Fighter", true)
+	model:SetAttribute("Level", f.level)
+	model:SetAttribute("FighterName", f.name)
+	prepRig(f)
+	setAttr(f)
+	fighters[f.id] = f
+	byModel[model] = f
+	makeTag(f)
+	ArenaCombat.refreshTag(f)
+	return f
+end
+
+function ArenaCombat.registerBot(model: Model, bot: any): Fighter?
+	local h = model:FindFirstChildOfClass("Humanoid")
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not h or not root then
+		return nil
+	end
+	local f = newFighter(model, h, root, nil, bot)
+	pcall(function()
+		root:SetNetworkOwner(nil)
+	end)
+	return f
+end
+
+function ArenaCombat.unregister(f: Fighter)
+	if fighters[f.id] == f then
+		fighters[f.id] = nil
+	end
+	byModel[f.model] = nil
+	if beltHolder == f then
+		beltHolder = nil
+		task.defer(ArenaCombat.beltToDoc)
+	end
+end
+
+function ArenaCombat.ofPlayer(player: Player): Fighter?
+	local f = fighters[tostring(player.UserId)]
+	return if f and f.player == player then f else nil
+end
+
+function ArenaCombat.ofModel(model: Instance?): Fighter?
+	return if model and model:IsA("Model") then byModel[model] else nil
+end
+
+------------------------------------------------------------------------------------------------
+-- the rules of who may hit whom
+
+local function isRookie(f: Fighter): boolean
+	return f.player ~= nil and f.rookieUntil > now()
+end
+
+-- Why `vic` cannot be hit by `att` now ("" = it can).
+local function blockedBy(att: Fighter, vic: Fighter, move: string): string
+	if att == vic then
+		return "self"
+	end
+	if att.student or vic.student or att.coachOf or vic.coachOf then
+		if not (att.coachOf == vic or vic.coachOf == att) then
+			return "lesson"
+		end
+	end
+	if move == "Stomp" then
+		return if vic.state == "Out" then "" else "notout"
+	end
+	if vic.state ~= "Ready" then
+		return "down"
+	end
+	if vic.shieldUntil > now() then
+		return "SHIELD"
+	end
+	if isRookie(vic) and not isRookie(att) then
+		local lowBot = att.bot ~= nil and att.level <= T.ROOKIE_BOT_MAX
+		if not lowBot then
+			return "ROOKIE"
+		end
+	end
+	return ""
+end
+ArenaCombat.blockedBy = blockedBy
+
+local function flat(v: Vector3): Vector3
+	local f = Vector3.new(v.X, 0, v.Z)
+	return if f.Magnitude > 1e-3 then f.Unit else Vector3.new(0, 0, -1)
+end
+
+-- The nearest valid target in `att`'s cone for `move` (spec 3: a half-angle of 40 degrees, a height within 4).
+local function findTarget(att: Fighter, move: string, aim: Vector3): (Fighter?, string?)
+	local m = T.MOVES[move]
+	local ping = 0.1
+	if att.player then
+		pcall(function()
+			ping = (att.player :: Player):GetNetworkPing()
+		end)
+	end
+	local pos = att.root.Position
+	local best: Fighter? = nil
+	local bestD = math.huge
+	local why: string? = nil
+	local cosHalf = math.cos(math.rad(T.HALF_ANGLE))
+	for _, vic in fighters do
+		if vic ~= att and vic.model.Parent then
+			local vpos = vic.root.Position
+			local to = vpos - pos
+			local dist = Vector3.new(to.X, 0, to.Z).Magnitude
+			local speed = vic.root.AssemblyLinearVelocity.Magnitude
+			local slack = 0.75 + math.min(T.SLACK, speed * ping * 0.5)
+			if dist <= m.range + slack and math.abs(to.Y) <= T.HEIGHT + (if move == "Stomp" then 2 else 0) then
+				local inCone = dist < 2.5 or flat(to):Dot(aim) >= cosHalf
+				if inCone and dist < bestD then
+					local reason = blockedBy(att, vic, move)
+					if reason == "" then
+						best = vic
+						bestD = dist
+					elseif reason == "SHIELD" or reason == "ROOKIE" then
+						why = reason
+					end
+				end
+			end
+		end
+	end
+	return best, why
+end
+
+local function nearestOut(att: Fighter): Fighter?
+	local pos = att.root.Position
+	for _, f in fighters do
+		if f ~= att and f.state == "Out" and blockedBy(att, f, "Stomp") == "" then
+			if (f.root.Position - pos).Magnitude <= T.MOVES.Stomp.range + 1 then
+				return f
+			end
+		end
+	end
+	return nil
+end
+
+------------------------------------------------------------------------------------------------
+-- state changes
+
+function ArenaCombat.setSquared(f: Fighter, on: boolean)
+	if f.squared == on then
+		return
+	end
+	f.squared = on
+	if not on then
+		f.blocking = false
+	end
+	f.lastActive = now()
+	setAttr(f)
+	ArenaCombat.refreshTag(f)
+	if on and ArenaCombat.onSquared then
+		(ArenaCombat.onSquared :: any)(f)
+	end
+end
+
+local function pop(at: Vector3, text: string, color: string, to: Player?)
+	if to then
+		ArenaCombat.send(to, "Pop", { p = at, t = text, c = color })
+	else
+		ArenaCombat.broadcast("Pop", { p = at, t = text, c = color })
+	end
+end
+
+local function knock(f: Fighter, dv: Vector3, stun: number)
+	if f.player then
+		ArenaCombat.send(f.player :: Player, "Knock", { dv = dv, stun = stun })
+	else
+		f.root.AssemblyLinearVelocity += dv
+	end
+end
+
+local function bonesFor(move: string): { string }
+	local m = T.MOVES[move]
+	local parts = T.BONE_PARTS[move] or { "Head" }
+	local count = rng:NextInteger(m.bones[1], m.bones[2]) + rng:NextInteger(0, 2)
+	local broken: { [string]: boolean } = {}
+	local out = {}
+	local guard = 0
+	while #out < count and guard < 30 do
+		guard += 1
+		local part = parts[rng:NextInteger(1, #parts)]
+		if guard > 10 then
+			part = SledBones.PARTS[rng:NextInteger(1, #SledBones.PARTS)].id
+		end
+		for _, id in SledBones.pick(part, 1, broken, rng) do
+			broken[id] = true
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+local function giveBelt(f: Fighter?)
+	local old = beltHolder
+	beltHolder = f
+	for _, x in { old, f } do
+		if x then
+			local belt = x.model:FindFirstChild("ArenaBelt")
+			if belt then
+				belt:Destroy()
+			end
+			local head = x.model:FindFirstChild("Head")
+			local marker = head and head:FindFirstChild("BeltMarker")
+			if marker then
+				marker:Destroy()
+			end
+		end
+	end
+	if old then
+		ArenaCombat.refreshTag(old)
+	end
+	if not f then
+		return
+	end
+	local torso = f.model:FindFirstChild("LowerTorso") or f.model:FindFirstChild("Torso")
+	if torso and torso:IsA("BasePart") then
+		local belt = Instance.new("Part")
+		belt.Name = "ArenaBelt"
+		belt.Size = Vector3.new(torso.Size.X + 0.25, 0.55, torso.Size.Z + 0.25)
+		belt.Color = T.GOLD
+		belt.Material = Enum.Material.Metal
+		belt.Reflectance = 0.15
+		belt.Massless = true
+		belt.CanCollide = false
+		belt.CanQuery = false
+		belt.CanTouch = false
+		belt.CFrame = torso.CFrame * CFrame.new(0, 0.1, 0)
+		local plate = Instance.new("Part")
+		plate.Name = "Plate"
+		plate.Size = Vector3.new(1.1, 0.8, 0.12)
+		plate.Color = Color3.fromHex("FFE38A")
+		plate.Material = Enum.Material.Neon
+		plate.Massless = true
+		plate.CanCollide = false
+		plate.CanQuery = false
+		plate.CanTouch = false
+		plate.CFrame = belt.CFrame * CFrame.new(0, 0, -belt.Size.Z / 2 - 0.05)
+		local w1 = Instance.new("WeldConstraint")
+		w1.Part0 = torso
+		w1.Part1 = belt
+		w1.Parent = belt
+		local w2 = Instance.new("WeldConstraint")
+		w2.Part0 = belt
+		w2.Part1 = plate
+		w2.Parent = plate
+		plate.Parent = belt
+		belt.Parent = f.model
+	end
+	local head = f.model:FindFirstChild("Head")
+	if head then
+		local g = Instance.new("BillboardGui")
+		g.Name = "BeltMarker"
+		g.AlwaysOnTop = true
+		g.MaxDistance = 600
+		g.Size = UDim2.fromOffset(46, 46)
+		g.StudsOffset = Vector3.new(0, 5.2, 0)
+		g.LightInfluence = 0
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundTransparency = 1
+		l.Text = "\u{1F451}"
+		l.TextScaled = true
+		l.Parent = g
+		g.Parent = head
+	end
+	ArenaCombat.refreshTag(f)
+end
+
+function ArenaCombat.beltToDoc()
+	if beltHolder and beltHolder.model.Parent then
+		return
+	end
+	for _, f in fighters do
+		if f.bot and f.bot.name == "THE DOC" and f.state ~= "Out" then
+			giveBelt(f)
+			return
+		end
+	end
+	giveBelt(nil)
+end
+
+function ArenaCombat.beltHolder(): Fighter?
+	return beltHolder
+end
+
+local function setFire(f: Fighter, on: boolean)
+	local head = f.model:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local old = head:FindFirstChild("OnFire")
+	if old then
+		old:Destroy()
+	end
+	if on then
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "OnFire"
+		e.Texture = "rbxasset://textures/particles/fire_main.dds"
+		e.Color = ColorSequence.new(Color3.fromHex("FFC83D"), Color3.fromHex("FF6A1F"))
+		e.LightEmission = 0.8
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 0) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		e.Lifetime = NumberRange.new(0.4, 0.7)
+		e.Rate = 30
+		e.Speed = NumberRange.new(3, 5)
+		e.EmissionDirection = Enum.NormalId.Top
+		e.Parent = head
+	end
+end
+
+-- The body stands up (not finished in time) with GETUP_HP and i-frames, or `hp`/`iframes` after a slam.
+local function getUp(f: Fighter, hp: number?, iframes: number?)
+	if not f.model.Parent or (f.state ~= "Out" and f.state ~= "Down") then
+		return
+	end
+	limp(f, false)
+	f.state = "Ready"
+	if hp then
+		f.hp = hp
+	end
+	f.iframesUntil = now() + (iframes or T.GETUP_IFRAMES)
+	f.stunUntil = 0
+	f.busyUntil = 0
+	f.lastActive = now()
+	setAttr(f)
+	ArenaCombat.refreshTag(f)
+	ArenaCombat.broadcast("GetUp", { v = f.model, t = iframes or T.GETUP_IFRAMES })
+end
+
+local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
+	if vic.state == "Out" then
+		return
+	end
+	vic.token += 1
+	vic.state = "Out"
+	vic.hp = 0
+	vic.blocking = false
+	local outTime = T.OUT_TIME
+	if vic.bot and vic.bot.lessonOut then
+		outTime = T.LESSON_OUT
+	end
+	vic.outUntil = now() + outTime
+	limp(vic, true)
+	local m = T.MOVES[move]
+	if m.out > 0 then
+		local spin = if m.spin > 0 then Vector3.new(0, m.spin, 0) else nil
+		pushAll(vic, dir * m.out + Vector3.new(0, m.outUp, 0), spin)
+	end
+	local bones = bonesFor(move)
+	local labels = {}
+	for _, b in bones do
+		table.insert(labels, SledBones.label(b))
+	end
+	local cash = 0
+	local bounty = if vic.streak >= T.BOUNTY_AT then T.BOUNTY_PER * vic.streak else 0
+	if att and att.player then
+		local p = att.player :: Player
+		local vr = vic.player and ArenaData.get(vic.player :: Player)
+		if vic.bot then
+			cash = T.BOT_CASH_PER_LEVEL * math.min(vic.level, 15)
+		else
+			local steal = if vr then math.floor(vr.cash * T.KO_STEAL) else 0
+			cash = T.KO_CASH + steal
+			if vic.player and steal > 0 then
+				ArenaData.edit(vic.player :: Player, function(r)
+					r.cash = math.max(0, r.cash - steal)
+				end)
+				ArenaCombat.profile(vic.player :: Player)
+			end
+		end
+		cash += bounty
+		if beltHolder == att then
+			cash = math.floor(cash * T.BELT_BONUS)
+		end
+		if vic.coachOf then
+			cash = 0
+		end
+		if not vic.coachOf then
+			att.streak += 1
+		end
+		ArenaData.edit(p, function(r)
+			r.kos += 1
+			r.bestStreak = math.max(r.bestStreak, att.streak)
+		end)
+		ArenaCombat.reward(p, cash, if vic.coachOf then 0 else T.XP_KO, nil)
+		if not vic.coachOf then
+			ArenaCombat.badge(p, "OUT_COLD")
+			ArenaCombat.step(p, "FirstKO")
+		end
+		if att.streak == T.FIRE_AT then
+			setFire(att, true)
+			ArenaCombat.badge(p, "ON_FIRE")
+			ArenaCombat.broadcast("Toast", { text = att.name .. " IS ON FIRE \u{1F525}", color = "FF9A2E" })
+		end
+		if bounty > 0 then
+			ArenaCombat.broadcast("Toast", { text = att.name .. " TOOK " .. vic.name .. "'S BOUNTY $" .. bounty, color = "FFC83D" })
+		end
+	elseif att and att.bot and not vic.coachOf then
+		att.streak += 1
+	end
+	if vic.player then
+		ArenaData.edit(vic.player :: Player, function(r)
+			r.outs += 1
+		end)
+	end
+	if vic.streak >= T.FIRE_AT then
+		setFire(vic, false)
+	end
+	vic.streak = 0
+	-- the belt: a KO of the holder passes it; nobody holding it, the first player KO gives it
+	if att and not vic.coachOf and not vic.student and (beltHolder == vic or (beltHolder == nil and att.player)) then
+		giveBelt(att)
+		ArenaCombat.broadcast("Toast", { text = att.name .. " TOOK THE BELT \u{1F451}", color = "FFC83D", big = true })
+		if att.player then
+			ArenaCombat.badge(att.player :: Player, "BELT_HOLDER")
+			ArenaData.edit(att.player :: Player, function(r)
+				r.belts += 1
+			end)
+		end
+	end
+	if att then
+		ArenaCombat.refreshTag(att)
+	end
+	setAttr(vic)
+	ArenaCombat.refreshTag(vic)
+	ArenaCombat.broadcast("KO", {
+		a = att and att.model, v = vic.model, m = move, label = m.label, bones = labels, cash = cash,
+		an = att and att.name or "", vn = vic.name, slam = move == "Slam",
+	})
+	if ArenaCombat.onKO then
+		(ArenaCombat.onKO :: any)(att, vic, move)
+	end
+	local token = vic.token
+	task.delay(outTime, function()
+		if vic.token == token and vic.state == "Out" and vic.model.Parent then
+			getUp(vic, T.GETUP_HP, T.GETUP_IFRAMES)
+		end
+	end)
+end
+ArenaCombat.knockOut = knockOut
+
+-- A fighter respawns: players get a new body, bots go to ArenaBots.
+local function respawn(f: Fighter)
+	f.token += 1
+	if f.player then
+		local p = f.player :: Player
+		if p.Parent == Players then
+			p:LoadCharacter()
+		end
+	else
+		ArenaCombat.unregister(f)
+		if ArenaCombat.botGone then
+			(ArenaCombat.botGone :: any)(f)
+		end
+	end
+end
+ArenaCombat.respawn = respawn
+
+local function finish(att: Fighter, vic: Fighter)
+	if vic.state ~= "Out" then
+		return
+	end
+	vic.token += 1
+	vic.state = "Down"
+	pushAll(vic, Vector3.new(0, -T.FINISH_BOUNCE, 0), nil)
+	ArenaCombat.broadcast("Finish", { a = att.model, v = vic.model, an = att.name, vn = vic.name })
+	if att.player and not vic.coachOf then
+		local p = att.player :: Player
+		ArenaData.edit(p, function(r)
+			r.finishers += 1
+		end)
+		ArenaCombat.reward(p, T.FINISH_CASH, T.XP_FINISH, "FINISHED")
+		ArenaCombat.badge(p, "NO_GETTING_UP")
+		ArenaCombat.step(p, "FirstFinish")
+	end
+	if ArenaCombat.onFinish then
+		(ArenaCombat.onFinish :: any)(att, vic)
+	end
+	if vic.coachOf then
+		return -- the lesson stands the coach up itself
+	end
+	task.delay(T.FINISH_RESPAWN, function()
+		if vic.state == "Down" then
+			respawn(vic)
+		end
+	end)
+end
+
+------------------------------------------------------------------------------------------------
+-- hits
+
+local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
+	local m = T.MOVES[move]
+	local t = now()
+	-- dodge i-frames
+	if vic.iframesUntil > t then
+		if ArenaCombat.onAvoided then
+			(ArenaCombat.onAvoided :: any)(att, vic, move, "dodge")
+		end
+		return
+	end
+	local isPunch = move == "Punch1" or move == "Punch2" or move == "Punch3"
+	local blocked = vic.blocking and vic.squared
+	local dmg = m.damage
+	local stun = m.hitstun
+	local parried = false
+	if blocked then
+		if (isPunch or move == "Elbow") and t - vic.blockAt <= T.PARRY_WINDOW + T.PARRY_SLACK then
+			parried = true
+		elseif move == "Kick" then
+			blocked = false
+			stun = math.max(stun, T.GUARD_BREAK_STUN)
+			pop(vic.root.Position + Vector3.new(0, 3, 0), "GUARD BREAK!", "FF3B3B")
+		elseif move == "Elbow" then
+			dmg *= T.BLOCK_ELBOW
+			stun *= 0.5
+		else
+			dmg *= T.BLOCK_TAKE
+			stun *= 0.5
+		end
+	end
+	if parried then
+		att.token += 1
+		att.stunUntil = t + T.PARRY_STUN
+		att.busyUntil = att.stunUntil
+		pop(vic.root.Position + Vector3.new(0, 3, 0), "PARRY!", "FFFFFF")
+		ArenaCombat.broadcast("Hit", { a = vic.model, v = att.model, m = "Parry", p = att.root.Position, d = -dir, b = false, parry = true })
+		knock(att, -dir * 6, T.PARRY_STUN)
+		if ArenaCombat.onLanded then
+			(ArenaCombat.onLanded :: any)(att, vic, move, true, true)
+		end
+		return
+	end
+	if ArenaCombat.filter then
+		dmg = (ArenaCombat.filter :: any)(att, vic, move, dmg)
+	end
+	vic.hp = math.max(0, vic.hp - dmg)
+	vic.lastDamageAt = t
+	vic.lastHitBy = att
+	vic.lastHitAt = t
+	vic.lastActive = t
+	att.lastActive = t
+	-- auto square up (spec 10): the hit lands in full, then you can answer
+	if not vic.squared then
+		ArenaCombat.setSquared(vic, true)
+	end
+	-- the breaker (19.2): 3 hits in 1 s gives i-frames
+	table.insert(vic.hitTimes, t)
+	while #vic.hitTimes > 0 and t - vic.hitTimes[1] > 1 do
+		table.remove(vic.hitTimes, 1)
+	end
+	if #vic.hitTimes >= T.BREAKER_HITS then
+		vic.hitTimes = {}
+		vic.iframesUntil = t + T.BREAKER_IFRAMES
+	end
+	if stun > 0 then
+		vic.token += 1 -- a hit cancels the victim's own move (19.4)
+		vic.stunUntil = math.max(vic.stunUntil, math.min(t + stun, t + T.MAX_STUN))
+		vic.busyUntil = math.max(vic.busyUntil, vic.stunUntil)
+	end
+	local hitPos = vic.root.Position + Vector3.new(0, if move == "Kick" then 0 else 1.2, 0) - dir * 0.8
+	ArenaCombat.broadcast("Hit", { a = att.model, v = vic.model, m = move, p = hitPos, d = dir, b = blocked, dmg = math.floor(dmg + 0.5) })
+	if att.player then
+		ArenaCombat.reward(att.player :: Player, 0, T.XP_HIT, nil)
+	end
+	if ArenaCombat.onLanded then
+		(ArenaCombat.onLanded :: any)(att, vic, move, blocked, false)
+	end
+	setAttr(vic)
+	ArenaCombat.refreshTag(vic)
+	if vic.hp <= 0 then
+		knockOut(att, vic, move, dir)
+	else
+		local kb = if blocked then m.kb * 0.4 else m.kb
+		knock(vic, dir * kb + Vector3.new(0, if blocked then 0 else m.up, 0), if blocked then stun else stun)
+	end
+end
+
+local function slam(att: Fighter, vic: Fighter, dir: Vector3)
+	local t = now()
+	if vic.iframesUntil > t or (vic.blocking and vic.squared) then
+		att.busyUntil = math.max(att.busyUntil, t + T.WHIFF_RECOVERY)
+		pop(att.root.Position + Vector3.new(0, 3, 0), "WHIFF", "AAAAAA")
+		if ArenaCombat.onAvoided then
+			(ArenaCombat.onAvoided :: any)(att, vic, "Slam", if vic.blocking then "block" else "dodge")
+		end
+		return
+	end
+	vic.token += 1
+	vic.state = "Grabbed"
+	vic.blocking = false
+	vic.lastHitBy = att
+	vic.lastHitAt = t
+	vic.lastActive = t
+	att.lastActive = t
+	if not vic.squared then
+		vic.squared = true
+	end
+	limp(vic, true)
+	setAttr(vic)
+	ArenaCombat.broadcast("Slam", { a = att.model, v = vic.model })
+	local a0 = Instance.new("Attachment")
+	a0.Name = "SlamGrip"
+	a0.Parent = vic.root
+	local align = Instance.new("AlignPosition")
+	align.Mode = Enum.PositionAlignmentMode.OneAttachment
+	align.Attachment0 = a0
+	align.MaxForce = 1e6
+	align.Responsiveness = 80
+	align.Parent = vic.root
+	local hold = T.SLAM_HOLD + T.SLAM_LIFT
+	local t0 = now()
+	while now() - t0 < hold and att.model.Parent and vic.model.Parent do
+		local k = math.clamp((now() - t0) / hold, 0, 1)
+		align.Position = (att.root.CFrame * CFrame.new(0, 2 + k * 1.5, -2.5)).Position
+		RunService.Heartbeat:Wait()
+	end
+	align:Destroy()
+	a0:Destroy()
+	if not vic.model.Parent then
+		return
+	end
+	local fwd = flat(att.root.CFrame.LookVector)
+	local side = att.root.CFrame.RightVector
+	pushAll(vic, fwd * T.SLAM_FORWARD + Vector3.new(0, -T.SLAM_DOWN, 0), side * T.SLAM_SPIN)
+	task.delay(0.28, function()
+		if vic.model.Parent then
+			ArenaCombat.broadcast("SlamLand", { p = vic.root.Position, v = vic.model })
+		end
+	end)
+	local dmg = T.MOVES.Slam.damage
+	if ArenaCombat.filter then
+		dmg = (ArenaCombat.filter :: any)(att, vic, "Slam", dmg)
+	end
+	vic.hp = math.max(0, vic.hp - dmg)
+	vic.lastDamageAt = now()
+	if att.player then
+		ArenaCombat.reward(att.player :: Player, 0, T.XP_HIT, nil)
+	end
+	if ArenaCombat.onLanded then
+		(ArenaCombat.onLanded :: any)(att, vic, "Slam", false, false)
+	end
+	if vic.hp <= 0 then
+		vic.state = "Ready" -- (knockOut wants a body that is not Out yet)
+		knockOut(att, vic, "Slam", fwd)
+	else
+		vic.state = "Down"
+		setAttr(vic)
+		ArenaCombat.refreshTag(vic)
+		local token = vic.token
+		task.delay(T.SLAM_LIE, function()
+			if vic.token == token and vic.state == "Down" then
+				getUp(vic, nil, T.SLAM_IFRAMES)
+			end
+		end)
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- actions (players through intent, bots directly)
+
+local function canAct(f: Fighter): boolean
+	local t = now()
+	return f.state == "Ready" and f.stunUntil <= t and f.model.Parent ~= nil
+end
+
+-- Starts a move. `kind` is Punch/Kick/Elbow/Slam; a Punch next to an OUT body is a Stomp. True if it started.
+function ArenaCombat.attack(f: Fighter, kind: string, aim: Vector3?): boolean
+	if not canAct(f) then
+		return false
+	end
+	local t = now()
+	if f.busyUntil > t + T.EARLY_OK then
+		return false
+	end
+	if f.busyUntil > t then
+		task.delay(f.busyUntil - t, ArenaCombat.attack, f, kind, aim)
+		return true
+	end
+	if f.blocking then
+		return false
+	end
+	local move = kind
+	if kind == "Punch" then
+		local body = nearestOut(f)
+		if body then
+			move = "Stomp"
+		else
+			if t - f.lastPunchEnd <= T.COMBO_WINDOW then
+				f.combo = (f.combo % 3) + 1
+			else
+				f.combo = 1
+			end
+			move = "Punch" .. f.combo
+		end
+	end
+	local m = T.MOVES[move]
+	if not m then
+		return false
+	end
+	if m.stamina > 0 then
+		if f.stamina < m.stamina then
+			return false
+		end
+		f.stamina -= m.stamina
+		f.lastStaminaUse = t
+	end
+	if not f.squared then
+		ArenaCombat.setSquared(f, true)
+	end
+	f.lastActive = t
+	f.lastMove = move
+	f.busyUntil = t + m.startup + m.active + m.recovery
+	if kind == "Punch" and move ~= "Stomp" then
+		f.lastPunchEnd = f.busyUntil
+	end
+	local dir = flat(f.root.CFrame.LookVector)
+	if aim and aim.Magnitude > 0.5 then
+		local a = flat(aim)
+		if a:Dot(dir) > -0.2 or f.player then
+			dir = a
+		end
+	end
+	ArenaCombat.broadcast("Swing", { a = f.model, m = move })
+	if ArenaCombat.onAttack then
+		(ArenaCombat.onAttack :: any)(f, move)
+	end
+	local token = f.token
+	task.delay(m.startup, function()
+		if f.token ~= token or f.state ~= "Ready" or not f.model.Parent then
+			return
+		end
+		if move == "Stomp" then
+			local body = nearestOut(f)
+			if body then
+				finish(f, body)
+			end
+			return
+		end
+		local vic, why = findTarget(f, move, dir)
+		if vic then
+			if move == "Slam" then
+				slam(f, vic, dir)
+			else
+				land(f, vic, move, dir)
+			end
+		elseif why and f.player then
+			pop(f.root.Position + dir * 3 + Vector3.new(0, 3, 0), why, "9AA0AA", f.player)
+		elseif move == "Slam" then
+			f.busyUntil = math.max(f.busyUntil, now() + T.WHIFF_RECOVERY)
+		end
+	end)
+	setAttr(f)
+	return true
+end
+
+function ArenaCombat.setBlock(f: Fighter, on: boolean)
+	if on then
+		if not canAct(f) or f.busyUntil > now() + 0.05 then
+			return
+		end
+		if not f.squared then
+			ArenaCombat.setSquared(f, true)
+		end
+		if not f.blocking then
+			f.blocking = true
+			f.blockAt = now()
+		end
+	else
+		f.blocking = false
+	end
+	f.lastActive = now()
+	setAttr(f)
+end
+
+function ArenaCombat.dodge(f: Fighter, dir: Vector3?): boolean
+	local t = now()
+	if not canAct(f) or t - f.lastDodge < T.DODGE_COOLDOWN - T.EARLY_OK or f.stamina < T.DODGE_COST then
+		return false
+	end
+	f.lastDodge = t
+	f.stamina -= T.DODGE_COST
+	f.lastStaminaUse = t
+	f.iframesUntil = math.max(f.iframesUntil, t + T.DODGE_IFRAMES)
+	f.blocking = false
+	f.lastActive = t
+	if not f.player then
+		local d = if dir and dir.Magnitude > 0.1 then flat(dir) else -flat(f.root.CFrame.LookVector)
+		f.root.AssemblyLinearVelocity = d * (T.DODGE_DIST / T.DODGE_TIME) + Vector3.new(0, 2, 0)
+	end
+	ArenaCombat.broadcast("Dodge", { a = f.model })
+	setAttr(f)
+	return true
+end
+
+function ArenaCombat.toggleFists(f: Fighter)
+	if f.state ~= "Ready" then
+		return
+	end
+	ArenaCombat.setSquared(f, not f.squared)
+end
+
+-- A player's intent (ArenaMain has checked the kind and the rate).
+function ArenaCombat.intent(player: Player, kind: string, arg: any)
+	local f = ArenaCombat.ofPlayer(player)
+	if not f then
+		return
+	end
+	local aim: Vector3? = nil
+	if typeof(arg) == "Vector3" and arg.Magnitude > 0.5 and arg.Magnitude < 1.5 and arg == arg then
+		aim = arg
+	end
+	if kind == "Punch" or kind == "Kick" or kind == "Elbow" or kind == "Slam" then
+		ArenaCombat.attack(f, kind, aim)
+	elseif kind == "BlockOn" then
+		ArenaCombat.setBlock(f, true)
+	elseif kind == "BlockOff" then
+		ArenaCombat.setBlock(f, false)
+	elseif kind == "Dodge" then
+		ArenaCombat.dodge(f, aim)
+	elseif kind == "Fists" then
+		ArenaCombat.toggleFists(f)
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- players' bodies
+
+local function onCharacter(player: Player, character: Model)
+	local old = ArenaCombat.ofPlayer(player)
+	if old then
+		ArenaCombat.unregister(old)
+	end
+	local h = character:WaitForChild("Humanoid", 10) :: Humanoid?
+	local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
+	if not h or not root or character.Parent == nil then
+		return
+	end
+	-- (the avatar's look can swap body parts after CharacterAdded: wait for it, at most 4 s, before the joints are read)
+	character:WaitForChild("Head", 5)
+	if not player:HasAppearanceLoaded() then
+		local loaded = false
+		local conn = player.CharacterAppearanceLoaded:Connect(function()
+			loaded = true
+		end)
+		local t0 = os.clock()
+		while not loaded and os.clock() - t0 < 4 and character.Parent do
+			task.wait(0.1)
+		end
+		conn:Disconnect()
+	end
+	task.wait()
+	if character.Parent == nil or player.Character ~= character then
+		return
+	end
+	local placed = ArenaCombat.placeSpawn and (ArenaCombat.placeSpawn :: any)(player, character) or false
+	local f = newFighter(character, h, root, player, nil)
+	local r = ArenaData.get(player)
+	f.level = if r then T.level(r.xp) else 1
+	character:SetAttribute("Level", f.level)
+	if not placed then
+		local pts = ArenaCombat.points
+		if pts then
+			local off = Vector3.new(rng:NextNumber(-8, 8), 0, rng:NextNumber(-3, 3))
+			character:PivotTo(pts.spawn + off)
+		end
+		f.shieldUntil = now() + T.SPAWN_SHIELD
+		if not blockEntered[player] then
+			blockEntered[player] = true
+			if f.level <= T.ROOKIE_MAX_LEVEL then
+				f.rookieUntil = now() + T.ROOKIE_TIME
+				player:SetAttribute("RookieEnd", workspace:GetServerTimeNow() + T.ROOKIE_TIME)
+			end
+		elseif (player:GetAttribute("RookieEnd") or 0) > workspace:GetServerTimeNow() then
+			f.rookieUntil = now() + ((player:GetAttribute("RookieEnd") :: number) - workspace:GetServerTimeNow())
+		end
+	else
+		f.student = true
+	end
+	ArenaCombat.refreshTag(f)
+	h.Died:Connect(function()
+		ArenaCombat.unregister(f)
+		task.delay(2, function()
+			if player.Parent == Players and player.Character == character then
+				player:LoadCharacter()
+			end
+		end)
+	end)
+	ArenaCombat.profile(player)
+end
+
+-- A student is let out onto the block (CLASS OVER, SKIP): a fresh body at the spawn.
+function ArenaCombat.toBlock(player: Player)
+	local f = ArenaCombat.ofPlayer(player)
+	if f then
+		f.student = false
+	end
+	player:LoadCharacter()
+end
+
+local function leaderstats(player: Player)
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	local lv = Instance.new("IntValue")
+	lv.Name = "Level"
+	lv.Value = 1
+	lv.Parent = ls
+	local cash = Instance.new("IntValue")
+	cash.Name = "Cash"
+	cash.Parent = ls
+	ls.Parent = player
+end
+
+------------------------------------------------------------------------------------------------
+-- the clock: regen, stamina, auto-relax, the falling net
+
+local function tick(dt: number)
+	local t = now()
+	local ground = (ArenaCombat.points and ArenaCombat.points.ground or 0) :: number
+	for _, f in fighters do
+		if not f.model.Parent then
+			ArenaCombat.unregister(f)
+			continue
+		end
+		local changed = false
+		if f.state == "Ready" then
+			if f.hp < T.HP and t - f.lastDamageAt >= T.REGEN_AFTER then
+				f.hp = math.min(T.HP, f.hp + T.REGEN * dt)
+				changed = true
+			end
+			if f.stamina < T.STAMINA and t - f.lastStaminaUse >= 1 then
+				f.stamina = math.min(T.STAMINA, f.stamina + T.STAMINA_REFILL * dt)
+				changed = true
+			end
+			if f.blocking then
+				f.stamina = math.max(0, f.stamina - T.BLOCK_DRAIN * dt)
+				f.lastStaminaUse = t
+			end
+			if f.squared and not f.blocking and not f.coachOf and not f.student and t - f.lastActive >= T.AUTO_RELAX and t - f.lastDamageAt >= T.AUTO_RELAX then
+				ArenaCombat.setSquared(f, false)
+			end
+		end
+		if f.root.Position.Y < ground - 30 then
+			if f.player then
+				respawn(f)
+			elseif f.bot then
+				f.root.AssemblyLinearVelocity = Vector3.zero
+				local pts = ArenaCombat.points
+				if pts then
+					f.model:PivotTo(pts.botSpawns[1])
+				end
+			end
+		end
+		if changed then
+			setAttr(f)
+			if f.hp >= T.HP then
+				ArenaCombat.refreshTag(f)
+			end
+		end
+		if f.player and f.rookieUntil > 0 and f.rookieUntil <= t then
+			f.rookieUntil = 0
+			ArenaCombat.refreshTag(f)
+		end
+	end
+end
+
+function ArenaCombat.start(points: any)
+	ArenaCombat.points = points
+	Players.RespawnTime = 1.5
+	ArenaData.ready = function(player: Player)
+		ArenaCombat.profile(player)
+	end
+	local function joined(player: Player)
+		leaderstats(player)
+		ArenaCombat.step(player, "Joined")
+		player.CharacterAdded:Connect(function(c)
+			onCharacter(player, c)
+		end)
+		if player.Character then
+			task.spawn(onCharacter, player, player.Character)
+		end
+		local joinedAt = os.clock()
+		task.spawn(function()
+			for _, m in { { 180, "Min3" }, { 300, "Min5" }, { 600, "Min10" } } do
+				task.wait(math.max(0, joinedAt + m[1] - os.clock()))
+				if player.Parent ~= Players then
+					return
+				end
+				ArenaCombat.step(player, m[2] :: string)
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(joined)
+	for _, p in Players:GetPlayers() do
+		task.spawn(joined, p)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		local f = ArenaCombat.ofPlayer(player)
+		if f then
+			-- leaving during a fight (19.5): the last hitter within 5 s gets the KO at half cash, no streak
+			local by = f.lastHitBy :: Fighter?
+			if by and by.player and now() - f.lastHitAt <= T.LEAVE_CREDIT and f.state == "Ready" then
+				ArenaCombat.reward(by.player :: Player, math.floor((T.KO_CASH) * 0.5), T.XP_KO, "KO (" .. f.name .. " LEFT)")
+			end
+			ArenaCombat.unregister(f)
+		end
+		awarded[player] = nil
+		funnel[player] = nil
+		blockEntered[player] = nil
+	end)
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc >= 0.25 then
+			tick(acc)
+			acc = 0
+		end
+	end)
+end
+
+return ArenaCombat

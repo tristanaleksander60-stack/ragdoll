@@ -29,7 +29,7 @@ title.Size = UDim2.new(0.8, 0, 0, 60)
 title.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
 title.TextScaled = true
 title.TextColor3 = Color3.fromRGB(240, 240, 240)
-title.Text = "Hyper Ragdoll Physics"
+title.Text = "RAGDOLL FIGHTS"
 title.Parent = back
 local sub = Instance.new("TextLabel")
 sub.BackgroundTransparency = 1
@@ -55,7 +55,7 @@ local t0 = os.clock()
 while os.clock() - t0 < 30 do
 	local menu = playerGui:FindFirstChild("StartMenu")
 	local cover = playerGui:FindFirstChild("LoadCover")
-	if menu or (cover and os.clock() - t0 > 0.3) then
+	if menu or playerGui:FindFirstChild("ArenaHud") or (cover and os.clock() - t0 > 0.3) then -- (ArenaHud: RAGDOLL FIGHTS, Config.ARENA)
 		break
 	end
 	task.wait(0.05)

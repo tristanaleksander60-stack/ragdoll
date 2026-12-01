@@ -9,6 +9,17 @@ game:GetService("StarterPlayer").EnableMouseLockOption = false
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Log = require(Shared:WaitForChild("Log"))
+if (Config :: any).ARENA then
+	-- RAGDOLL FIGHTS (owner 1 Dec 2026): only Purchases (the one ProcessReceipt) and the fighting game start; the lab stays
+	-- in the place, switched off (Systems/Arena/ArenaWorld moves its world away for this server only).
+	local ArenaSystems = script.Parent:WaitForChild("Systems")
+	local arenaSafe = require(Shared:WaitForChild("SafeStart")).new(function(failedList: string)
+		workspace:SetAttribute("BootFailed", failedList)
+	end)
+	arenaSafe("Purchases", function() require(ArenaSystems:WaitForChild("Purchases")).start() end)
+	arenaSafe("ArenaMain", function() require(ArenaSystems:WaitForChild("Arena"):WaitForChild("ArenaMain")).start() end)
+	return
+end
 if (Config :: any).SLED_CRASH then
 	-- RAGDOLL SLED CRASH [XMAS] (owner spec, 1 Dec 2026): the sled game instead of the lab game. Only Purchases (the one
 	-- ProcessReceipt and its owed orders) and the sled systems start; the lab's systems stay in the place, switched off.

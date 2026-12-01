@@ -1,0 +1,308 @@
+--!strict
+-- RAGDOLL FIGHTS' moves on every screen (ARENA_SPEC 4.5, 10, 16): procedural R15 poses written to the Motor6Ds'
+-- Transform after the Animator each frame (RunService.Stepped), for every fighter near the camera. A move is a list of
+-- keyframes (angles in degrees, eased); the stance (squared up: elbows in, fists at the chin, knees bent, a small
+-- bounce), the guard (block), a wind-up and the hit reaction (a damped spring on the neck and waist, k 140, d 18).
+-- Hit-stop freezes a fighter's move clock for 50-80 ms. ArenaAnim.KEYS is also the source for the KeyframeSequences
+-- the owner can save to Roblox (ARENA_PLAN v3 point 2); this procedural path is the fallback that always works.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local ArenaAnim = {}
+
+type Pose = { [string]: { number } } -- joint -> { x, y, z } degrees (Root: { x, y, z, dy })
+type Key = { t: number, p: Pose }
+
+local STANCE: Pose = {
+	RightShoulder = { 48, 0, -18 }, RightElbow = { 112, 0, 0 },
+	LeftShoulder = { 62, 0, 18 }, LeftElbow = { 104, 0, 0 },
+	Neck = { -10, 0, 0 }, Waist = { 0, -8, 0 },
+}
+local KNEES: Pose = {
+	RightHip = { 16, 0, 0 }, RightKnee = { -30, 0, 0 }, RightAnkle = { 14, 0, 0 },
+	LeftHip = { 16, 0, 0 }, LeftKnee = { -30, 0, 0 }, LeftAnkle = { 14, 0, 0 },
+}
+local GUARD: Pose = {
+	RightShoulder = { 82, 0, -32 }, RightElbow = { 132, 0, 0 },
+	LeftShoulder = { 82, 0, 32 }, LeftElbow = { 132, 0, 0 },
+	Neck = { -16, 0, 0 }, Waist = { 6, 0, 0 },
+}
+local WINDUP: Pose = {
+	RightShoulder = { 30, 0, 45 }, RightElbow = { 95, 0, 0 },
+	LeftShoulder = { 62, 0, 18 }, LeftElbow = { 104, 0, 0 },
+	Waist = { 8, -32, 0 }, Neck = { -10, 20, 0 },
+}
+
+local function merge(a: Pose, b: Pose): Pose
+	local out = table.clone(a)
+	for k, v in b do
+		out[k] = v
+	end
+	return out
+end
+
+-- The moves (times in s from the press; ArenaTuning's startup is where the strike lands).
+ArenaAnim.KEYS = {
+	Punch1 = { { t = 0, p = STANCE }, { t = 0.09, p = merge(STANCE, { LeftShoulder = { 92, 0, 4 }, LeftElbow = { 6, 0, 0 }, Waist = { 0, -18, 0 } }) }, { t = 0.18, p = merge(STANCE, { LeftShoulder = { 90, 0, 4 }, LeftElbow = { 10, 0, 0 }, Waist = { 0, -16, 0 } }) }, { t = 0.30, p = STANCE } },
+	Punch2 = { { t = 0, p = STANCE }, { t = 0.09, p = merge(STANCE, { RightShoulder = { 92, 0, -4 }, RightElbow = { 6, 0, 0 }, Waist = { 0, 28, 0 } }) }, { t = 0.18, p = merge(STANCE, { RightShoulder = { 90, 0, -4 }, RightElbow = { 10, 0, 0 }, Waist = { 0, 26, 0 } }) }, { t = 0.32, p = STANCE } },
+	Punch3 = { { t = 0, p = STANCE }, { t = 0.10, p = merge(STANCE, { RightShoulder = { 70, 0, 60 }, RightElbow = { 85, 0, 0 }, Waist = { 0, -28, 0 } }) }, { t = 0.20, p = merge(STANCE, { RightShoulder = { 88, 0, 18 }, RightElbow = { 62, 0, 0 }, Waist = { 0, 42, 0 } }) }, { t = 0.30, p = merge(STANCE, { RightShoulder = { 85, 0, 8 }, RightElbow = { 70, 0, 0 }, Waist = { 0, 40, 0 } }) }, { t = 0.56, p = STANCE } },
+	Elbow = { { t = 0, p = STANCE }, { t = 0.07, p = merge(STANCE, { RightShoulder = { 60, 0, 70 }, RightElbow = { 145, 0, 0 }, Waist = { 0, -20, 0 } }) }, { t = 0.14, p = merge(STANCE, { RightShoulder = { 85, 0, 60 }, RightElbow = { 150, 0, 0 }, Waist = { 0, 38, 0 } }) }, { t = 0.22, p = merge(STANCE, { RightShoulder = { 85, 0, 55 }, RightElbow = { 150, 0, 0 }, Waist = { 0, 36, 0 } }) }, { t = 0.57, p = STANCE } },
+	Kick = { { t = 0, p = merge(STANCE, KNEES) }, { t = 0.22, p = merge(STANCE, { RightHip = { 72, 0, 0 }, RightKnee = { -95, 0, 0 }, Waist = { 8, 0, 0 }, LeftKnee = { -12, 0, 0 } }) }, { t = 0.32, p = merge(STANCE, { RightHip = { 88, 0, 0 }, RightKnee = { -2, 0, 0 }, RightAnkle = { -20, 0, 0 }, Waist = { 16, 0, 0 }, LeftKnee = { -10, 0, 0 } }) }, { t = 0.44, p = merge(STANCE, { RightHip = { 85, 0, 0 }, RightKnee = { -6, 0, 0 }, Waist = { 14, 0, 0 } }) }, { t = 0.80, p = merge(STANCE, KNEES) } },
+	Slam = { { t = 0, p = STANCE }, { t = 0.18, p = { RightShoulder = { 82, 0, -10 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 82, 0, 10 }, LeftElbow = { 30, 0, 0 }, Waist = { -10, 0, 0 } } }, { t = 0.42, p = { RightShoulder = { 160, 0, -10 }, RightElbow = { 20, 0, 0 }, LeftShoulder = { 160, 0, 10 }, LeftElbow = { 20, 0, 0 }, Waist = { 15, 0, 0 }, Neck = { 15, 0, 0 } } }, { t = 0.56, p = { RightShoulder = { 40, 0, -10 }, RightElbow = { 10, 0, 0 }, LeftShoulder = { 40, 0, 10 }, LeftElbow = { 10, 0, 0 }, Waist = { -32, 0, 0 }, Neck = { -20, 0, 0 } } }, { t = 0.90, p = STANCE } },
+	Stomp = { { t = 0, p = STANCE }, { t = 0.18, p = merge(STANCE, { RightHip = { 85, 0, 0 }, RightKnee = { -85, 0, 0 }, Waist = { 6, 0, 0 } }) }, { t = 0.28, p = merge(STANCE, { RightHip = { 12, 0, 0 }, RightKnee = { -12, 0, 0 }, Waist = { -18, 0, 0 }, Neck = { -25, 0, 0 } }) }, { t = 0.40, p = merge(STANCE, { RightHip = { 10, 0, 0 }, RightKnee = { -10, 0, 0 }, Waist = { -14, 0, 0 } }) }, { t = 0.70, p = STANCE } },
+	Dodge = { { t = 0, p = STANCE }, { t = 0.08, p = merge(STANCE, { RightHip = { 40, 0, 0 }, RightKnee = { -65, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -65, 0, 0 }, Waist = { -18, 0, 0 }, Root = { 0, 0, 0, -0.55 } }) }, { t = 0.22, p = merge(STANCE, { RightHip = { 30, 0, 0 }, RightKnee = { -50, 0, 0 }, LeftHip = { 30, 0, 0 }, LeftKnee = { -50, 0, 0 }, Waist = { -12, 0, 0 }, Root = { 0, 0, 0, -0.4 } }) }, { t = 0.36, p = STANCE } },
+	Parry = { { t = 0, p = GUARD }, { t = 0.08, p = merge(GUARD, { RightShoulder = { 110, 0, -10 }, LeftShoulder = { 110, 0, 10 }, RightElbow = { 60, 0, 0 }, LeftElbow = { 60, 0, 0 } }) }, { t = 0.3, p = STANCE } },
+} :: { [string]: { Key } }
+
+local HIT_STOP = { Punch3 = 0.08, Kick = 0.08, Slam = 0.08 }
+local K, D = 140, 18
+
+type Rig = {
+	model: Model,
+	motors: { [string]: Motor6D },
+	move: string?,
+	moveAt: number,
+	frozen: number,
+	freezeUntil: number,
+	windupUntil: number,
+	spring: { neck: Vector3, neckV: Vector3, waist: Vector3, waistV: Vector3 },
+	touched: { [string]: boolean },
+}
+
+local rigs: { [Model]: Rig } = {}
+local localPlayer = Players.LocalPlayer
+ArenaAnim.localSquared = nil :: boolean?
+ArenaAnim.localBlocking = false
+
+local function rigOf(model: Model): Rig?
+	local r = rigs[model]
+	if r and r.model.Parent and r.motors.RightShoulder and r.motors.RightShoulder.Parent then
+		return r
+	end
+	if not model.Parent then
+		return nil
+	end
+	local motors = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") then
+			motors[d.Name] = d
+		end
+	end
+	if not motors.RightShoulder then
+		return nil -- (R6 or not built yet: no procedural poses)
+	end
+	r = {
+		model = model, motors = motors, move = nil, moveAt = 0, frozen = 0, freezeUntil = 0, windupUntil = 0,
+		spring = { neck = Vector3.zero, neckV = Vector3.zero, waist = Vector3.zero, waistV = Vector3.zero },
+		touched = {},
+	}
+	rigs[model] = r :: Rig
+	model.Destroying:Connect(function()
+		rigs[model] = nil
+	end)
+	return r
+end
+
+function ArenaAnim.play(model: Model?, move: string)
+	if not model then
+		return
+	end
+	local r = rigOf(model)
+	if r and ArenaAnim.KEYS[move] then
+		r.move = move
+		r.moveAt = os.clock()
+		r.frozen = 0
+	end
+end
+
+function ArenaAnim.windup(model: Model?, seconds: number)
+	local r = model and rigOf(model)
+	if r then
+		r.windupUntil = os.clock() + seconds
+	end
+end
+
+function ArenaAnim.hitStop(model: Model?, move: string)
+	local r = model and rigOf(model)
+	if r then
+		r.freezeUntil = os.clock() + ((HIT_STOP :: any)[move] or 0.05)
+	end
+end
+
+-- The hit reaction: the head and waist snap away from `dir` (world, the hit's travel) and spring back.
+function ArenaAnim.hit(model: Model?, dir: Vector3, heavy: number)
+	local r = model and rigOf(model)
+	if not r then
+		return
+	end
+	local root = r.model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+	local l = root.CFrame:VectorToObjectSpace(dir)
+	-- l.Z > 0: pushed backward (hit from the front): the head tips back (+X); from behind it tips forward
+	local headAmt = 20 + 15 * heavy
+	local waistAmt = 8 + 10 * heavy
+	local pitch = math.clamp(l.Z, -1, 1)
+	local side = math.clamp(l.X, -1, 1)
+	r.spring.neck = Vector3.new(pitch * headAmt, -side * headAmt, -side * headAmt * 0.5)
+	r.spring.neckV = Vector3.zero
+	r.spring.waist = Vector3.new(pitch * waistAmt, -side * waistAmt, 0)
+	r.spring.waistV = Vector3.zero
+	r.windupUntil = 0
+	r.move = nil
+end
+
+local function ease(a: number): number
+	return 1 - (1 - a) * (1 - a)
+end
+
+local function sample(keys: { Key }, t: number): Pose
+	if t <= keys[1].t then
+		return keys[1].p
+	end
+	for i = 2, #keys do
+		local k = keys[i]
+		if t <= k.t then
+			local prev = keys[i - 1]
+			local a = ease((t - prev.t) / math.max(1e-3, k.t - prev.t))
+			local out: Pose = {}
+			for j, v in k.p do
+				local p0 = prev.p[j] or { 0, 0, 0, 0 }
+				out[j] = { p0[1] + (v[1] - p0[1]) * a, p0[2] + (v[2] - p0[2]) * a, p0[3] + (v[3] - p0[3]) * a, (p0[4] or 0) + ((v[4] or 0) - (p0[4] or 0)) * a }
+			end
+			for j, v in prev.p do
+				if not out[j] then
+					out[j] = { v[1] * (1 - a), v[2] * (1 - a), v[3] * (1 - a), (v[4] or 0) * (1 - a) }
+				end
+			end
+			return out
+		end
+	end
+	return keys[#keys].p
+end
+
+local function cf(v: { number }): CFrame
+	return CFrame.new(0, v[4] or 0, 0) * CFrame.Angles(math.rad(v[1]), math.rad(v[2]), math.rad(v[3]))
+end
+
+local function step(dt: number)
+	local cam = workspace.CurrentCamera
+	local camPos = if cam then cam.CFrame.Position else Vector3.zero
+	local t = os.clock()
+	local models: { Model } = {}
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(models, p.Character)
+		end
+	end
+	local bots = workspace:FindFirstChild("ArenaBots")
+	if bots then
+		for _, b in bots:GetChildren() do
+			if b:IsA("Model") then
+				table.insert(models, b)
+			end
+		end
+	end
+	for _, model in models do
+		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root or (root.Position - camPos).Magnitude > 160 or model:GetAttribute("Out") == true then
+			continue
+		end
+		local r = rigOf(model)
+		if not r then
+			continue
+		end
+		local mine = localPlayer.Character == model
+		local squared = if mine and ArenaAnim.localSquared ~= nil then ArenaAnim.localSquared else model:GetAttribute("Squared") == true
+		local blocking = if mine then (ArenaAnim.localBlocking or model:GetAttribute("Blocking") == true) else model:GetAttribute("Blocking") == true
+		-- the move clock (frozen during hit-stop)
+		if r.freezeUntil > t then
+			r.frozen += dt
+		end
+		local pose: Pose? = nil
+		if r.move then
+			local keys = ArenaAnim.KEYS[r.move :: string]
+			local mt = t - r.moveAt - r.frozen
+			if keys and mt <= keys[#keys].t then
+				pose = sample(keys, mt)
+			else
+				r.move = nil
+			end
+		end
+		if not pose then
+			if blocking then
+				pose = GUARD
+			elseif r.windupUntil > t then
+				pose = WINDUP
+			elseif squared then
+				local v = root.AssemblyLinearVelocity
+				local still = Vector3.new(v.X, 0, v.Z).Magnitude < 2
+				pose = if still then merge(STANCE, KNEES) else STANCE
+				local bob = math.sin(t * math.pi * 2 * 1.6) * 0.08
+				pose = merge(pose :: Pose, { Root = { 0, 0, 0, (if still then -0.28 else 0) + bob } })
+			end
+		end
+		-- the spring
+		local s = r.spring
+		local active = s.neck.Magnitude > 0.2 or s.neckV.Magnitude > 0.2 or s.waist.Magnitude > 0.2
+		if active then
+			local h = math.min(dt, 1 / 30)
+			local an = -K * s.neck - D * s.neckV
+			s.neckV += an * h
+			s.neck += s.neckV * h
+			local aw = -K * s.waist - D * s.waistV
+			s.waistV += aw * h
+			s.waist += s.waistV * h
+		else
+			s.neck = Vector3.zero
+			s.waist = Vector3.zero
+		end
+		if not pose and not active then
+			-- hand the joints back to the Animator
+			for name in r.touched do
+				local m = r.motors[name]
+				if m then
+					m.Transform = CFrame.identity
+				end
+			end
+			r.touched = {}
+			continue
+		end
+		local final: Pose = if pose then table.clone(pose) else {}
+		if active then
+			local n = final.Neck or { 0, 0, 0 }
+			final.Neck = { n[1] + s.neck.X, n[2] + s.neck.Y, n[3] + s.neck.Z }
+			local w = final.Waist or { 0, 0, 0 }
+			final.Waist = { w[1] + s.waist.X, w[2] + s.waist.Y, w[3] + s.waist.Z }
+		end
+		for name in r.touched do
+			if not final[name] then
+				local m = r.motors[name]
+				if m then
+					m.Transform = CFrame.identity
+				end
+				r.touched[name] = nil
+			end
+		end
+		for name, v in final do
+			local m = r.motors[name]
+			if m then
+				m.Transform = cf(v)
+				r.touched[name] = true
+			end
+		end
+	end
+end
+
+function ArenaAnim.start()
+	RunService.Stepped:Connect(function(_t, dt)
+		local ok, err = pcall(step, dt)
+		if not ok then
+			warn("[ArenaAnim] " .. tostring(err))
+		end
+	end)
+end
+
+return ArenaAnim

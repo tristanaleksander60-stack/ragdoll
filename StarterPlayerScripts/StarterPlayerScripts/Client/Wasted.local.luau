@@ -1,4 +1,5 @@
 --!strict
+if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).ARENA then return end -- (RAGDOLL FIGHTS: nobody is eaten there)
 -- Wasted (V10 phase 3, owner: "an animal eats you and WASTED comes up on the screen, then you respawn in your
 -- lab"). Server LabCreatures fires Remotes.Wasted (seconds, what ate you): the world drains to grey and slows
 -- into a dark band with WASTED in big red letters and a small line under it, for those seconds; the server then

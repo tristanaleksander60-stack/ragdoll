@@ -1,0 +1,233 @@
+--!strict
+-- RAGDOLL FIGHTS (Config.ARENA): every number of the fighting game, from docs/ARENA_SPEC.md. Tune ONLY here, never
+-- inline. Server and client both read it; the server's copy decides every hit, damage and state.
+
+local T = {}
+
+T.VERSION = "RF-1"
+
+-- Colours (spec: own identity)
+T.BONE = Color3.fromHex("F2EEE3")
+T.CYAN = Color3.fromHex("4FE3FF")
+T.RED = Color3.fromHex("FF3B3B")
+T.GOLD = Color3.fromHex("FFC83D")
+T.INK = Color3.fromHex("14161C")
+
+-- Moves (spec 3). startup/active/recovery in s, range in studs, kb = knockback speed forward, up = upward.
+export type Move = {
+	startup: number, active: number, recovery: number, range: number, damage: number, stamina: number,
+	hitstun: number, kb: number, up: number, out: number, outUp: number, spin: number, bones: { number }, label: string,
+}
+T.MOVES = table.freeze({
+	Punch1 = { startup = 0.10, active = 0.08, recovery = 0.12, range = 5.5, damage = 6, stamina = 0, hitstun = 0.20, kb = 4, up = 0, out = 16, outUp = 6, spin = 0, bones = { 1, 2 }, label = "JAB" },
+	Punch2 = { startup = 0.10, active = 0.08, recovery = 0.14, range = 5.5, damage = 7, stamina = 0, hitstun = 0.22, kb = 5, up = 0, out = 16, outUp = 6, spin = 0, bones = { 1, 2 }, label = "CROSS" },
+	Punch3 = { startup = 0.16, active = 0.10, recovery = 0.30, range = 6, damage = 11, stamina = 0, hitstun = 0.35, kb = 14, up = 6, out = 26, outUp = 10, spin = 4, bones = { 2, 3 }, label = "HOOK" },
+	Elbow = { startup = 0.14, active = 0.08, recovery = 0.35, range = 4, damage = 14, stamina = 1, hitstun = 0.40, kb = 10, up = 0, out = 22, outUp = 8, spin = 2, bones = { 2, 3 }, label = "ELBOW" },
+	Kick = { startup = 0.30, active = 0.10, recovery = 0.40, range = 7, damage = 16, stamina = 2, hitstun = 0.45, kb = 22, up = 4, out = 34, outUp = 12, spin = 3, bones = { 3, 5 }, label = "KICK" },
+	Slam = { startup = 0.20, active = 0.15, recovery = 0.55, range = 4.5, damage = 22, stamina = 3, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 4, 7 }, label = "SLAM" },
+	Stomp = { startup = 0.25, active = 0.10, recovery = 0.35, range = 4.5, damage = 0, stamina = 0, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 0, 0 }, label = "FINISH" },
+} :: { [string]: Move })
+-- The bones a KO breaks by the last hit (spec 4.2), parts of Shared/Sled/SledBones.
+T.BONE_PARTS = table.freeze({
+	Punch1 = { "Head" }, Punch2 = { "Head" }, Punch3 = { "Head" },
+	Elbow = { "UpperTorso", "Head" },
+	Kick = { "UpperTorso", "LeftUpperLeg", "RightLowerLeg", "LowerTorso" },
+	Slam = { "LowerTorso", "UpperTorso", "Head" },
+} :: { [string]: { string } })
+
+T.COMBO_WINDOW = 0.55
+T.HALF_ANGLE = 40 -- degrees of the hit cone
+T.HEIGHT = 4 -- studs of height difference allowed
+T.SLACK = 1.5 -- studs added to the range for a moving target (v1: no rewind)
+T.AUTO_FACE = 12 -- studs
+T.INTENT_RATE = 15 -- per second
+T.INPUT_BUFFER = 0.15 -- s (client)
+T.EARLY_OK = 0.04 -- s a server cooldown may be early and still be buffered
+
+-- Block, parry, dodge, run (spec 3)
+T.BLOCK_TAKE = 0.2
+T.BLOCK_ELBOW = 0.5
+T.BLOCK_SPEED = 0.6
+T.GUARD_BREAK_STUN = 0.6
+T.PARRY_WINDOW = 0.18
+T.PARRY_SLACK = 0.06
+T.PARRY_STUN = 0.7
+T.TAP_BLOCK = 0.3 -- a phone tap blocks this long
+T.DODGE_DIST = 12
+T.DODGE_TIME = 0.28
+T.DODGE_IFRAMES = 0.25
+T.DODGE_COST = 3
+T.DODGE_COOLDOWN = 1.0
+T.WHIFF_RECOVERY = 0.5
+T.MAX_STUN = 0.6 -- hitstun never stacks beyond this
+T.BREAKER_HITS = 3 -- this many hits in 1 s gives i-frames
+T.BREAKER_IFRAMES = 0.4
+
+-- Speeds (spec 10)
+T.WALK_RELAXED = 16
+T.RUN_RELAXED = 24
+T.WALK_SQUARED = 11
+T.RUN_SQUARED = 18
+T.WALK_STUNNED = 4
+T.AUTO_RELAX = 6 -- s with no attack given or taken
+T.CAMERA_OFFSET = Vector3.new(1.6, 0.4, 0)
+
+-- Stamina (spec 1)
+T.STAMINA = 10
+T.STAMINA_REFILL = 2 -- per s after 1 s of rest
+T.RUN_DRAIN = 1
+T.BLOCK_DRAIN = 0.5
+
+-- HP (spec 3)
+T.HP = 100
+T.REGEN = 4
+T.REGEN_AFTER = 5
+
+-- OUT and get-up (spec 4.1)
+T.OUT_TIME = 5
+T.GETUP_HP = 40
+T.GETUP_IFRAMES = 1.5
+T.MAX_RAGDOLLS = 12
+
+-- Slam (spec 4.3)
+T.SLAM_HOLD = 0.25
+T.SLAM_LIFT = 0.2
+T.SLAM_FORWARD = 18
+T.SLAM_DOWN = 30
+T.SLAM_SPIN = 6
+T.SLAM_LIE = 1.2
+T.SLAM_IFRAMES = 0.8
+
+-- Finish (spec 4.4)
+T.FINISH_BOUNCE = 20
+T.FINISH_RESPAWN = 1.5
+T.SPAWN_SHIELD = 3
+T.BOT_RESPAWN = 10
+
+-- Cash, XP, level (spec 5.3)
+T.KO_CASH = 15
+T.KO_STEAL = 0.10
+T.BOT_CASH_PER_LEVEL = 10
+T.FINISH_CASH = 10
+T.BOUNTY_PER = 25
+T.BOUNTY_AT = 3
+T.FIRE_AT = 5
+T.BELT_BONUS = 1.2
+T.XP_KO = 20
+T.XP_FINISH = 10
+T.XP_HIT = 1
+T.LESSON_CASH = 50
+T.ROOKIE_TIME = 180
+T.ROOKIE_MAX_LEVEL = 2
+T.LEAVE_CREDIT = 5 -- s: a leaver's last hitter within this gets the KO (cash x0.5, no streak)
+
+function T.level(xp: number): number
+	return math.floor(math.sqrt(math.max(0, xp) / 25)) + 1
+end
+
+T.RANKS = table.freeze({
+	{ min = 20, name = "LEGEND" },
+	{ min = 15, name = "HEAVY" },
+	{ min = 10, name = "BONEBREAKER" },
+	{ min = 6, name = "BRAWLER" },
+	{ min = 3, name = "SCRAPPER" },
+	{ min = 1, name = "ROOKIE" },
+})
+function T.rank(level: number): string
+	for _, r in T.RANKS do
+		if level >= r.min then
+			return r.name
+		end
+	end
+	return "ROOKIE"
+end
+
+-- Bots (spec 5.2). top/legs/skin = body colours; hat = a cap colour or nil.
+T.BOTS = table.freeze({
+	{ name = "RICO", level = 1, skin = "C68E68", top = "E23B3B", legs = "2B2F3A", hat = "F2EEE3" },
+	{ name = "JUNE", level = 2, skin = "8D5A3B", top = "4FE3FF", legs = "1E2430", hat = nil },
+	{ name = "BIG MO", level = 4, skin = "5C3A24", top = "3A7D44", legs = "3B3B3B", hat = "14161C", scale = 1.15 },
+	{ name = "PATCH", level = 6, skin = "E8B892", top = "8A4FFF", legs = "222222", hat = "FFC83D" },
+	{ name = "DEX", level = 9, skin = "B97A57", top = "FF8A1F", legs = "1A1A1A", hat = nil },
+	{ name = "THE DOC", level = 15, skin = "F0C8A0", top = "F2EEE3", legs = "14161C", hat = "4FE3FF", scale = 1.1 },
+})
+T.BOT_TICK = 0.1
+T.BOT_ENGAGE = 25
+T.BOT_CIRCLE = { 5, 7 }
+T.BOT_RETREAT_HP = 25
+T.FILL_RADIUS = 60
+T.FILL_AFTER = 8
+T.FILL_MIN = 3
+T.ROOKIE_BOT_MAX = 2
+function T.botReaction(level: number): number
+	return 0.45 - (math.clamp(level, 1, 15) - 1) / 14 * 0.30
+end
+function T.botBlock(level: number): number
+	return 0.10 + (math.clamp(level, 1, 15) - 1) / 14 * 0.50
+end
+function T.botMoves(level: number): { string }
+	if level >= 9 then
+		return { "Punch", "Punch", "Kick", "Elbow", "Slam" }
+	elseif level >= 4 then
+		return { "Punch", "Punch", "Kick" }
+	end
+	return { "Punch" }
+end
+T.BOT_COMBO_L1 = 2 -- L1-3 only jab-jab
+
+-- Lesson (spec 5.1)
+T.COACH = table.freeze({ name = "COACH BONES", level = 60, skin = "D9B38C", top = "6E6E78", legs = "2B2F3A", hat = nil, scale = 1.25 })
+T.LESSON_STEPS = table.freeze({
+	{ id = "Fists", word = "FISTS UP", pc = "1", pad = "DPad \u{2192}", phone = "FISTS" },
+	{ id = "Punch", word = "PUNCH", pc = "LMB", pad = "R2", phone = "PUNCH", need = 3 },
+	{ id = "Block", word = "BLOCK", pc = "Hold RMB", pad = "L2", phone = "BLOCK", need = 2 },
+	{ id = "Dodge", word = "DODGE", pc = "SPACE", pad = "A", phone = "DODGE" },
+	{ id = "Kick", word = "KICK", pc = "E", pad = "B", phone = "KICK" },
+	{ id = "Elbow", word = "ELBOW", pc = "R", pad = "X", phone = "ELBOW" },
+	{ id = "Slam", word = "SLAM", pc = "Q", pad = "Y", phone = "SLAM" },
+	{ id = "Finish", word = "FINISH", pc = "LMB on him", pad = "R2 on him", phone = "PUNCH on him" },
+})
+T.LESSON_STEP_SKIP = 25 -- s (GUIDE_FAST)
+T.LESSON_SKIP_AFTER = 3 -- the SKIP button shows after this step
+T.LESSON_WINDUP_PUNCH = 0.6
+T.LESSON_WINDUP_KICK = 0.8
+T.LESSON_OUT = 8
+T.LESSON_FIRST_PERSON = false -- spec 5.1 wants it; off until the owner's test (the stance reads better in third person)
+
+-- Badges (owner's ids, checked by name with BadgeService on 1 Dec; 0 = not awarded yet)
+T.BADGES = table.freeze({
+	SCHOOLED = 3538261895714115,
+	OUT_COLD = 0, -- the owner has not sent this one yet
+	NO_GETTING_UP = 1892245901473956,
+	ON_FIRE = 4431527816956136,
+	BELT_HOLDER = 3630238195801798,
+})
+T.GROUP_ID = 0 -- the owner sends it; 0 hides the group card
+
+-- Sounds (art/arena/assets.md; 0 = silent)
+T.SOUNDS = table.freeze({
+	punch = { 110024396934410, 132504023010884, 83401611475510 },
+	heavy = { 137499859855978 },
+	slam = { 9119060148 },
+	whoosh = { 137081214744553 },
+	crack = { 91341802902079 },
+	bell = { 6810760581 },
+	crowd = { 7755719721, 9114015257 },
+	parry = { 74202692221570 },
+	cash = { 6787582810 },
+	click = { 113397864512278, 6042053626 },
+})
+
+-- Animations: Roblox's own R15 walk/idle/run (allowed in any experience) for the bots.
+T.ANIM_IDLE = "rbxassetid://507766388"
+T.ANIM_WALK = "rbxassetid://507777826"
+T.ANIM_RUN = "rbxassetid://507767714"
+
+-- The intents a client may send (spec 2). Anything else is dropped.
+T.INTENTS = table.freeze({
+	Punch = true, Kick = true, Elbow = true, Slam = true, BlockOn = true, BlockOff = true, Dodge = true,
+	Fists = true, Hello = true, Skip = true, Run = true,
+	Buy = true, Equip = true, Claim = true, Code = true, Group = true, Advent = true,
+})
+
+return T

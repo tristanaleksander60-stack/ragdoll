@@ -93,6 +93,14 @@ Block 0 checks each one's name with `BadgeService:GetBadgeInfoAsync(id)` in Edit
 ## State
 (One line per block: done, the commit, what is next.)
 - 1 Dec: the plan v3 is written; the build has not started.
+- 1 Dec, blocks 0-4 (code): `Config.ARENA = true`. Server `Systems/Arena/` (ArenaMain, ArenaWorld, ArenaData, ArenaCombat, ArenaBots, ArenaLesson), client `Client/Arena/` (ArenaClient, ArenaHud, ArenaAnim, ArenaFx), `Shared/Arena/ArenaTuning`. All pushed to Studio by ScriptEditorService, every file compiled (loadstring) and its length equal to the disk. Script Sync was OFF.
+  - Reuse check: the City builds clean in Edit (3744 parts, 0.25 s); Studio's screen_capture returns white frames, so no picture. The court, ring, fence (V3Assets Fence), benches, hoop, pine tree with lights, snow piles and the lesson yard are parts plus the already-vetted V3Assets roles: **no new Creator Store inserts were needed** (no save needed for models).
+  - Badges checked by name: SCHOOLED 3538261895714115, NO GETTING UP 1892245901473956, ON FIRE 4431527816956136, BELT HOLDER 3630238195801798. **OUT COLD has no id yet** (the plan assumed the missing one was BELT HOLDER).
+  - The 14 sound ids in `art/arena/assets.md` all exist and are public audio.
+  - Own DataStore `RagdollFights_v1` (Studio memory only); the lab profile is never touched.
+  - ReplicatedFirst/FirstCover: title RAGDOLL FIGHTS, lifts when ArenaHud is up (it waited up to 30 s for the lab's StartMenu).
+  - v1 cuts: no rewind (slack instead), procedural animations (KeyframeSequences not made yet), no first person forced in the lesson (`LESSON_FIRST_PERSON = false`), no leaderboard board, the 12-ragdoll cap not coded, run stamina is client-side.
+  - Next: owner test T1+T2 together (the whole loop exists), then the thumbnail staging, KeyframeSequences, block 5 (shop).
 
 ---
 

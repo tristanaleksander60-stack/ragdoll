@@ -69,6 +69,7 @@ Net.Names = table.freeze({
 	RocketBoom = "RocketBoom", -- client -> server: blow the rocket up now (no arguments; only its pilot, during the flight) (RUN 1.18 PILOT)
 	CameraView = "CameraView", -- client -> server (unreliable): the camera's position and look, twice a second (OVERVIEW 0.158 the "in view" report); checked in RagdollDirector (Vector3s, finite, within 400 studs of the character, a unit look, at most 4 a second)
 	Sled = "Sled", -- both ways (Ragdoll Sled Crash, Config.SLED_CRASH; Systems/Sled/SledMain): client Hello / Again / Bail / Buy key / BuyTier id / EquipTier|EquipLook|EquipSkin id / Advent (a word of at most 32 letters, 6 a second); server State / Score / Profile / Board / Style / Toast / Stuck / Finish / Crash / Bone / Autopsy / Podium / Advent. No client message carries bones, points or coins.
+	Arena = "Arena", -- both ways (RAGDOLL FIGHTS, Config.ARENA; Systems/Arena/ArenaMain): client intents only (Punch / Kick / Elbow / Slam / BlockOn / BlockOff / Dodge / Fists / Skip / Hello, shop words), arg a unit Vector3 or a word of at most 32 letters, 15 a second; server Profile / Swing / Hit / KO / Finish / Slam / Knock / GetUp / Pop / Toast / Lesson events. Nothing a client sends is ever a hit, damage or cash.
 })
 
 local function folder(): Folder

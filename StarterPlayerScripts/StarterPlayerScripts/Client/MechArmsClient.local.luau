@@ -1,5 +1,5 @@
 --!strict
-if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).SLED_CRASH then return end -- (Ragdoll Sled Crash: not in the sled game)
+do local C = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any; if C.SLED_CRASH or C.ARENA then return end end -- (Ragdoll Sled Crash, RAGDOLL FIGHTS: not in those games)
 -- MechArmsClient (23 Nov 2026, owner: "mechanical arms on your back that pull ragdolls apart"; then "you must tear it
 -- off yourself"; then "the body must not move while you hold a limb, the arms rest behind you, you see the claw take
 -- hold of the limb, then a few clicks tear it more and more and you see strands of flesh between the pieces; in

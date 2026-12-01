@@ -1,0 +1,548 @@
+--!strict
+-- RAGDOLL FIGHTS' bot crew (ARENA_SPEC 5.2): RICO 1, JUNE 2, BIG MO 4, PATCH 6, DEX 9, THE DOC 15 (holds the belt
+-- when no player does). R15 rigs from a HumanoidDescription (our colours, a cap), Roblox's own walk/idle animations,
+-- server-owned. A 0.1 s brain: Idle (wander, fists down), Engage (a squared-up player within 25 studs), Approach,
+-- Circle (5-7 studs), Attack (the level's combos), Defend (block a wind-up, by level), Dodge (a backstep on a kick),
+-- Retreat (under 25 HP for 2 s). Aggro: only squared-up players; never 2 bots on one player; a ROOKIE only by L1-2;
+-- a bot that is hit always answers. FILL: a squared-up player with fewer than 3 fighters within 60 studs for 8 s
+-- gets a bot. FIGHT ME: RICO walks to a player who just left the lesson.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
+local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
+
+local ArenaBots = {}
+
+type Fighter = ArenaCombat.Fighter
+
+local folder: Folder
+local rng = Random.new()
+local spawns: { CFrame } = {}
+local lonelySince: { [Fighter]: number } = {}
+
+local function now(): number
+	return os.clock()
+end
+
+local function hex(s: string): Color3
+	return Color3.fromHex(s)
+end
+
+-- An R15 rig in our look. def: { name, skin, top, legs, hat?, scale? }
+function ArenaBots.makeRig(def: any, at: CFrame): Model
+	local desc = Instance.new("HumanoidDescription")
+	local skin = hex(def.skin)
+	desc.HeadColor = skin
+	desc.LeftArmColor = skin
+	desc.RightArmColor = skin
+	desc.TorsoColor = hex(def.top)
+	desc.LeftLegColor = hex(def.legs)
+	desc.RightLegColor = hex(def.legs)
+	local ok, model = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	end)
+	local rig: Model
+	if ok and model then
+		rig = model
+	else
+		-- (no description service: a block man so the game still runs)
+		rig = Instance.new("Model")
+		local root = Instance.new("Part")
+		root.Name = "HumanoidRootPart"
+		root.Size = Vector3.new(2, 2, 1)
+		root.Transparency = 1
+		root.Parent = rig
+		local head = Instance.new("Part")
+		head.Name = "Head"
+		head.Size = Vector3.new(1.2, 1.2, 1.2)
+		head.Color = skin
+		head.Parent = rig
+		local w = Instance.new("Weld")
+		w.Part0 = root
+		w.Part1 = head
+		w.C0 = CFrame.new(0, 1.6, 0)
+		w.Parent = head
+		Instance.new("Humanoid").Parent = rig
+		rig.PrimaryPart = root
+	end
+	rig.Name = def.name
+	for _, d in rig:GetDescendants() do
+		if d:IsA("LocalScript") or d:IsA("Script") then
+			d:Destroy() -- (no Animate script: the server plays the walk/idle itself)
+		end
+	end
+	if def.scale and def.scale ~= 1 then
+		pcall(function()
+			rig:ScaleTo(def.scale)
+		end)
+	end
+	local head = rig:FindFirstChild("Head") :: BasePart?
+	if head and def.hat then
+		local cap = Instance.new("Part")
+		cap.Name = "Cap"
+		cap.Size = Vector3.new(head.Size.X * 1.05, head.Size.Y * 0.35, head.Size.Z * 1.05)
+		cap.Color = hex(def.hat)
+		cap.Material = Enum.Material.Fabric
+		cap.Massless = true
+		cap.CanCollide = false
+		cap.CanQuery = false
+		cap.CanTouch = false
+		cap.CFrame = head.CFrame * CFrame.new(0, head.Size.Y * 0.38, 0)
+		local brim = Instance.new("Part")
+		brim.Name = "Brim"
+		brim.Size = Vector3.new(head.Size.X * 0.9, 0.12, head.Size.Z * 0.55)
+		brim.Color = cap.Color
+		brim.Massless = true
+		brim.CanCollide = false
+		brim.CanQuery = false
+		brim.CanTouch = false
+		brim.CFrame = cap.CFrame * CFrame.new(0, -cap.Size.Y * 0.4, -head.Size.Z * 0.6)
+		local w1 = Instance.new("WeldConstraint")
+		w1.Part0 = head
+		w1.Part1 = cap
+		w1.Parent = cap
+		local w2 = Instance.new("WeldConstraint")
+		w2.Part0 = cap
+		w2.Part1 = brim
+		w2.Parent = brim
+		cap.Parent = rig
+		brim.Parent = rig
+	end
+	local h = rig:FindFirstChildOfClass("Humanoid")
+	if h then
+		h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		h.WalkSpeed = 8
+		h:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
+		local animator = h:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+		animator.Parent = h
+	end
+	rig:PivotTo(at)
+	rig.Parent = folder
+	return rig
+end
+
+function ArenaBots.face(f: Fighter, target: Vector3)
+	local b = f.bot :: any
+	local align = b.align :: AlignOrientation?
+	if not align or not align.Parent then
+		local a = Instance.new("Attachment")
+		a.Name = "BotFace"
+		a.Parent = f.root
+		local al = Instance.new("AlignOrientation")
+		al.Mode = Enum.OrientationAlignmentMode.OneAttachment
+		al.Attachment0 = a
+		al.MaxTorque = 1e6
+		al.Responsiveness = 35
+		al.PrimaryAxisOnly = false
+		al.Parent = f.root
+		b.align = al
+		align = al
+	end
+	local pos = f.root.Position
+	local flatTo = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
+	if flatTo.Magnitude > 0.1 then
+		(align :: AlignOrientation).Enabled = true;
+		(align :: AlignOrientation).CFrame = CFrame.lookAt(pos, pos + flatTo)
+	end
+	f.humanoid.AutoRotate = false
+end
+
+local function unface(f: Fighter)
+	local b = f.bot :: any
+	if b.align then
+		b.align.Enabled = false
+	end
+	f.humanoid.AutoRotate = true
+end
+
+local function anims(f: Fighter)
+	local b = f.bot :: any
+	local animator = f.humanoid:FindFirstChildOfClass("Animator")
+	if not animator then
+		return
+	end
+	local function load(id: string): AnimationTrack?
+		local a = Instance.new("Animation")
+		a.AnimationId = id
+		local ok, track = pcall(function()
+			return animator:LoadAnimation(a)
+		end)
+		return if ok then track else nil
+	end
+	b.idle = load(T.ANIM_IDLE)
+	b.walk = load(T.ANIM_WALK)
+	if b.idle then
+		b.idle.Looped = true
+		b.idle:Play()
+	end
+	if b.walk then
+		b.walk.Looped = true
+	end
+end
+
+local function animTick(f: Fighter)
+	local b = f.bot :: any
+	local v = f.root.AssemblyLinearVelocity
+	local moving = Vector3.new(v.X, 0, v.Z).Magnitude > 1.5 and f.state == "Ready"
+	if moving ~= b.walking then
+		b.walking = moving
+		if b.walk then
+			if moving then
+				b.walk:Play(0.15)
+			else
+				b.walk:Stop(0.2)
+			end
+		end
+	end
+	if b.walk and moving then
+		b.walk:AdjustSpeed(f.humanoid.WalkSpeed / 14)
+	end
+end
+
+function ArenaBots.spawnBot(def: any, at: CFrame?, extra: { [string]: any }?): Fighter?
+	local cf = at or spawns[rng:NextInteger(1, math.max(1, #spawns))] or CFrame.new(0, 5, 0)
+	local rig = ArenaBots.makeRig(def, cf)
+	local bot = { name = def.name, level = def.level, def = def, home = cf, state = "Idle", nextWander = 0, nextAttack = 0, circle = 1, aggro = nil, aggroAt = 0, assigned = nil, target = nil, retreatUntil = 0, blockUntil = 0 }
+	if extra then
+		for k, v in extra do
+			(bot :: any)[k] = v
+		end
+	end
+	local f = ArenaCombat.registerBot(rig, bot)
+	if not f then
+		rig:Destroy()
+		return nil
+	end
+	anims(f)
+	if def.name == "THE DOC" then
+		ArenaCombat.beltToDoc()
+	end
+	return f
+end
+
+------------------------------------------------------------------------------------------------
+-- the brain
+
+local function targetedBy(target: Fighter, except: Fighter): boolean
+	for _, f in ArenaCombat.fighters do
+		if f ~= except and f.bot and not f.coachOf and (f.bot :: any).target == target then
+			return true
+		end
+	end
+	return false
+end
+
+local function validTarget(f: Fighter, t: Fighter?): boolean
+	if not t or not t.model.Parent or ArenaCombat.fighters[t.id] ~= t then
+		return false
+	end
+	if t.student or t.coachOf then
+		return false
+	end
+	local reason = ArenaCombat.blockedBy(f, t, "Punch1")
+	return reason == "" or reason == "down"
+end
+
+local function pickTarget(f: Fighter): Fighter?
+	local b = f.bot :: any
+	local t = now()
+	-- a bot that is hit always answers (10 s memory)
+	if b.aggro and t - b.aggroAt < 10 and validTarget(f, b.aggro) then
+		return b.aggro
+	end
+	if b.assigned and validTarget(f, b.assigned) and (b.assigned :: Fighter).squared then
+		return b.assigned
+	end
+	b.assigned = nil
+	if b.target and validTarget(f, b.target) and ((b.target :: Fighter).squared or (b.target :: Fighter).state ~= "Ready") then
+		local d = ((b.target :: Fighter).root.Position - f.root.Position).Magnitude
+		if d < 60 then
+			return b.target
+		end
+	end
+	local best, bestD = nil, T.BOT_ENGAGE
+	for _, p in ArenaCombat.fighters do
+		if p.player and p.squared and p.state == "Ready" and validTarget(f, p) and not targetedBy(p, f) then
+			if p.rookieUntil > t and f.level > T.ROOKIE_BOT_MAX then
+				continue
+			end
+			local d = (p.root.Position - f.root.Position).Magnitude
+			if d < bestD then
+				best, bestD = p, d
+			end
+		end
+	end
+	return best
+end
+
+local function think(f: Fighter)
+	local b = f.bot :: any
+	local t = now()
+	animTick(f)
+	if f.state ~= "Ready" then
+		unface(f)
+		return
+	end
+	if f.stunUntil > t then
+		return
+	end
+	if b.blockUntil > 0 and t >= b.blockUntil then
+		b.blockUntil = 0
+		ArenaCombat.setBlock(f, false)
+	end
+	local target = pickTarget(f)
+	b.target = target
+	local h = f.humanoid
+	if not target then
+		unface(f)
+		if f.squared and t - f.lastActive > 3 then
+			ArenaCombat.setSquared(f, false)
+		end
+		h.WalkSpeed = 8
+		if t >= b.nextWander then
+			b.nextWander = t + rng:NextNumber(4, 8)
+			local home = (b.home :: CFrame).Position
+			h:MoveTo(home + Vector3.new(rng:NextNumber(-18, 18), 0, rng:NextNumber(-18, 18)))
+		end
+		return
+	end
+	if not f.squared then
+		ArenaCombat.setSquared(f, true)
+	end
+	local tpos = target.root.Position
+	local pos = f.root.Position
+	local to = Vector3.new(tpos.X - pos.X, 0, tpos.Z - pos.Z)
+	local dist = to.Magnitude
+	local dir = if dist > 0.01 then to / dist else Vector3.new(0, 0, -1)
+	ArenaBots.face(f, tpos)
+	-- the target is OUT: L4+ come to stomp, lower levels wait
+	if target.state ~= "Ready" then
+		if target.state == "Out" and f.level >= 4 then
+			h.WalkSpeed = T.WALK_SQUARED
+			if dist > 3.5 then
+				h:MoveTo(tpos - dir * 2.5)
+			elseif t >= b.nextAttack then
+				b.nextAttack = t + 1
+				ArenaCombat.attack(f, "Punch", dir)
+			end
+		else
+			h:MoveTo(pos - dir * 1)
+		end
+		return
+	end
+	-- retreat when hurt
+	if f.hp < T.BOT_RETREAT_HP and b.retreatUntil == 0 then
+		b.retreatUntil = t + 2
+	end
+	if b.retreatUntil > 0 then
+		if t < b.retreatUntil then
+			h.WalkSpeed = T.WALK_SQUARED
+			h:MoveTo(pos - dir * 8)
+			return
+		elseif f.hp >= T.BOT_RETREAT_HP + 15 or t > b.retreatUntil + 6 then
+			b.retreatUntil = 0
+		end
+	end
+	local reach = 5
+	if dist > 7 then
+		h.WalkSpeed = if dist > 18 then T.RUN_SQUARED else T.WALK_SQUARED
+		h:MoveTo(tpos - dir * reach)
+		return
+	end
+	h.WalkSpeed = T.WALK_SQUARED
+	-- circle at 5-7 studs, flipping now and then
+	if rng:NextNumber() < 0.04 then
+		b.circle = -b.circle
+	end
+	local perp = Vector3.new(-dir.Z, 0, dir.X) * b.circle
+	local want = tpos - dir * (if t >= b.nextAttack - 0.3 then 4 else rng:NextNumber(T.BOT_CIRCLE[1], T.BOT_CIRCLE[2])) + perp * 3
+	h:MoveTo(want)
+	if t >= b.nextAttack and dist <= 6 and not f.blocking then
+		local moves = T.botMoves(f.level)
+		local pick = moves[rng:NextInteger(1, #moves)]
+		if pick == "Elbow" and dist > 4 then
+			pick = "Punch"
+		end
+		if pick == "Slam" and dist > 4.5 then
+			pick = "Kick"
+		end
+		local slow = 1.6 - math.clamp(f.level, 1, 15) / 15
+		b.nextAttack = t + T.botReaction(f.level) + rng:NextNumber(0.5, 1.0) * slow + 0.4
+		if pick == "Punch" then
+			local count = if f.level >= 4 then rng:NextInteger(2, 3) else T.BOT_COMBO_L1
+			ArenaCombat.attack(f, "Punch", dir)
+			for i = 2, count do
+				task.delay((i - 1) * 0.3, function()
+					if f.state == "Ready" and b.target == target then
+						local p2 = f.root.Position
+						local d2 = Vector3.new(target.root.Position.X - p2.X, 0, target.root.Position.Z - p2.Z)
+						ArenaCombat.attack(f, "Punch", if d2.Magnitude > 0.1 then d2.Unit else dir)
+					end
+				end)
+			end
+			b.nextAttack += (count - 1) * 0.3
+		else
+			ArenaCombat.attack(f, pick, dir)
+		end
+	end
+end
+
+-- A fighter started a move: bots it targets may defend after their reaction time.
+function ArenaBots.onAttack(att: Fighter, move: string)
+	for _, f in ArenaCombat.fighters do
+		local b = f.bot :: any
+		if b and not f.coachOf and not b.coach and f ~= att and f.state == "Ready" and (b.target == att or b.aggro == att) then
+			local d = (f.root.Position - att.root.Position).Magnitude
+			if d < 9 then
+				task.delay(T.botReaction(f.level) * rng:NextNumber(0.8, 1.2), function()
+					if f.state ~= "Ready" or f.stunUntil > now() then
+						return
+					end
+					if move == "Kick" and rng:NextNumber() < 0.25 + f.level * 0.03 then
+						local away = f.root.Position - att.root.Position
+						ArenaCombat.dodge(f, Vector3.new(away.X, 0, away.Z))
+					elseif move ~= "Stomp" and rng:NextNumber() < T.botBlock(f.level) then
+						ArenaCombat.setBlock(f, true)
+						b.blockUntil = now() + 0.55
+					end
+				end)
+			end
+		end
+	end
+end
+
+function ArenaBots.onLanded(att: Fighter, vic: Fighter)
+	local b = vic.bot :: any
+	if b and not vic.coachOf and not b.coach then
+		b.aggro = att
+		b.aggroAt = now()
+	end
+end
+
+-- FIGHT ME (spec 5.2): RICO walks to a player who just left the lesson, with a bubble.
+function ArenaBots.fightMe(target: Fighter)
+	for _, f in ArenaCombat.fighters do
+		local b = f.bot :: any
+		if b and b.name == "RICO" and not f.coachOf then
+			b.assigned = target
+			local head = f.model:FindFirstChild("Head")
+			if head then
+				local old = head:FindFirstChild("FightMe")
+				if old then
+					old:Destroy()
+				end
+				local g = Instance.new("BillboardGui")
+				g.Name = "FightMe"
+				g.Size = UDim2.fromScale(5, 1.4)
+				g.StudsOffset = Vector3.new(0, 5, 0)
+				g.MaxDistance = 200
+				g.AlwaysOnTop = true
+				local l = Instance.new("TextLabel")
+				l.Size = UDim2.fromScale(1, 1)
+				l.BackgroundColor3 = Color3.new(1, 1, 1)
+				l.TextColor3 = T.INK
+				l.Font = Enum.Font.FredokaOne
+				l.TextScaled = true
+				l.Text = "FIGHT ME!"
+				l.Parent = g
+				local c = Instance.new("UICorner")
+				c.CornerRadius = UDim.new(0.3, 0)
+				c.Parent = l
+				g.Parent = head
+				task.delay(12, function()
+					g:Destroy()
+				end)
+			end
+			return
+		end
+	end
+end
+
+local function fillTick()
+	local t = now()
+	for _, p in ArenaCombat.fighters do
+		if p.player and p.squared and p.state == "Ready" and not p.student then
+			local near = 0
+			for _, o in ArenaCombat.fighters do
+				if o ~= p and o.state == "Ready" and not o.coachOf and not o.student and (o.root.Position - p.root.Position).Magnitude <= T.FILL_RADIUS then
+					near += 1
+				end
+			end
+			if near < T.FILL_MIN and not targetedBy(p, p) then
+				lonelySince[p] = lonelySince[p] or t
+				if t - (lonelySince[p] :: number) >= T.FILL_AFTER then
+					lonelySince[p] = nil
+					local best, bestD = nil, math.huge
+					for _, f in ArenaCombat.fighters do
+						local b = f.bot :: any
+						if b and not f.coachOf and not b.coach and f.state == "Ready" and not b.target and not b.assigned then
+							if p.rookieUntil > t and f.level > T.ROOKIE_BOT_MAX then
+								continue
+							end
+							local d = (f.root.Position - p.root.Position).Magnitude
+							if d < bestD then
+								best, bestD = f, d
+							end
+						end
+					end
+					if best then
+						(best.bot :: any).assigned = p
+					end
+				end
+			else
+				lonelySince[p] = nil
+			end
+		end
+	end
+	for p in lonelySince do
+		if not p.model.Parent then
+			lonelySince[p] = nil
+		end
+	end
+end
+
+function ArenaBots.start(points: any)
+	folder = Instance.new("Folder")
+	folder.Name = "ArenaBots"
+	folder.Parent = workspace
+	spawns = points.botSpawns
+	for i, def in T.BOTS do
+		ArenaBots.spawnBot(def, spawns[((i - 1) % #spawns) + 1])
+		task.wait()
+	end
+	ArenaCombat.botGone = function(f: Fighter)
+		local def = (f.bot :: any).def
+		local model = f.model
+		task.delay(1, function()
+			model:Destroy()
+		end)
+		if def and not f.coachOf and not (f.bot :: any).coach then
+			task.delay(T.BOT_RESPAWN, function()
+				ArenaBots.spawnBot(def, nil)
+			end)
+		end
+	end
+	task.spawn(function()
+		local acc = 0
+		while true do
+			task.wait(T.BOT_TICK)
+			for _, f in ArenaCombat.fighters do
+				if f.bot and not f.coachOf and not (f.bot :: any).coach then
+					local ok, err = pcall(think, f)
+					if not ok then
+						warn("[ArenaBots] " .. tostring(err))
+					end
+				end
+			end
+			acc += T.BOT_TICK
+			if acc >= 1 then
+				acc = 0
+				fillTick()
+			end
+		end
+	end)
+end
+
+return ArenaBots

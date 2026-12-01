@@ -1,0 +1,1002 @@
+--!strict
+-- RAGDOLL FIGHTS' HUD and controls on this screen (ARENA_SPEC 1, 2, 10, 15-17). Phone first.
+--   HUD: HP (10 segments, a lag ghost, a white flash) and stamina bottom-left, the move hints, the rank pill (ROOKIE
+--   countdown, then "LV 3 · BRAWLER"), cash top-middle, the FISTS button and the VIEW chip bottom-middle, the left menu
+--   (slides out when squared up), toasts top-right, the lesson's big word, and the phone's fight buttons (they slide in
+--   from the right when squared up) plus a RUN toggle.
+--   Controls: PC LMB/RMB/Space/E/R/Q/1/Shift/V; pad R2/L2/A/B/X/Y/DPad Right/L3/R3; phone buttons. Every press plays
+--   the move at once (prediction) and sends one intent; the server decides. A press in the last 150 ms of a move is
+--   buffered. Squared up: strafing (the body faces the camera's look), walk 11 / run 18, no jump, an over-the-shoulder
+--   camera, the mouse locked on PC; auto-face to the nearest fighter in reach; the phone's lunge step-in.
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local T = require(Shared:WaitForChild("Arena"):WaitForChild("ArenaTuning"))
+local ArenaAnim = require(script.Parent:WaitForChild("ArenaAnim"))
+local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
+
+local ArenaHud = {}
+
+local player = Players.LocalPlayer
+local TOUCH = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local PAD = UserInputService.GamepadEnabled
+
+ArenaHud.ask = function(_kind: string, _arg: any?) end
+ArenaHud.onMenu = function(name: string)
+	ArenaFx.banner(name .. " SOON", T.BONE, 0.8)
+end
+
+local gui: ScreenGui
+local hpFill: Frame
+local hpGhost: Frame
+local stFill: Frame
+local rankPill: TextLabel
+local cashLabel: TextLabel
+local hints: TextLabel
+local fistsBtn: TextButton
+local viewChip: TextButton
+local menu: Frame
+local fightPad: Frame
+local runBtn: TextButton
+local toastList: Frame
+local lessonFrame: Frame
+local crosshair: Frame
+
+-- local state (predicted; the server's attributes correct it)
+local squared = false
+local predictedAt = 0
+local blocking = false
+local blockPressedAt = 0
+local running = false
+local firstPerson = false
+local busyUntil = 0
+local stunUntil = 0
+local lastDodge = -10
+local combo = 0
+local lastPunchEnd = -10
+local queued: string? = nil
+local stamina = T.STAMINA
+local lastServerStamina = T.STAMINA
+local hp = T.HP
+local ghostHp = T.HP
+local level = 1
+local rank = "ROOKIE"
+local lastTargetModel: Model? = nil
+local lastTargetAt = 0
+local inLesson = false
+
+------------------------------------------------------------------------------------------------
+-- small UI helpers
+
+local function corner(p: Instance, r: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(r, 0)
+	c.Parent = p
+end
+
+local function stroke(p: Instance, color: Color3, thickness: number)
+	local s = Instance.new("UIStroke")
+	s.Color = color
+	s.Thickness = thickness
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = p
+end
+
+local function text(parent: Instance, t: string, size: UDim2, pos: UDim2, color: Color3?, font: Enum.Font?): TextLabel
+	local l = Instance.new("TextLabel")
+	l.Size = size
+	l.Position = pos
+	l.BackgroundTransparency = 1
+	l.Font = font or Enum.Font.FredokaOne
+	l.TextScaled = true
+	l.TextColor3 = color or Color3.new(1, 1, 1)
+	l.TextStrokeTransparency = 0.1
+	l.Text = t
+	l.Parent = parent
+	return l
+end
+
+local function button(parent: Instance, label: string, px: number, color: Color3): TextButton
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.fromOffset(px, px)
+	b.AnchorPoint = Vector2.new(0.5, 0.5)
+	b.BackgroundColor3 = color
+	b.BackgroundTransparency = 0.12
+	b.AutoButtonColor = false
+	b.Text = ""
+	b.Parent = parent
+	corner(b, 1)
+	stroke(b, T.BONE, 3)
+	local l = text(b, label, UDim2.fromScale(0.84, 0.36), UDim2.fromScale(0.08, 0.32), Color3.new(1, 1, 1))
+	l.Name = "Label"
+	local scale = Instance.new("UIScale")
+	scale.Parent = b
+	b.MouseButton1Down:Connect(function()
+		scale.Scale = 0.92
+		b.BackgroundTransparency = 0
+	end)
+	local function up()
+		scale.Scale = 1
+		b.BackgroundTransparency = 0.12
+	end
+	b.MouseButton1Up:Connect(up)
+	b.MouseLeave:Connect(up)
+	return b
+end
+
+------------------------------------------------------------------------------------------------
+-- character helpers
+
+local function character(): Model?
+	return player.Character
+end
+
+local function humanoid(): Humanoid?
+	local c = character()
+	return c and c:FindFirstChildOfClass("Humanoid")
+end
+
+local function rootPart(): BasePart?
+	local c = character()
+	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+local function isOut(): boolean
+	local c = character()
+	return c ~= nil and c:GetAttribute("Out") == true
+end
+
+local function flatLook(): Vector3
+	local cam = workspace.CurrentCamera
+	local l = if cam then cam.CFrame.LookVector else Vector3.new(0, 0, -1)
+	local f = Vector3.new(l.X, 0, l.Z)
+	return if f.Magnitude > 1e-3 then f.Unit else Vector3.new(0, 0, -1)
+end
+
+local function fighters(): { Model }
+	local out = {}
+	for _, p in Players:GetPlayers() do
+		if p ~= player and p.Character then
+			table.insert(out, p.Character)
+		end
+	end
+	local bots = workspace:FindFirstChild("ArenaBots")
+	if bots then
+		for _, b in bots:GetChildren() do
+			if b:IsA("Model") then
+				table.insert(out, b)
+			end
+		end
+	end
+	return out
+end
+
+-- The fighter to face: the last one you traded with (3 s), else the nearest in reach and in the arc.
+local function autoTarget(): Model?
+	local root = rootPart()
+	if not root then
+		return nil
+	end
+	local range = if PAD and not TOUCH then 18 else T.AUTO_FACE
+	local arc = if TOUCH then 90 elseif PAD then 45 else 60
+	local look = if TOUCH then Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit else flatLook()
+	if lastTargetModel and os.clock() - lastTargetAt < 3 and lastTargetModel.Parent then
+		local r = lastTargetModel:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if r and (r.Position - root.Position).Magnitude <= range and lastTargetModel:GetAttribute("Out") ~= true then
+			return lastTargetModel
+		end
+	end
+	local best, bestD = nil, range
+	local cosArc = math.cos(math.rad(arc))
+	for _, m in fighters() do
+		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if r and m:GetAttribute("Fighter") == true and m:GetAttribute("Out") ~= true then
+			local to = r.Position - root.Position
+			local flat = Vector3.new(to.X, 0, to.Z)
+			local d = flat.Magnitude
+			if d < bestD and d > 0.01 and flat.Unit:Dot(look) >= cosArc then
+				best, bestD = m, d
+			end
+		end
+	end
+	return best
+end
+
+local function nearOutBody(): boolean
+	local root = rootPart()
+	if not root then
+		return false
+	end
+	for _, m in fighters() do
+		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if r and m:GetAttribute("Out") == true and (r.Position - root.Position).Magnitude <= T.MOVES.Stomp.range + 1 then
+			return true
+		end
+	end
+	return false
+end
+
+------------------------------------------------------------------------------------------------
+-- squared up / relaxed (predicted, corrected by the body's attribute)
+
+local function setSquaredLocal(on: boolean)
+	squared = on
+	predictedAt = os.clock()
+	ArenaAnim.localSquared = on
+	if not on then
+		blocking = false
+		ArenaAnim.localBlocking = false
+	end
+	-- the left menu slides out, the phone's fight buttons slide in
+	TweenService:Create(menu, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = if on then UDim2.new(0, -120, 0.3, 0) else UDim2.new(0.02, 0, 0.3, 0) }):Play()
+	if fightPad then
+		fightPad.Visible = true
+		TweenService:Create(fightPad, TweenInfo.new(0.2, Enum.EasingStyle.Quad), { Position = if on then UDim2.new(1, 0, 1, 0) else UDim2.new(1, 320, 1, 0) }):Play()
+	end
+	local l = fistsBtn:FindFirstChild("Label") :: TextLabel?
+	if l then
+		l.Text = if on then "\u{270A} UP" else "\u{270B} DOWN"
+	end
+	fistsBtn.BackgroundColor3 = if on then T.RED else Color3.fromRGB(60, 64, 74)
+end
+
+------------------------------------------------------------------------------------------------
+-- moves
+
+local function moveFor(kind: string): string
+	if kind == "Punch" then
+		if nearOutBody() then
+			return "Stomp"
+		end
+		local t = os.clock()
+		combo = if t - lastPunchEnd <= T.COMBO_WINDOW then (combo % 3) + 1 else 1
+		return "Punch" .. combo
+	end
+	return kind
+end
+
+local function doAttack(kind: string)
+	local c = character()
+	local root = rootPart()
+	if not c or not root or isOut() or os.clock() < stunUntil then
+		return
+	end
+	local t = os.clock()
+	if blocking then
+		return
+	end
+	if t < busyUntil then
+		if busyUntil - t <= T.INPUT_BUFFER then
+			queued = kind
+		end
+		return
+	end
+	local need = (T.MOVES :: any)[kind] and (T.MOVES :: any)[kind].stamina or 0
+	if need > 0 and stamina < need then
+		ArenaFx.pop(root.Position + Vector3.new(0, 3, 0), "TIRED", T.CYAN, 0.7)
+		return
+	end
+	if not squared then
+		setSquaredLocal(true)
+	end
+	local move = moveFor(kind)
+	local m = T.MOVES[move]
+	busyUntil = t + m.startup + m.active + m.recovery
+	if kind == "Punch" and move ~= "Stomp" then
+		lastPunchEnd = busyUntil
+	end
+	stamina = math.max(0, stamina - m.stamina)
+	-- auto-face, then the phone's lunge
+	local aim = flatLook()
+	local target = autoTarget()
+	if target then
+		local tr = target:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if tr then
+			local to = tr.Position - root.Position
+			local flat = Vector3.new(to.X, 0, to.Z)
+			if flat.Magnitude > 0.05 then
+				aim = flat.Unit
+				root.CFrame = CFrame.lookAt(root.Position, root.Position + aim)
+				if TOUCH and kind == "Punch" and flat.Magnitude > 5.5 and flat.Magnitude <= 8 then
+					root.AssemblyLinearVelocity = aim * 25 + Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
+				end
+			end
+		end
+	end
+	ArenaAnim.play(c, move)
+	ArenaFx.sound("whoosh", root, 0.35, if move == "Kick" then 0.8 else 1.1)
+	if PAD or TOUCH then
+		ArenaFx.haptic(if kind == "Kick" or kind == "Slam" then 0.6 else 0.25, if kind == "Kick" or kind == "Slam" then 120 else 60)
+	end
+	ArenaHud.ask(kind, aim)
+end
+
+local function dash(dir: Vector3, speed: number, seconds: number, up: number?)
+	local root = rootPart()
+	if not root then
+		return
+	end
+	local a = Instance.new("Attachment")
+	a.Parent = root
+	local lv = Instance.new("LinearVelocity")
+	lv.Attachment0 = a
+	lv.RelativeTo = Enum.ActuatorRelativeTo.World
+	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	lv.PrimaryTangentAxis = Vector3.new(1, 0, 0)
+	lv.SecondaryTangentAxis = Vector3.new(0, 0, 1)
+	lv.PlaneVelocity = Vector2.new(dir.X * speed, dir.Z * speed)
+	lv.MaxForce = 1e5
+	lv.Parent = root
+	if up and up > 0 then
+		root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, up, root.AssemblyLinearVelocity.Z)
+	end
+	task.delay(seconds, function()
+		lv:Destroy()
+		a:Destroy()
+	end)
+end
+
+local function doDodge()
+	local h = humanoid()
+	local root = rootPart()
+	local c = character()
+	if not h or not root or not c or isOut() or os.clock() < stunUntil then
+		return
+	end
+	local t = os.clock()
+	if t - lastDodge < T.DODGE_COOLDOWN or stamina < T.DODGE_COST then
+		return
+	end
+	lastDodge = t
+	stamina -= T.DODGE_COST
+	if not squared then
+		setSquaredLocal(true)
+	end
+	local dir = h.MoveDirection
+	dir = Vector3.new(dir.X, 0, dir.Z)
+	if dir.Magnitude < 0.1 then
+		dir = -Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	end
+	dir = dir.Unit
+	dash(dir, T.DODGE_DIST / T.DODGE_TIME, T.DODGE_TIME)
+	ArenaAnim.play(c, "Dodge")
+	ArenaFx.sound("whoosh", root, 0.3, 1.3)
+	ArenaHud.ask("Dodge", dir)
+end
+
+local function setBlock(on: boolean)
+	if on then
+		if isOut() then
+			return
+		end
+		if not squared then
+			setSquaredLocal(true)
+		end
+		blocking = true
+		blockPressedAt = os.clock()
+		ArenaAnim.localBlocking = true
+		ArenaHud.ask("BlockOn", nil)
+	else
+		-- a phone tap still blocks TAP_BLOCK s (phones parry by tap)
+		local held = os.clock() - blockPressedAt
+		local function release()
+			blocking = false
+			ArenaAnim.localBlocking = false
+			ArenaHud.ask("BlockOff", nil)
+		end
+		if held < T.TAP_BLOCK then
+			task.delay(T.TAP_BLOCK - held, function()
+				if os.clock() - blockPressedAt >= T.TAP_BLOCK - 0.01 then
+					release()
+				end
+			end)
+		else
+			release()
+		end
+	end
+end
+
+local function toggleFists()
+	if isOut() then
+		return
+	end
+	setSquaredLocal(not squared)
+	ArenaHud.ask("Fists", nil)
+end
+
+local function toggleView()
+	firstPerson = not firstPerson
+	player.CameraMinZoomDistance = 0.5
+	player.CameraMaxZoomDistance = if firstPerson then 0.5 else 22
+	if not firstPerson then
+		task.defer(function()
+			player.CameraMinZoomDistance = 10
+			task.wait(0.1)
+			player.CameraMinZoomDistance = 0.5
+		end)
+	end
+	local l = viewChip:FindFirstChild("Label") :: TextLabel?
+	if l then
+		l.Text = if firstPerson then "1ST" else "3RD"
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- input bindings
+
+local function bind()
+	local function act(name: string, fn: (Enum.UserInputState) -> Enum.ContextActionResult?, ...: any)
+		ContextActionService:BindActionAtPriority("Arena" .. name, function(_n, state, _input)
+			return fn(state) or Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value, ...)
+	end
+	act("Punch", function(s)
+		if s == Enum.UserInputState.Begin then
+			doAttack("Punch")
+		end
+		return nil
+	end, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
+	act("Block", function(s)
+		if s == Enum.UserInputState.Begin then
+			setBlock(true)
+		elseif s == Enum.UserInputState.End or s == Enum.UserInputState.Cancel then
+			setBlock(false)
+		end
+		return nil
+	end, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2)
+	act("Dodge", function(s)
+		if not squared then
+			return Enum.ContextActionResult.Pass -- (relaxed: Space and A jump as normal)
+		end
+		if s == Enum.UserInputState.Begin then
+			doDodge()
+		end
+		return nil
+	end, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
+	act("Kick", function(s)
+		if s == Enum.UserInputState.Begin then
+			doAttack("Kick")
+		end
+		return nil
+	end, Enum.KeyCode.E, Enum.KeyCode.ButtonB)
+	act("Elbow", function(s)
+		if s == Enum.UserInputState.Begin then
+			doAttack("Elbow")
+		end
+		return nil
+	end, Enum.KeyCode.R, Enum.KeyCode.ButtonX)
+	act("Slam", function(s)
+		if s == Enum.UserInputState.Begin then
+			doAttack("Slam")
+		end
+		return nil
+	end, Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
+	act("Fists", function(s)
+		if s == Enum.UserInputState.Begin then
+			toggleFists()
+		end
+		return nil
+	end, Enum.KeyCode.One, Enum.KeyCode.DPadRight)
+	act("Run", function(s)
+		if s == Enum.UserInputState.Begin then
+			running = if PAD and not UserInputService.KeyboardEnabled then not running else true
+		elseif s == Enum.UserInputState.End and UserInputService.KeyboardEnabled then
+			running = false
+		end
+		return nil
+	end, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
+	act("View", function(s)
+		if s == Enum.UserInputState.Begin then
+			toggleView()
+		end
+		return nil
+	end, Enum.KeyCode.V, Enum.KeyCode.ButtonR3)
+	act("Soon", function(s)
+		if s == Enum.UserInputState.Begin then
+			ArenaHud.onMenu("PARTY")
+		end
+		return nil
+	end, Enum.KeyCode.P)
+end
+
+------------------------------------------------------------------------------------------------
+-- the HUD
+
+local function bar(y: number, h: number, color: Color3): (Frame, Frame, Frame)
+	local back = Instance.new("Frame")
+	back.Position = UDim2.fromScale(0.04, y)
+	back.Size = UDim2.fromScale(0.28, h)
+	back.BackgroundColor3 = T.INK
+	back.BackgroundTransparency = 0.2
+	back.BorderSizePixel = 0
+	back.Parent = gui
+	corner(back, 0.3)
+	stroke(back, Color3.new(0, 0, 0), 2)
+	local ghost = Instance.new("Frame")
+	ghost.Size = UDim2.fromScale(1, 1)
+	ghost.BackgroundColor3 = Color3.new(1, 1, 1)
+	ghost.BorderSizePixel = 0
+	ghost.Parent = back
+	corner(ghost, 0.3)
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = color
+	fill.BorderSizePixel = 0
+	fill.Parent = back
+	corner(fill, 0.3)
+	for i = 1, 9 do
+		local sep = Instance.new("Frame")
+		sep.Size = UDim2.new(0, 2, 1, 0)
+		sep.Position = UDim2.fromScale(i / 10, 0)
+		sep.BackgroundColor3 = T.INK
+		sep.BorderSizePixel = 0
+		sep.ZIndex = 3
+		sep.Parent = back
+	end
+	return back, fill, ghost
+end
+
+local function buildMenu()
+	menu = Instance.new("Frame")
+	menu.Name = "Menu"
+	menu.Position = UDim2.new(0.02, 0, 0.3, 0)
+	menu.Size = UDim2.new(0, 84, 0.5, 0)
+	menu.BackgroundTransparency = 1
+	menu.Parent = gui
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 10)
+	list.Parent = menu
+	for i, item in { { "SHOP", "\u{1F4B5}" }, { "BAG", "\u{1F392}" }, { "DAILY", "\u{1F381}" }, { "PARTY", "\u{1F465}" }, { "THE PIT", "\u{1F94A}" } } do
+		local b = Instance.new("TextButton")
+		b.Name = item[1]
+		b.LayoutOrder = i
+		b.Size = UDim2.fromOffset(76, 76)
+		b.BackgroundColor3 = T.INK
+		b.BackgroundTransparency = 0.15
+		b.AutoButtonColor = true
+		b.Text = ""
+		b.Parent = menu
+		corner(b, 0.22)
+		stroke(b, T.BONE, 2)
+		text(b, item[2], UDim2.fromScale(0.6, 0.5), UDim2.fromScale(0.2, 0.08))
+		text(b, item[1], UDim2.fromScale(0.9, 0.26), UDim2.fromScale(0.05, 0.66), T.BONE)
+		if i >= 4 then
+			local soon = text(b, "SOON", UDim2.fromOffset(44, 16), UDim2.new(1, -40, 0, -6), T.INK)
+			soon.BackgroundColor3 = T.GOLD
+			soon.BackgroundTransparency = 0
+			soon.TextStrokeTransparency = 1
+			corner(soon, 0.4)
+		end
+		b.Activated:Connect(function()
+			ArenaFx.sound("click", nil, 0.4)
+			ArenaHud.onMenu(item[1])
+		end)
+	end
+end
+
+local function buildFightPad()
+	fightPad = Instance.new("Frame")
+	fightPad.Name = "FightPad"
+	fightPad.AnchorPoint = Vector2.new(1, 1)
+	fightPad.Position = UDim2.new(1, 320, 1, 0)
+	fightPad.Size = UDim2.fromOffset(320, 320)
+	fightPad.BackgroundTransparency = 1
+	fightPad.Parent = gui
+	local scale = Instance.new("UIScale")
+	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(800, 400)
+	scale.Scale = if math.min(vp.X, vp.Y) > 700 then 1.15 else 1
+	scale.Parent = fightPad
+	-- PUNCH's centre 170 px from the right edge and 150 from the bottom (inside the 320 frame)
+	local cx, cy = 320 - 170, 320 - 150
+	local function place(b: TextButton, dx: number, dy: number)
+		b.Position = UDim2.fromOffset(cx + dx, cy + dy)
+	end
+	local punch = button(fightPad, "PUNCH", if math.min(vp.X, vp.Y) > 700 then 130 else 120, T.RED)
+	place(punch, 0, 0)
+	punch.MouseButton1Down:Connect(function()
+		doAttack("Punch")
+	end)
+	local function small(label: string, dx: number, dy: number, color: Color3): TextButton
+		local b = button(fightPad, label, 84, color)
+		place(b, dx, dy)
+		return b
+	end
+	small("KICK", -110, -80, Color3.fromRGB(70, 74, 86)).MouseButton1Down:Connect(function()
+		doAttack("Kick")
+	end)
+	small("ELBOW", -18, -128, Color3.fromRGB(70, 74, 86)).MouseButton1Down:Connect(function()
+		doAttack("Elbow")
+	end)
+	small("SLAM", 82, -100, Color3.fromRGB(150, 90, 30)).MouseButton1Down:Connect(function()
+		doAttack("Slam")
+	end)
+	local blockB = small("BLOCK", -126, 22, Color3.fromRGB(40, 110, 170))
+	blockB.MouseButton1Down:Connect(function()
+		setBlock(true)
+	end)
+	blockB.MouseButton1Up:Connect(function()
+		setBlock(false)
+	end)
+	blockB.MouseLeave:Connect(function()
+		if blocking then
+			setBlock(false)
+		end
+	end)
+	small("DODGE", 98, 28, Color3.fromRGB(40, 150, 140)).MouseButton1Down:Connect(function()
+		doDodge()
+	end)
+	runBtn = button(gui, "RUN", 70, Color3.fromRGB(70, 74, 86))
+	runBtn.Position = UDim2.new(0, 230, 1, -250)
+	runBtn.Activated:Connect(function()
+		running = not running
+		runBtn.BackgroundColor3 = if running then T.CYAN else Color3.fromRGB(70, 74, 86)
+	end)
+end
+
+local function buildLesson()
+	lessonFrame = Instance.new("Frame")
+	lessonFrame.Name = "Lesson"
+	lessonFrame.AnchorPoint = Vector2.new(0.5, 0)
+	lessonFrame.Position = UDim2.fromScale(0.5, 0.08)
+	lessonFrame.Size = UDim2.fromScale(0.5, 0.22)
+	lessonFrame.BackgroundTransparency = 1
+	lessonFrame.Visible = false
+	lessonFrame.Parent = gui
+	local step = text(lessonFrame, "", UDim2.fromScale(1, 0.18), UDim2.fromScale(0, 0), T.GOLD)
+	step.Name = "Step"
+	local word = text(lessonFrame, "", UDim2.fromScale(1, 0.5), UDim2.fromScale(0, 0.18), Color3.new(1, 1, 1))
+	word.Name = "Word"
+	local glyph = text(lessonFrame, "", UDim2.fromScale(0.5, 0.22), UDim2.fromScale(0.25, 0.72), T.INK)
+	glyph.Name = "Glyph"
+	glyph.BackgroundColor3 = T.BONE
+	glyph.BackgroundTransparency = 0
+	glyph.TextStrokeTransparency = 1
+	corner(glyph, 0.3)
+	local skip = Instance.new("TextButton")
+	skip.Name = "Skip"
+	skip.AnchorPoint = Vector2.new(1, 0)
+	skip.Position = UDim2.new(1, -16, 0, 70)
+	skip.Size = UDim2.fromOffset(110, 44)
+	skip.BackgroundColor3 = T.INK
+	skip.TextColor3 = Color3.new(1, 1, 1)
+	skip.Font = Enum.Font.FredokaOne
+	skip.TextScaled = true
+	skip.Text = "SKIP \u{23ED}"
+	skip.Visible = false
+	skip.Parent = gui
+	corner(skip, 0.3)
+	stroke(skip, T.BONE, 2)
+	skip.Activated:Connect(function()
+		ArenaHud.ask("Skip", nil)
+		skip.Visible = false
+	end)
+end
+
+function ArenaHud.build(): ScreenGui
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+	end)
+	gui = Instance.new("ScreenGui")
+	gui.Name = "ArenaHud"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local _, hf, hg = bar(0.9, 0.04, T.RED)
+	hpFill, hpGhost = hf, hg
+	local _, sf, sg = bar(0.945, 0.015, T.CYAN)
+	stFill = sf
+	sg.Visible = false
+	rankPill = text(gui, "ROOKIE", UDim2.fromScale(0.2, 0.035), UDim2.fromScale(0.04, 0.855), T.GOLD)
+	rankPill.TextXAlignment = Enum.TextXAlignment.Left
+	hints = text(gui, "", UDim2.fromScale(0.3, 0.03), UDim2.fromScale(0.04, 0.82), T.BONE, Enum.Font.GothamBold)
+	hints.TextXAlignment = Enum.TextXAlignment.Left
+	hints.Visible = not TOUCH
+	hints.Text = if PAD and not UserInputService.KeyboardEnabled then "Y SLAM \u{00B7} X ELBOW \u{00B7} B KICK \u{00B7} L2 BLOCK" else "[Q] SLAM \u{00B7} [R] ELBOW \u{00B7} [E] KICK \u{00B7} [RMB] BLOCK \u{00B7} [SPACE] DODGE"
+	cashLabel = text(gui, "\u{1F4B5} $0", UDim2.fromScale(0.3, 0.07), UDim2.fromScale(0.35, 0.02), Color3.new(1, 1, 1))
+	fistsBtn = button(gui, "\u{270B} DOWN", if TOUCH then 110 else 88, Color3.fromRGB(60, 64, 74))
+	fistsBtn.Position = UDim2.fromScale(0.5, 0.9)
+	fistsBtn.Activated:Connect(toggleFists)
+	if not TOUCH then
+		local chip = text(fistsBtn, "1", UDim2.fromOffset(24, 24), UDim2.new(1, -20, 0, -6), T.INK)
+		chip.BackgroundColor3 = T.BONE
+		chip.BackgroundTransparency = 0
+		chip.TextStrokeTransparency = 1
+		corner(chip, 0.3)
+	end
+	viewChip = button(gui, "3RD", 54, T.INK)
+	viewChip.Position = UDim2.new(0.5, if TOUCH then 96 else 84, 0.9, 0)
+	viewChip.Activated:Connect(toggleView)
+	crosshair = Instance.new("Frame")
+	crosshair.AnchorPoint = Vector2.new(0.5, 0.5)
+	crosshair.Position = UDim2.fromScale(0.5, 0.5)
+	crosshair.Size = UDim2.fromOffset(4, 4)
+	crosshair.BackgroundColor3 = Color3.new(1, 1, 1)
+	crosshair.BorderSizePixel = 0
+	crosshair.Visible = false
+	crosshair.Parent = gui
+	corner(crosshair, 1)
+	toastList = Instance.new("Frame")
+	toastList.AnchorPoint = Vector2.new(1, 0)
+	toastList.Position = UDim2.new(1, -16, 0, 60)
+	toastList.Size = UDim2.fromOffset(360, 300)
+	toastList.BackgroundTransparency = 1
+	toastList.Parent = gui
+	local tl = Instance.new("UIListLayout")
+	tl.Padding = UDim.new(0, 6)
+	tl.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	tl.Parent = toastList
+	buildMenu()
+	if TOUCH then
+		buildFightPad()
+	end
+	buildLesson()
+	setSquaredLocal(false)
+	return gui
+end
+
+------------------------------------------------------------------------------------------------
+-- server → HUD
+
+function ArenaHud.toast(textValue: string, color: string?)
+	local l = text(toastList, textValue, UDim2.fromOffset(360, 34), UDim2.new(), if color then Color3.fromHex(color) else Color3.new(1, 1, 1))
+	l.BackgroundColor3 = T.INK
+	l.BackgroundTransparency = 0.25
+	l.TextXAlignment = Enum.TextXAlignment.Right
+	corner(l, 0.3)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.Parent = l
+	task.delay(4, function()
+		TweenService:Create(l, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		task.wait(0.45)
+		l:Destroy()
+	end)
+end
+
+function ArenaHud.cash(n: number, why: string?)
+	local l = text(gui, (if n >= 0 then "+$" else "-$") .. math.abs(n) .. (if why then "  " .. why else ""), UDim2.fromScale(0.3, 0.045), UDim2.fromScale(0.35, 0.09), if n >= 0 then Color3.fromRGB(110, 255, 120) else T.RED)
+	TweenService:Create(l, TweenInfo.new(1.1), { Position = UDim2.fromScale(0.35, 0.05), TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	task.delay(1.2, function()
+		l:Destroy()
+	end)
+	if n > 0 then
+		ArenaFx.sound("cash", nil, 0.4)
+	end
+end
+
+function ArenaHud.setProfile(p: { [string]: any })
+	level = tonumber(p.level) or level
+	rank = tostring(p.rank or rank)
+	cashLabel.Text = "\u{1F4B5} $" .. tostring(p.cash or 0)
+	inLesson = p.lesson ~= true and inLesson
+end
+
+function ArenaHud.lesson(d: { [string]: any })
+	inLesson = true
+	lessonFrame.Visible = true
+	local step = lessonFrame:FindFirstChild("Step") :: TextLabel
+	local word = lessonFrame:FindFirstChild("Word") :: TextLabel
+	local glyph = lessonFrame:FindFirstChild("Glyph") :: TextLabel
+	step.Text = "COACH BONES \u{00B7} " .. tostring(d.step) .. "/" .. tostring(d.total) .. (if (tonumber(d.need) or 1) > 1 then "  (" .. tostring(d.count or 0) .. "/" .. tostring(d.need) .. ")" else "")
+	word.Text = tostring(d.word)
+	glyph.Text = if TOUCH then tostring(d.phone) elseif PAD and not UserInputService.KeyboardEnabled then tostring(d.pad) else tostring(d.pc)
+	local skip = gui:FindFirstChild("Skip") :: TextButton?
+	if skip then
+		skip.Visible = d.skip == true
+	end
+	local scale = word:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+	scale.Parent = word
+	scale.Scale = 1.4
+	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	-- the phone button for this step pulses
+	if fightPad then
+		for _, b in fightPad:GetChildren() do
+			if b:IsA("TextButton") then
+				local s = b:FindFirstChildOfClass("UIStroke")
+				local l = b:FindFirstChild("Label") :: TextLabel?
+				if s and l then
+					s.Color = if l.Text == d.phone then T.GOLD else T.BONE
+					s.Thickness = if l.Text == d.phone then 6 else 3
+				end
+			end
+		end
+	end
+	local fs = fistsBtn:FindFirstChildOfClass("UIStroke")
+	if fs then
+		fs.Color = if d.word == "FISTS UP" then T.GOLD else T.BONE
+		fs.Thickness = if d.word == "FISTS UP" then 6 else 3
+	end
+end
+
+function ArenaHud.lessonCount(count: number, need: number)
+	local step = lessonFrame:FindFirstChild("Step") :: TextLabel
+	step.Text = string.gsub(step.Text, "%(%d+/%d+%)", "(" .. count .. "/" .. need .. ")") :: string
+	ArenaFx.sound("click", nil, 0.5)
+end
+
+function ArenaHud.lessonTick()
+	local word = lessonFrame:FindFirstChild("Word") :: TextLabel
+	word.Text = "\u{2713} " .. word.Text
+	ArenaFx.sound("click", nil, 0.6, 1.3)
+end
+
+function ArenaHud.lessonDone(skipped: boolean)
+	inLesson = false
+	lessonFrame.Visible = false
+	local skip = gui:FindFirstChild("Skip") :: TextButton?
+	if skip then
+		skip.Visible = false
+	end
+	if not skipped then
+		ArenaFx.banner("CLASS OVER", T.GOLD, 2.2)
+		ArenaFx.sound("bell", nil, 0.6)
+	end
+end
+
+-- The server's answer to our own body (knockback, hit, get-up).
+function ArenaHud.knock(dv: Vector3, stun: number)
+	local root = rootPart()
+	if not root then
+		return
+	end
+	stunUntil = math.max(stunUntil, os.clock() + stun)
+	busyUntil = math.max(busyUntil, stunUntil)
+	queued = nil
+	local flat = Vector3.new(dv.X, 0, dv.Z)
+	if flat.Magnitude > 0.5 then
+		dash(flat.Unit, flat.Magnitude, 0.12, if dv.Y > 0 then dv.Y else nil)
+	elseif dv.Y > 0 then
+		root.AssemblyLinearVelocity += Vector3.new(0, dv.Y, 0)
+	end
+	if not squared then
+		setSquaredLocal(true)
+	end
+end
+
+function ArenaHud.getUp()
+	local h = humanoid()
+	if h then
+		pcall(function()
+			h:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end)
+	end
+	stunUntil = 0
+	busyUntil = 0
+end
+
+function ArenaHud.traded(model: Model?)
+	if model then
+		lastTargetModel = model
+		lastTargetAt = os.clock()
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- every frame: the body, the camera, the bars
+
+local function frame(dt: number)
+	local c = character()
+	local h = humanoid()
+	local root = rootPart()
+	if not c or not h or not root then
+		return
+	end
+	-- the server's truth corrects the prediction (after 0.4 s of grace)
+	local serverSquared = c:GetAttribute("Squared") == true
+	if serverSquared ~= squared and os.clock() - predictedAt > 0.4 then
+		setSquaredLocal(serverSquared)
+	end
+	local out = isOut()
+	-- HP
+	local newHp = tonumber(c:GetAttribute("HP")) or hp
+	if newHp < hp then
+		hpFill.BackgroundColor3 = Color3.new(1, 1, 1)
+		TweenService:Create(hpFill, TweenInfo.new(0.2), { BackgroundColor3 = T.RED }):Play()
+	end
+	hp = newHp
+	ghostHp = if ghostHp > hp then math.max(hp, ghostHp - 40 * dt) else hp
+	hpFill.Size = UDim2.fromScale(math.clamp(hp / T.HP, 0, 1), 1)
+	hpGhost.Size = UDim2.fromScale(math.clamp(ghostHp / T.HP, 0, 1), 1)
+	-- stamina: the server's number, minus the run we drain here
+	local s = tonumber(c:GetAttribute("Stamina")) or lastServerStamina
+	if s ~= lastServerStamina then
+		lastServerStamina = s
+		stamina = s
+	end
+	local moving = h.MoveDirection.Magnitude > 0.1
+	if running and moving and not out then
+		stamina = math.max(0, stamina - T.RUN_DRAIN * dt)
+		if stamina <= 0 then
+			running = false
+		end
+	end
+	stFill.Size = UDim2.fromScale(math.clamp(stamina / T.STAMINA, 0, 1), 1)
+	-- rank pill
+	local rookieEnd = tonumber(player:GetAttribute("RookieEnd")) or 0
+	local left = rookieEnd - workspace:GetServerTimeNow()
+	if left > 0 and not inLesson then
+		rankPill.Text = string.format("ROOKIE %d:%02d", math.floor(left / 60), math.floor(left % 60))
+	else
+		rankPill.Text = "LV " .. level .. " \u{00B7} " .. rank
+	end
+	if out then
+		return
+	end
+	-- the buffered press
+	if queued and os.clock() >= busyUntil then
+		local k = queued :: string
+		queued = nil
+		doAttack(k)
+	end
+	-- speed, jump, facing
+	local t = os.clock()
+	local speed
+	if t < stunUntil then
+		speed = T.WALK_STUNNED
+	elseif squared then
+		speed = if running then T.RUN_SQUARED else T.WALK_SQUARED
+		if blocking then
+			speed *= T.BLOCK_SPEED
+		end
+	else
+		speed = if running then T.RUN_RELAXED else T.WALK_RELAXED
+	end
+	h.WalkSpeed = speed
+	h:SetStateEnabled(Enum.HumanoidStateType.Jumping, not squared)
+	if squared then
+		h.AutoRotate = false
+		local look = flatLook()
+		local cur = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+		if cur.Magnitude > 0.01 then
+			cur = cur.Unit
+			local angle = math.acos(math.clamp(cur:Dot(look), -1, 1))
+			local maxStep = math.rad(720) * dt
+			local k = if angle > 1e-3 then math.min(1, maxStep / angle) else 1
+			local dir = cur:Lerp(look, k)
+			if dir.Magnitude > 0.01 then
+				root.CFrame = CFrame.lookAt(root.Position, root.Position + dir.Unit)
+			end
+		end
+	else
+		h.AutoRotate = true
+	end
+	-- the over-the-shoulder camera when squared up
+	local want = if squared and not firstPerson then T.CAMERA_OFFSET else Vector3.zero
+	h.CameraOffset = h.CameraOffset:Lerp(want, math.min(1, dt * 10))
+	crosshair.Visible = squared and not TOUCH and not firstPerson
+end
+
+function ArenaHud.start()
+	bind()
+	RunService:BindToRenderStep("ArenaBody", Enum.RenderPriority.Camera.Value + 1, function(dt)
+		local ok, err = pcall(frame, dt)
+		if not ok then
+			warn("[ArenaHud] " .. tostring(err))
+		end
+		if squared and not TOUCH and not isOut() then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+		end
+	end)
+	player.CharacterAdded:Connect(function()
+		busyUntil = 0
+		stunUntil = 0
+		queued = nil
+		running = false
+		hp = T.HP
+		ghostHp = T.HP
+		setSquaredLocal(false)
+		ArenaAnim.localSquared = nil
+	end)
+end
+
+return ArenaHud

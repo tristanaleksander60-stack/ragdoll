@@ -1,5 +1,5 @@
 --!strict
-if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).SLED_CRASH then return end -- (Ragdoll Sled Crash: not in the sled game)
+do local C = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any; if C.SLED_CRASH or C.ARENA then return end end -- (Ragdoll Sled Crash, RAGDOLL FIGHTS: not in those games)
 -- Slide (0.37.11, owner 22 Nov 2026: "the slide so slippery you cannot climb up it, and you slide down"). A
 -- part with the attribute Slide (Server/Systems/Heights) takes the player's own character down it: while
 -- the feet are on it, the body sits and is carried down its slope (the part's LookVector points downhill)

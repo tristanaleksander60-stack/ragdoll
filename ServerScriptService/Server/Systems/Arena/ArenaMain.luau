@@ -1,0 +1,118 @@
+--!strict
+-- Boots RAGDOLL FIGHTS (Config.ARENA; Server/Main calls this instead of the lab game's systems). Owns the one remote
+-- of the mode, "Arena" (Net): a client sends only intents, (kind, arg) with kind in ArenaTuning.INTENTS and arg a
+-- unit Vector3, a short word or nothing, at most 15 a second (a token bucket per player). Nothing a client sends is
+-- ever a hit, a damage, cash or a position.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Net = require(Shared:WaitForChild("Net"))
+local T = require(Shared:WaitForChild("Arena"):WaitForChild("ArenaTuning"))
+
+local ArenaWorld = require(script.Parent:WaitForChild("ArenaWorld"))
+local ArenaData = require(script.Parent:WaitForChild("ArenaData"))
+local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
+local ArenaBots = require(script.Parent:WaitForChild("ArenaBots"))
+local ArenaLesson = require(script.Parent:WaitForChild("ArenaLesson"))
+
+local ArenaMain = {}
+
+local BURST = 20
+
+local buckets: { [Player]: { tokens: number, at: number } } = {}
+local function allowed(player: Player): boolean
+	local b = buckets[player]
+	local t = os.clock()
+	if not b then
+		b = { tokens = BURST, at = t }
+		buckets[player] = b
+	end
+	b.tokens = math.min(BURST, b.tokens + (t - b.at) * T.INTENT_RATE)
+	b.at = t
+	if b.tokens < 1 then
+		return false
+	end
+	b.tokens -= 1
+	return true
+end
+
+local function cleanArg(x: unknown): any
+	if typeof(x) == "Vector3" then
+		local v = x :: Vector3
+		if v == v and v.Magnitude > 0.5 and v.Magnitude < 1.5 then
+			return v.Unit
+		end
+		return nil
+	elseif type(x) == "string" then
+		if #x > 0 and #x <= 32 and not string.find(x, "[^%w_]") then
+			return x
+		end
+		return nil
+	elseif type(x) == "boolean" then
+		return x
+	end
+	return nil
+end
+
+-- Hooks are chained here, so the lesson and the bots both hear every hit.
+local function wire()
+	ArenaCombat.filter = ArenaLesson.filter
+	ArenaCombat.onSquared = ArenaLesson.onSquared
+	ArenaCombat.onLanded = function(att, vic, move, blocked, parried)
+		ArenaBots.onLanded(att, vic)
+		ArenaLesson.onLanded(att, vic, move, blocked, parried)
+	end
+	ArenaCombat.onAvoided = ArenaLesson.onAvoided
+	ArenaCombat.onFinish = ArenaLesson.onFinish
+	ArenaCombat.onAttack = ArenaBots.onAttack
+	ArenaCombat.placeSpawn = ArenaLesson.placeSpawn
+end
+
+ArenaMain.extra = {} :: { [string]: (Player, any) -> () } -- shop, daily, codes (blocks 5-6) add their intents here
+
+function ArenaMain.start()
+	workspace:SetAttribute("RagdollFights", true)
+	local remote = Net.event(Net.Names.Arena)
+	ArenaCombat.send = function(player: Player, kind: string, arg: any)
+		if player.Parent == Players then
+			remote:FireClient(player, kind, arg)
+		end
+	end
+	ArenaCombat.broadcast = function(kind: string, arg: any)
+		remote:FireAllClients(kind, arg)
+	end
+	local points = ArenaWorld.build()
+	wire()
+	ArenaData.changed = nil
+	ArenaData.start()
+	ArenaCombat.start(points)
+	ArenaLesson.start(points)
+	task.spawn(ArenaBots.start, points)
+
+	remote.OnServerEvent:Connect(function(player: Player, kind: unknown, arg: unknown)
+		if type(kind) ~= "string" or not T.INTENTS[kind] or not allowed(player) then
+			return
+		end
+		local a = cleanArg(arg)
+		if kind == "Hello" then
+			ArenaCombat.profile(player)
+			return
+		elseif kind == "Skip" then
+			ArenaLesson.skip(player)
+			return
+		end
+		local handler = ArenaMain.extra[kind]
+		if handler then
+			handler(player, a)
+			return
+		end
+		ArenaCombat.intent(player, kind, a)
+	end)
+	Players.PlayerRemoving:Connect(function(p)
+		buckets[p] = nil
+	end)
+end
+
+return ArenaMain
