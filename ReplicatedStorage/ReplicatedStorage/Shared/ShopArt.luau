@@ -43,6 +43,12 @@ function ShopArt.pictureOf(kind: Kind, key: string): string
 		return "god"
 	elseif key == "Ultra" then
 		return "tool_Nuke" -- (24 Nov 2026, owner: a nuke, not the minigun)
+	elseif string.sub(key, 1, 7) == "Weapon_" then
+		return "tool_" .. string.sub(key, 8) -- (1 Dec 2026, the stand's passes on sale: each weapon's own drawn icon)
+	elseif key == "AllEight" then
+		return "shop_AllGuns"
+	elseif key == "MechArmsPass" then
+		return "shop_LabControls"
 	end
 	return "shop_" .. key
 end
