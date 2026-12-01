@@ -355,7 +355,7 @@ end)
 
 MapShopService.STAND_AT = Vector3.new(-23, 4, -145) -- (STAND_FREE 1 Dec: a free spot left-behind the spawn, facing it; placeStandFree moves it to the nearest free floor once the map stands) (from the lab's origin: the plaza is 4 high, the spawn at (0, -132))
 MapShopService.STAND_GAP = 4 -- studs between two items
-MapShopService.STAND_SPOT = Vector2.new(40, -70) :: Vector2? -- (owner 1 Dec: on the lawn between the gate flagpole and the sandcastle, lab-relative X, Z; placeStandFree)
+MapShopService.STAND_SPOT = Vector2.new(14, -88) :: Vector2? -- (1 Dec, measured free in a Play: (40, -70) had the picket rail through it, so the stand fell back by the spawn) (owner 1 Dec: on the lawn between the gate flagpole and the sandcastle, lab-relative X, Z; placeStandFree)
 MapShopService.SPAWN_REL = Vector3.new(0, 4, -132) -- (the spawn from the lab origin, as LabOwnerMap passes it)
 
 local function standLabel(on: BasePart, title: string, price: string, gold: boolean)

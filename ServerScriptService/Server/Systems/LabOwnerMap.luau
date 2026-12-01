@@ -2728,7 +2728,10 @@ local function hideOld(folder: Instance, o: Vector3)
 		-- (ARMS_PLACE, owner 29 Nov: the stand stood by the old ground, under the new map: once the map is built it goes onto
 		-- the spawn plaza's west end, front-left of the spawn, its sign facing the spawn, as the MAPS board does on the east.)
 		local PlanSpot = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("PlanSpot")) :: any
-		local spot = PlanSpot.at("ArmsStand", Vector2.new(-30, -126))
+		-- (ARMS_BY_STAND, owner 1 Dec "move the stand and the mechanical arms out between the sandcastle and the flag": on
+		-- the lawn beside the weapon stand, measured free in a Play, 29 studs from it, facing the spawn)
+		local spot = if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).ARMS_BY_STAND
+			then Vector2.new(38, -70) else PlanSpot.at("ArmsStand", Vector2.new(-30, -126))
 		local sp = PlanSpot.at("Spawn", Vector2.new(0, -132))
 		task.delay(6, function()
 			if arms.Parent then
