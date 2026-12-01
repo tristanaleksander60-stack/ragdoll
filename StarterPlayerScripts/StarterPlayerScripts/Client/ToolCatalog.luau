@@ -208,9 +208,23 @@ local function refreshEquip()
 			nextId, nextAt = t.id, t.unlockAt
 		end
 	end
+	local hiddenPaid = 0 -- (PAID_HIDDEN: paid weapons not shown, left out of the count too)
 	for id, button in equipButtons do
 		local toy = Toys.byId[id]
 		local state, have = stateOf(toy, owned)
+		-- (PAID_HIDDEN, owner 1 Dec "remove the 8 paid weapons from WEAPONS": not sold any more, so a paid one you do not
+		-- have is not shown; one you bought or kept from before stays.)
+		if (Config :: any).PAID_HIDDEN and toy.pass ~= nil then
+			local root = (button :: any).root
+			local cardRoot = if typeof(root) == "Instance" then root:FindFirstAncestor(id) else nil
+			if cardRoot and cardRoot:IsA("GuiObject") then
+				cardRoot.Visible = state ~= "locked"
+			end
+			if state == "locked" then
+				hiddenPaid += 1
+				continue
+			end
+		end
 		local tier = Toys.priceTier(toy)
 		-- A weapon still to earn: its takedowns so far on a bar, and BUY at its price (Robux, the
 		-- kit's premium colour). Until the profile is read nobody knows yet, and it says so.
@@ -312,8 +326,8 @@ local function refreshEquip()
 		pcall(catalogWindow.setTitle, string.format("Weapons  ·  %s KOs", commas(((Players.LocalPlayer:GetAttribute("Takedowns") :: number?) or 0))))
 	end
 	if line then
-		line.Text = if (Config :: any).WEAPONS_KO_COUNT then string.format("%d/%d OWNED  ·  Your KOs: %s", ownedCount, #Toys.list, commas(((Players.LocalPlayer:GetAttribute("Takedowns") :: number?) or 0)))
-			elseif Config.WEAPONS_NO_BUY then string.format("%d/%d OWNED  ·  Earn KOs to unlock the next weapon", ownedCount, #Toys.list) else string.format("%d/%d OWNED  ·  Locked: earn KOs, BUY, or TRY FREE for 2 min", ownedCount, #Toys.list)
+		line.Text = if (Config :: any).WEAPONS_KO_COUNT then string.format("%d/%d OWNED  ·  Your KOs: %s", ownedCount, #Toys.list - hiddenPaid, commas(((Players.LocalPlayer:GetAttribute("Takedowns") :: number?) or 0)))
+			elseif Config.WEAPONS_NO_BUY then string.format("%d/%d OWNED  ·  Earn KOs to unlock the next weapon", ownedCount, #Toys.list - hiddenPaid) else string.format("%d/%d OWNED  ·  Locked: earn KOs, BUY, or TRY FREE for 2 min", ownedCount, #Toys.list)
 	end
 end
 
