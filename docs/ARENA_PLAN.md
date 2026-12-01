@@ -22,6 +22,34 @@ The goal: one build session (the owner's 5-hour credit window) ends with a versi
 
 **The order we copy:** lesson, then the open block, first KO, finisher, streak, belt. The badges are goals on the Roblox page too, so they are part of the product.
 
+## 1b. Their store text (owner 1 Dec) adds
+- **FFA on the block:** "beef with whoever you want".
+- **Take their CASH on a KO.**
+- **Chill with friends:** fists down = not fighting.
+- **Win streaks put a BOUNTY on your head.**
+- **ONE gold belt per server.**
+- **First person** with a view toggle.
+- **The Pit:** ranked 1v1, 2v2 and 3v3, queued from the HUD.
+- **An advent calendar.**
+- **CODES**, plus a code for group members.
+- "Like and favorite for more content": a plain ask, not a reward, so it is allowed.
+- **Tags:** street fighting, boxing, battlegrounds, PVP, FFA, 1v1.
+
+**Controls: the genre standard, so players already know them. We use the same layout:**
+
+| | Punch | Block | Dodge | Kick | Slam (grab) | Fists up/down | Run | View |
+|---|---|---|---|---|---|---|---|---|
+| PC | LMB | RMB (hold) | Space | E | Q | 1 | Shift | V (first/third person) |
+| Pad | R2 | L2 | A | B | Y | DPad Right | L3 | R3 |
+| Phone | 5 big fight buttons + a FISTS toggle + RUN | | | | | | | |
+
+**Into v1 from this:**
+- **FISTS UP/DOWN:** fists down, you cannot be targeted by bots and you deal no damage; your name tag shows "chilling". You can still be hit by players with fists up? No: v1 only hits fighters with fists up, so chilling is safe. A newcomer starts with fists up after the lesson.
+- **CASH:** KOs drop the victim's cash bag, 10 % of their cash, at least 5. Show it on the HUD. In v1 it buys only cosmetics (gloves, colours) at a stand on the block. Profile field `arenaCash`.
+- **BOUNTY:** a streak of 3+ puts "BOUNTY $50 × streak" over the head; whoever ends it collects it. (ON FIRE stays at 5 as the visual.)
+- **VIEW:** V/R3 toggles first person (`LockFirstPerson` off, CameraMinZoomDistance) and third person. Third person is the default on phones.
+- **CODES:** add RAGDOLLFIGHTS and BONES to the existing CODES system (`docs/CODES.md`), giving cash; a group-member code if the group id is set.
+
 ## 2. The game in one paragraph (store text)
 
 **RAGDOLL FIGHTS 🦴 [🎄 XMAS]**
