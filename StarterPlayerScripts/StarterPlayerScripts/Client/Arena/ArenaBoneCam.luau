@@ -205,21 +205,52 @@ local function build()
 	hide.Activated:Connect(function()
 		setHidden(true)
 	end)
-	-- the phone's camera button, left of FISTS
-	if TOUCH then
+	-- the BONE CAM button in the bottom bar, left of FISTS, on every device (reference: SQUARE UP's phone button with
+	-- its [J] key cap); it lives in the HUD, so K hides it with the rest
+	do
+		local size = if TOUCH then 72 else 64
 		local b = Instance.new("TextButton")
-		b.AnchorPoint = Vector2.new(0.5, 0)
-		b.Position = UDim2.new(0.5, -118, 0.9, 0)
-		b.Size = UDim2.fromOffset(64, 64)
+		b.Name = "BoneCamButton"
+		b.AnchorPoint = Vector2.new(0.5, 0.5)
+		b.Position = UDim2.new(0.5, if TOUCH then -120 else -104, 0.9, 0)
+		b.Size = UDim2.fromOffset(size, size)
 		b.BackgroundColor3 = T.INK
 		b.BackgroundTransparency = 0.1
+		b.AutoButtonColor = true
 		b.Text = ""
-		b.Parent = camGui
+		b.Parent = hudGui
 		corner(b, 1)
 		local s = Instance.new("UIStroke")
 		s.Color = T.BONE
-		s.Thickness = 2
+		s.Thickness = 3
 		s.Parent = b
+		local ring = (T.ART :: any).button
+		if type(ring) == "number" and ring > 0 then
+			local r = Instance.new("ImageLabel")
+			r.AnchorPoint = Vector2.new(0.5, 0.5)
+			r.Position = UDim2.fromScale(0.5, 0.5)
+			r.Size = UDim2.fromScale(1.12, 1.12)
+			r.BackgroundTransparency = 1
+			r.Image = "rbxassetid://" .. ring
+			r.ImageTransparency = 0.2
+			r.Parent = b
+		end
+		if not TOUCH then
+			-- the [J] key cap at the lower right, like the [1] on FISTS
+			local cap = text(b, "J", UDim2.fromOffset(22, 22), UDim2.new(1, -16, 1, -16), T.INK)
+			cap.Name = "KeyCap"
+			cap.BackgroundTransparency = 0
+			cap.BackgroundColor3 = T.BONE
+			cap.TextStrokeTransparency = 1
+			cap.ZIndex = 3
+			local cc = Instance.new("UICorner")
+			cc.CornerRadius = UDim.new(0, 4)
+			cc.Parent = cap
+			local cs = Instance.new("UIStroke")
+			cs.Color = T.INK
+			cs.Thickness = 2
+			cs.Parent = cap
+		end
 		-- the owner's phone camera (fightui 29), the emoji only if it is missing
 		local camArt = (T.ART :: any).camera
 		if type(camArt) == "number" and camArt > 0 then

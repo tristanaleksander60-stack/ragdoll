@@ -46,6 +46,17 @@ T.HALF_ANGLE = 40 -- degrees of the hit cone
 T.HEIGHT = 4 -- studs of height difference allowed
 T.SLACK = 1.5 -- studs added to the range for a moving target (v1: no rewind)
 T.AUTO_FACE = 12 -- studs
+-- AIM ASSIST (owner 1 Dec late; client ArenaHud.autoTarget/assistedAim, server findTarget's line check): per device
+-- the reach (studs) and the arc (degrees each side of where you look) a target must be in, the most an attack turns
+-- toward it (degrees, so never a snap or a 180), how long the turn takes (s), and how long the last opponent you
+-- traded with stays first (s). A phone gets the most help.
+T.AIM = table.freeze({
+	range = table.freeze({ pc = 9, pad = 11, phone = 12 }),
+	arc = table.freeze({ pc = 40, pad = 55, phone = 80 }),
+	turn = table.freeze({ pc = 25, pad = 35, phone = 70 }),
+	smooth = 0.08,
+	sticky = 3,
+})
 T.INTENT_RATE = 15 -- per second
 T.INPUT_BUFFER = 0.15 -- s (client)
 T.EARLY_OK = 0.04 -- s a server cooldown may be early and still be buffered
@@ -151,15 +162,33 @@ function T.rank(level: number): string
 	return "ROOKIE"
 end
 
--- Bots (spec 5.2). top/legs/skin = body colours; hat = a cap colour or nil.
+-- Bots (spec 5.2). top/legs/skin = body colours; hat = a cap colour or nil (the old block look, used only if `look`
+-- is missing). `look` (owner 1 Dec late: "bots must look like real Roblox players"): a HumanoidDescription from
+-- Roblox's own free catalog items (ids checked on the catalog API 1 Dec: hats/hair = AssetType 8, face 18, shirt 11,
+-- pants 12, glasses 42, necklace 43): `hats` and `glasses` may list several ids. `faceTex` is the face's image (from
+-- assetdelivery): the default head is a dynamic head that ignores classic faces, so the face goes on as a decal.
 T.BOTS = table.freeze({
-	{ name = "RICO", level = 1, skin = "C68E68", top = "E23B3B", legs = "2B2F3A", hat = "F2EEE3" },
-	{ name = "JUNE", level = 2, skin = "8D5A3B", top = "4FE3FF", legs = "1E2430", hat = nil },
-	{ name = "BIG MO", level = 4, skin = "5C3A24", top = "3A7D44", legs = "3B3B3B", hat = "14161C", scale = 1.15 },
-	{ name = "PATCH", level = 6, skin = "E8B892", top = "8A4FFF", legs = "222222", hat = "FFC83D" },
-	{ name = "DEX", level = 9, skin = "B97A57", top = "FF8A1F", legs = "1A1A1A", hat = nil },
-	{ name = "THE DOC", level = 15, skin = "F0C8A0", top = "F2EEE3", legs = "14161C", hat = "4FE3FF", scale = 1.1 },
+	{ name = "RICO", level = 1, skin = "C68E68", top = "E23B3B", legs = "2B2F3A", hat = "F2EEE3",
+		look = { hats = "1772336109", face = 209995366, faceTex = 209713384, shirt = 398633584, pants = 398633812 } },
+	{ name = "JUNE", level = 2, skin = "8D5A3B", top = "4FE3FF", legs = "1E2430", hat = nil,
+		look = { hats = "139589487", face = 7074764, faceTex = 7074749, shirt = 398634295, pants = 398634487, neck = "376527115" } },
+	{ name = "BIG MO", level = 4, skin = "5C3A24", top = "3A7D44", legs = "3B3B3B", hat = "14161C", scale = 1.15,
+		look = { hats = "607702162", face = 20418658, faceTex = 20418518, shirt = 382538059, pants = 382537806, glasses = "376526673" } },
+	{ name = "PATCH", level = 6, skin = "E8B892", top = "8A4FFF", legs = "222222", hat = "FFC83D",
+		look = { hats = "262391075", face = 15432080, faceTex = 15431991, shirt = 4047884046, pants = 398635338 } },
+	{ name = "DEX", level = 9, skin = "B97A57", top = "FF8A1F", legs = "1A1A1A", hat = nil,
+		look = { hats = "319642066", face = 398675764, faceTex = 398670843, shirt = 144076358, pants = 382538503, glasses = "376527500" } },
+	{ name = "THE DOC", level = 15, skin = "F0C8A0", top = "F2EEE3", legs = "14161C", hat = "4FE3FF", scale = 1.1,
+		look = { hats = "3409612660", face = 7699174, faceTex = 7699086, shirt = 144076436, pants = 144076760, glasses = "376526673" } },
 })
+-- Bot personality (human-like, imperfect): each bot rolls an aggression in AGGRO (x on its attack rate), sometimes
+-- hesitates before a swing (HESITATE chance, HESITATE_TIME s), aims a little off at low levels (AIM_ERR degrees at
+-- L1, none at L15) and steps out after a combo (BACKOFF chance).
+T.BOT_AGGRO = { 0.75, 1.3 }
+T.BOT_HESITATE = 0.15
+T.BOT_HESITATE_TIME = { 0.25, 0.8 }
+T.BOT_AIM_ERR = 18
+T.BOT_BACKOFF = 0.3
 T.BOT_TICK = 0.1
 T.BOT_ENGAGE = 25
 T.BOT_CIRCLE = { 5, 7 }
@@ -176,7 +205,9 @@ function T.botBlock(level: number): number
 end
 function T.botMoves(level: number): { string }
 	if level >= 9 then
-		return { "Punch", "Punch", "Kick", "Elbow", "Slam" }
+		return { "Punch", "Punch", "Kick", "Elbow", "Slam", "Heavy", "Grab" }
+	elseif level >= 6 then
+		return { "Punch", "Punch", "Kick", "Heavy", "Elbow" }
 	elseif level >= 4 then
 		return { "Punch", "Punch", "Kick" }
 	end
@@ -185,7 +216,9 @@ end
 T.BOT_COMBO_L1 = 2 -- L1-3 only jab-jab
 
 -- Lesson (spec 5.1)
-T.COACH = table.freeze({ name = "COACH BONES", level = 60, skin = "D9B38C", top = "6E6E78", legs = "2B2F3A", hat = nil, scale = 1.25 })
+-- (COACH BONES is our BIG TANK: the same player look as the bots)
+T.COACH = table.freeze({ name = "COACH BONES", level = 60, skin = "D9B38C", top = "6E6E78", legs = "2B2F3A", hat = nil, scale = 1.25,
+	look = { hats = "236398436", face = 8329679, faceTex = 8329438, shirt = 607785314, pants = 382537569 } })
 -- `allow` is the one intent the step accepts (client and server; BlockOff is always fine), `btn` the phone button
 -- that stays on screen, `dist` how far in front of the student COACH BONES stands for it (root to root).
 -- (owner 1 Dec late: the fists are up from the start (no FISTS step), one punch and one block are enough, and the

@@ -30,19 +30,40 @@ local function hex(s: string): Color3
 	return Color3.fromHex(s)
 end
 
--- An R15 rig in our look. def: { name, skin, top, legs, hat?, scale? }
+-- An R15 rig. def: { name, skin, top, legs, hat?, scale?, look? }. With `look` (owner 1 Dec late) it is a real
+-- Roblox avatar from a HumanoidDescription (face, hair/hats, shirt, pants, glasses, necklace, skin on every limb), so
+-- a bot or COACH BONES looks like a player; without it, the old block colours and a part cap.
 function ArenaBots.makeRig(def: any, at: CFrame): Model
 	local desc = Instance.new("HumanoidDescription")
 	local skin = hex(def.skin)
+	local look = def.look
 	desc.HeadColor = skin
 	desc.LeftArmColor = skin
 	desc.RightArmColor = skin
-	desc.TorsoColor = hex(def.top)
-	desc.LeftLegColor = hex(def.legs)
-	desc.RightLegColor = hex(def.legs)
+	desc.TorsoColor = if look then skin else hex(def.top)
+	desc.LeftLegColor = if look then skin else hex(def.legs)
+	desc.RightLegColor = if look then skin else hex(def.legs)
+	if look then
+		desc.Face = look.face or 0
+		desc.Shirt = look.shirt or 0
+		desc.Pants = look.pants or 0
+		desc.HatAccessory = look.hats or ""
+		desc.FaceAccessory = look.glasses or ""
+		desc.NeckAccessory = look.neck or ""
+	end
 	local ok, model = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
 	end)
+	if not ok and look then
+		-- (the catalog did not answer: the same body without the items, never no bot)
+		warn("[ArenaBots] " .. tostring(def.name) .. "'s look did not load: " .. tostring(model))
+		desc.Face, desc.Shirt, desc.Pants = 0, 0, 0
+		desc.HatAccessory, desc.FaceAccessory, desc.NeckAccessory = "", "", ""
+		desc.TorsoColor, desc.LeftLegColor, desc.RightLegColor = hex(def.top), hex(def.legs), hex(def.legs)
+		ok, model = pcall(function()
+			return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+		end)
+	end
 	local rig: Model
 	if ok and model then
 		rig = model
@@ -68,6 +89,27 @@ function ArenaBots.makeRig(def: any, at: CFrame): Model
 		rig.PrimaryPart = root
 	end
 	rig.Name = def.name
+	-- the classic face (the default dynamic head paints its own face and ignores HumanoidDescription.Face): a plain
+	-- skin head with the face as a decal, as a classic Roblox head shows it
+	local faceHead = rig:FindFirstChild("Head")
+	if look and look.faceTex and faceHead and faceHead:IsA("MeshPart") then
+		pcall(function()
+			faceHead.TextureID = ""
+		end)
+		local fc = faceHead:FindFirstChildOfClass("FaceControls")
+		if fc then
+			fc:Destroy()
+		end
+		local old = faceHead:FindFirstChild("face")
+		if old then
+			old:Destroy()
+		end
+		local decal = Instance.new("Decal")
+		decal.Name = "face"
+		decal.Face = Enum.NormalId.Front
+		decal.Texture = "rbxassetid://" .. tostring(look.faceTex)
+		decal.Parent = faceHead
+	end
 	for _, d in rig:GetDescendants() do
 		if d:IsA("LocalScript") or d:IsA("Script") then
 			d:Destroy() -- (no Animate script: the server plays the walk/idle itself)
@@ -78,8 +120,8 @@ function ArenaBots.makeRig(def: any, at: CFrame): Model
 			rig:ScaleTo(def.scale)
 		end)
 	end
-	local head = rig:FindFirstChild("Head") :: BasePart?
-	if head and def.hat then
+	local head = rig:FindFirstChild("Head") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; head is checked next)
+	if head and def.hat and not def.look then
 		local cap = Instance.new("Part")
 		cap.Name = "Cap"
 		cap.Size = Vector3.new(head.Size.X * 1.05, head.Size.Y * 0.35, head.Size.Z * 1.05)
@@ -113,6 +155,8 @@ function ArenaBots.makeRig(def: any, at: CFrame): Model
 	local h = rig:FindFirstChildOfClass("Humanoid")
 	if h then
 		h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		-- (the same overhead tag as a player's is made by ArenaCombat; Roblox's own name stays hidden, as for players)
+		h.DisplayName = def.name
 		h.WalkSpeed = 8
 		h:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
 		local animator = h:FindFirstChildOfClass("Animator") or Instance.new("Animator")
@@ -173,38 +217,49 @@ local function anims(f: Fighter)
 	end
 	b.idle = load(T.ANIM_IDLE)
 	b.walk = load(T.ANIM_WALK)
+	b.run = load(T.ANIM_RUN)
 	if b.idle then
 		b.idle.Looped = true
 		b.idle:Play()
 	end
-	if b.walk then
-		b.walk.Looped = true
+	for _, tr in { b.walk, b.run } do
+		if tr then
+			tr.Looped = true
+		end
 	end
 end
 
+-- Roblox's own idle, walk and run (as a player's Animate script plays them): run above 15 studs/s, walk below
 local function animTick(f: Fighter)
 	local b = f.bot :: any
 	local v = f.root.AssemblyLinearVelocity
-	local moving = Vector3.new(v.X, 0, v.Z).Magnitude > 1.5 and f.state == "Ready"
-	if moving ~= b.walking then
-		b.walking = moving
-		if b.walk then
-			if moving then
-				b.walk:Play(0.15)
-			else
-				b.walk:Stop(0.2)
+	local speed = Vector3.new(v.X, 0, v.Z).Magnitude
+	local gait = if f.state ~= "Ready" or speed <= 1.5 then "idle" elseif speed > 15 and b.run then "run" else "walk"
+	if gait ~= b.gait then
+		b.gait = gait
+		for name, tr in { walk = b.walk, run = b.run } do
+			if tr then
+				if name == gait then
+					tr:Play(0.2)
+				else
+					tr:Stop(0.25)
+				end
 			end
 		end
 	end
-	if b.walk and moving then
-		b.walk:AdjustSpeed(f.humanoid.WalkSpeed / 14)
+	if gait == "walk" and b.walk then
+		b.walk:AdjustSpeed(math.max(0.5, speed / 14))
+	elseif gait == "run" and b.run then
+		b.run:AdjustSpeed(math.max(0.7, speed / 22))
 	end
 end
 
 function ArenaBots.spawnBot(def: any, at: CFrame?, extra: { [string]: any }?): Fighter?
 	local cf = at or spawns[rng:NextInteger(1, math.max(1, #spawns))] or CFrame.new(0, 5, 0)
 	local rig = ArenaBots.makeRig(def, cf)
-	local bot = { name = def.name, level = def.level, def = def, home = cf, state = "Idle", nextWander = 0, nextAttack = 0, circle = 1, aggro = nil, aggroAt = 0, assigned = nil, target = nil, retreatUntil = 0, blockUntil = 0 }
+	local bot = { name = def.name, level = def.level, def = def, home = cf, state = "Idle", nextWander = 0, nextAttack = 0, circle = 1, aggro = nil, aggroAt = 0, assigned = nil, target = nil, retreatUntil = 0, blockUntil = 0,
+		-- personality: how hard this one presses (human-like, every bot a little different)
+		aggr = rng:NextNumber(T.BOT_AGGRO[1], T.BOT_AGGRO[2]), pauseUntil = 0 }
 	if extra then
 		for k, v in extra do
 			(bot :: any)[k] = v
@@ -377,33 +432,58 @@ local function think(f: Fighter)
 	end
 	local perp = Vector3.new(-dir.Z, 0, dir.X) * b.circle
 	local want = tpos - dir * (if t >= b.nextAttack - 0.3 then 4 else rng:NextNumber(T.BOT_CIRCLE[1], T.BOT_CIRCLE[2])) + perp * 3
+	-- (human-like: a short pause now and then, like a player sizing the other one up)
+	if t < b.pauseUntil then
+		h:MoveTo(pos + perp * 1.5)
+		return
+	end
 	h:MoveTo(want)
 	if t >= b.nextAttack and dist <= 6 and not f.blocking then
+		if rng:NextNumber() < T.BOT_HESITATE then
+			b.pauseUntil = t + rng:NextNumber(T.BOT_HESITATE_TIME[1], T.BOT_HESITATE_TIME[2])
+			b.nextAttack = b.pauseUntil + 0.1
+			return
+		end
 		local moves = T.botMoves(f.level)
 		local pick = moves[rng:NextInteger(1, #moves)]
 		if pick == "Elbow" and dist > 4 then
 			pick = "Punch"
 		end
-		if pick == "Slam" and dist > 4.5 then
+		if (pick == "Slam" or pick == "Grab") and dist > 4.5 then
 			pick = "Kick"
 		end
 		local slow = 1.6 - math.clamp(f.level, 1, 15) / 15
-		b.nextAttack = t + T.botReaction(f.level) + rng:NextNumber(0.5, 1.0) * slow + 0.4
+		b.nextAttack = t + (T.botReaction(f.level) + rng:NextNumber(0.5, 1.0) * slow + 0.4) / (b.aggr or 1)
+		-- imperfect aim: a low level swings a little off (a miss is part of looking human)
+		local err = math.rad(T.BOT_AIM_ERR * (1 - (math.clamp(f.level, 1, 15) - 1) / 14))
+		local function aimAt(): Vector3
+			local p2 = f.root.Position
+			local d2 = Vector3.new(target.root.Position.X - p2.X, 0, target.root.Position.Z - p2.Z)
+			local base = if d2.Magnitude > 0.1 then d2.Unit else dir
+			return (CFrame.Angles(0, rng:NextNumber(-err, err), 0) * base).Unit
+		end
 		if pick == "Punch" then
 			local count = if f.level >= 4 then rng:NextInteger(2, 3) else T.BOT_COMBO_L1
-			ArenaCombat.attack(f, "Punch", dir)
+			ArenaCombat.attack(f, "Punch", aimAt())
 			for i = 2, count do
-				task.delay((i - 1) * 0.3, function()
+				-- (the gaps vary a little, like a thumb on a button)
+				task.delay((i - 1) * 0.3 + rng:NextNumber(0, 0.08), function()
 					if f.state == "Ready" and b.target == target then
-						local p2 = f.root.Position
-						local d2 = Vector3.new(target.root.Position.X - p2.X, 0, target.root.Position.Z - p2.Z)
-						ArenaCombat.attack(f, "Punch", if d2.Magnitude > 0.1 then d2.Unit else dir)
+						ArenaCombat.attack(f, "Punch", aimAt())
 					end
 				end)
 			end
 			b.nextAttack += (count - 1) * 0.3
+			-- step out after the combo sometimes
+			if rng:NextNumber() < T.BOT_BACKOFF then
+				task.delay(count * 0.3 + 0.2, function()
+					if f.state == "Ready" and b.target == target then
+						b.retreatUntil = now() + 0.6
+					end
+				end)
+			end
 		else
-			ArenaCombat.attack(f, pick, dir)
+			ArenaCombat.attack(f, pick, aimAt())
 		end
 	end
 end

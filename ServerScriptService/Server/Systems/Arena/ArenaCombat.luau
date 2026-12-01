@@ -309,8 +309,9 @@ function ArenaCombat.refreshTag(f: Fighter)
 	end
 	local nameLabel = g:FindFirstChild("Name") :: TextLabel?
 	if nameLabel then
-		-- the career rank beside the name (phase 4)
-		nameLabel.Text = if f.player then f.name .. " \u{00B7} " .. T.rank(f.level) else f.name
+		-- the career rank beside the name (phase 4); bots wear the same plate as players (owner 1 Dec late), the coach
+		-- keeps just his name
+		nameLabel.Text = if f.coachOf or (f.bot and (f.bot :: any).coach) then f.name else f.name .. " \u{00B7} " .. T.rank(math.min(f.level, 99))
 		nameLabel.TextColor3 = if f.streak >= T.FIRE_AT then Color3.fromHex("FF9A2E") else Color3.new(1, 1, 1)
 	end
 	local bar = g:FindFirstChild("Bar") :: Frame?
@@ -614,6 +615,9 @@ local function flat(v: Vector3): Vector3
 	return if f.Magnitude > 1e-3 then f.Unit else Vector3.new(0, 0, -1)
 end
 
+local losParams = RaycastParams.new()
+losParams.FilterType = Enum.RaycastFilterType.Exclude
+
 -- The nearest valid target in `att`'s cone for `move` (spec 3: a half-angle of 40 degrees, a height within 4).
 local function findTarget(att: Fighter, move: string, aim: Vector3): (Fighter?, string?)
 	local m = T.MOVES[move]
@@ -637,6 +641,15 @@ local function findTarget(att: Fighter, move: string, aim: Vector3): (Fighter?, 
 			local slack = 0.75 + math.min(T.SLACK, speed * ping * 0.5)
 			if dist <= m.range + slack and math.abs(to.Y) <= T.HEIGHT + (if move == "Stomp" then 2 else 0) then
 				local inCone = dist < 2.5 or flat(to):Dot(aim) >= cosHalf
+				-- (AIM ASSIST's server half: never through a wall)
+				if inCone and dist < bestD and dist > 2.5 then
+					losParams.FilterDescendantsInstances = { att.model, vic.model, workspace:FindFirstChild("ArenaBots") or att.model }
+					local hit = workspace:Raycast(pos + Vector3.new(0, 1, 0), (vpos - pos), losParams)
+					local body = hit and hit.Instance:FindFirstAncestorOfClass("Model")
+					if hit and not (body and body:FindFirstChildOfClass("Humanoid")) then
+						inCone = false
+					end
+				end
 				if inCone and dist < bestD then
 					local reason = blockedBy(att, vic, move)
 					if reason == "" then

@@ -32,6 +32,7 @@ ArenaHud.ask = function(_kind: string, _arg: any?) end
 ArenaHud.prefer = nil :: Model? -- PAYBACK's target (ArenaPayback sets it)
 ArenaHud.rival = nil :: Model? -- the accepted SQUARE UP opponent (ArenaSocial sets it; PAYBACK wins over it)
 ArenaHud.camRecording = false -- BONE CAM is recording (ArenaBoneCam sets it)
+ArenaHud.controlsOpen = true -- the inline key list (H) is open
 ArenaHud.onMenu = function(name: string)
 	ArenaFx.banner(name .. " SOON", T.BONE, 0.8)
 end
@@ -231,48 +232,119 @@ local function fighters(): { Model }
 	return out
 end
 
--- The fighter to face: the last one you traded with (3 s), else the nearest in reach and in the arc.
+-- AIM ASSIST (owner 1 Dec late; the one targeting path, ArenaTuning.AIM): the fighter an attack turns toward. Only
+-- valid fighters (not OUT, not recording, not yourself), within this device's range and arc of where you look, with a
+-- clear line (no wall between), ranked by how straight you face them (then distance). PAYBACK's target, the accepted
+-- SQUARE UP rival and the last one you traded with (AIM.sticky s) come first while they are valid.
+local aimRay = RaycastParams.new()
+aimRay.FilterType = Enum.RaycastFilterType.Exclude
+
+local function aimTune(): (number, number)
+	local d = device()
+	local a = T.AIM :: any
+	return a.range[d] or a.range.pc, a.arc[d] or a.arc.pc
+end
+
+local function lineClear(from: Vector3, to: Vector3, target: Model): boolean
+	local skip: { Instance } = { target }
+	local me = character()
+	if me then
+		table.insert(skip, me)
+	end
+	local bots = workspace:FindFirstChild("ArenaBots")
+	if bots then
+		table.insert(skip, bots)
+	end
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	aimRay.FilterDescendantsInstances = skip
+	local hit = workspace:Raycast(from, to - from, aimRay)
+	return hit == nil
+end
+
+-- Is `m` a fighter you may aim at now? Returns its flat direction, distance and the facing (dot) if so.
+local function aimable(m: Model?, root: BasePart, look: Vector3, range: number, cosArc: number): (Vector3?, number, number)
+	if not m or not m.Parent or m == character() then
+		return nil, 0, 0
+	end
+	if m:GetAttribute("Fighter") ~= true or m:GetAttribute("Out") == true or m:GetAttribute("Recording") == true then
+		return nil, 0, 0
+	end
+	local r = m:FindFirstChild("HumanoidRootPart") -- lihfolk-ignore: findfirstchild-chain (checked next)
+	if not r or not r:IsA("BasePart") then
+		return nil, 0, 0
+	end
+	local to = r.Position - root.Position
+	local flat = Vector3.new(to.X, 0, to.Z)
+	local d = flat.Magnitude
+	if d < 0.01 or d > range or math.abs(to.Y) > 6 then
+		return nil, 0, 0
+	end
+	local dir = flat / d
+	local dot = dir:Dot(look)
+	if dot < cosArc and d > 2.5 then
+		return nil, 0, 0
+	end
+	if not lineClear(root.Position + Vector3.new(0, 1, 0), r.Position + Vector3.new(0, 1, 0), m) then
+		return nil, 0, 0
+	end
+	return dir, d, dot
+end
+
 local function autoTarget(): Model?
 	local root = rootPart()
 	if not root then
 		return nil
 	end
-	local range = if PAD and not TOUCH then 18 else T.AUTO_FACE
-	local arc = if TOUCH then 90 elseif PAD then 45 else 60
-	local look = if TOUCH then Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit else flatLook()
-	if lastTargetModel and os.clock() - lastTargetAt < 3 and lastTargetModel.Parent then
-		local r = lastTargetModel:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if r and (r.Position - root.Position).Magnitude <= range and lastTargetModel:GetAttribute("Out") ~= true then
-			return lastTargetModel
-		end
-	end
+	local range, arc = aimTune()
 	local cosArc = math.cos(math.rad(arc))
-	-- PAYBACK: the one who knocked you out comes first while they are in reach and in the arc; then the accepted
-	-- SQUARE UP opponent (phase 7)
-	for _, pref in { ArenaHud.prefer, ArenaHud.rival } do
-		local pr = pref and pref.Parent and pref:FindFirstChild("HumanoidRootPart")
-		if pref and pr and pr:IsA("BasePart") and pref:GetAttribute("Out") ~= true then
-			local to = pr.Position - root.Position
-			local flat = Vector3.new(to.X, 0, to.Z)
-			if flat.Magnitude <= range and flat.Magnitude > 0.01 and flat.Unit:Dot(look) >= cosArc then
-				return pref
-			end
+	-- (a phone has no camera aim while fighting: its body's facing counts)
+	local look = if device() == "phone" then Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit else flatLook()
+	-- PAYBACK's target, then the SQUARE UP rival, then the one you were just trading with
+	local recent = if lastTargetModel and os.clock() - lastTargetAt < (T.AIM :: any).sticky then lastTargetModel else nil
+	for _, pref in { ArenaHud.prefer, ArenaHud.rival, recent } do
+		if pref and aimable(pref, root, look, range, cosArc) then
+			return pref
 		end
 	end
-	local best, bestD = nil, range
+	-- the one you face most squarely (distance breaks near-ties)
+	local best, bestScore = nil, -math.huge
 	for _, m in fighters() do
-		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; r is checked below)
-		-- (a BONE CAM recorder can never be hit: never aim at one)
-		if r and m:GetAttribute("Fighter") == true and m:GetAttribute("Out") ~= true and m:GetAttribute("Recording") ~= true then
-			local to = r.Position - root.Position
-			local flat = Vector3.new(to.X, 0, to.Z)
-			local d = flat.Magnitude
-			if d < bestD and d > 0.01 and flat.Unit:Dot(look) >= cosArc then
-				best, bestD = m, d
+		local dir, d, dot = aimable(m, root, look, range, cosArc)
+		if dir then
+			local score = dot * 2 - d / range
+			if score > bestScore then
+				best, bestScore = m, score
 			end
 		end
 	end
 	return best
+end
+
+-- The attack's direction: from where you look toward the target, but turned at most AIM.turn degrees this press, so
+-- a slight miss is corrected and a target behind you is never snapped to.
+local function assistedAim(look: Vector3, target: Model?, root: BasePart): Vector3
+	local r = target and target:FindFirstChild("HumanoidRootPart") -- lihfolk-ignore: findfirstchild-chain (checked next)
+	if not r or not r:IsA("BasePart") then
+		return look
+	end
+	local to = r.Position - root.Position
+	local flat = Vector3.new(to.X, 0, to.Z)
+	if flat.Magnitude < 0.05 then
+		return look
+	end
+	local want = flat.Unit
+	local angle = math.acos(math.clamp(look:Dot(want), -1, 1))
+	local maxTurn = math.rad((T.AIM :: any).turn[device()] or (T.AIM :: any).turn.pc)
+	if angle <= maxTurn then
+		return want
+	end
+	-- rotate `look` toward `want` by maxTurn about the up axis
+	local sign = if look:Cross(want).Y >= 0 then 1 else -1
+	return (CFrame.Angles(0, sign * maxTurn, 0) * look).Unit
 end
 
 local function nearOutBody(): boolean
@@ -293,6 +365,8 @@ end
 -- squared up / relaxed (predicted, corrected by the body's attribute)
 
 local fistArt = type((T.ART :: any).fist) == "number" and (T.ART :: any).fist > 0 -- fightui 28 on the FISTS button
+-- the inline key list (H CONTROLS); set in ArenaHud.build, redrawn when the fists or the view change
+local renderControls: () -> () = function() end
 
 local function setSquaredLocal(on: boolean)
 	squared = on
@@ -313,6 +387,7 @@ local function setSquaredLocal(on: boolean)
 		l.Text = if fistArt then (if on then "UP" else "DOWN") elseif on then "\u{270A} UP" else "\u{270B} DOWN"
 	end
 	fistsBtn.BackgroundColor3 = if on then T.RED else Color3.fromRGB(60, 64, 74)
+	renderControls()
 end
 
 ------------------------------------------------------------------------------------------------
@@ -374,20 +449,36 @@ local function doAttack(kind: string)
 	end
 	stamina = math.max(0, stamina - m.stamina)
 	spentAt = os.clock()
-	-- auto-face, then the phone's lunge
-	local aim = flatLook()
+	-- AIM ASSIST: a gentle turn toward the target (at most AIM.turn degrees, smoothed over AIM.smooth s), then the
+	-- phone's lunge
+	local look = if device() == "phone" then Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit else flatLook()
 	local target = autoTarget()
+	local aim = assistedAim(look, target, root)
 	if target then
-		local tr = target:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if tr then
-			local to = tr.Position - root.Position
-			local flat = Vector3.new(to.X, 0, to.Z)
-			if flat.Magnitude > 0.05 then
-				aim = flat.Unit
-				root.CFrame = CFrame.lookAt(root.Position, root.Position + aim)
-				if TOUCH and kind == "Punch" and flat.Magnitude > 5.5 and flat.Magnitude <= 8 then
-					root.AssemblyLinearVelocity = aim * 25 + Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
-				end
+		lastTargetModel = target
+		lastTargetAt = os.clock()
+		local from = root.CFrame
+		local goal = CFrame.lookAt(root.Position, root.Position + aim)
+		local t0 = os.clock()
+		local smooth = (T.AIM :: any).smooth
+		local conn: RBXScriptConnection
+		conn = RunService.RenderStepped:Connect(function()
+			local k = math.clamp((os.clock() - t0) / smooth, 0, 1)
+			if not root.Parent then
+				conn:Disconnect()
+				return
+			end
+			local turned = from:Lerp(goal, 1 - (1 - k) * (1 - k))
+			root.CFrame = CFrame.new(root.Position) * (turned - turned.Position)
+			if k >= 1 then
+				conn:Disconnect()
+			end
+		end)
+		local tr = target:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; checked next)
+		if tr and TOUCH and kind == "Punch" then
+			local flat = Vector3.new(tr.Position.X - root.Position.X, 0, tr.Position.Z - root.Position.Z)
+			if flat.Magnitude > 5.5 and flat.Magnitude <= 8 then
+				root.AssemblyLinearVelocity = aim * 25 + Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
 			end
 		end
 	end
@@ -522,10 +613,11 @@ local function toggleView()
 			player.CameraMinZoomDistance = 0.5
 		end)
 	end
-	local l = viewChip:FindFirstChild("Label") :: TextLabel?
+	local l = viewChip:FindFirstChild("Label") :: TextLabel? -- lihfolk-ignore: findfirstchild-chain (a cast; l is checked next)
 	if l then
 		l.Text = if firstPerson then "1ST" else "3RD"
 	end
+	renderControls()
 end
 
 ------------------------------------------------------------------------------------------------
@@ -617,9 +709,11 @@ local function bind()
 		end
 		return nil
 	end, Enum.KeyCode.P)
+	-- H folds the inline key list open/shut (no window: owner 1 Dec, the SQUARE UP reference)
 	act("Controls", function(s)
 		if s == Enum.UserInputState.Begin and not inLesson then
-			ArenaHud.onMenu("CONTROLS")
+			ArenaHud.controlsOpen = not ArenaHud.controlsOpen
+			renderControls()
 		end
 		return nil
 	end, Enum.KeyCode.H) -- (not the pad's Select: Roblox uses it to move through menus such as FIGHTERS)
@@ -857,6 +951,132 @@ local function buildLesson()
 	end)
 end
 
+------------------------------------------------------------------------------------------------
+-- H CONTROLS (reference: SQUARE UP screenshots 3 and 4): the keyboard keys as key caps in compact rows above the HP
+-- bar; H folds them down to one "[H] CONTROLS" line. Inline, never a window. Keyboard only (a pad keeps its one hint
+-- line, a phone has its buttons). Scales with the screen width.
+
+local controlsPanel: Frame? = nil
+
+local function keyRow(parent: Instance, order: number): Frame
+	local row = Instance.new("Frame")
+	row.Name = "Row" .. order
+	row.LayoutOrder = order
+	row.BackgroundTransparency = 1
+	row.AutomaticSize = Enum.AutomaticSize.XY
+	row.Size = UDim2.new()
+	row.Parent = parent
+	local l = Instance.new("UIListLayout")
+	l.FillDirection = Enum.FillDirection.Horizontal
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Padding = UDim.new(0, 14)
+	l.Parent = row
+	return row
+end
+
+local function keyItem(row: Instance, order: number, key: string, what: string)
+	local item = Instance.new("Frame")
+	item.LayoutOrder = order
+	item.BackgroundTransparency = 1
+	item.AutomaticSize = Enum.AutomaticSize.XY
+	item.Size = UDim2.new()
+	item.Parent = row
+	local l = Instance.new("UIListLayout")
+	l.FillDirection = Enum.FillDirection.Horizontal
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Padding = UDim.new(0, 6)
+	l.Parent = item
+	local cap = Instance.new("TextLabel")
+	cap.LayoutOrder = 1
+	cap.AutomaticSize = Enum.AutomaticSize.X
+	cap.Size = UDim2.fromOffset(24, 24)
+	cap.BackgroundColor3 = T.BONE
+	cap.TextColor3 = T.INK
+	cap.Font = Enum.Font.FredokaOne
+	cap.TextSize = 15
+	cap.Text = key
+	cap.Parent = item
+	corner(cap, 0.2)
+	stroke(cap, T.INK, 2)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 6)
+	pad.PaddingRight = UDim.new(0, 6)
+	pad.Parent = cap
+	local word = Instance.new("TextLabel")
+	word.LayoutOrder = 2
+	word.AutomaticSize = Enum.AutomaticSize.X
+	word.Size = UDim2.fromOffset(0, 24)
+	word.BackgroundTransparency = 1
+	word.TextColor3 = Color3.new(1, 1, 1)
+	word.TextStrokeColor3 = T.INK
+	word.TextStrokeTransparency = 0
+	word.Font = Enum.Font.FredokaOne
+	word.TextSize = 17
+	word.Text = what
+	word.Parent = item
+end
+
+function renderControls()
+	local p = controlsPanel
+	if not p then
+		return
+	end
+	for _, c in p:GetChildren() do
+		if c:IsA("Frame") then
+			c:Destroy()
+		end
+	end
+	p.Visible = not inLesson and not TOUCH and UserInputService.KeyboardEnabled
+	if not ArenaHud.controlsOpen then
+		keyItem(keyRow(p, 1), 1, "H", "CONTROLS")
+		return
+	end
+	local rows = {
+		{ { "1", if squared then "FISTS AWAY" else "FISTS UP" }, { "V", if firstPerson then "THIRD PERSON" else "FIRST PERSON" }, { "G", "HEAVY" }, { "J", "BONE CAM" }, { "K", "HIDE UI" }, { "H", "CONTROLS" } },
+		{ { "LMB", "PUNCH" }, { "RMB", "BLOCK / TAP PARRY" }, { "SPACE", "DODGE" }, { "E", "KICK" }, { "Q", "SLAM" } },
+		{ { "R", "ELBOW" }, { "X", "GRAB" }, { "SHIFT", "RUN" }, { "F", "DROP KICK" }, { "T", "TAUNT" } },
+	}
+	for r, items in rows do
+		local row = keyRow(p, r)
+		for i, it in items do
+			keyItem(row, i, it[1], it[2])
+		end
+	end
+end
+
+local function buildControls()
+	local p = Instance.new("Frame")
+	p.Name = "Controls"
+	p.AnchorPoint = Vector2.new(0, 1)
+	p.Position = UDim2.new(0.04, 0, 0.85, -6) -- (just above the rank pill and the HP bar)
+	p.AutomaticSize = Enum.AutomaticSize.XY
+	p.Size = UDim2.new()
+	p.BackgroundTransparency = 1
+	p.Parent = gui
+	local l = Instance.new("UIListLayout")
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Padding = UDim.new(0, 6)
+	l.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	l.Parent = p
+	-- responsive: full size from 1600 px wide, down to 70 %
+	local sc = Instance.new("UIScale")
+	sc.Parent = p
+	local function fit()
+		local cam = workspace.CurrentCamera
+		local w = if cam then cam.ViewportSize.X else 1600
+		sc.Scale = math.clamp(w / 1600, 0.7, 1)
+	end
+	fit()
+	local cam = workspace.CurrentCamera
+	if cam then
+		cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	end
+	controlsPanel = p
+	renderControls()
+end
+
 function ArenaHud.build(): ScreenGui
 	pcall(function()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
@@ -877,8 +1097,10 @@ function ArenaHud.build(): ScreenGui
 	rankPill.TextXAlignment = Enum.TextXAlignment.Left
 	hints = text(gui, "", UDim2.fromScale(0.3, 0.03), UDim2.fromScale(0.04, 0.82), T.BONE, Enum.Font.GothamBold)
 	hints.TextXAlignment = Enum.TextXAlignment.Left
-	hints.Visible = not TOUCH
-	hints.Text = if PAD and not UserInputService.KeyboardEnabled then "Y SLAM \u{00B7} X ELBOW \u{00B7} B KICK \u{00B7} R1 HEAVY \u{00B7} L1 GRAB \u{00B7} L2 BLOCK" else "[Q] SLAM \u{00B7} [R] ELBOW \u{00B7} [E] KICK \u{00B7} [G] HEAVY \u{00B7} [X] GRAB \u{00B7} [F] DROP KICK \u{00B7} [H] CONTROLS"
+	-- (a keyboard gets the H CONTROLS key caps instead; this one line stays for a pad without a keyboard)
+	hints.Visible = not TOUCH and not UserInputService.KeyboardEnabled
+	hints.Text = "Y SLAM \u{00B7} X ELBOW \u{00B7} B KICK \u{00B7} R1 HEAVY \u{00B7} L1 GRAB \u{00B7} L2 BLOCK"
+	buildControls()
 	cashLabel = text(gui, "\u{1F4B5} $0", UDim2.fromScale(0.3, 0.07), UDim2.fromScale(0.35, 0.02), Color3.new(1, 1, 1))
 	fistsBtn = button(gui, "\u{270B} DOWN", if TOUCH then 110 else 88, Color3.fromRGB(60, 64, 74))
 	fistsBtn.Position = UDim2.fromScale(0.5, 0.9)
@@ -900,16 +1122,25 @@ function ArenaHud.build(): ScreenGui
 			l.Text = "DOWN"
 		end
 	end
-	if not TOUCH then
-		local chip = text(fistsBtn, "1", UDim2.fromOffset(24, 24), UDim2.new(1, -20, 0, -6), T.INK)
+	-- key caps at the lower right of the bottom-bar buttons (reference: SQUARE UP's [1] on the fist, [V], [J])
+	local function keyCap(parent: Instance, key: string)
+		if TOUCH then
+			return
+		end
+		local chip = text(parent, key, UDim2.fromOffset(24, 24), UDim2.new(1, -16, 1, -16), T.INK)
+		chip.Name = "KeyCap"
 		chip.BackgroundColor3 = T.BONE
 		chip.BackgroundTransparency = 0
 		chip.TextStrokeTransparency = 1
-		corner(chip, 0.3)
+		chip.ZIndex = 3
+		corner(chip, 0.2)
+		stroke(chip, T.INK, 2)
 	end
+	keyCap(fistsBtn, "1")
 	viewChip = button(gui, "3RD", 54, T.INK)
 	viewChip.Position = UDim2.new(0.5, if TOUCH then 96 else 84, 0.9, 0)
 	viewChip.Activated:Connect(toggleView)
+	keyCap(viewChip, "V")
 	crosshair = Instance.new("Frame")
 	crosshair.AnchorPoint = Vector2.new(0.5, 0.5)
 	crosshair.Position = UDim2.fromScale(0.5, 0.5)
@@ -1020,7 +1251,8 @@ end
 local function lessonLook()
 	local on = inLesson
 	menu.Visible = not on
-	hints.Visible = not on and not TOUCH
+	hints.Visible = not on and not TOUCH and not UserInputService.KeyboardEnabled
+	renderControls()
 	viewChip.Visible = not on
 	cashLabel.Visible = not on
 	rankPill.Visible = not on
