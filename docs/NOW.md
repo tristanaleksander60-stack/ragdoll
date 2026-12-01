@@ -1,3 +1,5 @@
+# RAGDOLL FIGHTS patch 1 (1 Dec): first-person lesson, strict step gate, relaxed end state, small RICO bubble (ARENA_PLAN "## State"). Left: the owner's Play test of it.
+
 # RAGDOLL FIGHTS 1.0.0 (1 Dec): built to the SHIP LINE plus blocks 5-7 (docs/ARENA_PLAN.md "## State"). Done: lesson, combat, OUT/X-ray KO card/finish, bots, streak/bounty/belt, shop/bag/daily/codes/VIP. Left: the owner's test T1-T3 and the ship gate, the OUT COLD badge id, the group id, the art PNGs, KeyframeSequences, the thumbnail (Studio screen_capture is white), the advent reuse.
 
 # RUN WITHOUT STOPPING (owner, 28 Nov late): `/klar` does EVERY item in `docs/RUN.md` and stops only when all are DONE or LEFT (or Studio is unreachable). Every "STOPPED for the owner's test" note below is history: never stop for an owner test again; put it under OWNER CHECK in the final list and go on.

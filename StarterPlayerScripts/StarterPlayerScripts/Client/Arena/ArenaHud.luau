@@ -47,6 +47,10 @@ local fightPad: Frame
 local runBtn: TextButton
 local toastList: Frame
 local lessonFrame: Frame
+local lessonStep: TextLabel
+local lessonWord: TextLabel
+local lessonGlyph: TextLabel
+local lessonProgress: TextLabel
 local crosshair: Frame
 
 -- local state (predicted; the server's attributes correct it)
@@ -71,6 +75,37 @@ local rank = "ROOKIE"
 local lastTargetModel: Model? = nil
 local lastTargetAt = 0
 local inLesson = false
+-- the lesson (patch 1): the step the server told us, its one allowed intent, the coach, first person
+local lessonData: { [string]: any }? = nil
+local lessonAllow: string? = nil
+local lessonCoach: Model? = nil
+local aimAtCoachUntil = 0
+local normalFov = 70
+local ARM_PARTS = { "LeftLowerArm", "LeftHand", "RightLowerArm", "RightHand", "Left Arm", "Right Arm" }
+
+-- May this intent be used now? Outside the lesson: yes. In it: only the step's own (BlockOff always).
+local function lessonAllows(kind: string): boolean
+	if not inLesson then
+		return true
+	end
+	if kind == "BlockOff" then
+		return true
+	end
+	return lessonAllow == kind
+end
+
+-- "pc", "pad" or "phone" from the last input (so a controller or a phone never sees PC keys)
+local function device(): string
+	local last = UserInputService:GetLastInputType()
+	if last == Enum.UserInputType.Touch then
+		return "phone"
+	elseif string.find(last.Name, "Gamepad") then
+		return "pad"
+	elseif last == Enum.UserInputType.Keyboard or string.find(last.Name, "Mouse") then
+		return "pc"
+	end
+	return if TOUCH then "phone" elseif PAD and not UserInputService.KeyboardEnabled then "pad" else "pc"
+end
 
 ------------------------------------------------------------------------------------------------
 -- small UI helpers
@@ -265,7 +300,7 @@ end
 local function doAttack(kind: string)
 	local c = character()
 	local root = rootPart()
-	if not c or not root or isOut() or os.clock() < stunUntil then
+	if not c or not root or isOut() or os.clock() < stunUntil or not lessonAllows(kind) then
 		return
 	end
 	local t = os.clock()
@@ -347,7 +382,7 @@ local function doDodge()
 	local h = humanoid()
 	local root = rootPart()
 	local c = character()
-	if not h or not root or not c or isOut() or os.clock() < stunUntil then
+	if not h or not root or not c or isOut() or os.clock() < stunUntil or not lessonAllows("Dodge") then
 		return
 	end
 	local t = os.clock()
@@ -373,7 +408,7 @@ end
 
 local function setBlock(on: boolean)
 	if on then
-		if isOut() then
+		if isOut() or not lessonAllows("BlockOn") then
 			return
 		end
 		if not squared then
@@ -404,7 +439,8 @@ local function setBlock(on: boolean)
 end
 
 local function toggleFists()
-	if isOut() then
+	-- (in the lesson: only FISTS UP in step 1, never down)
+	if isOut() or (inLesson and (not lessonAllows("Fists") or squared)) then
 		return
 	end
 	setSquaredLocal(not squared)
@@ -412,6 +448,9 @@ local function toggleFists()
 end
 
 local function toggleView()
+	if inLesson then
+		return -- the lesson stays in first person
+	end
 	firstPerson = not firstPerson
 	player.CameraMinZoomDistance = 0.5
 	player.CameraMaxZoomDistance = if firstPerson then 0.5 else 22
@@ -485,6 +524,10 @@ local function bind()
 		return nil
 	end, Enum.KeyCode.One, Enum.KeyCode.DPadRight)
 	act("Run", function(s)
+		if inLesson then
+			running = false
+			return nil
+		end
 		if s == Enum.UserInputState.Begin then
 			running = if PAD and not UserInputService.KeyboardEnabled then not running else true
 		elseif s == Enum.UserInputState.End and UserInputService.KeyboardEnabled then
@@ -499,7 +542,7 @@ local function bind()
 		return nil
 	end, Enum.KeyCode.V, Enum.KeyCode.ButtonR3)
 	act("Soon", function(s)
-		if s == Enum.UserInputState.Begin then
+		if s == Enum.UserInputState.Begin and not inLesson then
 			ArenaHud.onMenu("PARTY")
 		end
 		return nil
@@ -649,12 +692,16 @@ local function buildLesson()
 	lessonFrame.BackgroundTransparency = 1
 	lessonFrame.Visible = false
 	lessonFrame.Parent = gui
-	local step = text(lessonFrame, "", UDim2.fromScale(1, 0.18), UDim2.fromScale(0, 0), T.GOLD)
+	-- one hierarchy: COACH BONES 4/8, the action, the one input, then (if any) PUNCH 1/3
+	local step = text(lessonFrame, "", UDim2.fromScale(1, 0.15), UDim2.fromScale(0, 0), T.GOLD)
 	step.Name = "Step"
-	local word = text(lessonFrame, "", UDim2.fromScale(1, 0.5), UDim2.fromScale(0, 0.18), Color3.new(1, 1, 1))
+	local word = text(lessonFrame, "", UDim2.fromScale(1, 0.42), UDim2.fromScale(0, 0.15), Color3.new(1, 1, 1))
 	word.Name = "Word"
-	local glyph = text(lessonFrame, "", UDim2.fromScale(0.5, 0.22), UDim2.fromScale(0.25, 0.72), T.INK)
+	local glyph = text(lessonFrame, "", UDim2.fromScale(0.6, 0.2), UDim2.fromScale(0.2, 0.6), T.INK)
 	glyph.Name = "Glyph"
+	local progress = text(lessonFrame, "", UDim2.fromScale(1, 0.14), UDim2.fromScale(0, 0.84), T.BONE)
+	progress.Name = "Progress"
+	lessonStep, lessonWord, lessonGlyph, lessonProgress = step, word, glyph, progress
 	glyph.BackgroundColor3 = T.BONE
 	glyph.BackgroundTransparency = 0
 	glyph.TextStrokeTransparency = 1
@@ -747,6 +794,9 @@ end
 -- server → HUD
 
 function ArenaHud.toast(textValue: string, color: string?)
+	if inLesson then
+		return -- (the lesson shows only its own instruction)
+	end
 	local l = text(toastList, textValue, UDim2.fromOffset(360, 34), UDim2.new(), if color then Color3.fromHex(color) else Color3.new(1, 1, 1))
 	l.BackgroundColor3 = T.INK
 	l.BackgroundTransparency = 0.25
@@ -764,6 +814,9 @@ function ArenaHud.toast(textValue: string, color: string?)
 end
 
 function ArenaHud.cash(n: number, why: string?)
+	if inLesson then
+		return
+	end
 	local l = text(gui, (if n >= 0 then "+$" else "-$") .. math.abs(n) .. (if why then "  " .. why else ""), UDim2.fromScale(0.3, 0.045), UDim2.fromScale(0.35, 0.09), if n >= 0 then Color3.fromRGB(110, 255, 120) else T.RED)
 	TweenService:Create(l, TweenInfo.new(1.1), { Position = UDim2.fromScale(0.35, 0.05), TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	task.delay(1.2, function()
@@ -781,15 +834,137 @@ function ArenaHud.setProfile(p: { [string]: any })
 	inLesson = p.lesson ~= true and inLesson
 end
 
+-- The far-away FINISH: the OUT coach is out of stomp reach, so walking is allowed and asked for first.
+local function coachFar(): boolean
+	local root = rootPart()
+	local c = lessonCoach
+	local r = c and c.Parent and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root or not r then
+		return false
+	end
+	return Vector3.new(r.Position.X - root.Position.X, 0, r.Position.Z - root.Position.Z).Magnitude > T.MOVES.Stomp.range
+end
+
+-- The step's word and its one input, in the words of the device in hand.
+local function renderLesson()
+	local d = lessonData
+	if not d then
+		return
+	end
+	local word = lessonWord
+	local glyph = lessonGlyph
+	local dev = device()
+	if d.id == "Finish" and lessonCoach and lessonCoach:GetAttribute("Out") == true and coachFar() then
+		word.Text = T.LESSON_MOVE.word
+		glyph.Text = (T.LESSON_MOVE :: any)[dev]
+	else
+		word.Text = tostring(d.word)
+		glyph.Text = tostring(d[dev] or d.pc)
+	end
+end
+
+-- Everything that is not the lesson goes away while it runs (and comes back after); Roblox's top bar stays.
+local function lessonLook()
+	local on = inLesson
+	menu.Visible = not on
+	hints.Visible = not on and not TOUCH
+	viewChip.Visible = not on
+	cashLabel.Visible = not on
+	rankPill.Visible = not on
+	toastList.Visible = not on
+	-- the FISTS button is the phone's step-1 input; otherwise hidden in the lesson
+	fistsBtn.Visible = not on or (TOUCH and lessonAllow == "Fists")
+	if runBtn then
+		runBtn.Visible = not on
+	end
+	if fightPad then
+		local btn = if lessonData then lessonData.btn else nil
+		for _, b in fightPad:GetChildren() do
+			if b:IsA("TextButton") then
+				local l = b:FindFirstChild("Label") :: TextLabel?
+				local mine = l ~= nil and l.Text == btn
+				b.Visible = not on or mine
+				local s = b:FindFirstChildOfClass("UIStroke")
+				if s then
+					s.Color = if on and mine then T.GOLD else T.BONE
+					s.Thickness = if on and mine then 6 else 3
+				end
+			end
+		end
+	end
+	local fs = fistsBtn:FindFirstChildOfClass("UIStroke")
+	if fs then
+		fs.Color = if on and lessonAllow == "Fists" then T.GOLD else T.BONE
+		fs.Thickness = if on and lessonAllow == "Fists" then 6 else 3
+	end
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, not on)
+	end)
+end
+
+-- True first person for the whole lesson (no VIEW, no zoom out); the normal camera after it.
+local function lessonCamera(on: boolean)
+	local cam = workspace.CurrentCamera
+	if on then
+		if player.CameraMode ~= Enum.CameraMode.LockFirstPerson and cam then
+			normalFov = cam.FieldOfView
+		end
+		firstPerson = true
+		player.CameraMode = Enum.CameraMode.LockFirstPerson
+		if cam then
+			cam.FieldOfView = T.LESSON_FOV
+		end
+	else
+		firstPerson = false
+		player.CameraMode = Enum.CameraMode.Classic
+		player.CameraMaxZoomDistance = 22
+		player.CameraMinZoomDistance = 10 -- (pushes the camera back out, then frees the zoom)
+		task.delay(0.15, function()
+			player.CameraMinZoomDistance = 0.5
+		end)
+		if cam then
+			cam.FieldOfView = normalFov
+		end
+		local l = viewChip:FindFirstChild("Label") :: TextLabel?
+		if l then
+			l.Text = "3RD"
+		end
+	end
+end
+
 function ArenaHud.lesson(d: { [string]: any })
+	local first = not inLesson
 	inLesson = true
+	lessonData = d
+	lessonAllow = if type(d.allow) == "string" then d.allow else nil
+	if typeof(d.coach) == "Instance" and (d.coach :: Instance):IsA("Model") then
+		local coach = d.coach :: Model
+		if coach ~= lessonCoach then
+			aimAtCoachUntil = os.clock() + 0.5
+		end
+		lessonCoach = coach
+		-- his nameplate, level and HP bar would sit on the instruction: hidden on this screen
+		for _, g in coach:GetDescendants() do
+			if g:IsA("BillboardGui") then
+				g.Enabled = false
+			end
+		end
+	end
+	if first then
+		queued = nil
+		running = false
+		lessonCamera(true)
+		aimAtCoachUntil = os.clock() + 0.5
+	end
 	lessonFrame.Visible = true
-	local step = lessonFrame:FindFirstChild("Step") :: TextLabel
-	local word = lessonFrame:FindFirstChild("Word") :: TextLabel
-	local glyph = lessonFrame:FindFirstChild("Glyph") :: TextLabel
-	step.Text = "COACH BONES \u{00B7} " .. tostring(d.step) .. "/" .. tostring(d.total) .. (if (tonumber(d.need) or 1) > 1 then "  (" .. tostring(d.count or 0) .. "/" .. tostring(d.need) .. ")" else "")
-	word.Text = tostring(d.word)
-	glyph.Text = if TOUCH then tostring(d.phone) elseif PAD and not UserInputService.KeyboardEnabled then tostring(d.pad) else tostring(d.pc)
+	local step = lessonStep
+	local word = lessonWord
+	local glyph = lessonGlyph
+	local progress = lessonProgress
+	step.Text = "COACH BONES \u{00B7} " .. tostring(d.step) .. "/" .. tostring(d.total)
+	local need = tonumber(d.need) or 1
+	progress.Text = if need > 1 then tostring(d.word) .. " " .. tostring(d.count or 0) .. "/" .. need else ""
+	renderLesson()
 	local skip = gui:FindFirstChild("Skip") :: TextButton?
 	if skip then
 		skip.Visible = d.skip == true
@@ -798,45 +973,48 @@ function ArenaHud.lesson(d: { [string]: any })
 	scale.Parent = word
 	scale.Scale = 1.4
 	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	-- the phone button for this step pulses
-	if fightPad then
-		for _, b in fightPad:GetChildren() do
-			if b:IsA("TextButton") then
-				local s = b:FindFirstChildOfClass("UIStroke")
-				local l = b:FindFirstChild("Label") :: TextLabel?
-				if s and l then
-					s.Color = if l.Text == d.phone then T.GOLD else T.BONE
-					s.Thickness = if l.Text == d.phone then 6 else 3
-				end
-			end
-		end
+	if d.hint then
+		-- 25 s without it: the input pulses gold (the step is never passed for you)
+		glyph.BackgroundColor3 = T.GOLD
+		TweenService:Create(glyph, TweenInfo.new(1.2), { BackgroundColor3 = T.BONE }):Play()
 	end
-	local fs = fistsBtn:FindFirstChildOfClass("UIStroke")
-	if fs then
-		fs.Color = if d.word == "FISTS UP" then T.GOLD else T.BONE
-		fs.Thickness = if d.word == "FISTS UP" then 6 else 3
-	end
+	lessonLook()
 end
 
 function ArenaHud.lessonCount(count: number, need: number)
-	local step = lessonFrame:FindFirstChild("Step") :: TextLabel
-	step.Text = string.gsub(step.Text, "%(%d+/%d+%)", "(" .. count .. "/" .. need .. ")") :: string
+	local progress = lessonProgress
+	local word = if lessonData then tostring(lessonData.word) else ""
+	progress.Text = word .. " " .. count .. "/" .. need
 	ArenaFx.sound("click", nil, 0.5)
 end
 
 function ArenaHud.lessonTick()
-	local word = lessonFrame:FindFirstChild("Word") :: TextLabel
+	local word = lessonWord
 	word.Text = "\u{2713} " .. word.Text
 	ArenaFx.sound("click", nil, 0.6, 1.3)
 end
 
+-- CLASS OVER (or SKIP): relaxed, fists down, no block, the normal camera, controls and HUD back.
 function ArenaHud.lessonDone(skipped: boolean)
 	inLesson = false
+	lessonData = nil
+	lessonAllow = nil
+	lessonCoach = nil
 	lessonFrame.Visible = false
 	local skip = gui:FindFirstChild("Skip") :: TextButton?
 	if skip then
 		skip.Visible = false
 	end
+	queued = nil
+	running = false
+	if blocking then
+		blocking = false
+		ArenaAnim.localBlocking = false
+		ArenaHud.ask("BlockOff", nil)
+	end
+	setSquaredLocal(false)
+	lessonCamera(false)
+	lessonLook()
 	if not skipped then
 		ArenaFx.banner("CLASS OVER", T.GOLD, 2.2)
 		ArenaFx.sound("bell", nil, 0.6)
@@ -951,8 +1129,13 @@ local function frame(dt: number)
 	else
 		speed = if running then T.RUN_RELAXED else T.WALK_RELAXED
 	end
+	if inLesson then
+		-- no walking, running or jumping in the lesson, except walking to the OUT coach in FINISH
+		running = false
+		speed = if lessonData and lessonData.id == "Finish" and coachFar() then T.WALK_SQUARED else 0
+	end
 	h.WalkSpeed = speed
-	h:SetStateEnabled(Enum.HumanoidStateType.Jumping, not squared)
+	h:SetStateEnabled(Enum.HumanoidStateType.Jumping, not squared and not inLesson)
 	if squared then
 		h.AutoRotate = false
 		local look = flatLook()
@@ -973,7 +1156,32 @@ local function frame(dt: number)
 	-- the over-the-shoulder camera when squared up
 	local want = if squared and not firstPerson then T.CAMERA_OFFSET else Vector3.zero
 	h.CameraOffset = h.CameraOffset:Lerp(want, math.min(1, dt * 10))
-	crosshair.Visible = squared and not TOUCH and not firstPerson
+	crosshair.Visible = not TOUCH and ((squared and not firstPerson) or inLesson)
+	if inLesson then
+		-- first person can never slip back to third during the lesson
+		if player.CameraMode ~= Enum.CameraMode.LockFirstPerson then
+			lessonCamera(true)
+		end
+		-- own forearms and fists (first person hides the whole body; this runs after the camera)
+		for _, name in ARM_PARTS do
+			local p = c:FindFirstChild(name)
+			if p and p:IsA("BasePart") then
+				p.LocalTransparencyModifier = 0
+			end
+		end
+		-- each lesson (and each new body in it) starts looking straight at COACH BONES
+		local cam = workspace.CurrentCamera
+		local coach = lessonCoach
+		if os.clock() < aimAtCoachUntil and cam and coach then
+			local r = coach:FindFirstChild("HumanoidRootPart")
+			if r and r:IsA("BasePart") then
+				cam.CFrame = CFrame.lookAt(cam.CFrame.Position, r.Position + Vector3.new(0, 1.2, 0))
+			end
+		end
+		if lessonData and lessonData.id == "Finish" then
+			renderLesson()
+		end
+	end
 end
 
 function ArenaHud.start()
@@ -996,6 +1204,15 @@ function ArenaHud.start()
 		ghostHp = T.HP
 		setSquaredLocal(false)
 		ArenaAnim.localSquared = nil
+		if inLesson then
+			aimAtCoachUntil = os.clock() + 1
+		end
+	end)
+	-- the lesson's prompt follows the device in hand (keyboard, controller, touch)
+	UserInputService.LastInputTypeChanged:Connect(function()
+		if inLesson then
+			renderLesson()
+		end
 	end)
 end
 

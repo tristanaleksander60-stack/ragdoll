@@ -1,10 +1,13 @@
 --!strict
 -- RAGDOLL FIGHTS' lesson (ARENA_SPEC 5.1): COACH BONES (our character: a big rig, grey, "[60] COACH BONES") teaches
 -- each new player in their own slot of the lesson yard, one big word at a time: FISTS UP, PUNCH x3, BLOCK 2 of his
--- slow punches, DODGE his kick, KICK, ELBOW, SLAM, FINISH him while he is OUT. Each step is done by doing it (the
--- combat hooks), skips itself after 25 s (GUIDE_FAST), and a SKIP button shows after step 3. The coach never goes
--- OUT except in the FINISH step, and his hits on the student do 2 damage and never take them under 30 HP. At the end:
--- CLASS OVER, the badge SCHOOLED, +$50, the record's `lesson` flag, a fresh body on the block, and RICO's FIGHT ME.
+-- slow punches, DODGE his kick, KICK, ELBOW, SLAM, FINISH him while he is OUT. Each step is done only by doing it
+-- for real (a landed, unblocked hit; a real block; a real dodge; a completed slam; a stomp on the OUT coach), and
+-- the step's one allowed intent (ArenaTuning LESSON_STEPS.allow) is the only one let through (ArenaMain asks
+-- `allows`). After 25 s (GUIDE_FAST) the instruction only repeats as a hint; a SKIP button shows after step 3. The
+-- coach stands at the step's distance in front of the student, never goes OUT except in the FINISH step, and his
+-- hits on the student do 2 damage and never take them under 30 HP. At the end: CLASS OVER, the badge SCHOOLED,
+-- +$50, the record's `lesson` flag, the student relaxed, a fresh body on the block, and RICO's FIGHT ME.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,14 +52,15 @@ local function freeSlot(): number
 	return math.random(1, #points.lessonSlots)
 end
 
-local function tell(l: Lesson)
+local function tell(l: Lesson, hint: boolean?)
 	local s = T.LESSON_STEPS[l.step]
 	if not s then
 		return
 	end
 	ArenaCombat.send(l.player, "Lesson", {
-		step = l.step, total = #T.LESSON_STEPS, word = s.word, pc = s.pc, pad = s.pad, phone = s.phone,
-		need = (s :: any).need or 1, count = l.count, skip = l.step > T.LESSON_SKIP_AFTER,
+		step = l.step, total = #T.LESSON_STEPS, id = s.id, word = s.word, allow = s.allow, btn = s.btn,
+		pc = s.pc, pad = s.pad, phone = s.phone, need = (s :: any).need or 1, count = l.count,
+		skip = l.step > T.LESSON_SKIP_AFTER, hint = hint == true, coach = if l.coach then l.coach.model else nil,
 	})
 end
 
@@ -70,6 +74,12 @@ local function done(l: Lesson, skipped: boolean)
 	end
 	l.ended = true
 	local p = l.player
+	-- the student leaves relaxed: fists down, no block (the fresh body on the block starts relaxed too)
+	local sf = studentOf(l)
+	if sf then
+		ArenaCombat.setBlock(sf, false)
+		ArenaCombat.setSquared(sf, false)
+	end
 	ArenaData.edit(p, function(r)
 		r.lesson = true
 	end)
@@ -165,6 +175,27 @@ function ArenaLesson.placeSpawn(player: Player, character: Model): boolean
 	return true
 end
 
+-- The strict gate (ArenaMain, before any intent is used): a player in the lesson may only send the step's one
+-- intent; FISTS only puts the fists up (never down); BlockOff is always fine. Menus, run and the rest are dropped.
+function ArenaLesson.allows(player: Player, kind: string): boolean
+	local l = lessons[player]
+	if not l or l.ended then
+		return true
+	end
+	if kind == "BlockOff" then
+		return true
+	end
+	local s = T.LESSON_STEPS[l.step]
+	if not s or kind ~= s.allow then
+		return false
+	end
+	if kind == "Fists" then
+		local f = ArenaCombat.ofPlayer(player)
+		return f ~= nil and not f.squared
+	end
+	return true
+end
+
 function ArenaLesson.skip(player: Player)
 	local l = lessons[player]
 	if l and l.step > T.LESSON_SKIP_AFTER then
@@ -200,6 +231,10 @@ function ArenaLesson.onLanded(att: Fighter, vic: Fighter, move: string, blocked:
 	local id = stepId(l)
 	local fromStudent = att.player == l.player
 	if fromStudent then
+		-- only clean hits on the coach count (not blocked, not parried)
+		if vic ~= l.coach or blocked or parried then
+			return
+		end
 		if id == "Punch" and string.sub(move, 1, 5) == "Punch" then
 			l.count += 1
 			ArenaCombat.send(l.player, "LessonCount", { count = l.count, need = 3 })
@@ -209,7 +244,7 @@ function ArenaLesson.onLanded(att: Fighter, vic: Fighter, move: string, blocked:
 		elseif (id == "Kick" and move == "Kick") or (id == "Elbow" and move == "Elbow") or (id == "Slam" and move == "Slam") then
 			advance(l)
 		end
-	elseif id == "Block" and (blocked or parried) then
+	elseif id == "Block" and att == l.coach and (blocked or parried) then
 		l.count += 1
 		ArenaCombat.send(l.player, "LessonCount", { count = l.count, need = 2 })
 		if l.count >= 2 then
@@ -247,8 +282,9 @@ local function coachTick(l: Lesson)
 	end
 	local t = now()
 	if t - l.stepAt > T.LESSON_STEP_SKIP then
-		advance(l)
-		return
+		-- GUIDE_FAST: never passes a step, only repeats the instruction as a hint
+		l.stepAt = t
+		tell(l, true)
 	end
 	local id = stepId(l)
 	if coach.state ~= "Ready" then
@@ -261,21 +297,22 @@ local function coachTick(l: Lesson)
 	ArenaBots.face(coach, spos)
 	local h = coach.humanoid
 	h.WalkSpeed = 10
+	-- stand at this step's distance, straight in front of the student (the slot's own line)
+	local slot = points.lessonSlots[l.slot]
+	local fwd = slot.coach.Position - slot.player.Position
+	fwd = Vector3.new(fwd.X, 0, fwd.Z)
+	fwd = if fwd.Magnitude > 0.1 then fwd.Unit else -dir
+	local s = T.LESSON_STEPS[l.step]
+	local want = spos + fwd * (if s then s.dist else 4)
+	if Vector3.new(want.X - cpos.X, 0, want.Z - cpos.Z).Magnitude > 1 then
+		h:MoveTo(Vector3.new(want.X, cpos.Y, want.Z))
+	end
 	if id == "Fists" then
 		ArenaCombat.setSquared(coach, false)
-		if dist > 9 then
-			h:MoveTo(spos - dir * 7)
-		end
 		return
 	end
 	if not coach.squared then
 		ArenaCombat.setSquared(coach, true)
-	end
-	-- stay about 4 studs from the student
-	if dist > 5 then
-		h:MoveTo(spos - dir * 4)
-	elseif dist < 3 then
-		h:MoveTo(cpos - dir * 1.5)
 	end
 	if id == "Block" or id == "Dodge" then
 		if t >= l.nextMove and dist < 6.5 then
@@ -293,10 +330,11 @@ local function coachTick(l: Lesson)
 			end)
 		end
 	elseif id == "Finish" then
-		if not l.koDone and t >= l.nextMove then
+		-- he drops where he stands (no launch), inside stomp reach
+		if not l.koDone and t >= l.nextMove and dist < T.MOVES.Stomp.range then
 			l.koDone = true
 			coach.hp = 1
-			ArenaCombat.knockOut(nil, coach, "Punch3", -dir)
+			ArenaCombat.knockOut(nil, coach, "Punch3", Vector3.zero)
 		end
 	end
 end

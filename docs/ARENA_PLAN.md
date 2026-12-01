@@ -121,6 +121,8 @@ The goal: one build session (the owner's 5-hour credit window) ends with a versi
   - commit only your own hunks;
   - never Play, never save.
 
+- 1 Dec, patch 1 (lesson): first person locked for all 8 steps (own forearms and fists, FOV 80, VIEW/V/R3 off, aim at the coach); a strict per-step input gate on client and server (`LESSON_STEPS.allow`; menus, run, jump, walking off; FISTS only up); steps count only real results (clean hits on the coach, real blocks/dodge, a completed slam, the stomp); 25 s only repeats the prompt as a hint; the coach stands at each step's distance; the lesson HUD shows only COACH BONES n/8, the word, the device prompt and PUNCH 1/3 (the coach's nameplate hidden on that screen); the end leaves the student relaxed with the normal camera and HUD; RICO's FIGHT ME is a small client bubble on his head, he walks up relaxed and never hits first. Compiled in Edit, lengths equal to disk. Play test NOT run (start_stop_play blocked by the permission system): the owner tests.
+
 ## 1. What Square Up's badges tell us (their numbers, from the owner's screenshot)
 
 | Their badge | What it is | Players | Lesson |

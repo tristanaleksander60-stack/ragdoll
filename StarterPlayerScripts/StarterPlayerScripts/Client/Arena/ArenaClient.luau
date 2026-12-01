@@ -56,6 +56,92 @@ local function rootOf(m: any): BasePart?
 	return nil
 end
 
+-- RICO's FIGHT ME (patch 1): a small speech bubble on his head, in the world, only on this screen. ~180x55 px at
+-- 1080p (scaled to the screen), a tail down to him, above his own nameplate; it fades as you come within 14 studs
+-- and goes when you square up, he is OUT, or after `t` s.
+local function fightMe(model: Model, seconds: number)
+	local head = model:FindFirstChild("Head")
+	if not head or not head:IsA("BasePart") then
+		return
+	end
+	local pg = player:FindFirstChildOfClass("PlayerGui")
+	if not pg then
+		return
+	end
+	local old = pg:FindFirstChild("FightMeBubble")
+	if old then
+		old:Destroy()
+	end
+	local cam = workspace.CurrentCamera
+	local k = math.clamp((if cam then cam.ViewportSize.Y else 1080) / 1080, 0.6, 1.2)
+	local g = Instance.new("BillboardGui")
+	g.Name = "FightMeBubble"
+	g.Adornee = head
+	g.Size = UDim2.fromOffset(math.floor(180 * k), math.floor(55 * k) + 12)
+	g.StudsOffset = Vector3.new(0, 3.9, 0) -- (just above his nameplate, which ends 3.6 up)
+	g.SizeOffset = Vector2.new(0, 0.5) -- the tail's tip sits on that point at any distance
+	g.MaxDistance = 120
+	g.AlwaysOnTop = false
+	g.ResetOnSpawn = false
+	local box = Instance.new("TextLabel")
+	box.Size = UDim2.new(1, 0, 1, -12)
+	box.BackgroundColor3 = Color3.new(1, 1, 1)
+	box.TextColor3 = T.INK
+	box.Font = Enum.Font.FredokaOne
+	box.TextScaled = true
+	box.Text = "FIGHT ME!"
+	box.ZIndex = 2
+	box.Parent = g
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0.12, 0)
+	pad.PaddingBottom = UDim.new(0.12, 0)
+	pad.Parent = box
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.35, 0)
+	c.Parent = box
+	local s = Instance.new("UIStroke")
+	s.Color = T.INK
+	s.Thickness = 2
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = box
+	-- the tail: a turned square under the box, pointing down at RICO
+	local tail = Instance.new("Frame")
+	tail.AnchorPoint = Vector2.new(0.5, 0.5)
+	tail.Position = UDim2.new(0.5, 0, 1, -14)
+	tail.Size = UDim2.fromOffset(14, 14)
+	tail.Rotation = 45
+	tail.BackgroundColor3 = Color3.new(1, 1, 1)
+	tail.BorderSizePixel = 0
+	tail.ZIndex = 1
+	tail.Parent = g
+	local ts = Instance.new("UIStroke")
+	ts.Color = T.INK
+	ts.Thickness = 2
+	ts.Parent = tail
+	g.Parent = pg
+	local t0 = os.clock()
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		local me = player.Character
+		local myRoot = rootOf(me)
+		local r = rootOf(model)
+		local gone = not model.Parent or model:GetAttribute("Out") == true or os.clock() - t0 > seconds
+			or (me ~= nil and me:GetAttribute("Squared") == true)
+		if gone or not r then
+			conn:Disconnect()
+			g:Destroy()
+			return
+		end
+		local d = if myRoot then (myRoot.Position - (r :: BasePart).Position).Magnitude else 99
+		local a = math.clamp((d - 8) / 6, 0, 1) -- 1 = solid (14+ studs), 0 = gone (8 studs)
+		box.BackgroundTransparency = 1 - a
+		box.TextTransparency = 1 - a
+		s.Transparency = 1 - a
+		tail.BackgroundTransparency = 1 - a
+		ts.Transparency = 1 - a
+	end)
+end
+
 local HEAVY = { Punch3 = 1, Kick = 1, Elbow = 0.6, Slam = 1, Parry = 0.3 }
 
 local function onHit(d: { [string]: any })
@@ -208,7 +294,13 @@ function ArenaClient.start()
 		end
 	end
 	h.Lesson = function(a)
+		ArenaMenus.close() -- (no SHOP/BAG/DAILY during the lesson)
 		ArenaHud.lesson(a)
+	end
+	h.FightMe = function(a)
+		if typeof(a.a) == "Instance" and (a.a :: Instance):IsA("Model") then
+			fightMe(a.a :: Model, tonumber(a.t) or 20)
+		end
 	end
 	h.LessonCount = function(a)
 		ArenaHud.lessonCount(tonumber(a.count) or 0, tonumber(a.need) or 1)

@@ -105,6 +105,10 @@ function ArenaMain.start()
 			ArenaLesson.skip(player)
 			return
 		end
+		-- the lesson's strict gate: only the step's own action (no menus, no other moves)
+		if not ArenaLesson.allows(player, kind) then
+			return
+		end
 		local handler = ArenaMain.extra[kind]
 		if handler then
 			handler(player, a)

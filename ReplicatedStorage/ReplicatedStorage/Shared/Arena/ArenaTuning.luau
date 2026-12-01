@@ -177,22 +177,28 @@ T.BOT_COMBO_L1 = 2 -- L1-3 only jab-jab
 
 -- Lesson (spec 5.1)
 T.COACH = table.freeze({ name = "COACH BONES", level = 60, skin = "D9B38C", top = "6E6E78", legs = "2B2F3A", hat = nil, scale = 1.25 })
+-- `allow` is the one intent the step accepts (client and server; BlockOff is always fine), `btn` the phone button
+-- that stays on screen, `dist` how far in front of the student COACH BONES stands for it (root to root).
 T.LESSON_STEPS = table.freeze({
-	{ id = "Fists", word = "FISTS UP", pc = "1", pad = "DPad \u{2192}", phone = "FISTS" },
-	{ id = "Punch", word = "PUNCH", pc = "LMB", pad = "R2", phone = "PUNCH", need = 3 },
-	{ id = "Block", word = "BLOCK", pc = "Hold RMB", pad = "L2", phone = "BLOCK", need = 2 },
-	{ id = "Dodge", word = "DODGE", pc = "SPACE", pad = "A", phone = "DODGE" },
-	{ id = "Kick", word = "KICK", pc = "E", pad = "B", phone = "KICK" },
-	{ id = "Elbow", word = "ELBOW", pc = "R", pad = "X", phone = "ELBOW" },
-	{ id = "Slam", word = "SLAM", pc = "Q", pad = "Y", phone = "SLAM" },
-	{ id = "Finish", word = "FINISH", pc = "LMB on him", pad = "R2 on him", phone = "PUNCH on him" },
+	{ id = "Fists", word = "FISTS UP", allow = "Fists", btn = "FISTS", dist = 7, pc = "[ 1 ]", pad = "[ D-PAD \u{2192} ]", phone = "TAP FISTS" },
+	{ id = "Punch", word = "PUNCH", allow = "Punch", btn = "PUNCH", dist = 4, pc = "[ LMB ]", pad = "[ R2 ]", phone = "TAP PUNCH", need = 3 },
+	{ id = "Block", word = "BLOCK", allow = "BlockOn", btn = "BLOCK", dist = 4, pc = "[ HOLD RMB ]", pad = "[ HOLD L2 ]", phone = "HOLD BLOCK", need = 2 },
+	{ id = "Dodge", word = "DODGE", allow = "Dodge", btn = "DODGE", dist = 5, pc = "[ SPACE ]", pad = "[ A ]", phone = "TAP DODGE" },
+	{ id = "Kick", word = "KICK", allow = "Kick", btn = "KICK", dist = 5, pc = "[ E ]", pad = "[ B ]", phone = "TAP KICK" },
+	{ id = "Elbow", word = "ELBOW", allow = "Elbow", btn = "ELBOW", dist = 3, pc = "[ R ]", pad = "[ X ]", phone = "TAP ELBOW" },
+	{ id = "Slam", word = "SLAM", allow = "Slam", btn = "SLAM", dist = 3, pc = "[ Q ]", pad = "[ Y ]", phone = "TAP SLAM" },
+	{ id = "Finish", word = "FINISH", allow = "Punch", btn = "PUNCH", dist = 3, pc = "[ LMB ON TARGET ]", pad = "[ R2 ON TARGET ]", phone = "TAP PUNCH ON TARGET" },
 })
-T.LESSON_STEP_SKIP = 25 -- s (GUIDE_FAST)
+-- FINISH: when the OUT coach is out of stomp reach, walking is allowed and this shows first
+T.LESSON_MOVE = table.freeze({ word = "WALK TO HIM", pc = "[ W A S D ]", pad = "[ LEFT STICK ]", phone = "USE THE JOYSTICK" })
+T.LESSON_STEP_SKIP = 25 -- s (GUIDE_FAST): only repeats the instruction as a hint; a step is done only by doing it
+T.LESSON_FOV = 80 -- the lesson's first-person field of view (so the fists show)
+T.FIGHT_ME_TIME = 20 -- s RICO walks up to a new player (relaxed, never hitting first)
 T.LESSON_SKIP_AFTER = 3 -- the SKIP button shows after this step
 T.LESSON_WINDUP_PUNCH = 0.6
 T.LESSON_WINDUP_KICK = 0.8
 T.LESSON_OUT = 8
-T.LESSON_FIRST_PERSON = false -- spec 5.1 wants it; off until the owner's test (the stance reads better in third person)
+T.LESSON_FIRST_PERSON = true -- the whole lesson in locked first person, own forearms and fists showing (patch 1)
 
 -- Badges (owner's ids, checked by name with BadgeService on 1 Dec; 0 = not awarded yet)
 T.BADGES = table.freeze({

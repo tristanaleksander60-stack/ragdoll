@@ -255,7 +255,11 @@ local function pickTarget(f: Fighter): Fighter?
 	if b.assigned and validTarget(f, b.assigned) and (b.assigned :: Fighter).squared then
 		return b.assigned
 	end
-	b.assigned = nil
+	-- FIGHT ME: the assignment lasts while the player stays relaxed (think() walks up, never hits first)
+	local a = b.assigned :: Fighter?
+	if not (a and t - (b.assignedAt or 0) < T.FIGHT_ME_TIME and a.model.Parent and ArenaCombat.fighters[a.id] == a and a.state == "Ready") then
+		b.assigned = nil
+	end
 	if b.target and validTarget(f, b.target) and ((b.target :: Fighter).squared or (b.target :: Fighter).state ~= "Ready") then
 		local d = ((b.target :: Fighter).root.Position - f.root.Position).Magnitude
 		if d < 60 then
@@ -295,6 +299,21 @@ local function think(f: Fighter)
 	local target = pickTarget(f)
 	b.target = target
 	local h = f.humanoid
+	if not target and b.assigned then
+		-- FIGHT ME: walk up relaxed to ~8 studs and wait; the player starts the fight (squares up or hits)
+		local a = b.assigned :: Fighter
+		local apos = a.root.Position
+		local to = Vector3.new(apos.X - f.root.Position.X, 0, apos.Z - f.root.Position.Z)
+		if f.squared then
+			ArenaCombat.setSquared(f, false)
+		end
+		ArenaBots.face(f, apos)
+		h.WalkSpeed = 10
+		if to.Magnitude > 9 then
+			h:MoveTo(apos - to.Unit * 8)
+		end
+		return
+	end
 	if not target then
 		unface(f)
 		if f.squared and t - f.lastActive > 3 then
@@ -421,39 +440,16 @@ function ArenaBots.onLanded(att: Fighter, vic: Fighter)
 	end
 end
 
--- FIGHT ME (spec 5.2): RICO walks to a player who just left the lesson, with a bubble.
+-- FIGHT ME (spec 5.2): RICO walks up to a player who just left the lesson and waits, relaxed; only that player
+-- sees his small speech bubble (ArenaClient builds it on his head, ~180x55 px, fading as they come close or square up).
 function ArenaBots.fightMe(target: Fighter)
 	for _, f in ArenaCombat.fighters do
 		local b = f.bot :: any
 		if b and b.name == "RICO" and not f.coachOf then
 			b.assigned = target
-			local head = f.model:FindFirstChild("Head")
-			if head then
-				local old = head:FindFirstChild("FightMe")
-				if old then
-					old:Destroy()
-				end
-				local g = Instance.new("BillboardGui")
-				g.Name = "FightMe"
-				g.Size = UDim2.fromScale(5, 1.4)
-				g.StudsOffset = Vector3.new(0, 5, 0)
-				g.MaxDistance = 200
-				g.AlwaysOnTop = true
-				local l = Instance.new("TextLabel")
-				l.Size = UDim2.fromScale(1, 1)
-				l.BackgroundColor3 = Color3.new(1, 1, 1)
-				l.TextColor3 = T.INK
-				l.Font = Enum.Font.FredokaOne
-				l.TextScaled = true
-				l.Text = "FIGHT ME!"
-				l.Parent = g
-				local c = Instance.new("UICorner")
-				c.CornerRadius = UDim.new(0.3, 0)
-				c.Parent = l
-				g.Parent = head
-				task.delay(12, function()
-					g:Destroy()
-				end)
+			b.assignedAt = now()
+			if target.player then
+				ArenaCombat.send(target.player, "FightMe", { a = f.model, t = T.FIGHT_ME_TIME })
 			end
 			return
 		end
