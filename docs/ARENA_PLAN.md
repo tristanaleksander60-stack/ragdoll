@@ -51,7 +51,7 @@
 
 | # | Block | Timebox | Must-lines (never cut) |
 |---|---|---|---|
-| 0 | Reuse check (City map, the sled X-ray, Main gating), `Config.ARENA`, `Shared/Arena/ArenaTuning.luau` with every number from ARENA_SPEC | 15 min | the ARENA mode starts clean, the lab off |
+| 0 | Reuse check (City map, the sled X-ray, Main gating), the assets in `art/arena/assets.md` (insert, malware pass, then save reminder) and the art PNGs in `art/arena/`, `Config.ARENA`, `Shared/Arena/ArenaTuning.luau` with every number from ARENA_SPEC | 15 min | the ARENA mode starts clean, the lab off |
 | 1 | The map (the City or the court plot), spawns, the SQUARED UP state (10), the HUD (HP, stamina, FISTS, the phone buttons, menus hiding), ArenaCombat for punch combo, block/parry, dodge, kick and elbow, server hits with slack, KeyframeSequences plus the procedural fallback, hit-stop and the hit spring, sounds | 80 min | every move lands on a standing bot on the phone and the PC; **T1** |
 | 2 | OUT (launch table), get-up, slam (4.3), stomp/finish, respawn, the KO card (the X-ray replay or the 2D fallback), cash/XP/level/rank fields, leaderstats | 55 min | a KO always works and always ends |
 | 3 | Bots (6, levels 1-15, aggro rules, fill rule), the rookie shield, FIGHT ME | 45 min | there is always someone to fight; **T2**, then the **thumbnail block (10 min)** |
