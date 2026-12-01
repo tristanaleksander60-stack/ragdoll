@@ -81,6 +81,7 @@ Search Roblox for the name before it goes live; if a big game owns it, use "Ragd
 6. He is OUT: STOMP to finish.
 
 ## 4. Combat spec (server decides all; the client only sends intents)
+**SUPERSEDED by `docs/ARENA_SPEC.md`** (owner 1 Dec, from the genre's tutorial and HUD screenshots: every button, move, physics number, HUD position, bot, lesson step). The build works from ARENA_SPEC; where it differs from this section, ARENA_SPEC wins.
 
 **Health:**
 - 100 HP per life, shown as a bar over each head (others) and a big bar on your own HUD.
