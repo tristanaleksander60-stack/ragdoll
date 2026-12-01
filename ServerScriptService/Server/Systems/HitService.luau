@@ -98,6 +98,11 @@ HitService.lastRefusal = {} :: { [Player]: { toy: string, reason: string } }
 
 local function refuse(player: Player, toy: Toys.Toy, reason: string)
 	HitService.lastRefusal[player] = { toy = toy.id, reason = reason }
+	-- (GUIDE_FAST, 1 Dec: 17% of live visits shot 10+ times and never hit; whether the server refused them, and why, goes in
+	-- the visit record: used "Refused:<reason>", the second it first happened)
+	if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).GUIDE_FAST then
+		SessionStats.used(player, "Refused:" .. reason)
+	end
 	refused:FireClient(player, toy.id, reason)
 end
 

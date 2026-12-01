@@ -409,6 +409,8 @@ function SessionStats.onClient(player: Player, kind: unknown, data: unknown)
 	elseif kind == "Screen" and type(data) == "string" then
 		if data == "play" or data == "window" or data == "chase" or data == "objective" then
 			r.screen = data
+		elseif string.match(data, "^objective:%a+$") and #data <= 30 then
+			r.screen = data -- (GUIDE_FAST: which guide line was on screen, e.g. "objective:Throw")
 		end
 	end
 end

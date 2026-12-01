@@ -190,6 +190,10 @@ local function watchScreen()
 				state = "chase"
 			elseif goal and goal:IsA("ScreenGui") and goal.Enabled then
 				state = "objective"
+				local stepId = goal:GetAttribute("Step")
+				if type(stepId) == "string" and string.match(stepId, "^%a+$") then
+					state = "objective:" .. stepId -- (GUIDE_FAST: which line)
+				end
 			end
 			if state ~= last then
 				last = state

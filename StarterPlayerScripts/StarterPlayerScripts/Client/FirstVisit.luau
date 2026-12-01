@@ -41,6 +41,13 @@ FirstVisit.GIVE_UP = 300 -- s: the line goes away after this whatever is left
 FirstVisit.MIN_QUIET = 45 -- s: a flow that starts late (slow load) still gets this much quiet
 FirstVisit.STUCK_AFTER = 20 -- s in one step before the line adds a nudge (V8-0.4)
 FirstVisit.SKIP_AFTER = 45 -- s in one step before it moves on by itself (V8-0.4)
+-- (GUIDE_FAST, owner 1 Dec "fix the most important things before the ads": in 401 live visits half of those who left after
+-- their first KOs (90 of 178) left with the guide's line still on screen, those who stayed almost never (1 of 143). A step
+-- now nudges after 10 s and moves on after 20 s, so nobody waits on a line they do not get.)
+if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).GUIDE_FAST then
+	FirstVisit.STUCK_AFTER = 10
+	FirstVisit.SKIP_AFTER = 20
+end
 FirstVisit.REVEAL_GAP = 5 -- s between the pieces of the reveal (left, right, then the key chips at 2x)
 FirstVisit.ANSWER_WAIT = 20 -- s: no server answer by then = treated as a returning player
 FirstVisit.PHONE_HELD = { "Shop", "Menu" } -- the phone's launchers held with the rest
@@ -450,6 +457,7 @@ function FirstVisit.start()
 				end
 			end
 			local padNow = onPad()
+			gui:SetAttribute("Step", step.id) -- (GUIDE_FAST: SessionClient reports which line was on screen at the leave)
 			local unlockStep = step.id == "Unlock" or step.id == "Unlock2"
 			local goalToy: any = nil
 			local goalText = ""
