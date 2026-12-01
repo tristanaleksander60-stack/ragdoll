@@ -1,99 +1,203 @@
-# ARENA_PLAN (owner 1 Dec 2026: "all in on Ragdoll Arena, match the vibe of Square Up, the best name, new everything")
+# ARENA_PLAN v2 (owner 1 Dec 2026): RAGDOLL FIGHTS, ready for ads in ONE ~5-hour run
 
-This replaces the lab as the game. It is NOW item 0 in `docs/RUN.md`, ahead of SESSION_TIME_PLAN; that plan's own rules (feature freeze, one measured change per publish, `tools/live_kpis.luau`, no reviewer subagents, cheapest) apply here too.
+The goal: one build session (the owner's 5-hour credit window) ends with a version good enough to put ads on at once.
+- Everything not needed for that is cut (section 7).
+- The SESSION_TIME_PLAN rules apply:
+  - no reviewer subagents, no workflows;
+  - grep first and read each file once;
+  - few large edits;
+  - compile in Edit with a length check;
+  - commit only your own hunks;
+  - never Play, never save.
 
-## 1. What we are making
-**A street fighting game with real ragdoll physics.**
-- Square up against anyone on the block, punch, block, grab and throw.
-- A knockout sends the body flying as a real ragdoll.
-- Every KO ends in an **X-ray replay** that shows the bones you broke.
+## 1. What Square Up's badges tell us (their numbers, from the owner's screenshot)
 
-Nobody else has that last part: Square Up has faces and bruises, we have the skeleton.
+| Their badge | What it is | Players | Lesson |
+|---|---|---|---|
+| CLASS DISMISSED | A named coach (BIG TANK) teaches every move: fists up, punch, block, dodge, kick, slam, stomp him out | 100 %, ~120k a day | A **forced, fun tutorial against a character** is the first minute, and everyone finishes it |
+| LIGHTS OUT | First KO on the block | 100 % | Right after the lesson: an **open free-for-all street**, not a menu |
+| FINISHER | Catch a man while he is OUT and finish him before he gets up | 100 % | **A down state plus a finish move**: the most satisfying beat |
+| ON FIRE | 5 KOs in a row without going out; your name catches fire | 44 % | **A visible streak**: status everyone sees, a reason to play one more |
+| TOOK THE BELT | Take the gold belt off the man wearing it; then everybody comes for you | (lower) | **King of the hill**: a target for the whole server, a story every session |
 
-**The reference: Square Up (Hilarix Studios).** What to match:
-- **The vibe:** a sunny city block with a basketball court, brick buildings and snow for Christmas; Roblox characters with big expressive faces and bruises; a chunky, readable UI.
-- **The loop:** walk up to someone and SQUARE UP (a 1v1 duel in the open); THE PIT for ranked 1v1, 2v2 and 3v3.
-- **Live ops:** an "update" event card each week, a Christmas update, and a "???" teaser event (Sunday 20:00).
-- **Store page:** one hit frozen at the moment of impact (fist on face, cap flying off, snow).
+**The order we copy:** lesson, then the open block, first KO, finisher, streak, belt. The badges are goals on the Roblox page too, so they are part of the product.
 
-**Name (recommended, and the owner can change it on the Creator Hub):**
-- **RAGDOLL FIGHTS 🦴 [🎄 XMAS]**
-- Why: "ragdoll" is the word the ragdoll players search; "fights" says the action in one word; 🦴 is our angle.
-- Other options: "Ragdoll Brawl", "Break Bones", "Knockout Ragdolls".
-- Before the title goes live: search Roblox for the name and pick the one with no big game already on it.
+## 2. The game in one paragraph (store text)
 
-**Keep:**
-- kid-friendly (Mild): no blood; bruises, stars and X-ray bones only;
-- toy-like hits;
-- cosmetics only for Robux.
+**RAGDOLL FIGHTS 🦴 [🎄 XMAS]**
+- Hit the block and square up.
+- Punch, block, dodge, kick, grab and SLAM.
+- Knock them OUT: their body flies like a real ragdoll, and the X-ray shows every bone you broke.
+- Finish them before they get up, go ON FIRE, and take the BELT.
 
-## 2. The hard truths the build must answer
-1. **5-10 players online means no matchmaking.**
-   - There must always be someone to fight: **bot fighters** (our active-ragdoll NPCs with the NPC_COMMANDS attack, now as real opponents with punch and block timing). A bot fills any duel or pit slot in 5 s.
-   - Real players are matched first.
-2. **Phones are 80 % of the players.**
-   - Four big buttons: PUNCH, HEAVY (hold), BLOCK, GRAB.
-   - Auto-face the nearest opponent.
-   - Nothing else on screen in a fight.
-3. **The first 15 seconds:**
-   - You spawn on the block, and a bot walks up: "SQUARE UP?"
-   - One tap and you are fighting. No menu, no guide wall.
-4. **The physics must never look broken.**
-   - Fights use the player avatars (PlayerRagdoll: the player's own body goes limp on a KO) and the bots.
-   - The KO launch is tuned to look great every time.
-   - Any physics trick that can float or jitter stays off here.
+Search Roblox for the name before it goes live; if a big game owns it, use "Ragdoll Brawl 🦴". Kid-friendly: no blood, bruises, stars and X-ray bones only.
 
-## 3. What we reuse (grep before building anything)
-- **Players hitting and throwing each other:** `PlayerGrab`, `PlayerRagdoll`, the hit path in `HitService`, the Glove toy's feel.
-- **Damage, bones and KO:** `VitalsService`, `Anatomy`, the X-ray of the Body Scan, and the sled build's autopsy card and slow-mo X-ray replay (`Sled/*`, `SLOWMO_V2`).
-- **Rounds, lobby, countdown and podium:** `Sled/SledRounds`.
-- **Mode switch:** the SLED_CRASH pattern in `Server/Main` and `Client/Main` (start only the mode's systems). Add `Config.ARENA`, and the lab code stays behind it untouched.
-- **Saves:** `ProgressService` and its profile. Add fields only; old players keep everything.
-- **Shop and passes:** `Shop`, `Purchases`, `ShopV9`.
-- **Christmas:** `ChristmasService` and `ChristmasFx` (snow, hats).
-- **Analytics:** `Funnels` and `SessionStats`, which `tools/live_kpis.luau` reads.
+## 3. The first session, second by second (what the build must deliver)
 
-## 4. The build, in phases (each ends: compile in Edit, length check, commit, Danish test list, "Klar: tryk Alt+P (vX)")
+| Time | What the player sees |
+|---|---|
+| 0-3 s | Spawns in the LESSON yard, a small gym corner of the block. COACH BONES, a big bot in a tank top, says "FISTS UP, ROOKIE." Only the 5 fight buttons are on screen. |
+| 3-70 s | **The lesson**, one big line at a time. Each step is done by doing it; the coach reacts. |
+| 70 s | Badge SCHOOLED, a big "CLASS DISMISSED" card. The gate opens to the block. |
+| 70-90 s | On the block: 4-6 bots and the real players. The nearest bot is marked "FIGHT ME" and walks up. |
+| ~2 min | First real KO: the X-ray KO card (2.5 s), badge OUT COLD, "+1 STREAK". |
+| 2-10 min | Streak and finishers. ON FIRE at 5. The BELT holder is marked for everyone (a gold marker over their head, visible across the map). |
+| Every 2-5 min | The gift timer (phase C) ticks to the next gift. |
 
-### A. The block and the fight (the whole core; do not go on until it is fun)
-- [ ] `Config.ARENA`: Main starts the arena mode only (the SLED_CRASH pattern).
-- [ ] **The block:**
-  - one compact city court map: basketball court, brick walls, a few props, snow;
-  - Creator Store models through the malware pass, then saved by the owner;
-  - spawn at the court's edge.
-- [ ] **Combat, all on the server:**
-  - punch combo (3 hits), heavy (hold, guard break), block (less damage, a stagger window), grab and throw;
-  - "Balance" damage; at 0 a KO: a real ragdoll launch, and the X-ray replay of the bones broken (2-3 s) on both screens;
-  - getting up after 3 s.
-- [ ] **SQUARE UP:**
-  - walk up to anyone (player or bot), tap SQUARE UP;
-  - they accept, or a bot accepts at once;
-  - a chalk ring is drawn round you, and the first to 2 KOs wins;
-  - others watch from outside the ring.
-- [ ] **Bots:** 4 on the block, each with a name and a level. They fight back, block and dodge, and get harder as you win.
-- [ ] **Phone controls:** 4 big buttons and auto-face; the pad and the keyboard too.
-- [ ] **The card after a duel:** WIN or LOSS, bones broken, "worst hit", and a share-friendly look.
+**The lesson steps:**
+1. PUNCH x3 on his pads.
+2. BLOCK his slow punch.
+3. DODGE his kick.
+4. KICK him.
+5. GRAB and SLAM him.
+6. He is OUT: STOMP to finish.
 
-### B. THE PIT (ranked) and progression
-- [ ] **THE PIT:** queue 1v1 (2v2 and 3v3 later); bots fill after 5 s; a rank ladder from Rookie to Legend by wins.
-- [ ] **Rewards:**
-  - a gift timer (2, 5, 10, 15 and 25 min);
-  - a win streak;
-  - cosmetics by rank: gloves, hats, KO effects.
-- [ ] **Saves:** wins, rank and cosmetics as added profile fields.
+## 4. Combat spec (server decides all; the client only sends intents)
 
-### C. Store page and live ops
-- [ ] **Thumbnail and icon:** one impact frame in the Square Up style (fist, flying cap, snow, an X-ray bone glow). Claude stages the shot in Studio; the owner exports and uploads it.
-- [ ] **Description:** short and honest.
-- [ ] **Events on Roblox:** "NEW UPDATE", "THE PIT + CHRISTMAS", and a "???" teaser for a Sunday.
-- [ ] **Shop:** gloves, KO effects, emotes, a VIP and an Arena pass; nothing pay-to-win.
+**Health:**
+- 100 HP per life, shown as a bar over each head (others) and a big bar on your own HUD.
+- Regenerates 5 HP/s after 6 s without being hit.
 
-### D. Measure (SESSION_TIME_PLAN's KPIs)
-After each publish: `tools/live_kpis.luau`. The target before ads: median 6+ min, and 15 %+ returning.
+**The moves:**
 
-## 5. Owner-only steps
-- Save the place after Creator Store models are inserted.
-- Set the title and description, and upload the thumbnail and icon.
-- Create the new passes and products, and send their ids.
-- Set the server size: 12 is recommended for the block.
-- Publish after each phase.
+| Move | Input (phone / PC / pad) | Startup | Damage | Notes |
+|---|---|---|---|---|
+| PUNCH | tap / LMB / R2 | 0.12 s | 7, 7, then 11 on the 3rd hit of a combo | a combo within 0.6 s; the 3rd knocks back 8 studs/s |
+| KICK | KICK button / E / Y | 0.35 s | 16 | breaks a block |
+| GRAB + SLAM | GRAB button / F / X | 0.25 s | 22 | range 4; fails on a dodging target; throws the target into a ragdoll (a real slam) |
+| BLOCK | hold / RMB / L2 | at once | takes 20 % | you move at 50 %; you cannot attack; a block right before a hit (0.2 s, a PARRY) stuns the attacker for 0.6 s |
+| DODGE | DODGE button / Q / B | at once | none | a 10-stud dash, 0.3 s untouchable, cooldown 1.2 s |
+| STOMP | PUNCH near a body that is OUT | 0.3 s | none | FINISH: the victim respawns, the attacker gets a FINISHER |
+
+- **Reach:** 6 studs, a cone of 70 degrees in front.
+- **Auto-face:** you turn to the nearest opponent within 12 studs while attacking.
+- **Hitstun:** 0.25 s; heavy hits 0.5 s.
+
+**OUT and get-up:**
+- At 0 HP the body goes OUT: a real ragdoll (`PlayerRagdoll`, or the dummy's `ActiveRagdoll` for bots), launched by the last hit's direction (punch 25, kick 35, slam 45 studs/s).
+- OUT lasts 4 s. A STOMP in that time = FINISH. Otherwise the victim gets up with 35 HP and 1.5 s of being untouchable.
+
+**The KO card (X-ray):**
+- On every KO, both screens show a 2.5 s slow-mo X-ray of the victim's body.
+- The bones "broken" light up red: 1-3 for a punch KO, 3-6 for a kick, 5-9 for a slam, plus the hit zone's bones.
+- Then a strip: "OUT COLD · 6 BONES · RIGHT HOOK".
+- Reuse the sled build's autopsy and X-ray replay (`Sled/*`, the `SLOWMO_V2` bubble). The bones are virtual, picked by zone (`Anatomy`).
+
+**Bodies:**
+- Players fight with their own Roblox avatars.
+- Bots are R15 rigs from `DummyFactory` (BODY_LEADER look) with outfits and names.
+- Physics extras that can float, jitter or fight the animations are **off** in ARENA. Allowed: LAND_TUMBLE, LIMB_DRAG, JOINT_RANGE.
+
+**Animations** (no uploaded assets needed):
+- Procedural, on the client, from one replicated event `ArenaFx(kind, userId)`.
+- Every screen drives that character's Motor6D `Transform` for the move: a punch snaps the shoulder and elbow 0.12 s out, 0.15 s back; the kick, block guard, dodge lean, slam lift and stomp likewise. Keyed in `Client/Arena/ArenaAnim.luau`, about 60 lines per move.
+- If time allows: `generate_animation` (Studio MCP) for nicer ones later. Not in this run.
+
+## 5. Systems and files (new code in its own folders; the lab stays behind `Config.ARENA = false`)
+
+**Mode switch:**
+- `Config.ARENA = true`.
+- `Server/Main` and `Client/Main` start only the ARENA systems (copy the SLED_CRASH pattern at the top of both Mains).
+- The lab's systems do not start.
+
+**Server, `ServerScriptService/Server/Systems/Arena/`:**
+- `ArenaMain.luau`: starts everything; the City map from `OutdoorMaps` (the Downtown crossroads already exists) as THE BLOCK, with the lesson yard and the belt spot added; spawn points.
+- `ArenaCombat.luau`:
+  - intents through `Net` (validator plus rate limit: 12/s);
+  - cooldowns, the hit cone, damage, block and parry, dodge invulnerability, OUT, finish, respawn;
+  - fires `ArenaFx` to every client;
+  - one table per fighter: `{ hp, state = "Ready" | "Hit" | "Block" | "Dodge" | "Out", outUntil, streak, ... }`.
+- `ArenaBots.luau`:
+  - 4-6 bots on the block, each with a name and a level 1-5;
+  - a state machine: Idle, Approach, Circle, Attack (a combo or a kick), Block (when the target winds up; the chance grows with the level), Dodge, Retreat at low HP;
+  - each level's reaction time is 0.45 s down to 0.18 s;
+  - bots attack only someone who has hit them or the marked "FIGHT ME" newcomer, never two bots on one newcomer;
+  - a bot fills in when there are fewer than 3 opponents near a player.
+- `ArenaLesson.luau`:
+  - COACH BONES and the 6 steps (section 3);
+  - per-step checks on the combat events;
+  - a step skips after 20 s (GUIDE_FAST);
+  - a returning player who finished it starts on the block, with a REPLAY LESSON sign.
+- `ArenaProgress.luau`:
+  - profile fields **added** to the `ProgressService` profile: `arenaKOs`, `arenaFinishers`, `arenaBestStreak`, `arenaLesson`, `arenaBelts`;
+  - the leaderboard (an OrderedDataStore of KOs, global top 10 on a board at the spawn);
+  - awarding badges through `Badges.luau` (new keys, id 0 until the owner sends them).
+- `ArenaBelt.luau`:
+  - the first KO when nobody has the belt gives it;
+  - a KO of the holder moves it;
+  - a gold belt on the waist, a gold marker over the head (BillboardGui, always on top, max distance 400);
+  - a toast "X TOOK THE BELT".
+- `ArenaStreak.luau`:
+  - the streak counter;
+  - at 5, ON FIRE: a fire emitter on the head and the name tag gold-orange for others; it ends at your OUT.
+
+**Client, `StarterPlayerScripts/StarterPlayerScripts/Client/Arena/`:**
+- `ArenaHud.luau`:
+  - your HP bar;
+  - the streak counter;
+  - the 5 big buttons on touch (PUNCH big, KICK, GRAB, BLOCK hold, DODGE) in the bottom-right arc, the thumb's place;
+  - the keyboard and pad bindings;
+  - nothing else in a fight.
+- `ArenaAnim.luau`: the procedural moves (section 4).
+- `ArenaFxClient.luau`:
+  - the hit spark and screen shake (reuse `FeelV2`/`FxController` bits);
+  - the bruise decal stage on a face at 66/33 HP;
+  - the stars over an OUT body;
+  - the KO card and its X-ray replay.
+- `ArenaLessonUi.luau`: the coach's big line and the step ticks.
+
+**Badges (the owner makes 5 on the Creator Hub and sends the ids):**
+- SCHOOLED (finish Coach Bones' lesson)
+- OUT COLD (your first KO on the block)
+- NO GETTING UP (finish someone before they get up)
+- ON FIRE (5 KOs in a row)
+- BELT HOLDER (take the belt)
+
+**Analytics** (`Funnels` + `SessionStats`, read by `tools/live_kpis.luau`):
+- the funnel: join, lesson start, lesson done, first KO, first finisher, 5-min, streak 5;
+- `stage` reused for that.
+
+## 6. The build order and the budget (about 5 hours; each block ends compiled, committed and pushed)
+
+| # | Block | Est. | When it is done |
+|---|---|---|---|
+| 1 | Mode switch, the block map (City), spawns, ArenaHud with the 5 buttons, ArenaCombat (punch, kick, block, dodge, HP, regen), ArenaAnim for punch, kick and block | 75 min | The owner can fight a standing bot on a phone |
+| 2 | OUT, get-up, STOMP and FINISH, grab and SLAM into a real ragdoll, respawn, the KO card with X-ray (reuse), hit fx | 60 min | **OWNER TEST 1** (5 min, 2 clients in Studio): punch, kick, slam, KO, card, finish |
+| 3 | ArenaBots (levels, block, dodge, fill rule), the FIGHT ME marker for newcomers | 50 min | Alone on a server, there is always a fight |
+| 4 | ArenaLesson with Coach Bones (6 steps, skips, returning players skip it) | 40 min | The first 70 s work with no help |
+| 5 | Streak and ON FIRE, the belt, the leaderboard, badges, profile fields, the analytics funnel | 45 min | **OWNER TEST 2** (5 min): lesson, then block, then streak, then belt |
+| 6 | Christmas on the block (`ChristmasService` snow and hats), Config clean-up, the store text in `STORE_TEXT.md`, the thumbnail shot staged in Studio (an impact frame at the camera: fist on face, cap flying, snow; the owner exports it), the final compile of every changed script | 30 min | "Klar: tryk Alt+P"; the owner sets the title, description and thumbnail, then runs ads |
+
+**If a block runs over:** cut from the bottom of section 7, never skip owner tests 1 and 2.
+
+## 7. Cut list (out of this run, in this order if time is short)
+
+1. The 2v2 and 3v3 PIT queue (only the open block in v1).
+2. The gift timer (v1.1).
+3. Bruise decals (keep the stars and the X-ray).
+4. The leaderboard board (keep the badges).
+5. Bot levels 4-5 (keep 1-3).
+
+**Never cut:**
+- the lesson;
+- the 5 moves;
+- OUT, finish and the X-ray KO card;
+- bots;
+- streak fire;
+- the belt;
+- phone controls.
+
+## 8. Ads-ready checklist (all yes before money is spent)
+
+- [ ] **Phone:** every move is reachable with the right thumb; the HP and streak are readable; 40+ fps on a mid phone with 8 fighters (the FULL_SERVER_FX budgets stay on).
+- [ ] **The first 70 s:** the lesson finishes without help (owner test 2).
+- [ ] **Alone on a server:** bots give a fight within 10 s.
+- [ ] **No script errors in the console** in owner tests 1 and 2.
+- [ ] **Store:** title, icon, thumbnail, short honest description, maturity Mild (all ages), and server size 12.
+- [ ] **Old players** keep their saves (fields only added).
+- [ ] **KPIs after 3 h live** (`tools/live_kpis.luau`): gone < 30 s under 10 %, lesson done 70 %+, median 6+ min. Then scale the ads.
+
+## 9. Honest risks
+- **No Play by Claude:** the feel (timing, reach, the animations) is only right after the owner's two tests. Budget 15 minutes after each for tuning numbers in Config.
+- **Procedural animations look simpler than Square Up's hand-made ones.** The ragdoll KO and the X-ray are where we beat them; v1.1 can add real animations.
+- **Creator Store models (court, hoops):** the owner must save the place after they go in, or they are lost.
