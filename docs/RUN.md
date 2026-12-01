@@ -42,7 +42,12 @@ This file replaces every earlier order:
 
 ## 1. THE ORDER (work strictly top to bottom; the first item not DONE is NOW; nothing else is worked on)
 
-### 0. NOW (owner 1 Dec, wins over every item below): SESSION TIME, `docs/SESSION_TIME_PLAN.md`
+### 0. NOW (owner 1 Dec "all in on Ragdoll Arena, new everything"): `docs/ARENA_PLAN.md`
+- Its phases A to D, top to bottom.
+- Phase A must be fun before anything else.
+- The rules are those of SESSION_TIME_PLAN (below).
+
+### 0b. (rules and KPIs only; its lab phases are replaced by the arena) SESSION TIME, `docs/SESSION_TIME_PLAN.md`
 - Run its phases top to bottom, under its own rules: no reviewer subagents, a feature freeze, and one measured change per publish.
 - Measure with `tools/live_kpis.luau`.
 - The items below wait until its phase 3 decision is made.
