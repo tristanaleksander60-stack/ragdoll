@@ -314,3 +314,115 @@ The key is J, the pad's DPad Up, or the phone's camera button left of FISTS (a r
 ## 9. The court ring (the main fight spot, from the screenshots' genre look, our own paint)
 - In the middle of the schoolyard court: a big circle, about 40 studs across, with a thick red band (#E23B3B), a white inner line, and yellow dashed lane marks pointing in.
 - At the ring's edge: benches, a decorated Christmas tree, and a SANTA NPC (level 99) who gives the daily gift (GIFT menu).
+
+---
+
+## 10. SQUARED UP: the one state that runs the game (owner 1 Dec, from the genre's screenshots)
+Every player is either **RELAXED** (fists down) or **SQUARED UP** (fists up). This replaces the "fists down = safe" rule in 1b and 3.
+
+| | RELAXED | SQUARED UP |
+|---|---|---|
+| Enter | spawn, respawn, after the lesson; **1 / DPad Right / the FISTS button** while squared up; or auto-relax after 6 s with no attack given or taken and no input held | **1 / DPad Right / the FISTS button**, any attack input (punch, kick, elbow, slam), or **being hit by anyone (AUTO SQUARE UP)**: the hit lands in full, then you are squared up at once, so you can answer |
+| Body | the normal Roblox walk and idle; jump on | the fighting stance (procedural: elbows in, fists at the chin, knees bent 15 degrees, a slight bounce of 0.08 studs at 1.6 Hz); jump off |
+| Speed | walk 16, run 24 (Shift/L3) | walk 11, run 18; strafing (the body faces the camera's look direction, `AutoRotate` off, the root turned each frame toward the camera's flat look, 720 degrees/s) |
+| Camera | third person, Roblox default | third person over the shoulder (`Humanoid.CameraOffset` 1.6 right, 0.4 up), or first person if V |
+| Can hit | no (an attack input squares you up first; that same input then fires on the next frame) | yes |
+| Can be hit | **yes, by a squared-up player** (FFA); bots only start on squared-up targets but answer any hit; never with a rookie shield or a spawn shield | yes |
+| HUD | the left menu (SHOP, BAG, DAILY, PARTY, THE PIT) and the top spin bar are shown | **the left menu slides out left** (0.25 s, Quad Out) and the spin bar fades; only these stay: the HP and stamina bars, the move hints, the camera button (J), the FISTS button, the VIEW chip and the cash amount; on a phone the 6 fight buttons slide in from the right (0.2 s) |
+| Name tag | `[LV] NAME` | `[LV] NAME` and a 5-segment HP bar (the HP bar shows only when squared up or hurt) |
+
+- **Server truth:** the player attribute `Squared` (bool) is set only by the server (from an intent or a hit). The client predicts the stance at once on an input and corrects on the attribute.
+- **Sounds:** squaring up = a short fabric whip; relaxing = a soft exhale.
+
+## 11. The menus (RELAXED only; left edge, stacked, 84 px icons with a label under; a "<" tab hides them all)
+| Icon | Opens | v1 |
+|---|---|---|
+| SHOP (a cash stack; a red count badge on a new item) | section 12 | yes |
+| BAG (a backpack) | owned items, tap to equip | yes |
+| DAILY (a gift box; a "READY" or "1:29" chip) | playtime gifts, the group reward, the advent calendar (`AdventService`, reskinned) | yes |
+| PARTY (two faces, key P) | invite friends | v1.1 (shows SOON) |
+| THE PIT (a ring, a NEW tag) | ranked queue | v1.1 (shows SOON) |
+
+- **Top-middle:** `$459` (big, with a cash icon), and under it "NEXT GIFT 1:29" with a gold progress bar.
+- **World marker:** floating gloves with "1V1" over THE PIT's entrance (SOON in v1).
+- **Toasts, top-right:** "ZAY TOOK THE BELT" with a belt icon; "NAME IS ON FIRE".
+
+## 12. The shop (cash cosmetics; our own look: a dark X-ray-film frame, bone-white edges, cyan glow lines)
+Tabs down the left: **GLOVES · KO FX** (v1), then **SLAMS · EMOTES** (v1.1), and **PASSES** (Robux).
+
+Each card:
+- a rounded frame by rarity (common grey, rare blue, epic purple, legendary gold with a crown);
+- the item picture;
+- the NAME in big white;
+- a one-line effect;
+- a price button: gold with "$900", green "EQUIP" when owned, grey "EQUIPPED".
+
+| Tab | v1 items (cash) | Effect |
+|---|---|---|
+| GLOVES | Tape (free), Red $500, Ice $1,500, Gold $8,000, X-Ray (glowing cyan bones) $20,000 | the hands' colour and material and a tape wrap (welded parts on the hands only) |
+| KO FX | Stars (free), Bone Burst $900 (bone pieces fly out), Flatline $3,000 (a heart-monitor line over the body), Bell $20,000 (a bell rings, a ring of light) | plays at the victim on your KOs |
+| PASSES | VIP (existing pass: x1.5 cash, a VIP tag) | Robux, through `Purchases` |
+
+The cash rate is about $100/min with KOs, so the first buy comes at about 5 min.
+
+## 13. Rewards
+- **JOIN THE GROUP:** a card in DAILY: "JOIN THE GROUP · FREE CANDY GLOVES" with a green JOIN button.
+  - It opens `GroupService:PromptJoinAsync`.
+  - The server checks `player:IsInGroupAsync(Config.GROUP_ID)` on join and every 60 s while the card is open.
+  - The reward (the Candy Cane gloves and $500) is given once (a profile flag `arenaGroupReward`).
+  - Roblox allows rewarding a group join. A like or favourite is never rewarded.
+  - The owner sends `GROUP_ID`; while it is 0 the card is hidden.
+- **CODES:** RAGDOLLFIGHTS ($500), BONES ($250), and GROUPFIGHT (for group members only, $1,000 + a tag). Use the existing codes system.
+- **PLAYTIME GIFTS:** at 2, 5, 10, 15 and 25 min of play this visit: cash, then a glove, then a KO FX.
+- **ADVENT:** reuse `AdventService`; milestones at 10, 20 and 30 doors (gloves, a KO FX, the X-Ray gloves).
+
+## 14. What is guaranteed, and what is not (the owner asked for a 10/10 guarantee)
+**Guaranteed by this spec and plan:**
+- every button, state, number and screen is decided (no design guessing in the build);
+- the v1 scope below fits about 5 hours;
+- server-authoritative;
+- saves only added to;
+- phone first;
+- no compile errors.
+
+**Not guaranteeable by Claude:**
+- **"Feels 10/10"** needs play: the owner's 2 tests and Config tuning after them.
+- **"Looks 10/10" at the genre leaders' level** needs hand-made art: textured frames, rendered item pictures and hand-keyed animations.
+
+v1 uses:
+- the UI kit and drawn icons;
+- `generate_texture` for 2-3 frame textures;
+- procedural animations;
+- Creator Store props.
+
+The look is clean and consistent, not their art level.
+
+**The fastest path to their level after v1:**
+1. An animation pack for the 7 moves (the biggest single upgrade).
+2. Rendered shop pictures.
+3. 3 frame textures by a UI artist.
+
+**v1 (the 5 hours):**
+- the lesson;
+- RELAXED/SQUARED UP with auto square-up;
+- the 7 moves;
+- OUT, the X-ray KO card, finish, respawn;
+- bots;
+- the rookie shield;
+- streak, bounty and the belt;
+- cash, level and rank;
+- the HUD with menus that hide;
+- SHOP (GLOVES, KO FX, PASSES);
+- DAILY (playtime gifts, the group reward, advent reuse);
+- badges;
+- codes;
+- Christmas on the block;
+- the store text.
+
+**v1.1 (the next run):**
+- THE PIT ranked (1v1 with bot fill);
+- PARTY;
+- BONE CAM;
+- the SLAMS and EMOTES tabs;
+- a spin wheel;
+- quests.

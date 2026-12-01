@@ -195,6 +195,7 @@ Search Roblox for the name before it goes live; if a big game owns it, use "Ragd
 | 3 | ArenaBots (levels, block, dodge, fill rule), the FIGHT ME marker for newcomers | 50 min | Alone on a server, there is always a fight |
 | 4 | ArenaLesson with Coach Bones (6 steps, skips, returning players skip it) | 40 min | The first 70 s work with no help |
 | 5 | Streak and ON FIRE, the belt, the leaderboard, badges, profile fields, the analytics funnel | 45 min | **OWNER TEST 2** (5 min): lesson, then block, then streak, then belt |
+| 5b | RELAXED/SQUARED UP with auto square-up and the hiding menus (ARENA_SPEC 10, 11); SHOP with GLOVES, KO FX and PASSES (12); DAILY with playtime gifts, the group reward and advent reuse; codes (13) | 40 min | part of OWNER TEST 2 |
 | 6 | Christmas on the block (`ChristmasService` snow and hats), Config clean-up, the store text in `STORE_TEXT.md`, the thumbnail shot staged in Studio (an impact frame at the camera: fist on face, cap flying, snow; the owner exports it), the final compile of every changed script | 30 min | "Klar: tryk Alt+P"; the owner sets the title, description and thumbnail, then runs ads |
 
 **If a block runs over:** cut from the bottom of section 7, never skip owner tests 1 and 2.
