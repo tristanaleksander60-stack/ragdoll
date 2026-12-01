@@ -42,6 +42,11 @@ This file replaces every earlier order:
 
 ## 1. THE ORDER (work strictly top to bottom; the first item not DONE is NOW; nothing else is worked on)
 
+### 0. NOW (owner 1 Dec, wins over every item below): SESSION TIME, `docs/SESSION_TIME_PLAN.md`
+- Run its phases top to bottom, under its own rules: no reviewer subagents, a feature freeze, and one measured change per publish.
+- Measure with `tools/live_kpis.luau`.
+- The items below wait until its phase 3 decision is made.
+
 **SETTINGS CHECK (29 Nov):** in the start place: StreamingIntegrityMode PauseOutsideLoadedArea -> MinimumRadiusPause (froze players driving into unloaded ground), StreamingMinRadius 64 -> 128 (target 700 from earlier). Checked fine: StreamOutBehavior Default, ScreenOrientation LandscapeSensor, test hooks off, DepthOfField off. The multiplayer place file needs the same Workspace streaming values (700 / 128 / MinimumRadiusPause) if it is not published from this file. Creator Hub: private servers are off (createVipServersAllowed false).
 **DISLIKE HUNT (29 Nov, 200-220 visits):** script errors only on <= 0.80.7 (0 errors in ~55 visits from 0.80.8); every Robux window is opened by the player (paid vehicles now say "Get pass to drive"); nobody bought anything in 200 visits. Left: phone stutter (fps p5 ~10), the 16+ rating, the old description.
 **STORE PAGE (read 29 Nov via the public APIs):** the age rating still shows "Maturity: Mild • Ages 16+" (descriptors: blood light/unrealistic, fear occasional/mild, violence repeated/mild) = most ragdoll players (under 16) cannot see or join it; the owner fixes this on the Creator Hub (Maturity questionnaire / age setting). Likes 27 up / 17 down = 61% (the leaders ~85-90%). The description promises tornado, tsunami, meteors, T-Rex, dragon, shark, UFO, tank, map/weather/time: many are paid events; promise only what a new player gets free.
