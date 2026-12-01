@@ -363,14 +363,17 @@ function ChristmasService.dress(body: Model)
 		if mesh and mesh:IsA("BasePart") then
 			local copy = mesh:Clone()
 			copy.Name = "Hat"
-			local k = (w * 1.45) / math.max(mesh.Size.X, 0.01)
+			-- (XMAS_FIT, owner 1 Dec "the scarf and Santa hat must fit them better": measured on the BODY_LEADER head in Edit: 1.45 sat
+			-- too big and high; 1.28 wide, a little forward, sits on the head with the brim at the forehead)
+			local fit = (require(Shared:WaitForChild("Config")) :: any).XMAS_FIT == true
+			local k = (w * (if fit then 1.28 else 1.45)) / math.max(mesh.Size.X, 0.01)
 			copy.Size = mesh.Size * k
 			copy.Anchored = false
 			copy.CanCollide = false
 			copy.CanQuery = false
 			copy.CanTouch = false
 			copy.Massless = true
-			copy.CFrame = head.CFrame * CFrame.new(0, top + copy.Size.Y * 0.12, 0.05)
+			copy.CFrame = head.CFrame * (if fit then CFrame.new(0, top + copy.Size.Y * 0.05, 0.08) else CFrame.new(0, top + copy.Size.Y * 0.12, 0.05))
 			local weld = Instance.new("WeldConstraint")
 			weld.Part0 = head
 			weld.Part1 = copy
@@ -393,10 +396,21 @@ function ChristmasService.dress(body: Model)
 		local scarf = Instance.new("Model")
 		scarf.Name = "XmasScarf"
 		scarf:SetAttribute("Worn", true)
+		if (require(Shared:WaitForChild("Config")) :: any).XMAS_FIT then
+			-- (XMAS_FIT: the wrap was a Block turned on its side: a flat upright slab across the face, a red "T". Now a ring
+			-- (a cylinder standing up) round the neck, where the head meets the torso, as wide as the head, and a tail that
+			-- hangs down the chest; measured in Edit on the BODY_LEADER body.)
+			local hw = head.Size.X
+			local neckY = torso.CFrame:PointToObjectSpace(head.Position - head.CFrame.UpVector * head.Size.Y / 2).Y
+			local neck = CFrame.new(0, neckY - 0.05, 0)
+			wearable(scarf, torso, "Wrap", Vector3.new(0.34, hw * 1.02, hw * 1.02), neck * UP, RED, Enum.PartType.Cylinder)
+			wearable(scarf, torso, "Tail", Vector3.new(0.3, 1.0, 0.1), neck * CFrame.new(hw * 0.22, -0.55, -hw * 0.5 - 0.02) * CFrame.Angles(math.rad(-6), 0, math.rad(6)), RED)
+		else
 		local sw = torso.Size.X
 		local neck = CFrame.new(0, torso.Size.Y / 2 + 0.05, 0)
 		wearable(scarf, torso, "Wrap", Vector3.new(0.38, sw * 0.62, sw * 0.62), neck * UP, RED)
 		wearable(scarf, torso, "Tail", Vector3.new(0.26, 0.9, 0.08), neck * CFrame.new(sw * 0.18, -0.5, -torso.Size.Z / 2 - 0.06), RED)
+		end
 		scarf.Parent = body
 	end
 end

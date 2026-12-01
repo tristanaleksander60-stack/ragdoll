@@ -2062,6 +2062,39 @@ local GAME_MOOD_LEGS = (require(script.Parent.Parent:WaitForChild("Config")) :: 
 local KNEEL_MOODS: { [string]: boolean } = { Mourn = true, CPR = true, CPRFast = true, CPRSlam = true, CPROne = true, Check = true, Breath = true, WrapHigh = true, WrapMid = true, WrapLow = true }
 local KNEEL_DROP = 1.3 -- studs the pelvis goes down for a kneel (the knee on the ground)
 local KNEEL_FWD = 2.6 -- (CPR_KNEEL_FWD) studs the pelvis slides back as it kneels: the lift goes that far towards the chest
+-- (KNEEL_GROUND, owner 1 Dec "when they kneel they are a little in the air": KNEEL_DROP is one fixed number, but the kneel
+-- pose and the BODY_LEADER legs leave the knees and shins above the floor. While it kneels, the lowest point of its legs is
+-- measured against the ground and the lift goes down by that gap (eased, at most KNEEL_EXTRA_MAX), and back up when it
+-- presses into the floor: the knee rests on the ground whatever the legs' length.)
+local GAME_KNEEL_GROUND = (GameConfig :: any).KNEEL_GROUND == true
+local KNEEL_EXTRA_MAX = 1.6
+local KNEEL_LEGS = { "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot", "LeftUpperLeg", "RightUpperLeg" }
+local function kneelExtra(rig: any, groundY: number, dt: number, on: boolean): number
+	if not GAME_KNEEL_GROUND then
+		return 0
+	end
+	local extra = rig.kneelExtra or 0
+	if not on then
+		extra = math.max(0, extra - dt * 3)
+		rig.kneelExtra = if extra > 0 then extra else nil
+		return extra
+	end
+	local lowest = math.huge
+	for _, name in KNEEL_LEGS do
+		local p = rig.model:FindFirstChild(name)
+		if p and p:IsA("BasePart") then
+			local cf, s = p.CFrame, p.Size
+			local half = 0.5 * (math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z)
+			lowest = math.min(lowest, p.Position.Y - half)
+		end
+	end
+	if lowest < math.huge then
+		local gap = lowest - groundY - 0.05
+		extra = math.clamp(extra + gap * math.min(1, dt * 4), 0, KNEEL_EXTRA_MAX)
+	end
+	rig.kneelExtra = extra
+	return extra
+end
 -- (F72: how far a body-sized box (2.2 wide, knee to chest) can go in this direction before it meets something solid
 -- that is not a ragdoll; the look-ahead grows with the speed. math.huge = clear.)
 local function clearAhead(rig: Rig, direction: Vector3, groundY: number, reach: number): number
@@ -2855,12 +2888,13 @@ local function update(dt: number)
 								x, z = base.X + fwd.X * e, base.Z + fwd.Z * e
 							end
 						end
-						rig.lift.Position = Vector3.new(x, moodRig.kneelGround + rig.standOffset - KNEEL_DROP * e, z)
+						rig.lift.Position = Vector3.new(x, moodRig.kneelGround + rig.standOffset - KNEEL_DROP * e - kneelExtra(rig, moodRig.kneelGround, 1 / 30, w >= 1) * e, z)
 						moodRig.kneelSet = w > 0 or nil
 						if w <= 0 then
 							moodRig.kneelGround = nil
 							moodRig.kneelBase = nil
 							moodRig.kneelFwd = nil
+							(rig :: any).kneelExtra = nil -- (KNEEL_GROUND: measured again at the next kneel)
 						end
 					end
 				end
@@ -2900,12 +2934,13 @@ local function update(dt: number)
 				kr.kneelW2 = math.min(1, (kr.kneelW2 or 0) + dt / 0.5)
 				local e = kr.kneelW2 * kr.kneelW2 * (3 - 2 * kr.kneelW2)
 				local lp = rig.lift.Position
-				rig.lift.Position = Vector3.new(lp.X, kr.kneelGround2 + rig.standOffset + WALK_HOVER * (1 - e) - KNEEL_DROP * e, lp.Z)
+				rig.lift.Position = Vector3.new(lp.X, kr.kneelGround2 + rig.standOffset + WALK_HOVER * (1 - e) - KNEEL_DROP * e - kneelExtra(rig, kr.kneelGround2, dt, kr.kneelW2 >= 1) * e, lp.Z)
 			else
 				if kr.kneelHold then
 					kr.kneelHold = nil
 					kr.kneelGround2 = nil
 					kr.kneelW2 = nil
+					kr.kneelExtra = nil -- (KNEEL_GROUND)
 				end
 				updateMoving(rig, dt)
 			end
