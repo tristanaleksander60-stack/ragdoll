@@ -74,7 +74,8 @@ T.CAMERA_OFFSET = Vector3.new(1.6, 0.4, 0)
 
 -- Stamina (spec 1)
 T.STAMINA = 10
-T.STAMINA_REFILL = 2 -- per s after 1 s of rest
+T.STAMINA_REFILL = 2 -- per s once STAMINA_DELAY s pass with nothing spending it (empty to full: 5 s + 1 s)
+T.STAMINA_DELAY = 1 -- s after the last spend
 T.RUN_DRAIN = 1
 T.BLOCK_DRAIN = 0.5
 
@@ -180,19 +181,20 @@ T.COACH = table.freeze({ name = "COACH BONES", level = 60, skin = "D9B38C", top 
 -- `allow` is the one intent the step accepts (client and server; BlockOff is always fine), `btn` the phone button
 -- that stays on screen, `dist` how far in front of the student COACH BONES stands for it (root to root).
 T.LESSON_STEPS = table.freeze({
-	{ id = "Fists", word = "FISTS UP", allow = "Fists", btn = "FISTS", dist = 7, pc = "[ 1 ]", pad = "[ D-PAD \u{2192} ]", phone = "TAP FISTS" },
-	{ id = "Punch", word = "PUNCH", allow = "Punch", btn = "PUNCH", dist = 4, pc = "[ LMB ]", pad = "[ R2 ]", phone = "TAP PUNCH", need = 3 },
-	{ id = "Block", word = "BLOCK", allow = "BlockOn", btn = "BLOCK", dist = 4, pc = "[ HOLD RMB ]", pad = "[ HOLD L2 ]", phone = "HOLD BLOCK", need = 2 },
-	{ id = "Dodge", word = "DODGE", allow = "Dodge", btn = "DODGE", dist = 5, pc = "[ SPACE ]", pad = "[ A ]", phone = "TAP DODGE" },
-	{ id = "Kick", word = "KICK", allow = "Kick", btn = "KICK", dist = 5, pc = "[ E ]", pad = "[ B ]", phone = "TAP KICK" },
-	{ id = "Elbow", word = "ELBOW", allow = "Elbow", btn = "ELBOW", dist = 3, pc = "[ R ]", pad = "[ X ]", phone = "TAP ELBOW" },
-	{ id = "Slam", word = "SLAM", allow = "Slam", btn = "SLAM", dist = 3, pc = "[ Q ]", pad = "[ Y ]", phone = "TAP SLAM" },
-	{ id = "Finish", word = "FINISH", allow = "Punch", btn = "PUNCH", dist = 3, pc = "[ LMB ON TARGET ]", pad = "[ R2 ON TARGET ]", phone = "TAP PUNCH ON TARGET" },
+	{ id = "Fists", word = "FISTS UP", allow = "Fists", btn = "FISTS", dist = 8, pc = "[ 1 ]", pad = "[ D-PAD \u{2192} ]", phone = "TAP FISTS" },
+	{ id = "Punch", word = "PUNCH", allow = "Punch", btn = "PUNCH", dist = 4.6, pc = "[ LMB ]", pad = "[ R2 ]", phone = "TAP PUNCH", need = 3 },
+	{ id = "Block", word = "BLOCK", allow = "BlockOn", btn = "BLOCK", dist = 4.6, pc = "[ HOLD RMB ]", pad = "[ HOLD L2 ]", phone = "HOLD BLOCK", need = 2 },
+	{ id = "Dodge", word = "DODGE", allow = "Dodge", btn = "DODGE", dist = 5.5, pc = "[ SPACE ]", pad = "[ A ]", phone = "TAP DODGE" },
+	{ id = "Kick", word = "KICK", allow = "Kick", btn = "KICK", dist = 5.5, pc = "[ E ]", pad = "[ B ]", phone = "TAP KICK" },
+	{ id = "Elbow", word = "ELBOW", allow = "Elbow", btn = "ELBOW", dist = 3.5, pc = "[ R ]", pad = "[ X ]", phone = "TAP ELBOW" },
+	{ id = "Slam", word = "SLAM", allow = "Slam", btn = "SLAM", dist = 3.8, pc = "[ Q ]", pad = "[ Y ]", phone = "TAP SLAM" },
+	{ id = "Finish", word = "FINISH", allow = "Punch", btn = "PUNCH", dist = 3.5, pc = "[ LMB ON TARGET ]", pad = "[ R2 ON TARGET ]", phone = "TAP PUNCH ON TARGET" },
 })
 -- FINISH: when the OUT coach is out of stomp reach, walking is allowed and this shows first
 T.LESSON_MOVE = table.freeze({ word = "WALK TO HIM", pc = "[ W A S D ]", pad = "[ LEFT STICK ]", phone = "USE THE JOYSTICK" })
 T.LESSON_STEP_SKIP = 25 -- s (GUIDE_FAST): only repeats the instruction as a hint; a step is done only by doing it
 T.LESSON_FOV = 80 -- the lesson's first-person field of view (so the fists show)
+T.LESSON_CAMERA_OFFSET = Vector3.new(0, 0.15, 0.6) -- the lesson's eye sits a little back, so the fists look smaller (Phase 1)
 T.FIGHT_ME_TIME = 20 -- s RICO walks up to a new player (relaxed, never hitting first)
 T.LESSON_SKIP_AFTER = 3 -- the SKIP button shows after this step
 T.LESSON_WINDUP_PUNCH = 0.6

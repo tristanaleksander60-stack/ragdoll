@@ -69,6 +69,8 @@ local lastPunchEnd = -10
 local queued: string? = nil
 local stamina = T.STAMINA
 local lastServerStamina = T.STAMINA
+local spentAt = -10 -- when a press here last showed its stamina cost
+local runSent = false -- the run state the server knows
 local hp = T.HP
 local ghostHp = T.HP
 local level = 1
@@ -339,6 +341,7 @@ local function doAttack(kind: string)
 		lastPunchEnd = busyUntil
 	end
 	stamina = math.max(0, stamina - m.stamina)
+	spentAt = os.clock()
 	-- auto-face, then the phone's lunge
 	local aim = flatLook()
 	local target = autoTarget()
@@ -402,6 +405,7 @@ local function doDodge()
 	end
 	lastDodge = t
 	stamina -= T.DODGE_COST
+	spentAt = os.clock()
 	if not squared then
 		setSquaredLocal(true)
 	end
@@ -698,8 +702,9 @@ local function buildLesson()
 	lessonFrame = Instance.new("Frame")
 	lessonFrame.Name = "Lesson"
 	lessonFrame.AnchorPoint = Vector2.new(0.5, 0)
-	lessonFrame.Position = UDim2.fromScale(0.5, 0.08)
-	lessonFrame.Size = UDim2.fromScale(0.5, 0.22)
+	-- (high and compact, so COACH BONES' head below it stays clear: Phase 1)
+	lessonFrame.Position = UDim2.fromScale(0.5, 0.025)
+	lessonFrame.Size = UDim2.fromScale(0.42, 0.16)
 	lessonFrame.BackgroundTransparency = 1
 	lessonFrame.Visible = false
 	lessonFrame.Parent = gui
@@ -776,12 +781,13 @@ function ArenaHud.build(): ScreenGui
 	crosshair = Instance.new("Frame")
 	crosshair.AnchorPoint = Vector2.new(0.5, 0.5)
 	crosshair.Position = UDim2.fromScale(0.5, 0.5)
-	crosshair.Size = UDim2.fromOffset(4, 4)
+	crosshair.Size = UDim2.fromOffset(6, 6)
 	crosshair.BackgroundColor3 = Color3.new(1, 1, 1)
 	crosshair.BorderSizePixel = 0
 	crosshair.Visible = false
 	crosshair.Parent = gui
 	corner(crosshair, 1)
+	stroke(crosshair, T.INK, 1.5) -- (a dark ring: readable on snow and sky)
 	toastList = Instance.new("Frame")
 	toastList.AnchorPoint = Vector2.new(1, 0)
 	toastList.Position = UDim2.new(1, -16, 0, 60)
@@ -1100,18 +1106,26 @@ local function frame(dt: number)
 	ghostHp = if ghostHp > hp then math.max(hp, ghostHp - 40 * dt) else hp
 	hpFill.Size = UDim2.fromScale(math.clamp(hp / T.HP, 0, 1), 1)
 	hpGhost.Size = UDim2.fromScale(math.clamp(ghostHp / T.HP, 0, 1), 1)
-	-- stamina: the server's number, minus the run we drain here
+	-- stamina: the server's number is the only truth (it drains the run and the block and refills). A move or a
+	-- dodge pressed here shows its cost at once; within 0.4 s the server's number takes over again. (Phase 1 fix:
+	-- the run used to drain only here, so the bar stayed low whenever the server's number did not change.)
 	local s = tonumber(c:GetAttribute("Stamina")) or lastServerStamina
-	if s ~= lastServerStamina then
+	if s ~= lastServerStamina or os.clock() - spentAt > 0.4 then
 		lastServerStamina = s
 		stamina = s
 	end
-	local moving = h.MoveDirection.Magnitude > 0.1
-	if running and moving and not out then
-		stamina = math.max(0, stamina - T.RUN_DRAIN * dt)
-		if stamina <= 0 then
-			running = false
-		end
+	if running and stamina <= 0 then
+		running = false
+	end
+	local runNow = running and not out and not inLesson
+	if runNow ~= runSent then
+		runSent = runNow
+		ArenaHud.ask("Run", runNow)
+	end
+	-- a block the server dropped (stamina empty) is dropped here too
+	if blocking and stamina <= 0 and c:GetAttribute("Blocking") ~= true and os.clock() - blockPressedAt > 0.5 then
+		blocking = false
+		ArenaAnim.localBlocking = false
 	end
 	stFill.Size = UDim2.fromScale(math.clamp(stamina / T.STAMINA, 0, 1), 1)
 	-- rank pill
@@ -1169,7 +1183,7 @@ local function frame(dt: number)
 		h.AutoRotate = true
 	end
 	-- the over-the-shoulder camera when squared up
-	local want = if squared and not firstPerson then T.CAMERA_OFFSET else Vector3.zero
+	local want = if inLesson then T.LESSON_CAMERA_OFFSET elseif squared and not firstPerson then T.CAMERA_OFFSET else Vector3.zero
 	h.CameraOffset = h.CameraOffset:Lerp(want, math.min(1, dt * 10))
 	crosshair.Visible = not TOUCH and ((squared and not firstPerson) or inLesson)
 	if inLesson then

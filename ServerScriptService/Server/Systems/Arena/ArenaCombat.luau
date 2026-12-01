@@ -48,6 +48,7 @@ export type Fighter = {
 	lastActive: number,
 	lastDamageAt: number,
 	lastStaminaUse: number,
+	running: boolean, -- the player holds RUN (the "Run" intent); it drains stamina while the body moves
 	lastHitBy: any?,
 	lastHitAt: number,
 	hitTimes: { number },
@@ -447,8 +448,16 @@ local function limp(f: Fighter, on: boolean)
 		if flat.Magnitude < 0.1 then
 			flat = Vector3.new(0, 0, -1)
 		end
+		-- (Phase 1: stand on the real floor under the body at the rig's own standing height, not "lying height + 3"
+		-- in the air; the clients' GetUp pose starts in a low crouch, so the body is seen rising, not popping up)
 		local ground = (ArenaCombat.points and ArenaCombat.points.ground or 0) :: number
-		local y = math.max(pos.Y, ground) + 3
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = { f.model }
+		local hit = workspace:Raycast(pos + Vector3.new(0, 3, 0), Vector3.new(0, -12, 0), rp)
+		local floorY = if hit then hit.Position.Y else ground
+		local stand = if h.HipHeight > 0.1 then h.HipHeight + f.root.Size.Y / 2 else 3
+		local y = floorY + stand + 0.05
 		f.root.AssemblyLinearVelocity = Vector3.zero
 		f.root.AssemblyAngularVelocity = Vector3.zero
 		f.root.CFrame = CFrame.lookAt(Vector3.new(pos.X, y, pos.Z), Vector3.new(pos.X, y, pos.Z) + flat.Unit)
@@ -489,7 +498,7 @@ local function newFighter(model: Model, humanoid: Humanoid, root: BasePart, play
 		level = if bot then (bot.level or 1) else 1,
 		hp = T.HP, stamina = T.STAMINA, squared = false, blocking = false, blockAt = 0, blockUntil = 0,
 		iframesUntil = 0, stunUntil = 0, busyUntil = 0, lastDodge = -10, combo = 0, lastPunchEnd = -10, token = 0,
-		state = "Ready", outUntil = 0, lastActive = now(), lastDamageAt = -10, lastStaminaUse = -10,
+		state = "Ready", outUntil = 0, lastActive = now(), lastDamageAt = -10, lastStaminaUse = -10, running = false,
 		lastHitBy = nil, lastHitAt = -10, hitTimes = {}, streak = 0, rookieUntil = 0, shieldUntil = 0,
 		coachOf = nil, student = false, limp = false, sockets = {}, motors = {}, collide = {}, tag = nil, moving = false, lastMove = nil,
 	}
@@ -1264,7 +1273,7 @@ end
 
 function ArenaCombat.setBlock(f: Fighter, on: boolean)
 	if on then
-		if not canAct(f) or f.busyUntil > now() + 0.05 then
+		if not canAct(f) or f.busyUntil > now() + 0.05 or f.stamina <= 0 then
 			return
 		end
 		if not f.squared then
@@ -1328,6 +1337,8 @@ function ArenaCombat.intent(player: Player, kind: string, arg: any)
 		ArenaCombat.dodge(f, aim)
 	elseif kind == "Fists" then
 		ArenaCombat.toggleFists(f)
+	elseif kind == "Run" then
+		f.running = arg == true and f.stamina > 0
 	end
 end
 
@@ -1439,13 +1450,31 @@ local function tick(dt: number)
 				f.hp = math.min(T.HP, f.hp + T.REGEN * dt)
 				changed = true
 			end
-			if f.stamina < T.STAMINA and t - f.lastStaminaUse >= 1 then
-				f.stamina = math.min(T.STAMINA, f.stamina + T.STAMINA_REFILL * dt)
+			-- stamina (Phase 1 fix): one server number. The run drains here now (it used to drain only on the client,
+			-- so the bar never refilled there), a held block drains and an empty one drops, and the refill starts
+			-- STAMINA_DELAY s after the last spend while nothing is spending it (no run, block, move or hitstun).
+			local v = f.root.AssemblyLinearVelocity
+			local runningNow = f.running and Vector3.new(v.X, 0, v.Z).Magnitude > 3
+			if runningNow then
+				f.stamina = math.max(0, f.stamina - T.RUN_DRAIN * dt)
+				f.lastStaminaUse = t
 				changed = true
+				if f.stamina <= 0 then
+					f.running = false
+				end
 			end
 			if f.blocking then
 				f.stamina = math.max(0, f.stamina - T.BLOCK_DRAIN * dt)
 				f.lastStaminaUse = t
+				changed = true
+				if f.stamina <= 0 then
+					f.blocking = false -- (no free endless block)
+				end
+			end
+			local spending = runningNow or f.blocking or t < f.busyUntil or t < f.stunUntil
+			if f.stamina < T.STAMINA and not spending and t - f.lastStaminaUse >= T.STAMINA_DELAY then
+				f.stamina = math.min(T.STAMINA, f.stamina + T.STAMINA_REFILL * dt)
+				changed = true
 			end
 			if f.squared and not f.blocking and not f.coachOf and not f.student and t - f.lastActive >= T.AUTO_RELAX and t - f.lastDamageAt >= T.AUTO_RELAX then
 				ArenaCombat.setSquared(f, false)
