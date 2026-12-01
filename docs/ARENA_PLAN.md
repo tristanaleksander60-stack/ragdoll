@@ -44,7 +44,7 @@ The goal: one build session (the owner's 5-hour credit window) ends with a versi
 | Phone | 5 big fight buttons + a FISTS toggle + RUN | | | | | | | |
 
 **Into v1 from this:**
-- **FISTS UP/DOWN:** fists down, you cannot be targeted by bots and you deal no damage; your name tag shows "chilling". You can still be hit by players with fists up? No: v1 only hits fighters with fists up, so chilling is safe. A newcomer starts with fists up after the lesson.
+- **FISTS UP/DOWN:** with fists down you deal no damage and nobody (bot or player) can hit you; your name tag shows "chilling". Only fighters with fists up hit each other. A newcomer starts with fists up after the lesson.
 - **CASH:** KOs drop the victim's cash bag, 10 % of their cash, at least 5. Show it on the HUD. In v1 it buys only cosmetics (gloves, colours) at a stand on the block. Profile field `arenaCash`.
 - **BOUNTY:** a streak of 3+ puts "BOUNTY $50 × streak" over the head; whoever ends it collects it. (ON FIRE stays at 5 as the visual.)
 - **VIEW:** V/R3 toggles first person (`LockFirstPerson` off, CameraMinZoomDistance) and third person. Third person is the default on phones.
