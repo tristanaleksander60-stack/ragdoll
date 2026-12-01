@@ -17,8 +17,17 @@ local ArenaData = require(script.Parent:WaitForChild("ArenaData"))
 
 local ArenaBoneCam = {}
 
+-- (phase 6) RECORDING IMMUNITY: a recorder cannot hit or be hit (ArenaBoneCam.blocks, chained into
+-- ArenaCombat.extraBlock by ArenaMain; attack/block/dodge refuse `f.recording` in ArenaCombat). A recording starts
+-- only relaxed, on your feet, outside THE PIT and CAM_QUIET s after your last hit given or taken; the recorder stays
+-- visible in the world. Each repeat of an event kind scores x CAM_DIMINISH less; every different kind adds
+-- CAM_VARIETY_STEP to the intensity; the multiplier stays within 1.0x-3.0x. The post pays at most CAM_CASH_MAX.
+
 type Fighter = ArenaCombat.Fighter
-type Rec = { start: number, views: number, look: Vector3?, fov: number, recent: { number } }
+type Rec = {
+	start: number, views: number, look: Vector3?, fov: number, recent: { number },
+	counts: { [string]: number }, kinds: number, breakdown: { [string]: number },
+}
 
 local recs: { [Player]: Rec } = {}
 local lastPost: { [Player]: number } = {}
@@ -94,14 +103,28 @@ function ArenaBoneCam.event(pos: Vector3, kind: string)
 			end
 		end
 		r.recent = keep
-		local mult = 1 + math.min(T.CAM_INTENSITY_MAX, #keep * T.CAM_INTENSITY_STEP)
+		-- variety: a new kind in this recording
+		local seen = r.counts[kind] or 0
+		if seen == 0 then
+			r.kinds += 1
+		end
+		r.counts[kind] = seen + 1
+		local mult = 1 + math.min(T.CAM_INTENSITY_MAX, #keep * T.CAM_INTENSITY_STEP + (r.kinds - 1) * T.CAM_VARIETY_STEP)
 		if (T.CAM_KO_KINDS :: any)[kind] then
 			mult *= T.CAM_CARD
 		end
+		mult = math.min(mult, 1 + T.CAM_INTENSITY_MAX) -- (1.0x-3.0x)
+		-- diminishing returns for the same thing again and again
+		local fresh = math.max(T.CAM_DIMINISH_MIN, T.CAM_DIMINISH ^ seen)
 		table.insert(r.recent, t)
-		local add = math.floor(base * mult + 0.5)
+		local add = math.floor(base * mult * fresh + 0.5)
+		if add <= 0 then
+			continue
+		end
 		r.views += add
-		ArenaCombat.send(p, "CamScore", { views = r.views, add = add, label = (T.CAM_LABELS :: any)[kind] or kind, x = mult })
+		local label = (T.CAM_LABELS :: any)[kind] or kind
+		r.breakdown[label] = (r.breakdown[label] or 0) + add
+		ArenaCombat.send(p, "CamScore", { views = r.views, add = add, label = label, x = math.floor(mult * 10) / 10 })
 	end
 end
 
@@ -145,7 +168,7 @@ end
 ------------------------------------------------------------------------------------------------
 -- hooks (ArenaMain chains them)
 
-local HEAVY = { Punch3 = true, Kick = true, Elbow = true, Slam = true }
+local HEAVY = { Punch3 = true, Kick = true, Elbow = true, Slam = true, Heavy = true, DropKick = true, Grab = true }
 
 function ArenaBoneCam.onLanded(att: Fighter, vic: Fighter, move: string, blocked: boolean, parried: boolean)
 	if vic.coachOf or att.coachOf then
@@ -181,7 +204,7 @@ function ArenaBoneCam.onKO(_att: Fighter?, vic: Fighter, move: string)
 		return
 	end
 	local pos = vic.root.Position
-	ArenaBoneCam.event(pos, if move == "Slam" then "slamko" else "ko")
+	ArenaBoneCam.event(pos, if move == "Slam" or move == "Grab" then "slamko" else "ko")
 	if beltMoved then
 		ArenaBoneCam.event(pos, "belt")
 	end
@@ -190,6 +213,32 @@ end
 function ArenaBoneCam.onFinish(_att: Fighter, vic: Fighter)
 	if not vic.coachOf and anyRecording() then
 		ArenaBoneCam.event(vic.root.Position, "finish")
+	end
+end
+
+function ArenaBoneCam.onWall(_att: Fighter, vic: Fighter, pos: Vector3)
+	if not vic.coachOf and anyRecording() then
+		ArenaBoneCam.event(pos, "wall")
+	end
+end
+
+-- RECORDING IMMUNITY: "" = this hit is allowed, else why not
+function ArenaBoneCam.blocks(att: Fighter, vic: Fighter): string
+	if att.recording or vic.recording then
+		return "REC"
+	end
+	return ""
+end
+
+local function setRecording(p: Player, on: boolean)
+	local f = ArenaCombat.ofPlayer(p)
+	if f then
+		f.recording = on
+		if on then
+			f.blocking = false
+			f.running = false
+		end
+		f.model:SetAttribute("Recording", on)
 	end
 end
 
@@ -202,9 +251,10 @@ local function stop(p: Player)
 		return
 	end
 	recs[p] = nil
+	setRecording(p, false)
 	lastPost[p] = now()
 	local views = math.floor(r.views)
-	local cash = if views > 0 then math.ceil(views / T.CAM_VIEWS_PER_CASH) else 0
+	local cash = if views > 0 then math.min(T.CAM_CASH_MAX, math.ceil(views / T.CAM_VIEWS_PER_CASH)) else 0
 	if views > 0 then
 		ArenaData.edit(p, function(rec)
 			rec.views += views
@@ -213,7 +263,14 @@ local function stop(p: Player)
 	if cash > 0 then
 		ArenaCombat.reward(p, cash, 0, "BONE CAM")
 	end
-	ArenaCombat.send(p, "CamPosted", { views = views, cash = cash })
+	local lines = {}
+	for label, n in r.breakdown do
+		table.insert(lines, { label = label, n = n })
+	end
+	table.sort(lines, function(a, b)
+		return a.n > b.n
+	end)
+	ArenaCombat.send(p, "CamPosted", { views = views, cash = cash, lines = lines })
 	ArenaCombat.event(p, "ArenaBoneCam", views, nil)
 end
 
@@ -227,11 +284,26 @@ local function start(p: Player)
 		ArenaCombat.send(p, "CamDenied", { wait = math.ceil(wait) })
 		return
 	end
+	-- only relaxed, on your feet, not in THE PIT, CAM_QUIET s after your last hit given or taken (no escape from a fight)
+	local f = ArenaCombat.ofPlayer(p)
+	local t = now()
+	local why = if not f then "NOT READY"
+		elseif f.state ~= "Ready" then "GET UP FIRST"
+		elseif f.pit then "NOT IN THE PIT"
+		elseif f.squared then "PUT YOUR FISTS DOWN FIRST"
+		elseif t - f.lastDamageAt < T.CAM_QUIET or t - f.lastActive < T.CAM_QUIET or t - f.lastHitAt < T.CAM_QUIET then "WAIT " .. T.CAM_QUIET .. "s AFTER A FIGHT"
+		else ""
+	if why ~= "" then
+		ArenaCombat.send(p, "Toast", { text = why, color = "9AA0AA" })
+		ArenaCombat.send(p, "CamDenied", { why = why })
+		return
+	end
 	local head = headOf(p)
 	recs[p] = {
 		start = now(), views = 0, look = if head then head.CFrame.LookVector else nil,
-		fov = T.CAM_FOV["1"], recent = {},
+		fov = T.CAM_FOV["1"], recent = {}, counts = {}, kinds = 0, breakdown = {},
 	}
+	setRecording(p, true)
 	ArenaCombat.send(p, "CamOn", { max = T.CAM_MAX })
 end
 
@@ -265,7 +337,9 @@ function ArenaBoneCam.start(extra: { [string]: (Player, any) -> () })
 			task.wait(0.5)
 			local t = now()
 			for p, r in recs do
-				if t - r.start >= T.CAM_MAX then
+				-- (a new body, a knock-out or THE PIT ends the recording: the flag lives on the fighter)
+				local f = ArenaCombat.ofPlayer(p)
+				if t - r.start >= T.CAM_MAX or not f or not f.recording or f.state ~= "Ready" then
 					stop(p)
 				end
 			end

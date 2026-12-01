@@ -86,6 +86,32 @@ local function close()
 end
 
 local FX_ICON = { Stars = "\u{2B50}", BoneBurst = "\u{1F9B4}", Flatline = "\u{1F4C8}", Bell = "\u{1F514}" }
+local STYLE_ICON = { Street = "\u{270A}", Boxer = "\u{1F94A}", Kicker = "\u{1F9B6}", Bruiser = "\u{1F4AA}", Ghost = "\u{1F47B}" }
+local PERK_ICON = { PerkPower = "\u{1F4A5}", PerkCrit = "\u{1F3AF}", PerkKnock = "\u{1F4A2}", PerkGuard = "\u{1F6E1}", PerkSurvive = "\u{2764}", PerkRecover = "\u{2795}" }
+
+-- The owner's fightui art (phase 12): an uploaded image id from ArenaTuning.ART, or nil (the emoji fallback shows).
+local function art(key: string?): string?
+	local id = key and (T.ART :: any)[key]
+	return if type(id) == "number" and id > 0 then "rbxassetid://" .. id else nil
+end
+ArenaMenus.art = art
+
+-- what you own and what is in use for an item's kind
+local function ownedOf(kind: string): any
+	return if kind == "glove" then profile.gloves elseif kind == "style" then profile.styles elseif kind == "perk" then profile.perks else profile.kofx
+end
+local function inUse(item: any): boolean
+	if item.kind == "glove" then
+		return profile.glove == item.id
+	elseif item.kind == "style" then
+		return (profile.style or "Street") == item.id
+	elseif item.kind == "perk" then
+		return type(profile.perkOn) == "table" and profile.perkOn[item.id] == true
+	end
+	return profile.fx == item.id
+end
+
+local preview: (item: any) -> ()
 
 local function card(parent: Instance, item: any, order: number)
 	local f = Instance.new("Frame")
@@ -95,35 +121,62 @@ local function card(parent: Instance, item: any, order: number)
 	f.Parent = parent
 	corner(f, 14)
 	stroke(f, T.RARITY[item.rarity] or T.BONE, 3)
-	local pic = Instance.new("Frame")
+	-- the rarity card art behind (fightui 18-21)
+	local back = art("card_" .. tostring(item.rarity))
+	if back then
+		local bg = Instance.new("ImageLabel")
+		bg.Size = UDim2.fromScale(1, 1)
+		bg.BackgroundTransparency = 1
+		bg.Image = back
+		bg.ImageTransparency = 0.35
+		bg.ScaleType = Enum.ScaleType.Crop
+		bg.Parent = f
+		corner(bg, 14)
+	end
+	local pic = Instance.new("ImageButton")
 	pic.Size = UDim2.fromOffset(74, 74)
 	pic.Position = UDim2.new(0.5, -37, 0, 12)
 	pic.BackgroundColor3 = if item.kind == "glove" then item.color else Color3.fromRGB(40, 44, 56)
+	pic.AutoButtonColor = true
 	pic.Parent = f
 	corner(pic, 37)
-	label(pic, if item.kind == "glove" then "\u{270A}" else (FX_ICON :: any)[item.id] or "\u{2728}", UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.15, 0.15))
+	local img = art(item.id)
+	if img then
+		pic.Image = img
+		pic.BackgroundTransparency = 1
+	else
+		local icon = if item.kind == "glove" then "\u{270A}" elseif item.kind == "style" then (STYLE_ICON :: any)[item.id] elseif item.kind == "perk" then (PERK_ICON :: any)[item.id] else (FX_ICON :: any)[item.id]
+		label(pic, icon or "\u{2728}", UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.15, 0.15))
+	end
+	-- tap the picture: the preview (your avatar, the name, what it does, the price)
+	pic.Activated:Connect(function()
+		ArenaFx.sound("click", nil, 0.4)
+		preview(item)
+	end)
 	if item.rarity == "legendary" then
 		label(f, "\u{1F451}", UDim2.fromOffset(26, 26), UDim2.new(1, -30, 0, 4))
 	end
 	label(f, string.upper(item.name), UDim2.new(1, -12, 0, 26), UDim2.fromOffset(6, 92))
 	label(f, item.line, UDim2.new(1, -12, 0, 18), UDim2.fromOffset(6, 120), Color3.fromRGB(190, 195, 205), Enum.Font.Gotham)
-	local mine = if item.kind == "glove" then profile.gloves else profile.kofx
-	local using = if item.kind == "glove" then profile.glove == item.id else profile.fx == item.id
+	local mine = ownedOf(item.kind)
+	local owns = type(mine) == "table" and mine[item.id] == true or (item.kind == "style" and item.price == 0)
+	local using = inUse(item)
 	local text, color
 	if using then
-		text, color = "EQUIPPED", Color3.fromRGB(90, 94, 104)
-	elseif type(mine) == "table" and mine[item.id] then
-		text, color = "EQUIP", Color3.fromRGB(60, 170, 90)
+		text, color = if item.kind == "perk" then "ON" else "EQUIPPED", if item.kind == "perk" then Color3.fromRGB(60, 170, 90) else Color3.fromRGB(90, 94, 104)
+	elseif owns then
+		text, color = if item.kind == "perk" then "OFF" else "EQUIP", if item.kind == "perk" then Color3.fromRGB(90, 94, 104) else Color3.fromRGB(60, 170, 90)
 	elseif item.price < 0 then
 		text, color = "GROUP", Color3.fromRGB(90, 94, 104)
 	else
 		text, color = "$" .. tostring(item.price), Color3.fromHex("D9A21E")
 	end
 	btn(f, text, UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -46), color, function()
-		if using or item.price < 0 and not (type(mine) == "table" and mine[item.id]) then
+		-- (a perk toggles; anything else in use does nothing)
+		if (using and item.kind ~= "perk") or (item.price < 0 and not owns) then
 			return
 		end
-		if type(mine) == "table" and mine[item.id] then
+		if owns then
 			ArenaMenus.ask("Equip", item.id)
 		else
 			ArenaMenus.ask("Buy", item.id)
@@ -177,10 +230,90 @@ local function grid(body: Instance)
 	g.Parent = body
 end
 
+-- The preview (phase 8): your own avatar in a ViewportFrame (gloves in the item's colour), the item's name, what it
+-- does (a style's special move), its price and whether you own or use it. Nothing here asks the server.
+function preview(item: any)
+	local w = window
+	if not w then
+		return
+	end
+	local old = w:FindFirstChild("Preview")
+	if old then
+		old:Destroy()
+	end
+	local p = Instance.new("Frame")
+	p.Name = "Preview"
+	p.Size = UDim2.new(0.42, 0, 1, -80)
+	p.Position = UDim2.new(0.56, 0, 0, 70)
+	p.BackgroundColor3 = Color3.fromRGB(20, 22, 30)
+	p.ZIndex = 45
+	p.Parent = w
+	corner(p, 14)
+	stroke(p, T.RARITY[item.rarity] or T.BONE, 3)
+	local vp = Instance.new("ViewportFrame")
+	vp.Size = UDim2.new(1, -20, 0.55, 0)
+	vp.Position = UDim2.fromOffset(10, 10)
+	vp.BackgroundColor3 = Color3.fromRGB(32, 36, 46)
+	vp.ZIndex = 46
+	vp.Parent = p
+	corner(vp, 10)
+	local c = player.Character
+	if c then
+		local was = c.Archivable
+		c.Archivable = true
+		local ok, clone = pcall(function()
+			return c:Clone()
+		end)
+		c.Archivable = was
+		if ok and clone then
+			for _, d in clone:GetDescendants() do
+				if d:IsA("BaseScript") or d:IsA("BillboardGui") or d:IsA("ParticleEmitter") then
+					d:Destroy()
+				elseif d:IsA("BasePart") then
+					d.Anchored = true
+				end
+			end
+			if item.kind == "glove" then
+				for _, n in { "LeftHand", "RightHand" } do
+					local h = clone:FindFirstChild(n)
+					if h and h:IsA("BasePart") then
+						h.Color = item.color
+					end
+				end
+			end
+			local wm = Instance.new("WorldModel")
+			wm.Parent = vp
+			clone.Parent = wm
+			clone:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(200), 0))
+			local cam = Instance.new("Camera")
+			cam.FieldOfView = 40
+			cam.CFrame = CFrame.lookAt(Vector3.new(0, 1, -9), Vector3.new(0, 0.5, 0))
+			cam.Parent = vp
+			vp.CurrentCamera = cam
+		end
+	end
+	local name = label(p, string.upper(item.name), UDim2.new(1, -20, 0, 30), UDim2.new(0, 10, 0.57, 0), T.BONE)
+	name.ZIndex = 46
+	local what = if item.kind == "style" then ("SPECIAL (G): " .. tostring(item.special)) elseif item.kind == "perk" then "PERK \u{00B7} up to " .. T.PERK_SLOTS .. " on at once" elseif item.kind == "glove" then "GLOVES" else "KO EFFECT"
+	local l1 = label(p, what, UDim2.new(1, -20, 0, 22), UDim2.new(0, 10, 0.57, 34), T.CYAN, Enum.Font.GothamBold)
+	l1.ZIndex = 46
+	local l2 = label(p, item.line, UDim2.new(1, -20, 0, 20), UDim2.new(0, 10, 0.57, 60), Color3.fromRGB(190, 195, 205), Enum.Font.Gotham)
+	l2.ZIndex = 46
+	local mine = ownedOf(item.kind)
+	local owns = type(mine) == "table" and mine[item.id] == true or (item.kind == "style" and item.price == 0)
+	local state = if inUse(item) then (if item.kind == "perk" then "ON" else "EQUIPPED") elseif owns then "OWNED" elseif item.price < 0 then "GROUP REWARD" else ("$" .. tostring(item.price))
+	local l3 = label(p, state, UDim2.new(1, -20, 0, 26), UDim2.new(0, 10, 0.57, 86), T.GOLD)
+	l3.ZIndex = 46
+	local x = btn(p, "X", UDim2.fromOffset(34, 34), UDim2.new(1, -42, 0, 8), Color3.fromHex("C8323A"), function()
+		p:Destroy()
+	end)
+	x.ZIndex = 47
+end
+
 local function shop()
 	local w, body = frame("SHOP")
 	openName = "SHOP"
-	for i, t in { "GLOVES", "KO FX", "PASSES" } do
+	for i, t in { "GLOVES", "KO FX", "STYLES", "PERKS", "PASSES" } do
 		btn(w, t, UDim2.fromOffset(116, 44), UDim2.fromOffset(14, 70 + (i - 1) * 54), if tab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
 			tab = t
 			shop()
@@ -204,7 +337,7 @@ local function shop()
 		end)
 		return
 	end
-	local kind = if tab == "GLOVES" then "glove" else "fx"
+	local kind = if tab == "GLOVES" then "glove" elseif tab == "STYLES" then "style" elseif tab == "PERKS" then "perk" else "fx"
 	for i, item in T.SHOP do
 		if item.kind == kind and item.price >= 0 then
 			card(body, item, i)
@@ -212,13 +345,14 @@ local function shop()
 	end
 end
 
+-- BAG: everything you own, by kind; tap EQUIP (a perk: ON/OFF), tap the picture to preview
 local function bag()
 	local _, body = frame("BAG")
 	openName = "BAG"
 	grid(body)
 	for i, item in T.SHOP do
-		local mine = if item.kind == "glove" then profile.gloves else profile.kofx
-		if type(mine) == "table" and mine[item.id] then
+		local mine = ownedOf(item.kind)
+		if (type(mine) == "table" and mine[item.id]) or (item.kind == "style" and item.price == 0) then
 			card(body, item, i)
 		end
 	end
@@ -251,6 +385,53 @@ local function dailyWindow()
 			end)
 		else
 			label(g, string.format("READY IN %d:%02d", math.floor(left / 60), math.floor(left % 60)), UDim2.new(0.5, 0, 0, 30), UDim2.fromOffset(104, 60), T.GOLD).TextXAlignment = Enum.TextXAlignment.Left
+		end
+	end
+	-- the daily login streak (phase 9): seven days in a row, day 7 is the milestone
+	local rewards = if type(daily.loginRewards) == "table" then daily.loginRewards else T.LOGIN_REWARDS
+	local streak = tonumber(daily.loginStreak) or 1
+	local ls = Instance.new("Frame")
+	ls.Size = UDim2.new(1, -10, 0, 128)
+	ls.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
+	ls.Parent = body
+	corner(ls, 14)
+	stroke(ls, if daily.loginReady then Color3.fromRGB(110, 255, 120) else T.GOLD, 2)
+	label(ls, if daily.loginReady then ("DAILY STREAK \u{00B7} DAY " .. streak .. " READY") else ("DAILY STREAK \u{00B7} DAY " .. streak .. " CLAIMED \u{00B7} COME BACK TOMORROW"), UDim2.new(0.75, 0, 0, 28), UDim2.fromOffset(16, 8), Color3.new(1, 1, 1)).TextXAlignment = Enum.TextXAlignment.Left
+	for d = 1, #rewards do
+		local cell = Instance.new("Frame")
+		cell.Size = UDim2.new(1 / 7, -8, 0, 70)
+		cell.Position = UDim2.new((d - 1) / 7, 8, 0, 44)
+		local got = d < streak or (d == streak and not daily.loginReady)
+		local now = d == streak and daily.loginReady
+		cell.BackgroundColor3 = if got then Color3.fromRGB(50, 110, 70) elseif now then T.GOLD else Color3.fromRGB(40, 44, 56)
+		cell.Parent = ls
+		corner(cell, 10)
+		label(cell, (if d == #rewards then "\u{1F451} " else "") .. "DAY " .. d, UDim2.new(1, -6, 0.4, 0), UDim2.fromOffset(3, 4), if now then T.INK else Color3.new(1, 1, 1))
+		label(cell, "$" .. tostring(rewards[d]), UDim2.new(1, -6, 0.4, 0), UDim2.new(0, 3, 0.5, 0), if now then T.INK else T.GOLD)
+	end
+	if daily.loginReady then
+		btn(ls, "CLAIM", UDim2.fromOffset(120, 32), UDim2.new(1, -132, 0, 6), Color3.fromRGB(60, 170, 90), function()
+			ArenaMenus.ask("Login", nil)
+			ArenaFx.banner("DAY " .. streak .. "!", T.GOLD, 1)
+		end)
+	end
+	-- the advent calendar (December 1-25)
+	local door = tonumber(daily.adventDay) or 0
+	if door > 0 then
+		local ad = Instance.new("Frame")
+		ad.Size = UDim2.new(1, -10, 0, 80)
+		ad.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
+		ad.Parent = body
+		corner(ad, 14)
+		stroke(ad, T.RED, 2)
+		label(ad, "\u{1F384}", UDim2.fromOffset(60, 60), UDim2.fromOffset(12, 10))
+		label(ad, "ADVENT DOOR " .. door .. " \u{00B7} $" .. tostring(daily.adventCash or 0), UDim2.new(0.6, 0, 0, 34), UDim2.fromOffset(84, 22)).TextXAlignment = Enum.TextXAlignment.Left
+		if daily.adventDone then
+			label(ad, "OPENED", UDim2.fromOffset(140, 30), UDim2.new(1, -156, 0.5, -15), Color3.fromRGB(150, 155, 165))
+		else
+			btn(ad, "OPEN", UDim2.fromOffset(140, 46), UDim2.new(1, -156, 0.5, -23), T.RED, function()
+				ArenaMenus.ask("Advent", nil)
+			end)
 		end
 	end
 	-- the group card (hidden while the group id is 0)
@@ -299,6 +480,141 @@ local function dailyWindow()
 	local _ = w
 end
 
+------------------------------------------------------------------------------------------------
+-- SETTINGS (phase 12): saved on the server per account (Setting "key_value"); applied here at once
+
+local function settingValue(key: string): number
+	local s = (T.SETTINGS :: any)[key]
+	local saved = type(profile.settings) == "table" and profile.settings[key]
+	return if type(saved) == "number" then saved else (if s then s.default else 100)
+end
+
+-- the saved settings into this screen: sound, shake, flashes, UI scale, mouse sensitivity
+local function applySettings()
+	ArenaFx.settings.master = settingValue("master") / 100
+	ArenaFx.settings.sfx = settingValue("sfx") / 100
+	ArenaFx.settings.shake = settingValue("shake") / 100
+	ArenaFx.settings.flashes = settingValue("flashes") / 100
+	if gui then
+		local sc = gui:FindFirstChild("ArenaScale") :: UIScale?
+		if not sc then
+			local s = Instance.new("UIScale")
+			s.Name = "ArenaScale"
+			s.Parent = gui
+			sc = s
+		end
+		(sc :: UIScale).Scale = settingValue("uiscale") / 100
+	end
+	pcall(function()
+		game:GetService("UserInputService").MouseDeltaSensitivity = settingValue("sens") / 100
+	end)
+end
+ArenaMenus.applySettings = applySettings
+
+local SETTING_ROWS = {
+	{ "master", "MASTER VOLUME" }, { "sfx", "SOUND EFFECTS" }, { "shake", "CAMERA SHAKE" }, { "sens", "SENSITIVITY" },
+	{ "uiscale", "UI SCALE" }, { "flashes", "SCREEN FLASHES" },
+}
+
+local function settingsWindow()
+	local _, body = frame("SETTINGS")
+	openName = "SETTINGS"
+	body.Position = UDim2.fromOffset(20, 70)
+	body.Size = UDim2.new(1, -40, 1, -80)
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 10)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = body
+	for i, row in SETTING_ROWS do
+		local key, name = row[1], row[2]
+		local s = (T.SETTINGS :: any)[key]
+		if not s then
+			continue
+		end
+		local r = Instance.new("Frame")
+		r.LayoutOrder = i
+		r.Size = UDim2.new(1, -10, 0, 54)
+		r.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
+		r.Parent = body
+		corner(r, 12)
+		label(r, name, UDim2.new(0.4, 0, 0, 30), UDim2.fromOffset(16, 12)).TextXAlignment = Enum.TextXAlignment.Left
+		local v = settingValue(key)
+		local track = Instance.new("Frame")
+		track.Size = UDim2.new(0.3, 0, 0, 12)
+		track.Position = UDim2.new(0.42, 0, 0.5, -6)
+		track.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
+		track.Parent = r
+		corner(track, 6)
+		local fill = Instance.new("Frame")
+		fill.Size = UDim2.fromScale((v - s.min) / math.max(1, s.max - s.min), 1)
+		fill.BackgroundColor3 = T.CYAN
+		fill.Parent = track
+		corner(fill, 6)
+		label(r, v .. "%", UDim2.fromOffset(70, 30), UDim2.new(0.73, 0, 0, 12), T.GOLD)
+		local function step(d: number)
+			local nv = math.clamp(v + d, s.min, s.max)
+			if nv == v then
+				return
+			end
+			profile.settings = if type(profile.settings) == "table" then profile.settings else {}
+			profile.settings[key] = nv
+			applySettings()
+			ArenaMenus.ask("Setting", key .. "_" .. nv)
+			settingsWindow()
+		end
+		btn(r, "-", UDim2.fromOffset(44, 40), UDim2.new(1, -104, 0, 7), Color3.fromRGB(60, 64, 76), function()
+			step(-10)
+		end)
+		btn(r, "+", UDim2.fromOffset(44, 40), UDim2.new(1, -54, 0, 7), Color3.fromRGB(60, 64, 76), function()
+			step(10)
+		end)
+	end
+	label(body, "No background music in RAGDOLL FIGHTS \u{00B7} Roblox's own menu (Esc) has graphics and camera mode", UDim2.new(1, -10, 0, 20), UDim2.new(), Color3.fromRGB(150, 155, 165), Enum.Font.Gotham).LayoutOrder = 99
+end
+
+-- CONTROLS (H / Select): every action on this device
+local function controlsWindow()
+	local _, body = frame("CONTROLS")
+	openName = "CONTROLS"
+	body.Position = UDim2.fromOffset(20, 70)
+	body.Size = UDim2.new(1, -40, 1, -80)
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 4)
+	list.Parent = body
+	local rows = {
+		{ "PUNCH", "LMB", "R2", "PUNCH" }, { "BLOCK (tap = PARRY)", "RMB", "L2", "BLOCK" }, { "DODGE", "SPACE", "A", "DODGE" },
+		{ "KICK", "E", "B", "KICK" }, { "ELBOW", "R", "X", "ELBOW" }, { "SLAM", "Q", "Y", "SLAM" },
+		{ "HEAVY (style special)", "G", "R1", "MORE \u{203A} HEAVY" }, { "GRAB / THROW", "X", "L1", "MORE \u{203A} GRAB" },
+		{ "DROP KICK", "F", "DPAD LEFT", "MORE \u{203A} DROP KICK" }, { "TAUNT", "T", "DPAD DOWN", "MORE \u{203A} TAUNT" },
+		{ "RUN", "SHIFT", "L3", "RUN" }, { "FISTS UP / DOWN", "1", "DPAD RIGHT", "FISTS" }, { "VIEW 1ST / 3RD", "V", "R3", "VIEW" },
+		{ "BONE CAM", "J", "DPAD UP", "\u{1F4F7}" }, { "HIDE UI", "K", "-", "-" }, { "CONTROLS", "H", "-", "-" },
+		{ "PARTY", "P", "MENU", "PARTY" }, { "PLAYER LIST", "CLICK A NAME", "SELECT + A", "TAP A NAME" },
+	}
+	local head = { "ACTION", "PC", "CONTROLLER", "PHONE" }
+	for i, r in { head, table.unpack(rows) } do
+		local f = Instance.new("Frame")
+		f.Size = UDim2.new(1, -10, 0, 26)
+		f.BackgroundColor3 = if i == 1 then Color3.fromRGB(50, 54, 66) else Color3.fromRGB(28, 31, 40)
+		f.Parent = body
+		corner(f, 6)
+		for k = 1, 4 do
+			local l = label(f, r[k], UDim2.new(0.25, -8, 0.8, 0), UDim2.new((k - 1) * 0.25, 6, 0.1, 0), if k == 1 then T.BONE else T.CYAN, if i == 1 then Enum.Font.FredokaOne else Enum.Font.GothamBold)
+			l.TextXAlignment = Enum.TextXAlignment.Left
+		end
+	end
+end
+
+-- windows other modules add (PARTY: ArenaSocial, THE PIT: ArenaPit); fn draws into the window it gets
+ArenaMenus.windows = {} :: { [string]: () -> () }
+-- shared look for those modules
+ArenaMenus.ui = { frame = frame, btn = btn, label = label, corner = corner, stroke = stroke, close = close }
+function ArenaMenus.setOpen(name: string?)
+	openName = name
+end
+function ArenaMenus.isOpen(name: string): boolean
+	return openName == name
+end
+
 function ArenaMenus.open(name: string)
 	if openName == name then
 		close()
@@ -310,6 +626,12 @@ function ArenaMenus.open(name: string)
 		bag()
 	elseif name == "DAILY" then
 		dailyWindow()
+	elseif name == "SETTINGS" then
+		settingsWindow()
+	elseif name == "CONTROLS" then
+		controlsWindow()
+	elseif ArenaMenus.windows[name] then
+		ArenaMenus.windows[name]()
 	else
 		ArenaFx.banner(name .. " \u{00B7} SOON", T.BONE, 0.9)
 	end
@@ -329,7 +651,11 @@ end
 
 function ArenaMenus.setProfile(p: { [string]: any })
 	profile = p
-	redraw()
+	applySettings()
+	-- (the settings window redraws itself on every step: no redraw here, so a slider never jumps back)
+	if openName ~= "SETTINGS" then
+		redraw()
+	end
 end
 
 function ArenaMenus.setDaily(d: { [string]: any })
@@ -343,7 +669,7 @@ end
 -- The DAILY button's chip: READY or the time to the next gift.
 local function chipTick()
 	local menu = gui:FindFirstChild("Menu")
-	local b = menu and menu:FindFirstChild("DAILY")
+	local b = menu and menu:FindFirstChild("DAILY") -- lihfolk-ignore: findfirstchild-chain (nil-safe `and`; b is checked next)
 	if not b then
 		return
 	end
@@ -358,7 +684,11 @@ local function chipTick()
 	end
 	local left = (tonumber(daily.left) or 0) - (os.clock() - dailyAt)
 	local c = chip :: TextLabel
-	if (tonumber(daily.left) or 0) < 0 then
+	if daily.loginReady or (tonumber(daily.adventDay) or 0) > 0 and not daily.adventDone then
+		c.Visible = true
+		c.Text = "READY"
+		c.BackgroundColor3 = Color3.fromRGB(110, 255, 120)
+	elseif (tonumber(daily.left) or 0) < 0 then
 		c.Visible = false
 	elseif left <= 0 then
 		c.Visible = true

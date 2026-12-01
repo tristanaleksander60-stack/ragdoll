@@ -55,9 +55,26 @@ ArenaAnim.KEYS = {
 	-- the get-up after OUT (V2 spec 1): from a low crouch, a hand on the knee, up into the stance
 	GetUp = { { t = 0, p = merge(STANCE, { Waist = { 45, 0, 0 }, Neck = { 10, 0, 0 }, RightHip = { 95, 0, 0 }, RightKnee = { -120, 0, 0 }, LeftHip = { 60, 0, 0 }, LeftKnee = { -110, 0, 0 }, RightShoulder = { 20, 0, -15 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { 25, 0, 15 }, LeftElbow = { 30, 0, 0 }, Root = { 0, 0, 0, -1.3 } }) }, { t = 0.3, p = merge(STANCE, { Waist = { 25, 0, 0 }, RightHip = { 55, 0, 0 }, RightKnee = { -75, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -70, 0, 0 }, Root = { 0, 0, 0, -0.6 } }) }, { t = 0.65, p = STANCE } },
 	Parry = { { t = 0, p = GUARD }, { t = 0.08, p = merge(GUARD, { RightShoulder = { 110, 0, -10 }, LeftShoulder = { 110, 0, 10 }, RightElbow = { 60, 0, 0 }, LeftElbow = { 60, 0, 0 } }) }, { t = 0.3, p = STANCE } },
+	-- phase 2 moves (the strike lands at ArenaTuning's startup: Heavy 0.34, DropKick 0.30, Grab 0.18)
+	-- HEAVY (G): a long wind-back, then a full-body haymaker
+	Heavy = { { t = 0, p = STANCE }, { t = 0.22, p = merge(STANCE, { RightShoulder = { 25, 0, 75 }, RightElbow = { 100, 0, 0 }, Waist = { 6, -40, 0 }, Neck = { -10, 25, 0 } }) }, { t = 0.34, p = merge(STANCE, { RightShoulder = { 92, 0, 10 }, RightElbow = { 20, 0, 0 }, Waist = { 10, 50, 0 } }) }, { t = 0.46, p = merge(STANCE, { RightShoulder = { 88, 0, 4 }, RightElbow = { 24, 0, 0 }, Waist = { 12, 46, 0 } }) }, { t = 0.89, p = STANCE } },
+	-- DROP KICK (F): a hop, both feet forward, the body leans back
+	DropKick = { { t = 0, p = merge(STANCE, KNEES) }, { t = 0.16, p = merge(STANCE, { RightHip = { 60, 0, 0 }, RightKnee = { -100, 0, 0 }, LeftHip = { 60, 0, 0 }, LeftKnee = { -100, 0, 0 }, Waist = { -10, 0, 0 } }) }, { t = 0.30, p = merge(STANCE, { RightHip = { 95, 0, 0 }, RightKnee = { 0, 0, 0 }, LeftHip = { 90, 0, 0 }, LeftKnee = { -5, 0, 0 }, Waist = { -30, 0, 0 }, Neck = { 20, 0, 0 }, RightShoulder = { 20, 0, -60 }, LeftShoulder = { 20, 0, 60 } }) }, { t = 0.50, p = merge(STANCE, { RightHip = { 80, 0, 0 }, LeftHip = { 80, 0, 0 }, Waist = { -24, 0, 0 } }) }, { t = 1.17, p = merge(STANCE, KNEES) } },
+	-- GRAB (X): both hands reach, clutch, and heave to the side
+	Grab = { { t = 0, p = STANCE }, { t = 0.18, p = { RightShoulder = { 95, 0, -20 }, RightElbow = { 15, 0, 0 }, LeftShoulder = { 95, 0, 20 }, LeftElbow = { 15, 0, 0 }, Waist = { 12, 0, 0 } } }, { t = 0.40, p = { RightShoulder = { 110, 0, -10 }, RightElbow = { 50, 0, 0 }, LeftShoulder = { 110, 0, 10 }, LeftElbow = { 50, 0, 0 }, Waist = { -8, 40, 0 } } }, { t = 0.55, p = { RightShoulder = { 70, 0, -40 }, RightElbow = { 20, 0, 0 }, LeftShoulder = { 70, 0, 40 }, LeftElbow = { 20, 0, 0 }, Waist = { 10, -35, 0 } } }, { t = 0.80, p = STANCE } },
+	-- TAUNT (T): fists wide, chest out, a nod
+	Taunt = { { t = 0, p = STANCE }, { t = 0.2, p = { RightShoulder = { 30, 0, -80 }, RightElbow = { 90, 0, 0 }, LeftShoulder = { 30, 0, 80 }, LeftElbow = { 90, 0, 0 }, Waist = { -12, 0, 0 }, Neck = { 15, 0, 0 } } }, { t = 0.45, p = { RightShoulder = { 35, 0, -85 }, RightElbow = { 95, 0, 0 }, LeftShoulder = { 35, 0, 85 }, LeftElbow = { 95, 0, 0 }, Waist = { -14, 0, 0 }, Neck = { -15, 0, 0 } } }, { t = 0.7, p = { RightShoulder = { 30, 0, -80 }, RightElbow = { 90, 0, 0 }, LeftShoulder = { 30, 0, 80 }, LeftElbow = { 90, 0, 0 }, Waist = { -12, 0, 0 }, Neck = { 15, 0, 0 } } }, { t = 1.1, p = STANCE } },
 } :: { [string]: { Key } }
 
-local HIT_STOP = { Punch3 = 0.08, Kick = 0.08, Slam = 0.08 }
+-- FIGHTING STYLES (phase 8): each style's squared-up stance, laid over STANCE (Street = the plain STANCE)
+ArenaAnim.STYLE_STANCE = {
+	Boxer = { RightShoulder = { 70, 0, -12 }, RightElbow = { 125, 0, 0 }, LeftShoulder = { 78, 0, 12 }, LeftElbow = { 118, 0, 0 }, Neck = { -18, 0, 0 }, Waist = { 8, -14, 0 } },
+	Kicker = { RightShoulder = { 35, 0, -30 }, LeftShoulder = { 55, 0, 30 }, Waist = { -4, -20, 0 }, RightHip = { 22, 0, 0 }, RightKnee = { -40, 0, 0 } },
+	Bruiser = { RightShoulder = { 55, 0, -40 }, RightElbow = { 95, 0, 0 }, LeftShoulder = { 60, 0, 40 }, LeftElbow = { 95, 0, 0 }, Neck = { -4, 0, 0 }, Waist = { -6, 0, 0 } },
+	Ghost = { RightShoulder = { 30, 0, -10 }, RightElbow = { 70, 0, 0 }, LeftShoulder = { 45, 0, 10 }, LeftElbow = { 60, 0, 0 }, Neck = { -6, 10, 0 }, Waist = { 0, -25, 0 } },
+} :: { [string]: Pose }
+
+local HIT_STOP = { Punch3 = 0.08, Kick = 0.08, Slam = 0.08, Heavy = 0.1, DropKick = 0.1, Grab = 0.06 }
 local K, D = 140, 18
 
 type Rig = {
@@ -242,6 +259,12 @@ local function step(dt: number)
 				local v = root.AssemblyLinearVelocity
 				local still = Vector3.new(v.X, 0, v.Z).Magnitude < 2
 				pose = if still then merge(STANCE, KNEES) else STANCE
+				-- the fighting style's own stance (phase 8; the body's "Style" attribute, set by the server)
+				local styleName = model:GetAttribute("Style")
+				local sp = type(styleName) == "string" and (ArenaAnim.STYLE_STANCE :: any)[styleName] or nil
+				if sp then
+					pose = merge(pose :: Pose, sp)
+				end
 				local bob = math.sin(t * math.pi * 2 * 1.6) * 0.08
 				pose = merge(pose :: Pose, { Root = { 0, 0, 0, (if still then -0.28 else 0) + bob } })
 			end

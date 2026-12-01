@@ -236,11 +236,18 @@ local function popup(add: number, label: string)
 	end)
 end
 
-local function postedCard(views: number, cash: number)
+local function postedCard(views: number, cash: number, lines: { any }?)
 	local f = Instance.new("Frame")
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
 	f.Position = UDim2.fromScale(0.5, 0.45)
-	f.Size = UDim2.fromOffset(460, 110)
+	local n = if lines then math.min(#lines, 5) else 0
+	f.Size = UDim2.fromOffset(460, 110 + n * 22)
+	-- the event breakdown (phase 6): the five biggest sources of the views
+	for i = 1, n do
+		local ln = (lines :: { any })[i]
+		local row = text(f, tostring(ln.label) .. "  +" .. tostring(ln.n), UDim2.fromOffset(436, 20), UDim2.fromOffset(12, 104 + (i - 1) * 22), T.GOLD)
+		row.TextXAlignment = Enum.TextXAlignment.Left
+	end
 	f.BackgroundColor3 = T.INK
 	f.BackgroundTransparency = 0.05
 	f.Parent = camGui
@@ -261,13 +268,14 @@ local function postedCard(views: number, cash: number)
 	sc.Scale = 0.6
 	sc.Parent = f
 	TweenService:Create(sc, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	task.delay(2.8, function()
+	task.delay(2.8 + n * 0.4, function()
 		f:Destroy()
 	end)
 end
 
 local function begin()
 	recording = true
+	ArenaHud.camRecording = true
 	asked = false
 	startedAt = os.clock()
 	local cam = workspace.CurrentCamera
@@ -288,6 +296,7 @@ end
 
 local function finish()
 	recording = false
+	ArenaHud.camRecording = false
 	recPill.Visible = false
 	setHidden(false)
 	chrome.Visible = false
@@ -308,7 +317,7 @@ function ArenaBoneCam.handle(kind: string, a: { [string]: any })
 		popup(tonumber(a.add) or 0, tostring(a.label or ""))
 	elseif kind == "CamPosted" then
 		finish()
-		postedCard(tonumber(a.views) or 0, tonumber(a.cash) or 0)
+		postedCard(tonumber(a.views) or 0, tonumber(a.cash) or 0, if type(a.lines) == "table" then a.lines else nil)
 		if (tonumber(a.cash) or 0) > 0 then
 			ArenaFx.sound("cash", nil, 0.5)
 		end

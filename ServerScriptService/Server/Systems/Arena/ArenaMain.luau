@@ -19,6 +19,9 @@ local ArenaLesson = require(script.Parent:WaitForChild("ArenaLesson"))
 local ArenaShop = require(script.Parent:WaitForChild("ArenaShop"))
 local ArenaPayback = require(script.Parent:WaitForChild("ArenaPayback"))
 local ArenaBoneCam = require(script.Parent:WaitForChild("ArenaBoneCam"))
+local ArenaSocial = require(script.Parent:WaitForChild("ArenaSocial"))
+local ArenaPit = require(script.Parent:WaitForChild("ArenaPit"))
+local ArenaBoard = require(script.Parent:WaitForChild("ArenaBoard"))
 
 local ArenaMain = {}
 
@@ -78,11 +81,28 @@ local function wire()
 		ArenaBoneCam.onFinish(att, vic)
 	end
 	ArenaCombat.onKO = function(att, vic, move)
+		if vic.pit then
+			ArenaPit.onKO(att, vic) -- (a ranked KO: no PAYBACK, no BONE CAM, no street rivalry)
+			return
+		end
 		ArenaPayback.onKO(att, vic, move)
 		ArenaBoneCam.onKO(att, vic, move)
+		ArenaSocial.onKO(att, vic)
 	end
 	ArenaPayback.onClaim = function(pos)
 		ArenaBoneCam.event(pos, "payback")
+	end
+	ArenaCombat.onWall = ArenaBoneCam.onWall
+	-- who may hit whom, beyond the combat's own rules: BONE CAM immunity, THE PIT, PARTY friends
+	ArenaCombat.extraBlock = function(att, vic)
+		local why = ArenaBoneCam.blocks(att, vic)
+		if why == "" then
+			why = ArenaPit.blocks(att, vic)
+		end
+		if why == "" then
+			why = ArenaSocial.blocks(att, vic)
+		end
+		return why
 	end
 	ArenaCombat.onAttack = ArenaBots.onAttack
 	ArenaCombat.placeSpawn = ArenaLesson.placeSpawn
@@ -111,6 +131,27 @@ function ArenaMain.start()
 	ArenaShop.start(ArenaMain.extra)
 	ArenaPayback.start()
 	ArenaBoneCam.start(ArenaMain.extra)
+	ArenaSocial.start(ArenaMain.extra)
+	ArenaPit.start(ArenaMain.extra, points.center + Vector3.new(0, 0, 900))
+	ArenaBoard.start()
+	ArenaMain.extra.Board = function(p)
+		ArenaBoard.send(p)
+	end
+	-- chained hooks set by the modules above: a new body goes back into its Pit match; a new season's reward
+	local shopSpawn = ArenaCombat.onSpawn
+	ArenaCombat.onSpawn = function(player, character)
+		if shopSpawn then
+			shopSpawn(player, character)
+		end
+		ArenaPit.onSpawn(player, character)
+	end
+	local ready = ArenaData.ready
+	ArenaData.ready = function(player)
+		if ready then
+			ready(player)
+		end
+		ArenaPit.onReady(player)
+	end
 
 	remote.OnServerEvent:Connect(function(player: Player, kind: unknown, arg: unknown)
 		if type(kind) ~= "string" or not T.INTENTS[kind] or not allowed(player) then

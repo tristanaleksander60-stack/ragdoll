@@ -1,0 +1,400 @@
+--!strict
+-- RAGDOLL FIGHTS' social screens (master spec phases 7 and 11). The server decides everything (Server ArenaSocial).
+--   FIGHTERS list (top right, replaces Roblox's player list in this mode): every player with level and rank; your
+--     party in cyan, your SQUARE UP opponent in gold. Click/tap a row (a controller selects it with the D-pad and A)
+--     for the PLAYER CARD: avatar, name, level, rank, Pit tier, SQUARE UP and INVITE TO PARTY, a FRIEND tag.
+--   Invites: a card with ACCEPT / DECLINE and the INVITE_TIME s countdown (fight and party alike).
+--   PARTY window (the PARTY button, P): members, the leader's crown, KICK (leader), LEAVE.
+--   The accepted opponent becomes ArenaHud.rival (the auto-face's preferred target) with a VS marker on them.
+
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+
+local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
+local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
+local ArenaHud = require(script.Parent:WaitForChild("ArenaHud"))
+local ArenaMenus = require(script.Parent:WaitForChild("ArenaMenus"))
+
+local ArenaSocial = {}
+
+local player = Players.LocalPlayer
+ArenaSocial.ask = function(_kind: string, _arg: any?) end
+
+local gui: ScreenGui
+local list: Frame
+local cardFrame: Frame? = nil
+local party: { members: { any }, leader: number } = { members = {}, leader = 0 }
+local rivalModel: Model? = nil
+local rivalMarker: BillboardGui? = nil
+local invitesShown: { [string]: Frame } = {}
+
+local function inParty(uid: number): boolean
+	for _, m in party.members do
+		if m.uid == uid then
+			return true
+		end
+	end
+	return false
+end
+
+------------------------------------------------------------------------------------------------
+-- the FIGHTERS list
+
+local function rowFor(p: Player, order: number)
+	local ui = ArenaMenus.ui
+	local c = p.Character
+	local level = (c and c:GetAttribute("Level")) or 1
+	local b = Instance.new("TextButton")
+	b.Name = tostring(p.UserId)
+	b.LayoutOrder = order
+	b.Size = UDim2.new(1, 0, 0, 26)
+	b.BackgroundColor3 = T.INK
+	b.BackgroundTransparency = 0.25
+	b.AutoButtonColor = true
+	b.Selectable = true
+	b.Text = ""
+	b.Parent = list
+	ui.corner(b, 6)
+	local color = if rivalModel ~= nil and rivalModel == c then T.GOLD elseif inParty(p.UserId) then T.CYAN elseif p == player then T.BONE else Color3.new(1, 1, 1)
+	local lv = ui.label(b, tostring(level), UDim2.fromOffset(26, 20), UDim2.fromOffset(4, 3), T.INK)
+	lv.BackgroundTransparency = 0
+	lv.BackgroundColor3 = T.GOLD
+	ui.corner(lv, 4)
+	local name = ui.label(b, p.DisplayName .. "  \u{00B7} " .. T.rank(tonumber(level) or 1), UDim2.new(1, -40, 0, 18), UDim2.fromOffset(36, 4), color, Enum.Font.GothamBold)
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	b.Activated:Connect(function()
+		ArenaFx.sound("click", nil, 0.4)
+		ArenaSocial.ask("Who", tostring(p.UserId))
+	end)
+end
+
+local function redrawList()
+	if not list then
+		return
+	end
+	for _, ch in list:GetChildren() do
+		if ch:IsA("GuiButton") then
+			ch:Destroy()
+		end
+	end
+	local ps = Players:GetPlayers()
+	table.sort(ps, function(a, b)
+		local la = (a.Character and a.Character:GetAttribute("Level")) or 0
+		local lb = (b.Character and b.Character:GetAttribute("Level")) or 0
+		return (tonumber(la) or 0) > (tonumber(lb) or 0)
+	end)
+	for i, p in ps do
+		rowFor(p, i)
+	end
+end
+
+local function buildList()
+	list = Instance.new("Frame")
+	list.Name = "Fighters"
+	list.AnchorPoint = Vector2.new(1, 0)
+	list.Position = UDim2.new(1, -10, 0, 8)
+	list.Size = UDim2.fromOffset(220, 0)
+	list.AutomaticSize = Enum.AutomaticSize.Y
+	list.BackgroundTransparency = 1
+	list.Parent = gui
+	local l = Instance.new("UIListLayout")
+	l.Padding = UDim.new(0, 3)
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Parent = list
+	local head = ArenaMenus.ui.label(list, "FIGHTERS", UDim2.new(1, 0, 0, 18), UDim2.new(), T.BONE)
+	head.LayoutOrder = -1
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+	end)
+end
+
+------------------------------------------------------------------------------------------------
+-- the PLAYER CARD
+
+local function closeCard()
+	if cardFrame then
+		cardFrame:Destroy()
+		cardFrame = nil
+	end
+end
+
+local function showCard(a: { [string]: any })
+	closeCard()
+	local ui = ArenaMenus.ui
+	local f = Instance.new("Frame")
+	f.Name = "PlayerCard"
+	f.AnchorPoint = Vector2.new(1, 0)
+	f.Position = UDim2.new(1, -240, 0, 10)
+	f.Size = UDim2.fromOffset(250, 300)
+	f.BackgroundColor3 = T.INK
+	f.ZIndex = 50
+	f.Parent = gui
+	ui.corner(f, 14)
+	ui.stroke(f, T.BONE, 3)
+	cardFrame = f
+	local pic = Instance.new("ImageLabel")
+	pic.Size = UDim2.fromOffset(96, 96)
+	pic.Position = UDim2.new(0.5, -48, 0, 12)
+	pic.BackgroundColor3 = Color3.fromRGB(40, 44, 56)
+	pic.Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(tonumber(a.uid) or 0) .. "&w=150&h=150"
+	pic.ZIndex = 51
+	pic.Parent = f
+	ui.corner(pic, 48)
+	local nm = ui.label(f, tostring(a.name), UDim2.new(1, -20, 0, 28), UDim2.fromOffset(10, 114), T.BONE)
+	nm.ZIndex = 51
+	local sub = ui.label(f, "@" .. tostring(a.user) .. "  \u{00B7}  LV " .. tostring(a.level) .. " " .. tostring(a.rank), UDim2.new(1, -20, 0, 18), UDim2.fromOffset(10, 144), T.CYAN, Enum.Font.GothamBold)
+	sub.ZIndex = 51
+	local tier = ui.label(f, "PIT: " .. tostring(a.tier) .. "  \u{00B7}  KOs " .. tostring(a.kos), UDim2.new(1, -20, 0, 16), UDim2.fromOffset(10, 164), T.GOLD, Enum.Font.GothamBold)
+	tier.ZIndex = 51
+	local uid = tonumber(a.uid) or 0
+	local isFriend = false
+	pcall(function()
+		isFriend = uid ~= player.UserId and player:IsFriendsWith(uid)
+	end)
+	if isFriend then
+		local fr = ui.label(f, "FRIEND", UDim2.fromOffset(70, 18), UDim2.fromOffset(10, 10), T.INK)
+		fr.BackgroundTransparency = 0
+		fr.BackgroundColor3 = Color3.fromRGB(110, 255, 120)
+		fr.ZIndex = 52
+		ui.corner(fr, 6)
+	end
+	local x = ui.btn(f, "X", UDim2.fromOffset(32, 32), UDim2.new(1, -40, 0, 8), Color3.fromHex("C8323A"), closeCard)
+	x.ZIndex = 52
+	if a.self then
+		local me = ui.label(f, "THAT'S YOU", UDim2.new(1, -20, 0, 30), UDim2.fromOffset(10, 200), Color3.fromRGB(150, 155, 165))
+		me.ZIndex = 51
+		return
+	end
+	local sq = ui.btn(f, if a.rival then "SQUARED UP" else "SQUARE UP", UDim2.new(1, -24, 0, 40), UDim2.fromOffset(12, 192), if a.rival then Color3.fromRGB(90, 94, 104) else T.RED, function()
+		if not a.rival then
+			ArenaSocial.ask("Invite", tostring(uid))
+			closeCard()
+		end
+	end)
+	sq.ZIndex = 52
+	local pt = ui.btn(f, if a.inParty then "IN YOUR PARTY" else "INVITE TO PARTY", UDim2.new(1, -24, 0, 40), UDim2.fromOffset(12, 242), if a.inParty then Color3.fromRGB(90, 94, 104) else Color3.fromRGB(40, 110, 170), function()
+		if not a.inParty then
+			ArenaSocial.ask("Party", tostring(uid))
+			closeCard()
+		end
+	end)
+	pt.ZIndex = 52
+	-- (a controller lands on SQUARE UP)
+	if game:GetService("UserInputService"):GetLastInputType().Name:find("Gamepad") then
+		pcall(function()
+			GuiService.SelectedObject = sq
+		end)
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- invites
+
+local function invite(a: { [string]: any })
+	local id = tostring(a.id)
+	local ui = ArenaMenus.ui
+	local f = Instance.new("Frame")
+	f.Name = "Invite" .. id
+	f.AnchorPoint = Vector2.new(0.5, 0)
+	local shown = 0
+	for _ in invitesShown do
+		shown += 1
+	end
+	f.Position = UDim2.new(0.5, 0, 0, 110 + shown * 96)
+	f.Size = UDim2.fromOffset(380, 88)
+	f.BackgroundColor3 = T.INK
+	f.ZIndex = 55
+	f.Parent = gui
+	ui.corner(f, 14)
+	ui.stroke(f, if a.kind == "party" then T.CYAN else T.GOLD, 3)
+	invitesShown[id] = f
+	local pic = Instance.new("ImageLabel")
+	pic.Size = UDim2.fromOffset(64, 64)
+	pic.Position = UDim2.fromOffset(12, 12)
+	pic.BackgroundColor3 = Color3.fromRGB(40, 44, 56)
+	pic.Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(tonumber(a.uid) or 0) .. "&w=150&h=150"
+	pic.ZIndex = 56
+	pic.Parent = f
+	ui.corner(pic, 32)
+	local head = ui.label(f, if a.kind == "party" then "PARTY INVITE" else "SQUARE UP?", UDim2.fromOffset(170, 24), UDim2.fromOffset(86, 8), if a.kind == "party" then T.CYAN else T.GOLD)
+	head.ZIndex = 56
+	head.TextXAlignment = Enum.TextXAlignment.Left
+	local who = ui.label(f, tostring(a.from) .. " \u{00B7} LV " .. tostring(a.level), UDim2.fromOffset(170, 20), UDim2.fromOffset(86, 34), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+	who.ZIndex = 56
+	who.TextXAlignment = Enum.TextXAlignment.Left
+	local timer = ui.label(f, "", UDim2.fromOffset(170, 16), UDim2.fromOffset(86, 58), Color3.fromRGB(150, 155, 165), Enum.Font.Gotham)
+	timer.ZIndex = 56
+	timer.TextXAlignment = Enum.TextXAlignment.Left
+	local answerKind = if a.kind == "party" then "PartyAnswer" else "Answer"
+	local function gone()
+		invitesShown[id] = nil
+		f:Destroy()
+	end
+	local yes = ui.btn(f, "ACCEPT", UDim2.fromOffset(100, 34), UDim2.new(1, -110, 0, 8), Color3.fromRGB(60, 170, 90), function()
+		ArenaSocial.ask(answerKind, id .. "_1")
+		gone()
+	end)
+	yes.ZIndex = 57
+	local no = ui.btn(f, "DECLINE", UDim2.fromOffset(100, 34), UDim2.new(1, -110, 0, 46), Color3.fromHex("C8323A"), function()
+		ArenaSocial.ask(answerKind, id .. "_0")
+		gone()
+	end)
+	no.ZIndex = 57
+	ArenaFx.sound("click", nil, 0.6)
+	local t0 = os.clock()
+	local total = tonumber(a.t) or T.INVITE_TIME
+	task.spawn(function()
+		while f.Parent do
+			local left = total - (os.clock() - t0)
+			if left <= 0 then
+				gone()
+				return
+			end
+			timer.Text = string.format("%ds LEFT", math.ceil(left))
+			task.wait(0.25)
+		end
+	end)
+end
+
+------------------------------------------------------------------------------------------------
+-- the rival (accepted SQUARE UP)
+
+local function setRival(m: Model?, name: string?)
+	rivalModel = m
+	ArenaHud.rival = m
+	if rivalMarker then
+		rivalMarker:Destroy()
+		rivalMarker = nil
+	end
+	if m then
+		local head = m:FindFirstChild("Head")
+		if head then
+			local g = Instance.new("BillboardGui")
+			g.Name = "RivalMarker"
+			g.Adornee = head :: BasePart
+			g.Size = UDim2.fromOffset(70, 28)
+			g.StudsOffset = Vector3.new(0, 4.4, 0)
+			g.AlwaysOnTop = false -- (no wallhack)
+			g.MaxDistance = 120
+			local l = Instance.new("TextLabel")
+			l.Size = UDim2.fromScale(1, 1)
+			l.BackgroundColor3 = T.GOLD
+			l.TextColor3 = T.INK
+			l.Font = Enum.Font.FredokaOne
+			l.TextScaled = true
+			l.Text = "VS"
+			l.Parent = g
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(0.4, 0)
+			c.Parent = l
+			g.Parent = player:FindFirstChildOfClass("PlayerGui")
+			rivalMarker = g
+		end
+		ArenaFx.banner("SQUARE UP: " .. string.upper(name or ""), T.GOLD, 1.4)
+	end
+	redrawList()
+end
+
+------------------------------------------------------------------------------------------------
+-- the PARTY window
+
+local function partyWindow()
+	local ui = ArenaMenus.ui
+	local _, body = ui.frame("PARTY")
+	ArenaMenus.setOpen("PARTY")
+	body.Position = UDim2.fromOffset(20, 70)
+	body.Size = UDim2.new(1, -40, 1, -80)
+	local l = Instance.new("UIListLayout")
+	l.Padding = UDim.new(0, 10)
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Parent = body
+	if #party.members == 0 then
+		local h = ui.label(body, "NO PARTY YET", UDim2.new(1, -10, 0, 34), UDim2.new(), T.BONE)
+		h.LayoutOrder = 1
+		local t = ui.label(body, "Tap a name in FIGHTERS (top right) \u{203A} INVITE TO PARTY. Up to " .. T.PARTY_MAX .. " fighters; party members cannot hit each other.", UDim2.new(1, -10, 0, 44), UDim2.new(), Color3.fromRGB(190, 195, 205), Enum.Font.Gotham)
+		t.TextWrapped = true
+		t.LayoutOrder = 2
+		return
+	end
+	local iLead = party.leader == player.UserId
+	for i, m in party.members do
+		local r = Instance.new("Frame")
+		r.LayoutOrder = i
+		r.Size = UDim2.new(1, -10, 0, 70)
+		r.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
+		r.Parent = body
+		ui.corner(r, 12)
+		ui.stroke(r, if m.leader then T.GOLD else T.CYAN, 2)
+		local pic = Instance.new("ImageLabel")
+		pic.Size = UDim2.fromOffset(54, 54)
+		pic.Position = UDim2.fromOffset(8, 8)
+		pic.BackgroundColor3 = Color3.fromRGB(40, 44, 56)
+		pic.Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(m.uid) .. "&w=150&h=150"
+		pic.Parent = r
+		ui.corner(pic, 27)
+		ui.label(r, (if m.leader then "\u{1F451} " else "") .. tostring(m.name) .. "  \u{00B7}  LV " .. tostring(m.level), UDim2.new(0.6, 0, 0, 30), UDim2.fromOffset(74, 20)).TextXAlignment = Enum.TextXAlignment.Left
+		if iLead and m.uid ~= player.UserId then
+			ui.btn(r, "KICK", UDim2.fromOffset(100, 40), UDim2.new(1, -112, 0.5, -20), Color3.fromHex("C8323A"), function()
+				ArenaSocial.ask("PartyKick", tostring(m.uid))
+			end)
+		end
+	end
+	local leave = ui.btn(body, "LEAVE PARTY", UDim2.fromOffset(200, 44), UDim2.new(), Color3.fromHex("C8323A"), function()
+		ArenaSocial.ask("PartyLeave", nil)
+		ArenaMenus.close()
+	end)
+	leave.LayoutOrder = 99
+end
+
+------------------------------------------------------------------------------------------------
+
+function ArenaSocial.handle(kind: string, a: any)
+	if kind == "Card" then
+		showCard(a)
+	elseif kind == "Invite" then
+		invite(a)
+	elseif kind == "InviteGone" then
+		local f = invitesShown[tostring(a.id)]
+		if f then
+			invitesShown[tostring(a.id)] = nil
+			f:Destroy()
+		end
+	elseif kind == "Rival" then
+		if typeof(a.m) == "Instance" and (a.m :: Instance):IsA("Model") then
+			setRival(a.m :: Model, tostring(a.name))
+		else
+			setRival(nil, nil)
+		end
+	elseif kind == "PartyState" then
+		party = { members = if type(a.members) == "table" then a.members else {}, leader = tonumber(a.leader) or 0 }
+		redrawList()
+		if ArenaMenus.isOpen("PARTY") then
+			partyWindow()
+		end
+	end
+end
+
+function ArenaSocial.start(hud: ScreenGui)
+	gui = hud
+	buildList()
+	ArenaMenus.windows.PARTY = partyWindow
+	redrawList()
+	Players.PlayerAdded:Connect(redrawList)
+	Players.PlayerRemoving:Connect(function()
+		task.defer(redrawList)
+	end)
+	-- levels change on the bodies: a light refresh every few seconds
+	task.spawn(function()
+		while true do
+			task.wait(4)
+			redrawList()
+			if rivalModel and (not rivalModel.Parent) then
+				setRival(nil, nil)
+			end
+		end
+	end)
+end
+
+return ArenaSocial

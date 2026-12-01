@@ -14,6 +14,12 @@ local Workspace = game:GetService("Workspace")
 local TOUCH = game:GetService("UserInputService").TouchEnabled
 local MAX_WAIT = if TOUCH then 8 else 12 -- s
 local MIN_DUMMIES = if TOUCH then 2 else 4 -- dressed ragdolls of this lab before it lifts (fewer if the lab has fewer)
+-- (NO_LOADING, owner 1 Dec "remove the loading screen completely, you are just stuck on loading your lab"): no cover at all;
+-- the visit record still gets its Loaded report at once (LOAD_WHY).
+local NO_LOADING = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any).NO_LOADING == true
+if NO_LOADING then
+	MAX_WAIT = 0
+end
 
 local player = Players.LocalPlayer
 -- (V10, owner 22 Nov 2026: phones play in landscape, like the big ragdoll games; every phone in the data was held
@@ -26,6 +32,7 @@ gui.Name = "LoadCover"
 gui.IgnoreGuiInset = true
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 100
+gui.Enabled = not NO_LOADING
 local back = Instance.new("Frame")
 back.Size = UDim2.fromScale(1, 1)
 back.BackgroundColor3 = Color3.fromRGB(16, 18, 24)

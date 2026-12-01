@@ -11,6 +11,9 @@
 --   codes         { [CODE] = true } codes redeemed
 --   advent        { [door] = true }
 --   paid          { [purchaseId] = true }
+--   (1 Dec, all additive with defaults) styles/style, perks/perkOn (owned / switched on), playtime (s),
+--   login { day, streak } (the daily login streak), rp peakRp rWins rLosses (THE PIT, apart from xp), season
+--   { id, rp, wins, losses }, tiers { [TIER] = true } (tier rewards claimed), settings { [key] = 0..130 }
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
@@ -32,6 +35,14 @@ export type Record = {
 	codes: { [string]: boolean },
 	advent: { [string]: boolean },
 	paid: { [string]: boolean },
+	styles: { [string]: boolean }, style: string,
+	perks: { [string]: boolean }, perkOn: { [string]: boolean },
+	playtime: number,
+	login: { day: number, streak: number },
+	rp: number, peakRp: number, rWins: number, rLosses: number,
+	season: { id: string, rp: number, wins: number, losses: number },
+	tiers: { [string]: boolean },
+	settings: { [string]: number },
 }
 
 local records: { [Player]: Record } = {}
@@ -42,6 +53,7 @@ local memoryOnly = false
 
 ArenaData.changed = nil :: ((Player) -> ())?
 ArenaData.ready = nil :: ((Player) -> ())?
+ArenaData.beforeLeave = nil :: ((Player) -> ())?
 
 local function blank(): Record
 	return {
@@ -50,6 +62,9 @@ local function blank(): Record
 		gloves = { Tape = true }, glove = "Tape",
 		kofx = { Stars = true }, fx = "Stars",
 		group = false, codes = {}, advent = {}, paid = {},
+		styles = { Street = true }, style = "Street", perks = {}, perkOn = {}, playtime = 0,
+		login = { day = 0, streak = 0 }, rp = 1000, peakRp = 1000, rWins = 0, rLosses = 0,
+		season = { id = "", rp = 1000, wins = 0, losses = 0 }, tiers = {}, settings = {},
 	}
 end
 
@@ -93,6 +108,37 @@ function ArenaData.migrate(old: any): Record
 	r.codes = set(old.codes)
 	r.advent = set(old.advent)
 	r.paid = set(old.paid)
+	for k in set(old.styles) do
+		r.styles[k] = true
+	end
+	r.style = if type(old.style) == "string" and r.styles[old.style] then old.style else "Street"
+	r.perks = set(old.perks)
+	for k in set(old.perkOn) do
+		if r.perks[k] then
+			r.perkOn[k] = true
+		end
+	end
+	r.playtime = num(old.playtime, 1e12)
+	if type(old.login) == "table" then
+		r.login = { day = num(old.login.day, 1e7), streak = num(old.login.streak, 1e6) }
+	end
+	if type(old.rp) == "number" then
+		r.rp = num(old.rp, 1e6)
+		r.peakRp = math.max(r.rp, num(old.peakRp, 1e6))
+	end
+	r.rWins = num(old.rWins, 1e9)
+	r.rLosses = num(old.rLosses, 1e9)
+	if type(old.season) == "table" and type(old.season.id) == "string" then
+		r.season = { id = old.season.id, rp = num(old.season.rp, 1e6), wins = num(old.season.wins, 1e9), losses = num(old.season.losses, 1e9) }
+	end
+	r.tiers = set(old.tiers)
+	if type(old.settings) == "table" then
+		for k, v in old.settings do
+			if type(k) == "string" and type(v) == "number" and #k <= 16 then
+				r.settings[k] = math.clamp(math.floor(v), 0, 200)
+			end
+		end
+	end
 	return r
 end
 
@@ -192,6 +238,11 @@ function ArenaData.start()
 		task.spawn(load, p)
 	end
 	Players.PlayerRemoving:Connect(function(p)
+		-- (THE PIT books a leaver's forfeit here, while the record still exists and before the last save)
+		local before = ArenaData.beforeLeave
+		if before then
+			pcall(before, p)
+		end
 		if dirty[p] then
 			save(p)
 		end

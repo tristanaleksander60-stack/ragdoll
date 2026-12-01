@@ -24,7 +24,45 @@ local claimed: { [Player]: number } = {}
 local inGroup: { [Player]: boolean } = {}
 
 local function owned(r: any, kind: string): { [string]: boolean }
-	return if kind == "glove" then r.gloves else r.kofx
+	return if kind == "glove" then r.gloves elseif kind == "style" then r.styles elseif kind == "perk" then r.perks else r.kofx
+end
+
+local function perkCount(rec: any): number
+	local n = 0
+	for _ in rec.perkOn do
+		n += 1
+	end
+	return n
+end
+
+-- The fighting style and the perks switched on, as the fighter's mods (ArenaCombat reads them); the style also
+-- goes on the body as the "Style" attribute (every screen poses the stance from it).
+function ArenaShop.applyMods(player: Player)
+	local r = ArenaData.get(player)
+	local f = ArenaCombat.ofPlayer(player)
+	if not r or not f then
+		return
+	end
+	local style = T.SHOP_BY_ID[r.style]
+	local mods: { [string]: any } = {}
+	for k, v in (if style then style.mods else {}) do
+		mods[k] = v
+	end
+	mods.special = if style then style.special else "HAYMAKER"
+	for id in r.perkOn do
+		local item = T.SHOP_BY_ID[id]
+		if item and item.perk then
+			for k, v in item.perk do
+				if type(v) == "number" and (k == "punch" or k == "kick" or k == "heavy" or k == "guard" or k == "stam") then
+					mods[k] = (mods[k] or 1) * v
+				else
+					mods[k] = v
+				end
+			end
+		end
+	end
+	f.mods = mods
+	f.model:SetAttribute("Style", r.style)
 end
 
 -- The hands in the equipped gloves' look (server-side, so every screen sees them).
@@ -34,6 +72,7 @@ function ArenaShop.dress(player: Player, character: Model?)
 	if not c or not r then
 		return
 	end
+	ArenaShop.applyMods(player)
 	local g = T.GLOVE_BY_ID[r.glove] or T.GLOVE_BY_ID.Tape
 	for _, name in { "LeftHand", "RightHand" } do
 		local hand = c:FindFirstChild(name)
@@ -83,6 +122,12 @@ function ArenaShop.buy(player: Player, id: any)
 		owned(rec, item.kind)[item.id] = true
 		if item.kind == "glove" then
 			rec.glove = item.id
+		elseif item.kind == "style" then
+			rec.style = item.id
+		elseif item.kind == "perk" then
+			if perkCount(rec) < T.PERK_SLOTS then
+				rec.perkOn[item.id] = true
+			end
 		else
 			rec.fx = item.id
 		end
@@ -106,6 +151,17 @@ function ArenaShop.equip(player: Player, id: any)
 	ArenaData.edit(player, function(rec)
 		if item.kind == "glove" then
 			rec.glove = item.id
+		elseif item.kind == "style" then
+			rec.style = item.id
+		elseif item.kind == "perk" then
+			-- a perk toggles (at most PERK_SLOTS on)
+			if rec.perkOn[item.id] then
+				rec.perkOn[item.id] = nil
+			elseif perkCount(rec) < T.PERK_SLOTS then
+				rec.perkOn[item.id] = true
+			else
+				ArenaCombat.send(player, "Toast", { text = "ONLY " .. T.PERK_SLOTS .. " PERKS AT ONCE", color = "9AA0AA" })
+			end
 		else
 			rec.fx = item.id
 		end
@@ -117,10 +173,25 @@ end
 ------------------------------------------------------------------------------------------------
 -- daily
 
+local function today(): number
+	return math.floor(os.time() / 86400)
+end
+
+-- The advent door open today (December 1-25, UTC), or 0.
+local function adventDay(): number
+	local d = os.date("!*t")
+	return if d.month == T.ADVENT_MONTH and d.day <= T.ADVENT_LAST then d.day else 0
+end
+
 local function giftState(player: Player): { [string]: any }
 	local played = os.clock() - (joinedAt[player] or os.clock())
 	local i = (claimed[player] or 0) + 1
 	local gift = T.GIFTS[i]
+	local rec = ArenaData.get(player)
+	local login = if rec then rec.login else { day = 0, streak = 0 }
+	local ready = login.day ~= today()
+	local nextStreak = if login.day == today() - 1 then (login.streak % #T.LOGIN_REWARDS) + 1 elseif ready then 1 else login.streak
+	local door = adventDay()
 	return {
 		index = i,
 		total = #T.GIFTS,
@@ -129,6 +200,9 @@ local function giftState(player: Player): { [string]: any }
 		group = T.GROUP_ID ~= 0,
 		groupDone = (ArenaData.get(player) or {} :: any).group == true,
 		vip = vip[player] == true,
+		loginReady = ready, loginStreak = if ready then nextStreak else login.streak, loginRewards = T.LOGIN_REWARDS,
+		adventDay = door, adventDone = door > 0 and rec ~= nil and rec.advent[tostring(door)] == true,
+		adventCash = if door == T.ADVENT_LAST then T.ADVENT_BIG else T.ADVENT_CASH + 20 * door,
 	}
 end
 
@@ -170,6 +244,64 @@ local function checkGroup(player: Player): boolean
 	end)
 	inGroup[player] = ok and yes == true
 	return inGroup[player] == true
+end
+
+-- The daily login streak (phase 9): one claim per UTC day; a missed day starts again at day 1; day 7 is the
+-- milestone (LOGIN_MILESTONE_ITEM, or cash if owned) and the streak wraps.
+function ArenaShop.login(player: Player)
+	local r = ArenaData.get(player)
+	if not r or r.login.day == today() then
+		return
+	end
+	local streak = if r.login.day == today() - 1 then (r.login.streak % #T.LOGIN_REWARDS) + 1 else 1
+	ArenaData.edit(player, function(rec)
+		rec.login = { day = today(), streak = streak }
+	end)
+	ArenaCombat.reward(player, T.LOGIN_REWARDS[streak], 0, "DAY " .. streak)
+	if streak == #T.LOGIN_REWARDS then
+		local item = T.SHOP_BY_ID[T.LOGIN_MILESTONE_ITEM]
+		if item and not owned(r, item.kind)[item.id] then
+			ArenaData.edit(player, function(rec)
+				owned(rec, item.kind)[item.id] = true
+			end)
+			ArenaCombat.send(player, "Toast", { text = "7-DAY STREAK: " .. string.upper(item.name), color = "FFC83D", big = true })
+		else
+			ArenaCombat.reward(player, 1000, 0, "7-DAY STREAK")
+		end
+	end
+	push(player)
+	sendDaily(player)
+end
+
+-- The advent calendar (phase 9): today's door, once.
+function ArenaShop.advent(player: Player)
+	local r = ArenaData.get(player)
+	local door = adventDay()
+	if not r or door == 0 or r.advent[tostring(door)] then
+		sendDaily(player)
+		return
+	end
+	ArenaData.edit(player, function(rec)
+		rec.advent[tostring(door)] = true
+	end)
+	ArenaCombat.reward(player, if door == T.ADVENT_LAST then T.ADVENT_BIG else T.ADVENT_CASH + 20 * door, 0, "DOOR " .. door)
+	push(player)
+	sendDaily(player)
+end
+
+-- A saved setting: "shake_50" sets settings.shake = 50 (only the keys in ArenaTuning.SETTINGS, clamped).
+function ArenaShop.setting(player: Player, word: any)
+	if type(word) ~= "string" then
+		return
+	end
+	local key, value = string.match(word, "^(%a+)_(%d+)$")
+	local s = key and (T.SETTINGS :: any)[key]
+	if not s then
+		return
+	end
+	ArenaData.edit(player, function(rec)
+		rec.settings[key :: string] = math.clamp(tonumber(value) or s.default, s.min, s.max)
+	end)
 end
 
 function ArenaShop.group(player: Player)
@@ -229,8 +361,12 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 	end
 	extra.Code = ArenaShop.code
 	extra.Advent = function(p)
-		sendDaily(p)
+		ArenaShop.advent(p)
 	end
+	extra.Login = function(p)
+		ArenaShop.login(p)
+	end
+	extra.Setting = ArenaShop.setting
 	ArenaCombat.cashMult = function(player: Player): number
 		return if vip[player] then T.VIP_CASH else 1
 	end

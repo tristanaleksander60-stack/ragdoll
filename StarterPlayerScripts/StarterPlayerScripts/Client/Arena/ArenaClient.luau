@@ -17,6 +17,8 @@ local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 local ArenaMenus = require(script.Parent:WaitForChild("ArenaMenus"))
 local ArenaPayback = require(script.Parent:WaitForChild("ArenaPayback"))
 local ArenaBoneCam = require(script.Parent:WaitForChild("ArenaBoneCam"))
+local ArenaSocial = require(script.Parent:WaitForChild("ArenaSocial"))
+local ArenaPit = require(script.Parent:WaitForChild("ArenaPit"))
 
 local ArenaClient = {}
 
@@ -144,7 +146,7 @@ local function fightMe(model: Model, seconds: number)
 	end)
 end
 
-local HEAVY = { Punch3 = 1, Kick = 1, Elbow = 0.6, Slam = 1, Parry = 0.3 }
+local HEAVY = { Punch3 = 1, Kick = 1, Elbow = 0.6, Slam = 1, Parry = 0.3, Heavy = 1.4, DropKick = 1.3, Grab = 0.8 }
 
 local function onHit(d: { [string]: any })
 	local me = player.Character
@@ -168,10 +170,14 @@ local function onHit(d: { [string]: any })
 	if not d.b then
 		ArenaAnim.hit(vic, dir, heavy)
 	end
-	ArenaFx.sound(if heavy >= 1 then "heavy" else "punch", vroot, if d.b then 0.35 else 0.7, if d.b then 1.3 else 1)
+	-- a HEAVY/DROP KICK sounds deeper and lands bigger than a KICK (phase 2)
+	ArenaFx.sound(if heavy >= 1 then "heavy" else "punch", vroot, if d.b then 0.35 elseif heavy > 1 then 0.95 else 0.7, if d.b then 1.3 elseif heavy > 1 then 0.75 else 1)
 	ArenaFx.spark(pos, heavy >= 1, if d.b then T.CYAN else nil)
+	if heavy > 1 and not d.b then
+		ArenaFx.dustRing(pos - Vector3.new(0, 2.5, 0))
+	end
 	if att == me then
-		task.delay(if heavy >= 1 then 0.08 else 0.05, ArenaFx.shake, if heavy >= 1 then 0.3 else 0.12, 0.15)
+		task.delay(if heavy >= 1 then 0.08 else 0.05, ArenaFx.shake, if heavy > 1 then 0.45 elseif heavy >= 1 then 0.3 else 0.12, 0.15)
 		ArenaHud.traded(vic)
 	elseif vic == me then
 		task.delay(0.05, ArenaFx.shake, 0.15 + 0.25 * heavy, 0.2)
@@ -193,6 +199,10 @@ function ArenaClient.start()
 	ArenaBoneCam.start(gui)
 	ArenaBoneCam.ask = ArenaHud.ask
 	ArenaMenus.ask = ArenaHud.ask
+	ArenaSocial.ask = ArenaHud.ask
+	ArenaPit.ask = ArenaHud.ask
+	ArenaSocial.start(gui)
+	ArenaPit.start(gui)
 	ArenaHud.onMenu = ArenaMenus.open
 	ArenaAnim.start()
 	ArenaHud.start()
@@ -220,8 +230,9 @@ function ArenaClient.start()
 		if a.a ~= player.Character then
 			ArenaAnim.play(a.a, tostring(a.m))
 			local r = rootOf(a.a)
-			if r then
-				ArenaFx.sound("whoosh", r, 0.25, if a.m == "Kick" then 0.8 else 1.1)
+			if r and a.m ~= "Taunt" then
+				local big = a.m == "Kick" or a.m == "Heavy" or a.m == "DropKick" or a.m == "Grab"
+				ArenaFx.sound("whoosh", r, 0.25, if big then 0.8 else 1.1)
 			end
 		end
 	end
@@ -273,8 +284,22 @@ function ArenaClient.start()
 			ArenaAnim.hitStop(a.a, "Slam")
 			ArenaAnim.hitStop(a.v, "Slam")
 		end
-		if a.pl then
+		if a.pl and not a.small then
 			ArenaHud.toast(string.upper(tostring(a.an or "")) .. " SLAMMED " .. string.upper(tostring(a.vn or "")) .. "!", if a.ko then "FF3B3B" else "FFC83D")
+		end
+	end
+	-- WALL BOUNCE (server-confirmed): a thud and dust where the body hit the wall, a shake if it was close
+	h.Wall = function(a)
+		if typeof(a.p) ~= "Vector3" then
+			return
+		end
+		ArenaFx.dustRing(a.p)
+		ArenaFx.spark(a.p, true, nil)
+		ArenaFx.sound("heavy", rootOf(a.v), 0.7, 0.6)
+		ArenaFx.pop(a.p + Vector3.new(0, 2, 0), "WALL!", T.GOLD, 1.1)
+		local myRoot = rootOf(player.Character)
+		if myRoot and (myRoot.Position - a.p).Magnitude < 30 then
+			ArenaFx.shake(0.2, 0.15)
 		end
 	end
 	h.Finish = function(a)
@@ -318,6 +343,16 @@ function ArenaClient.start()
 	for _, k in { "CamOn", "CamDenied", "CamScore", "CamPosted" } do
 		h[k] = function(a)
 			ArenaBoneCam.handle(k, a)
+		end
+	end
+	for _, k in { "Card", "Invite", "InviteGone", "Rival", "PartyState" } do
+		h[k] = function(a)
+			ArenaSocial.handle(k, a)
+		end
+	end
+	for _, k in { "PitInfo", "Board", "PitVote", "PitVotes", "PitRound", "PitFight", "PitRoundEnd", "PitResult", "PitEnd" } do
+		h[k] = function(a)
+			ArenaPit.handle(k, a)
 		end
 	end
 	h.FightMe = function(a)

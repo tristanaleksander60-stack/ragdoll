@@ -1,3 +1,5 @@
+# RAGDOLL FIGHTS master continuation (1 Dec late): phases 2-12 built and in Studio (checksums equal, all compile), NOT play-tested (ARENA_PLAN "## State"). Left: the owner saves the place (ServerStorage.ArenaAssets), then the owner's Play test.
+
 # RAGDOLL FIGHTS patch 1 (1 Dec): first-person lesson, strict step gate, relaxed end state, small RICO bubble (ARENA_PLAN "## State"). Left: the owner's Play test of it.
 
 # RAGDOLL FIGHTS 1.0.0 (1 Dec): built to the SHIP LINE plus blocks 5-7 (docs/ARENA_PLAN.md "## State"). Done: lesson, combat, OUT/X-ray KO card/finish, bots, streak/bounty/belt, shop/bag/daily/codes/VIP. Left: the owner's test T1-T3 and the ship gate, the OUT COLD badge id, the group id, the art PNGs, KeyframeSequences, the thumbnail (Studio screen_capture is white), the advent reuse.

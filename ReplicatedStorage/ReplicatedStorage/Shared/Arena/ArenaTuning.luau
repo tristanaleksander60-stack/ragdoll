@@ -26,6 +26,11 @@ T.MOVES = table.freeze({
 	Kick = { startup = 0.30, active = 0.10, recovery = 0.40, range = 7, damage = 16, stamina = 2, hitstun = 0.45, kb = 22, up = 4, out = 34, outUp = 12, spin = 3, bones = { 3, 5 }, label = "KICK" },
 	Slam = { startup = 0.20, active = 0.15, recovery = 0.55, range = 4.5, damage = 22, stamina = 3, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 4, 7 }, label = "SLAM" },
 	Stomp = { startup = 0.25, active = 0.10, recovery = 0.35, range = 4.5, damage = 0, stamina = 0, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 0, 0 }, label = "FINISH" },
+	-- phase 2 moves (`cd` = own cooldown in s; `lunge` = the attacker flies forward at this speed)
+	Heavy = { startup = 0.34, active = 0.10, recovery = 0.45, range = 6, damage = 18, stamina = 2, hitstun = 0.5, kb = 26, up = 6, out = 30, outUp = 10, spin = 3, bones = { 3, 5 }, label = "HEAVY", cd = 1.2 },
+	DropKick = { startup = 0.30, active = 0.12, recovery = 0.75, range = 7.5, damage = 20, stamina = 3, hitstun = 0.5, kb = 34, up = 10, out = 40, outUp = 14, spin = 4, bones = { 3, 6 }, label = "DROP KICK", cd = 3, lunge = 26 },
+	Grab = { startup = 0.18, active = 0.12, recovery = 0.5, range = 4, damage = 10, stamina = 2, hitstun = 0, kb = 0, up = 0, out = 18, outUp = 8, spin = 2, bones = { 2, 4 }, label = "THROW", cd = 2 },
+	Taunt = { startup = 0.2, active = 0, recovery = 0.9, range = 0, damage = 0, stamina = 0, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 0, 0 }, label = "TAUNT", cd = 4 },
 } :: { [string]: Move })
 -- The bones a KO breaks by the last hit (spec 4.2), parts of Shared/Sled/SledBones.
 T.BONE_PARTS = table.freeze({
@@ -33,6 +38,7 @@ T.BONE_PARTS = table.freeze({
 	Elbow = { "UpperTorso", "Head" },
 	Kick = { "UpperTorso", "LeftUpperLeg", "RightLowerLeg", "LowerTorso" },
 	Slam = { "LowerTorso", "UpperTorso", "Head" },
+	Heavy = { "Head", "UpperTorso" }, DropKick = { "UpperTorso", "LowerTorso", "Head" }, Grab = { "LowerTorso", "UpperTorso" },
 } :: { [string]: { string } })
 
 T.COMBO_WINDOW = 0.55
@@ -237,6 +243,9 @@ T.INTENTS = table.freeze({
 	Fists = true, Hello = true, Skip = true, Run = true,
 	Buy = true, Equip = true, Claim = true, Code = true, Group = true, Advent = true,
 	CamStart = true, CamStop = true, CamView = true, CamZoom = true,
+	Heavy = true, Grab = true, DropKick = true, Taunt = true,
+	Invite = true, Answer = true, Party = true, PartyAnswer = true, PartyLeave = true, PartyKick = true,
+	PitQueue = true, PitLeave = true, PitVote = true, Login = true, Setting = true, Who = true, Board = true,
 })
 
 -- SLAM spectacle (V2 spec 2): the local emphasis and who sees/hears it
@@ -271,7 +280,7 @@ T.CAM_KO_KINDS = table.freeze({ ko = true, slamko = true })
 -- fight intensity: each scored event in the last CAM_INTENSITY_WINDOW s adds STEP to the multiplier (up to 1 + MAX)
 T.CAM_INTENSITY_WINDOW = 6
 T.CAM_INTENSITY_STEP = 0.15
-T.CAM_INTENSITY_MAX = 1.5
+T.CAM_INTENSITY_MAX = 2 -- (the multiplier runs 1.0x to 3.0x)
 T.CAM_BRAWL_FIGHTERS = 3 -- distinct fighters trading within CAM_BRAWL_RADIUS in CAM_BRAWL_WINDOW s
 T.CAM_BRAWL_RADIUS = 20
 T.CAM_BRAWL_WINDOW = 5
@@ -289,7 +298,22 @@ T.SHOP = table.freeze({
 	{ id = "BoneBurst", kind = "fx", name = "Bone Burst", price = 900, rarity = "rare", line = "Bones fly out" },
 	{ id = "Flatline", kind = "fx", name = "Flatline", price = 3000, rarity = "epic", line = "A heart-monitor line" },
 	{ id = "Bell", kind = "fx", name = "Bell", price = 20000, rarity = "legendary", line = "DING. Ring of light" },
+	-- FIGHTING STYLES (phase 8): one equipped. `mods` multiply damage per move group (punch / kick / heavy) and the
+	-- stance pose; `special` is what the HEAVY (G) is called in that style. Small edges, no pay-to-win (cash only).
+	{ id = "Street", kind = "style", name = "Street", price = 0, rarity = "common", line = "Balanced. Special: HAYMAKER", special = "HAYMAKER", mods = {} },
+	{ id = "Boxer", kind = "style", name = "Boxer", price = 2500, rarity = "rare", line = "+8% punches. Special: UPPERCUT", special = "UPPERCUT", mods = { punch = 1.08, kick = 0.92 } },
+	{ id = "Kicker", kind = "style", name = "Kicker", price = 2500, rarity = "rare", line = "+10% kicks. Special: SPIN KICK", special = "SPIN KICK", mods = { kick = 1.1, punch = 0.95 } },
+	{ id = "Bruiser", kind = "style", name = "Bruiser", price = 6000, rarity = "epic", line = "+10% heavies, slower guard drain. Special: HEADBUTT", special = "HEADBUTT", mods = { heavy = 1.1, guard = 0.85, punch = 0.95 } },
+	{ id = "Ghost", kind = "style", name = "Ghost", price = 12000, rarity = "legendary", line = "Cheaper dodges and moves. Special: PALM STRIKE", special = "PALM STRIKE", mods = { stam = 0.8, heavy = 0.95 } },
+	-- PERKS (phase 8, the pass categories as cash perks): up to PERK_SLOTS on at once; each effect is small
+	{ id = "PerkPower", kind = "perk", name = "Heavy Hands", price = 4000, rarity = "rare", line = "+5% punch damage", perk = { punch = 1.05 } },
+	{ id = "PerkCrit", kind = "perk", name = "Lucky Shot", price = 5000, rarity = "rare", line = "6% chance of a x1.5 CRIT", perk = { crit = 0.06 } },
+	{ id = "PerkKnock", kind = "perk", name = "Knockdown", price = 5000, rarity = "rare", line = "8% chance of x1.5 knockback", perk = { knock = 0.08 } },
+	{ id = "PerkGuard", kind = "perk", name = "Iron Guard", price = 6000, rarity = "epic", line = "Blocks drain 25% less", perk = { guard = 0.75 } },
+	{ id = "PerkSurvive", kind = "perk", name = "Last Stand", price = 9000, rarity = "epic", line = "Once per life: survive a KO on 1 HP", perk = { survive = true } },
+	{ id = "PerkRecover", kind = "perk", name = "Quick Heal", price = 7000, rarity = "epic", line = "HP refill starts after 3.5 s", perk = { regenAfter = 3.5 } },
 })
+T.PERK_SLOTS = 2
 T.SHOP_BY_ID = {} :: { [string]: any }
 T.GLOVE_BY_ID = {} :: { [string]: any }
 for _, item in T.SHOP do
@@ -315,5 +339,100 @@ T.CODES = table.freeze({
 	BONES = { cash = 250 },
 	GROUPFIGHT = { cash = 1000, group = true },
 } :: { [string]: { cash: number, group: boolean? } })
+
+-- THROW (the GRAB, X): a short lift and a toss forward, smaller than THE SLAM
+T.THROW_HOLD = 0.35
+T.THROW_FORWARD = 40
+T.THROW_UP = 18
+-- WALL BOUNCE: a hard hit that sends the body into a wall within this many studs
+T.WALL_CHECK = 6
+T.WALL_MIN_KB = 14
+
+-- BONE CAM (phase 6 additions)
+T.CAM_QUIET = 3 -- s without dealing or taking damage before a recording can start (and only relaxed)
+T.CAM_DIMINISH = 0.8 -- each repeat of the same event kind scores x0.8 of the last (floor CAM_DIMINISH_MIN)
+T.CAM_DIMINISH_MIN = 0.25
+T.CAM_VARIETY_STEP = 0.1 -- each different kind in the recording adds this to the intensity multiplier
+T.CAM_CASH_MAX = 60 -- cash per post at most
+
+-- PROFILE / BOARDS (phase 4)
+T.BOARD_STORE = "RagdollFights_KOs_v1" -- OrderedDataStore of all-time KOs
+T.BOARD_REFRESH = 120
+T.BOARD_WRITE = 300
+
+-- SQUARE UP invites (phase 7) and PARTY (phase 11)
+T.INVITE_TIME = 15
+T.INVITE_COOLDOWN = 8 -- s between invites to the same player
+T.INVITE_RATE = 4 -- invites per 30 s at most
+T.PARTY_MAX = 4
+T.PARTY_PROTECT = true -- party members cannot hit each other
+
+-- DAILY (phase 9): the login streak (resets after a missed day; day 7 is the milestone) and the advent calendar
+T.LOGIN_REWARDS = table.freeze({ 100, 150, 200, 250, 300, 400, 1000 })
+T.LOGIN_MILESTONE_ITEM = "BoneBurst" -- day 7 also gives this KO FX (cash instead if owned)
+T.ADVENT_MONTH = 12
+T.ADVENT_LAST = 25
+T.ADVENT_CASH = 100 -- door n pays ADVENT_CASH + 20 * n; door 25 pays 2,500
+T.ADVENT_BIG = 2500
+
+-- THE PIT (phase 10): ranked fights in their own arenas, best of 3 rounds; RP is separate from XP and levels
+T.PIT_MODES = table.freeze({ ["1"] = 1, ["2"] = 2, ["3"] = 3 }) -- 1v1, 2v2, 3v3
+T.PIT_ARENAS = table.freeze({ "THE CELLAR", "THE CAGE", "THE ROOF" })
+T.PIT_VOTE = 8 -- s to vote for the arena
+T.PIT_ROUNDS = 3 -- best of
+T.PIT_ROUND_TIME = 90 -- s; then the side with more HP left wins the round
+T.PIT_START_RP = 1000
+T.PIT_K = 32 -- the rating step (Elo-like)
+T.PIT_REPEAT_WINDOW = 600 -- s: the same opponents again in this window give less RP
+T.PIT_REPEAT_FACTOR = 0.5 -- x per repeat (anti-boosting)
+T.PIT_TIERS = table.freeze({
+	{ min = 1600, name = "LEGEND", cash = 5000 },
+	{ min = 1400, name = "MASTER", cash = 2500 },
+	{ min = 1200, name = "CONTENDER", cash = 1200 },
+	{ min = 1050, name = "GYM", cash = 500 },
+	{ min = 0, name = "STREET", cash = 0 },
+})
+function T.tier(rp: number): string
+	for _, t in T.PIT_TIERS do
+		if rp >= t.min then
+			return t.name
+		end
+	end
+	return "STREET"
+end
+T.PIT_WIN_CASH = 150
+T.PIT_STORE = "RagdollFights_Pit_" -- .. season id; KING OF THE PIT = its top 10
+function T.season(): string
+	local d = os.date("!*t")
+	return string.format("%04dQ%d", d.year, math.floor((d.month - 1) / 3) + 1)
+end
+
+-- SETTINGS (phase 12): saved per account; "music" is left out on purpose (the owner's rule: no background music)
+T.SETTINGS = table.freeze({
+	master = { default = 100, min = 0, max = 100 },
+	sfx = { default = 100, min = 0, max = 100 },
+	shake = { default = 100, min = 0, max = 100 },
+	sens = { default = 100, min = 30, max = 200 }, -- mouse sensitivity (UserInputService.MouseDeltaSensitivity)
+	uiscale = { default = 100, min = 70, max = 130 },
+	flashes = { default = 100, min = 0, max = 100 }, -- 0 = no full-screen flashes (accessibility)
+})
+
+-- ART (phase 12): the owner's fightui PNGs uploaded to Roblox (0 = not uploaded: the text/emoji fallback shows)
+-- (uploaded 1 Dec from fightui/07-30 by the Studio MCP; 01-06, the icon and badges, are for the experience page)
+T.ART = {
+	shop = 76079707594224, bag = 126144313982199, daily = 106749717461200, party = 111894012465688,
+	pit = 123018887942594, fist = 78688485461677, camera = 114866499756519, settings = 133470750314265,
+	button = 107552391088550, film = 85948218004936,
+	card_common = 131368065794633, card_rare = 115160140930823, card_epic = 78082661818163, card_legendary = 121421020629280,
+	Tape = 107417234152934, Red = 128046439269921, Ice = 123978076478575, Gold = 137404874559995, XRay = 106610167440924,
+	Candy = 114483014669667, Stars = 73324361727517, BoneBurst = 87773681212732, Flatline = 114388273979921, Bell = 91450790228290,
+} :: { [string]: number }
+
+-- WORLD (phase 12): the owner-approved Creator Store models, kept in ServerStorage.ArenaAssets (named by key)
+T.WORLD_ASSETS = table.freeze({
+	ChainLink = 13980331095, Bench = 5708639035, Hoop = 10050968063, XmasTree = 67187806, Brownstone = 1278960416,
+	Lamp = 11146095708, TrashCan = 9732471425, SnowPile = 15752751234, Cars = 5461597755, BusStop = 8690810714,
+	Lights = 8298628067, Ring = 10180381437, Bag = 4501933551,
+})
 
 return T

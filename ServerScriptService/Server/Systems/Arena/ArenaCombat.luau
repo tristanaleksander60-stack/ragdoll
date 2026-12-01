@@ -55,6 +55,11 @@ export type Fighter = {
 	streak: number,
 	rookieUntil: number,
 	shieldUntil: number,
+	cds: { [string]: number }, -- per-move cooldowns (MOVES.cd)
+	mods: { [string]: any }, -- the fighting style and perks in use (ArenaShop.applyMods): punch kick heavy stam guard crit knock survive regenAfter special
+	recording: boolean, -- BONE CAM: cannot hit or be hit
+	pit: any?, -- THE PIT: the match this fighter is in
+	survived: boolean, -- Last Stand used this life
 	coachOf: any?, -- a coach: the student fighter it teaches
 	student: boolean,
 	limp: boolean,
@@ -84,6 +89,10 @@ ArenaCombat.placeSpawn = nil :: ((player: Player, character: Model) -> boolean)?
 ArenaCombat.cashMult = nil :: ((player: Player) -> number)?
 ArenaCombat.fxOf = nil :: ((player: Player) -> string?)?
 ArenaCombat.onSpawn = nil :: ((player: Player, character: Model) -> ())?
+-- Other systems that forbid a hit (PARTY friends, THE PIT, BONE CAM): "" = allowed, else the reason.
+ArenaCombat.extraBlock = nil :: ((att: Fighter, vic: Fighter) -> string)?
+ArenaCombat.onWall = nil :: ((att: Fighter, vic: Fighter, pos: Vector3) -> ())?
+ArenaCombat.isRival = nil :: ((a: Fighter, b: Fighter) -> boolean)? -- an accepted SQUARE UP pair (ArenaSocial)
 
 local fighters = ArenaCombat.fighters
 local byModel = ArenaCombat.byModel
@@ -181,6 +190,8 @@ function ArenaCombat.profile(player: Player)
 		bestStreak = r.bestStreak, belts = r.belts, lesson = r.lesson,
 		progress = (r.xp - thisLevelXp) / math.max(1, nextXp - thisLevelXp),
 		gloves = r.gloves, glove = r.glove, kofx = r.kofx, fx = r.fx, group = r.group, advent = r.advent,
+		styles = r.styles, style = r.style, perks = r.perks, perkOn = r.perkOn, views = r.views, playtime = r.playtime,
+		rp = r.rp, peakRp = r.peakRp, tier = T.tier(r.rp), rWins = r.rWins, rLosses = r.rLosses, settings = r.settings,
 	})
 end
 
@@ -298,6 +309,8 @@ function ArenaCombat.refreshTag(f: Fighter)
 	end
 	local nameLabel = g:FindFirstChild("Name") :: TextLabel?
 	if nameLabel then
+		-- the career rank beside the name (phase 4)
+		nameLabel.Text = if f.player then f.name .. " \u{00B7} " .. T.rank(f.level) else f.name
 		nameLabel.TextColor3 = if f.streak >= T.FIRE_AT then Color3.fromHex("FF9A2E") else Color3.new(1, 1, 1)
 	end
 	local bar = g:FindFirstChild("Bar") :: Frame?
@@ -500,6 +513,7 @@ local function newFighter(model: Model, humanoid: Humanoid, root: BasePart, play
 		iframesUntil = 0, stunUntil = 0, busyUntil = 0, lastDodge = -10, combo = 0, lastPunchEnd = -10, token = 0,
 		state = "Ready", outUntil = 0, lastActive = now(), lastDamageAt = -10, lastStaminaUse = -10, running = false,
 		lastHitBy = nil, lastHitAt = -10, hitTimes = {}, streak = 0, rookieUntil = 0, shieldUntil = 0,
+		cds = {}, mods = {}, recording = false, pit = nil, survived = false,
 		coachOf = nil, student = false, limp = false, sockets = {}, motors = {}, collide = {}, tag = nil, moving = false, lastMove = nil,
 	}
 	humanoid.BreakJointsOnDeath = false
@@ -564,6 +578,12 @@ local function blockedBy(att: Fighter, vic: Fighter, move: string): string
 	if att == vic then
 		return "self"
 	end
+	if ArenaCombat.extraBlock then
+		local why = (ArenaCombat.extraBlock :: any)(att, vic)
+		if why ~= "" then
+			return why
+		end
+	end
 	if att.student or vic.student or att.coachOf or vic.coachOf then
 		if not (att.coachOf == vic or vic.coachOf == att) then
 			return "lesson"
@@ -578,7 +598,8 @@ local function blockedBy(att: Fighter, vic: Fighter, move: string): string
 	if vic.shieldUntil > now() then
 		return "SHIELD"
 	end
-	if isRookie(vic) and not isRookie(att) then
+	-- (an accepted SQUARE UP: the two agreed to fight, so the rookie shield does not stand between them)
+	if isRookie(vic) and not isRookie(att) and not (ArenaCombat.isRival and (ArenaCombat.isRival :: any)(att, vic)) then
 		local lowBot = att.bot ~= nil and att.level <= T.ROOKIE_BOT_MAX
 		if not lowBot then
 			return "ROOKIE"
@@ -835,6 +856,7 @@ local function getUp(f: Fighter, hp: number?, iframes: number?)
 	ArenaCombat.refreshTag(f)
 	ArenaCombat.broadcast("GetUp", { v = f.model, t = iframes or T.GETUP_IFRAMES })
 end
+ArenaCombat.getUp = getUp
 
 local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
 	if vic.state == "Out" then
@@ -862,7 +884,12 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
 	end
 	local cash = 0
 	local bounty = if vic.streak >= T.BOUNTY_AT then T.BOUNTY_PER * vic.streak else 0
-	if att and att.player then
+	-- (THE PIT: a ranked KO pays RP at the match's end, never the street's cash, streak, bounty or belt)
+	local pit = vic.pit ~= nil
+	if pit then
+		bounty = 0
+	end
+	if att and att.player and not pit then
 		local p = att.player :: Player
 		local vr = vic.player and ArenaData.get(vic.player :: Player)
 		if vic.bot then
@@ -912,12 +939,14 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
 			r.outs += 1
 		end)
 	end
-	if vic.streak >= T.FIRE_AT then
+	if vic.streak >= T.FIRE_AT and not pit then
 		setFire(vic, false)
 	end
-	vic.streak = 0
+	if not pit then
+		vic.streak = 0
+	end
 	-- the belt: a KO of the holder passes it; nobody holding it, the first player KO gives it
-	if att and not vic.coachOf and not vic.student and (beltHolder == vic or (beltHolder == nil and att.player)) then
+	if att and not pit and not vic.coachOf and not vic.student and (beltHolder == vic or (beltHolder == nil and att.player)) then
 		giveBelt(att)
 		ArenaCombat.broadcast("Toast", { text = att.name .. " TOOK THE BELT \u{1F451}", color = "FFC83D", big = true })
 		if att.player then
@@ -939,6 +968,9 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
 	})
 	if ArenaCombat.onKO then
 		(ArenaCombat.onKO :: any)(att, vic, move)
+	end
+	if pit then
+		return -- (THE PIT stands its fighters up itself at the next round)
 	end
 	local token = vic.token
 	task.delay(outTime, function()
@@ -1041,10 +1073,30 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 		end
 		return
 	end
+	-- the fighting style and perks (phase 8): damage per move group, a CRIT, a KNOCKDOWN
+	local group = if isPunch then "punch" elseif move == "Kick" or move == "DropKick" then "kick" else "heavy"
+	dmg *= (att.mods[group] or 1)
+	local knockMult = 1
+	if not blocked then
+		if att.mods.crit and rng:NextNumber() < att.mods.crit then
+			dmg *= 1.5
+			pop(vic.root.Position + Vector3.new(0, 4, 0), "CRIT!", "FF3B3B")
+		end
+		if att.mods.knock and rng:NextNumber() < att.mods.knock then
+			knockMult = 1.5
+			pop(vic.root.Position + Vector3.new(0, 4.6, 0), "KNOCKDOWN!", "FFC83D")
+		end
+	end
 	if ArenaCombat.filter then
 		dmg = (ArenaCombat.filter :: any)(att, vic, move, dmg)
 	end
 	vic.hp = math.max(0, vic.hp - dmg)
+	-- Last Stand (perk): once per life a KO is survived on 1 HP
+	if vic.hp <= 0 and vic.mods.survive and not vic.survived and not vic.pit then
+		vic.survived = true
+		vic.hp = 1
+		pop(vic.root.Position + Vector3.new(0, 4, 0), "LAST STAND!", "4FE3FF")
+	end
 	vic.lastDamageAt = t
 	vic.lastHitBy = att
 	vic.lastHitAt = t
@@ -1081,12 +1133,27 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 	if vic.hp <= 0 then
 		knockOut(att, vic, move, dir)
 	else
-		local kb = if blocked then m.kb * 0.4 else m.kb
-		knock(vic, dir * kb + Vector3.new(0, if blocked then 0 else m.up, 0), if blocked then stun else stun)
+		local kb = (if blocked then m.kb * 0.4 else m.kb) * knockMult
+		knock(vic, dir * kb + Vector3.new(0, if blocked then 0 else m.up, 0), stun)
+		-- WALL BOUNCE: a hard hit that sends the body into a wall right behind it
+		if not blocked and kb >= T.WALL_MIN_KB then
+			local rp = RaycastParams.new()
+			rp.FilterType = Enum.RaycastFilterType.Exclude
+			rp.FilterDescendantsInstances = { vic.model, att.model }
+			local hit = workspace:Raycast(vic.root.Position, dir * T.WALL_CHECK, rp)
+			if hit and math.abs(hit.Normal.Y) < 0.5 and not (hit.Instance.Parent and hit.Instance.Parent:FindFirstChildOfClass("Humanoid")) then
+				ArenaCombat.broadcast("Wall", { p = hit.Position, v = vic.model })
+				if ArenaCombat.onWall then
+					(ArenaCombat.onWall :: any)(att, vic, hit.Position)
+				end
+			end
+		end
 	end
 end
 
-local function slam(att: Fighter, vic: Fighter, dir: Vector3)
+-- THE SLAM, or with `throw` the GRAB (X): a short lift and a toss forward (smaller, no server-wide notice).
+local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
+	local moveName = if throw then "Grab" else "Slam"
 	local t = now()
 	if vic.iframesUntil > t or (vic.blocking and vic.squared) then
 		att.busyUntil = math.max(att.busyUntil, t + T.WHIFF_RECOVERY)
@@ -1118,7 +1185,7 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3)
 	align.MaxForce = 1e6
 	align.Responsiveness = 80
 	align.Parent = vic.root
-	local hold = T.SLAM_HOLD + T.SLAM_LIFT
+	local hold = if throw then T.THROW_HOLD else T.SLAM_HOLD + T.SLAM_LIFT
 	local t0 = now()
 	while now() - t0 < hold and att.model.Parent and vic.model.Parent do
 		local k = math.clamp((now() - t0) / hold, 0, 1)
@@ -1132,7 +1199,11 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3)
 	end
 	local fwd = flat(att.root.CFrame.LookVector)
 	local side = att.root.CFrame.RightVector
-	pushAll(vic, fwd * T.SLAM_FORWARD + Vector3.new(0, -T.SLAM_DOWN, 0), side * T.SLAM_SPIN)
+	if throw then
+		pushAll(vic, fwd * T.THROW_FORWARD + Vector3.new(0, T.THROW_UP, 0), side * (T.SLAM_SPIN * 0.5))
+	else
+		pushAll(vic, fwd * T.SLAM_FORWARD + Vector3.new(0, -T.SLAM_DOWN, 0), side * T.SLAM_SPIN)
+	end
 	-- the impact, to every screen: who slammed whom and whether it was the KO (the clients scale it by distance;
 	-- `pl` = a player was in it, so the server-wide "A SLAMMED B!" shows)
 	local slamKO = false
@@ -1140,13 +1211,13 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3)
 		if vic.model.Parent then
 			ArenaCombat.broadcast("SlamLand", {
 				p = vic.root.Position, v = vic.model, a = att.model, an = att.name, vn = vic.name,
-				ko = slamKO, pl = (att.player ~= nil or vic.player ~= nil) and not vic.coachOf and not vic.student,
+				ko = slamKO, pl = (att.player ~= nil or vic.player ~= nil) and not vic.coachOf and not vic.student, small = throw == true,
 			})
 		end
 	end)
-	local dmg = T.MOVES.Slam.damage
+	local dmg = T.MOVES[moveName].damage * (att.mods.heavy or 1)
 	if ArenaCombat.filter then
-		dmg = (ArenaCombat.filter :: any)(att, vic, "Slam", dmg)
+		dmg = (ArenaCombat.filter :: any)(att, vic, moveName, dmg)
 	end
 	vic.hp = math.max(0, vic.hp - dmg)
 	slamKO = vic.hp <= 0
@@ -1155,11 +1226,11 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3)
 		ArenaCombat.reward(att.player :: Player, 0, T.XP_HIT, nil)
 	end
 	if ArenaCombat.onLanded then
-		(ArenaCombat.onLanded :: any)(att, vic, "Slam", false, false)
+		(ArenaCombat.onLanded :: any)(att, vic, moveName, false, false)
 	end
 	if vic.hp <= 0 then
 		vic.state = "Ready" -- (knockOut wants a body that is not Out yet)
-		knockOut(att, vic, "Slam", fwd)
+		knockOut(att, vic, moveName, fwd)
 	else
 		vic.state = "Down"
 		setAttr(vic)
@@ -1183,7 +1254,7 @@ end
 
 -- Starts a move. `kind` is Punch/Kick/Elbow/Slam; a Punch next to an OUT body is a Stomp. True if it started.
 function ArenaCombat.attack(f: Fighter, kind: string, aim: Vector3?): boolean
-	if not canAct(f) then
+	if not canAct(f) or f.recording then
 		return false
 	end
 	local t = now()
@@ -1215,11 +1286,19 @@ function ArenaCombat.attack(f: Fighter, kind: string, aim: Vector3?): boolean
 	if not m then
 		return false
 	end
-	if m.stamina > 0 then
-		if f.stamina < m.stamina then
+	-- the move's own cooldown (phase 2)
+	if (m :: any).cd then
+		if (f.cds[move] or 0) > t then
 			return false
 		end
-		f.stamina -= m.stamina
+		f.cds[move] = t + (m :: any).cd
+	end
+	local cost = m.stamina * (f.mods.stam or 1)
+	if cost > 0 then
+		if f.stamina < cost then
+			return false
+		end
+		f.stamina -= cost
 		f.lastStaminaUse = t
 	end
 	if not f.squared then
@@ -1239,6 +1318,10 @@ function ArenaCombat.attack(f: Fighter, kind: string, aim: Vector3?): boolean
 		end
 	end
 	ArenaCombat.broadcast("Swing", { a = f.model, m = move })
+	-- DROP KICK: bots fly forward here (players fly on their own screen)
+	if (m :: any).lunge and not f.player then
+		f.root.AssemblyLinearVelocity = dir * (m :: any).lunge + Vector3.new(0, 8, 0)
+	end
 	if ArenaCombat.onAttack then
 		(ArenaCombat.onAttack :: any)(f, move)
 	end
@@ -1254,16 +1337,20 @@ function ArenaCombat.attack(f: Fighter, kind: string, aim: Vector3?): boolean
 			end
 			return
 		end
+		if move == "Taunt" then
+			pop(f.root.Position + Vector3.new(0, 4, 0), "COME ON!", "FFC83D")
+			return
+		end
 		local vic, why = findTarget(f, move, dir)
 		if vic then
-			if move == "Slam" then
-				slam(f, vic, dir)
+			if move == "Slam" or move == "Grab" then
+				slam(f, vic, dir, move == "Grab")
 			else
 				land(f, vic, move, dir)
 			end
 		elseif why and f.player then
 			pop(f.root.Position + dir * 3 + Vector3.new(0, 3, 0), why, "9AA0AA", f.player)
-		elseif move == "Slam" then
+		elseif move == "Slam" or move == "Grab" then
 			f.busyUntil = math.max(f.busyUntil, now() + T.WHIFF_RECOVERY)
 		end
 	end)
@@ -1273,7 +1360,7 @@ end
 
 function ArenaCombat.setBlock(f: Fighter, on: boolean)
 	if on then
-		if not canAct(f) or f.busyUntil > now() + 0.05 or f.stamina <= 0 then
+		if not canAct(f) or f.busyUntil > now() + 0.05 or f.stamina <= 0 or f.recording then
 			return
 		end
 		if not f.squared then
@@ -1292,11 +1379,12 @@ end
 
 function ArenaCombat.dodge(f: Fighter, dir: Vector3?): boolean
 	local t = now()
-	if not canAct(f) or t - f.lastDodge < T.DODGE_COOLDOWN - T.EARLY_OK or f.stamina < T.DODGE_COST then
+	local dodgeCost = T.DODGE_COST * (f.mods.stam or 1)
+	if f.recording or not canAct(f) or t - f.lastDodge < T.DODGE_COOLDOWN - T.EARLY_OK or f.stamina < dodgeCost then
 		return false
 	end
 	f.lastDodge = t
-	f.stamina -= T.DODGE_COST
+	f.stamina -= dodgeCost
 	f.lastStaminaUse = t
 	f.iframesUntil = math.max(f.iframesUntil, t + T.DODGE_IFRAMES)
 	f.blocking = false
@@ -1311,7 +1399,8 @@ function ArenaCombat.dodge(f: Fighter, dir: Vector3?): boolean
 end
 
 function ArenaCombat.toggleFists(f: Fighter)
-	if f.state ~= "Ready" then
+	-- (BONE CAM: a recorder stays relaxed until the recording ends)
+	if f.state ~= "Ready" or (f.recording and not f.squared) then
 		return
 	end
 	ArenaCombat.setSquared(f, not f.squared)
@@ -1327,7 +1416,7 @@ function ArenaCombat.intent(player: Player, kind: string, arg: any)
 	if typeof(arg) == "Vector3" and arg.Magnitude > 0.5 and arg.Magnitude < 1.5 and arg == arg then
 		aim = arg
 	end
-	if kind == "Punch" or kind == "Kick" or kind == "Elbow" or kind == "Slam" then
+	if kind == "Punch" or kind == "Kick" or kind == "Elbow" or kind == "Slam" or kind == "Heavy" or kind == "Grab" or kind == "DropKick" or kind == "Taunt" then
 		ArenaCombat.attack(f, kind, aim)
 	elseif kind == "BlockOn" then
 		ArenaCombat.setBlock(f, true)
@@ -1446,7 +1535,7 @@ local function tick(dt: number)
 		end
 		local changed = false
 		if f.state == "Ready" then
-			if f.hp < T.HP and t - f.lastDamageAt >= T.REGEN_AFTER then
+			if f.hp < T.HP and t - f.lastDamageAt >= (f.mods.regenAfter or T.REGEN_AFTER) then
 				f.hp = math.min(T.HP, f.hp + T.REGEN * dt)
 				changed = true
 			end
@@ -1464,7 +1553,7 @@ local function tick(dt: number)
 				end
 			end
 			if f.blocking then
-				f.stamina = math.max(0, f.stamina - T.BLOCK_DRAIN * dt)
+				f.stamina = math.max(0, f.stamina - T.BLOCK_DRAIN * (f.mods.guard or 1) * dt)
 				f.lastStaminaUse = t
 				changed = true
 				if f.stamina <= 0 then

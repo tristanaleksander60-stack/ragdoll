@@ -121,8 +121,72 @@ local function ring(m: Instance, c: Vector3)
 	end
 end
 
+-- The owner-approved Creator Store models (master spec 1.2), kept in ServerStorage.ArenaAssets under the keys of
+-- ArenaTuning.WORLD_ASSETS. A clone is anchored, its scripts removed (props only), scaled so its largest side (or its
+-- height with `byHeight`) is `size`, and stood on `cf`'s point. Returns nil when the asset is missing (the old
+-- procedural piece is the fallback). `sub` picks one child (the Boxing Ring's "Main Ring").
+function ArenaWorld.asset(key: string, parent: Instance, cf: CFrame, size: number, byHeight: boolean?, sub: string?, collide: boolean?): Model?
+	local store = ServerStorage:FindFirstChild("ArenaAssets")
+	local src = store and store:FindFirstChild(key)
+	if src and sub then
+		src = src:FindFirstChild(sub, true)
+	end
+	if not src then
+		return nil
+	end
+	local m = Instance.new("Model")
+	m.Name = key
+	if src:IsA("Model") then
+		for _, c in src:GetChildren() do
+			c:Clone().Parent = m
+		end
+	elseif src:IsA("BasePart") then
+		src:Clone().Parent = m
+	else
+		for _, c in src:GetChildren() do
+			c:Clone().Parent = m
+		end
+	end
+	for _, d in m:GetDescendants() do
+		if d:IsA("BaseScript") or d:IsA("ClickDetector") or d:IsA("ProximityPrompt") or d:IsA("Sound") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = true
+			if collide == false then
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+			end
+		end
+	end
+	local ok, _, bb = pcall(function()
+		return m:GetBoundingBox()
+	end)
+	if not ok or not bb then
+		m:Destroy()
+		return nil
+	end
+	local now = if byHeight then bb.Y else math.max(bb.X, bb.Y, bb.Z)
+	if now > 0.01 then
+		pcall(function()
+			m:ScaleTo(size / now)
+		end)
+	end
+	m.Parent = parent
+	-- stand it on the point: the bounding box's bottom on cf's position
+	local bcf, bsize = m:GetBoundingBox()
+	local pivot = m:GetPivot()
+	local lift = (pivot.Position.Y - (bcf.Position.Y - bsize.Y / 2))
+	m:PivotTo(cf + Vector3.new(0, lift, 0))
+	return m
+end
+
 local function hoop(m: Instance, at: Vector3, facing: Vector3)
 	local cf = CFrame.lookAt(at, at + facing)
+	-- (the approved Basketball hoop asset first)
+	if ArenaWorld.asset("Hoop", m, cf, 16, true) then
+		return
+	end
 	part(m, "HoopPole", Vector3.new(0.8, 14, 0.8), cf * CFrame.new(0, 7, 0), Color3.fromRGB(70, 74, 82), Enum.Material.Metal)
 	part(m, "HoopBoard", Vector3.new(7, 4.4, 0.3), cf * CFrame.new(0, 13.5, -0.9), Color3.fromRGB(240, 240, 240), Enum.Material.SmoothPlastic)
 	part(m, "HoopSquare", Vector3.new(2.6, 2, 0.32), cf * CFrame.new(0, 13, -0.92), Color3.fromHex("E23B3B"), Enum.Material.SmoothPlastic, false).Transparency = 0.2
@@ -134,7 +198,8 @@ local function hoop(m: Instance, at: Vector3, facing: Vector3)
 end
 
 local function xmasTree(m: Instance, at: Vector3)
-	local tree = V3Assets.place("TreePine", m, CFrame.new(at), { height = 24, collide = true })
+	-- (the approved Christmas Tree asset first, then the pack's pine)
+	local tree = ArenaWorld.asset("XmasTree", m, CFrame.new(at), 24, true) or V3Assets.place("TreePine", m, CFrame.new(at), { height = 24, collide = true })
 	local rng = Random.new(7)
 	local colours = { Color3.fromHex("FF3B3B"), Color3.fromHex("FFC83D"), Color3.fromHex("4FE3FF"), Color3.fromRGB(80, 255, 120) }
 	for i = 1, 34 do
@@ -194,9 +259,12 @@ local function lessonYard(m: Instance, c: Vector3): ({ { player: CFrame, coach: 
 	fenceRun(m, c + Vector3.new(W / 2, 0, -D / 2), c + Vector3.new(W / 2, 0, D / 2))
 	-- the punching bag on its stand, and a sign
 	local bagAt = c + Vector3.new(W / 2 - 6, 0, -D / 2 + 6)
-	part(m, "BagStand", Vector3.new(0.6, 12, 0.6), CFrame.new(bagAt + Vector3.new(-2.5, 6, 0)), Color3.fromRGB(60, 60, 66), Enum.Material.Metal)
-	part(m, "BagArm", Vector3.new(3.2, 0.5, 0.5), CFrame.new(bagAt + Vector3.new(-1, 11.8, 0)), Color3.fromRGB(60, 60, 66), Enum.Material.Metal)
-	part(m, "Bag", Vector3.new(5, 2.2, 2.2), CFrame.new(bagAt + Vector3.new(0, 7.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromHex("E23B3B"), Enum.Material.Leather, true, Enum.PartType.Cylinder)
+	-- (the approved Punching Bag asset first)
+	if not ArenaWorld.asset("Bag", m, CFrame.new(bagAt), 11, true) then
+		part(m, "BagStand", Vector3.new(0.6, 12, 0.6), CFrame.new(bagAt + Vector3.new(-2.5, 6, 0)), Color3.fromRGB(60, 60, 66), Enum.Material.Metal)
+		part(m, "BagArm", Vector3.new(3.2, 0.5, 0.5), CFrame.new(bagAt + Vector3.new(-1, 11.8, 0)), Color3.fromRGB(60, 60, 66), Enum.Material.Metal)
+		part(m, "Bag", Vector3.new(5, 2.2, 2.2), CFrame.new(bagAt + Vector3.new(0, 7.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromHex("E23B3B"), Enum.Material.Leather, true, Enum.PartType.Cylinder)
+	end
 	local sign = part(m, "YardSign", Vector3.new(26, 5, 0.4), CFrame.new(c + Vector3.new(0, 11, -D / 2 - 2)), Color3.fromHex("14161C"), Enum.Material.SmoothPlastic)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Back
@@ -273,17 +341,54 @@ function ArenaWorld.build(): Points
 		fenceRun(court, centre + out + along * GAP, centre + out + along * H)
 	end
 	for _, b in { { -27, -14, 90 }, { 27, 14, -90 }, { -14, 27, 0 }, { 14, -27, 180 } } do
-		V3Assets.place("ParkBench", court, CFrame.new(centre + Vector3.new(b[1], 0, b[2])) * CFrame.Angles(0, math.rad(b[3]), 0), { size = 8, collide = true })
+		local at = CFrame.new(centre + Vector3.new(b[1], 0, b[2])) * CFrame.Angles(0, math.rad(b[3]), 0)
+		-- (the approved Park Bench first, then the pack's) and a trash can beside each
+		if not ArenaWorld.asset("Bench", court, at, 8) then
+			V3Assets.place("ParkBench", court, at, { size = 8, collide = true })
+		end
+		ArenaWorld.asset("TrashCan", court, at * CFrame.new(5.5, 0, 0), 3.6, true)
 	end
 	hoop(court, centre + Vector3.new(0, 0, -H + 3), Vector3.new(0, 0, 1))
 	xmasTree(court, centre + Vector3.new(36, 0.2, -36))
-	-- snow piles round the court's edge (kid-friendly winter)
+	-- street lamps at the court's four outer corners, the Christmas lights along the north fence, a bus stop and
+	-- parked cars on the south street behind the spawn (all approved assets; skipped if missing)
+	for _, k in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+		local at = centre + Vector3.new(k[1] * (H + 4), 0, k[2] * (H + 4))
+		ArenaWorld.asset("Lamp", m, CFrame.lookAt(at, Vector3.new(centre.X, at.Y, centre.Z)), 18, true)
+	end
+	ArenaWorld.asset("Lights", m, CFrame.new(centre + Vector3.new(-26, 0, -H - 3)), 20, true, nil, false)
+	ArenaWorld.asset("Lights", m, CFrame.new(centre + Vector3.new(26, 0, -H - 3)), 20, true, nil, false)
+	ArenaWorld.asset("BusStop", m, CFrame.lookAt(centre + Vector3.new(34, 0, H + 10), centre), 8.5, true)
+	local cars = ServerStorage:FindFirstChild("ArenaAssets") and (ServerStorage :: any).ArenaAssets:FindFirstChild("Cars")
+	if cars then
+		-- two cars and a bus from the pack, parked along the south street
+		local pack = cars:FindFirstChildWhichIsA("Model") or cars
+		local picks, n = {}, 0
+		for _, v in pack:GetChildren() do
+			if v:IsA("BasePart") and n < 3 then
+				n += 1
+				picks[n] = v
+			end
+		end
+		for i, v in picks do
+			local c2 = v:Clone()
+			c2.Anchored = true
+			local x = -40 + (i - 1) * 24
+			c2.CFrame = CFrame.new(centre + Vector3.new(x, c2.Size.Y / 2, H + 22)) * CFrame.Angles(0, 0, 0)
+			c2.Parent = m
+		end
+	end
+	-- snow piles round the court's edge (kid-friendly winter): the approved Snow Pile mesh, small
 	local rng = Random.new(11)
 	for i = 1, 18 do
 		local a = i / 18 * math.pi * 2
 		local r = H + rng:NextNumber(2, 6)
 		local s = rng:NextNumber(3, 6)
-		part(m, "SnowPile", Vector3.new(s * 1.6, s * 0.7, s * 1.3), CFrame.new(centre + Vector3.new(math.cos(a) * r, 0.1, math.sin(a) * r)) * CFrame.Angles(0, a, 0), Color3.fromRGB(245, 248, 255), Enum.Material.Snow, false, Enum.PartType.Ball)
+		local at = CFrame.new(centre + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)) * CFrame.Angles(0, a, 0)
+		local pile = ArenaWorld.asset("SnowPile", m, at, s * 1.6, false, nil, false)
+		if not pile then
+			part(m, "SnowPile", Vector3.new(s * 1.6, s * 0.7, s * 1.3), at + Vector3.new(0, 0.1, 0), Color3.fromRGB(245, 248, 255), Enum.Material.Snow, false, Enum.PartType.Ball)
+		end
 	end
 	-- the lesson yard up the north street
 	local yc = Vector3.new(0, groundAt(0, -150, m), -150)

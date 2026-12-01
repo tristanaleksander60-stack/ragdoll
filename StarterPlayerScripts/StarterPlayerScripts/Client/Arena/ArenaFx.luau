@@ -40,7 +40,7 @@ function ArenaFx.sound(kind: string, at: Instance?, volume: number?, pitch: numb
 	end
 	local s = Instance.new("Sound")
 	s.SoundId = "rbxassetid://" .. id
-	s.Volume = volume or 0.6
+	s.Volume = (volume or 0.6) * ArenaFx.settings.master * ArenaFx.settings.sfx
 	s.PlaybackSpeed = (pitch or 1) * rng:NextNumber(0.95, 1.05)
 	s.RollOffMaxDistance = 140
 	s.Parent = if at then at else SoundService
@@ -48,7 +48,14 @@ function ArenaFx.sound(kind: string, at: Instance?, volume: number?, pitch: numb
 	Debris:AddItem(s, 4)
 end
 
+-- the player's saved SETTINGS (phase 12) as 0..1 scales (ArenaMenus sets them from the profile)
+ArenaFx.settings = { master = 1, sfx = 1, shake = 1, flashes = 1 }
+
 function ArenaFx.shake(amp: number, len: number?)
+	amp *= ArenaFx.settings.shake
+	if amp <= 0 then
+		return
+	end
 	if amp > shakeAmp or os.clock() > shakeUntil then
 		shakeAmp = amp
 		shakeLen = len or 0.2
@@ -394,6 +401,11 @@ end
 
 -- A full-screen flash (white on the attacker's slam, red on the victim's).
 local function flash(color: Color3, from: number, seconds: number)
+	-- (accessibility: the FLASHES setting fades full-screen flashes, 0 = none)
+	from = 1 - (1 - from) * ArenaFx.settings.flashes
+	if from >= 0.99 then
+		return
+	end
 	local f = Instance.new("Frame")
 	f.Size = UDim2.fromScale(1, 1)
 	f.BackgroundColor3 = color
@@ -462,6 +474,20 @@ function ArenaFx.slamLand(d: { [string]: any })
 		if not isAtt and not isVic then
 			ArenaFx.shake(T.SLAM_SHAKE_NEAR * math.clamp(1 - dist / T.SLAM_FX_RANGE, 0, 1), 0.3)
 		end
+	end
+	if d.small then
+		-- the GRAB's throw (phase 2): the same impact, smaller, no slow motion
+		if isAtt then
+			ArenaFx.shake(T.SLAM_SHAKE_ATTACKER * 0.5, 0.2)
+			ArenaFx.banner(if d.ko then "THROW KO!" else "THROW!", T.GOLD, 0.8)
+			ArenaFx.haptic(0.5, 100)
+		elseif isVic then
+			ArenaFx.shake(T.SLAM_SHAKE_VICTIM * 0.5, 0.25)
+			flash(T.RED, 0.6, 0.25)
+			ArenaFx.banner("THROWN BY " .. string.upper(tostring(d.an or "")), T.RED, 1)
+			ArenaFx.haptic(0.7, 160)
+		end
+		return
 	end
 	if isAtt then
 		ArenaFx.shake(T.SLAM_SHAKE_ATTACKER, 0.3)

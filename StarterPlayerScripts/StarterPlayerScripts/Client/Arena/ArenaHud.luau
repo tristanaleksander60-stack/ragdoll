@@ -30,6 +30,8 @@ local PAD = UserInputService.GamepadEnabled
 
 ArenaHud.ask = function(_kind: string, _arg: any?) end
 ArenaHud.prefer = nil :: Model? -- PAYBACK's target (ArenaPayback sets it)
+ArenaHud.rival = nil :: Model? -- the accepted SQUARE UP opponent (ArenaSocial sets it; PAYBACK wins over it)
+ArenaHud.camRecording = false -- BONE CAM is recording (ArenaBoneCam sets it)
 ArenaHud.onMenu = function(name: string)
 	ArenaFx.banner(name .. " SOON", T.BONE, 0.8)
 end
@@ -232,20 +234,23 @@ local function autoTarget(): Model?
 		end
 	end
 	local cosArc = math.cos(math.rad(arc))
-	-- PAYBACK: the one who knocked you out comes first while they are in reach and in the arc
-	local pref = ArenaHud.prefer
-	local pr = pref and pref.Parent and pref:FindFirstChild("HumanoidRootPart")
-	if pref and pr and pr:IsA("BasePart") and pref:GetAttribute("Out") ~= true then
-		local to = pr.Position - root.Position
-		local flat = Vector3.new(to.X, 0, to.Z)
-		if flat.Magnitude <= range and flat.Magnitude > 0.01 and flat.Unit:Dot(look) >= cosArc then
-			return pref
+	-- PAYBACK: the one who knocked you out comes first while they are in reach and in the arc; then the accepted
+	-- SQUARE UP opponent (phase 7)
+	for _, pref in { ArenaHud.prefer, ArenaHud.rival } do
+		local pr = pref and pref.Parent and pref:FindFirstChild("HumanoidRootPart")
+		if pref and pr and pr:IsA("BasePart") and pref:GetAttribute("Out") ~= true then
+			local to = pr.Position - root.Position
+			local flat = Vector3.new(to.X, 0, to.Z)
+			if flat.Magnitude <= range and flat.Magnitude > 0.01 and flat.Unit:Dot(look) >= cosArc then
+				return pref
+			end
 		end
 	end
 	local best, bestD = nil, range
 	for _, m in fighters() do
-		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if r and m:GetAttribute("Fighter") == true and m:GetAttribute("Out") ~= true then
+		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; r is checked below)
+		-- (a BONE CAM recorder can never be hit: never aim at one)
+		if r and m:GetAttribute("Fighter") == true and m:GetAttribute("Out") ~= true and m:GetAttribute("Recording") ~= true then
 			local to = r.Position - root.Position
 			local flat = Vector3.new(to.X, 0, to.Z)
 			local d = flat.Magnitude
@@ -263,7 +268,7 @@ local function nearOutBody(): boolean
 		return false
 	end
 	for _, m in fighters() do
-		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; r is checked next)
 		if r and m:GetAttribute("Out") == true and (r.Position - root.Position).Magnitude <= T.MOVES.Stomp.range + 1 then
 			return true
 		end
@@ -310,10 +315,14 @@ local function moveFor(kind: string): string
 	return kind
 end
 
+local dash: (dir: Vector3, speed: number, seconds: number, up: number?) -> ()
+local moveCds: { [string]: number } = {}
+
 local function doAttack(kind: string)
 	local c = character()
 	local root = rootPart()
-	if not c or not root or isOut() or os.clock() < stunUntil or not lessonAllows(kind) then
+	-- (BONE CAM: a recorder cannot attack; the server refuses it too)
+	if not c or not root or isOut() or os.clock() < stunUntil or not lessonAllows(kind) or ArenaHud.camRecording then
 		return
 	end
 	local t = os.clock()
@@ -330,6 +339,14 @@ local function doAttack(kind: string)
 	if need > 0 and stamina < need then
 		ArenaFx.pop(root.Position + Vector3.new(0, 3, 0), "TIRED", T.CYAN, 0.7)
 		return
+	end
+	-- a move's own cooldown (phase 2: HEAVY, GRAB, DROP KICK, TAUNT), predicted here, decided on the server
+	local cd = (T.MOVES :: any)[kind] and (T.MOVES :: any)[kind].cd
+	if cd then
+		if (moveCds[kind] or 0) > t then
+			return
+		end
+		moveCds[kind] = t + cd
 	end
 	if not squared then
 		setSquaredLocal(true)
@@ -360,14 +377,22 @@ local function doAttack(kind: string)
 		end
 	end
 	ArenaAnim.play(c, move)
-	ArenaFx.sound("whoosh", root, 0.35, if move == "Kick" then 0.8 else 1.1)
+	local big = kind == "Kick" or kind == "Slam" or kind == "Heavy" or kind == "DropKick" or kind == "Grab"
+	if kind ~= "Taunt" then
+		ArenaFx.sound("whoosh", root, 0.35, if big then 0.8 else 1.1)
+	end
 	if PAD or TOUCH then
-		ArenaFx.haptic(if kind == "Kick" or kind == "Slam" then 0.6 else 0.25, if kind == "Kick" or kind == "Slam" then 120 else 60)
+		ArenaFx.haptic(if big then 0.6 else 0.25, if big then 120 else 60)
+	end
+	-- DROP KICK: the body flies forward on this screen (the server checks the reach as for every move)
+	local lunge = (T.MOVES :: any)[kind] and (T.MOVES :: any)[kind].lunge
+	if lunge then
+		task.delay(0.12, dash, aim, lunge, 0.22, 8)
 	end
 	ArenaHud.ask(kind, aim)
 end
 
-local function dash(dir: Vector3, speed: number, seconds: number, up: number?)
+function dash(dir: Vector3, speed: number, seconds: number, up: number?)
 	local root = rootPart()
 	if not root then
 		return
@@ -396,7 +421,7 @@ local function doDodge()
 	local h = humanoid()
 	local root = rootPart()
 	local c = character()
-	if not h or not root or not c or isOut() or os.clock() < stunUntil or not lessonAllows("Dodge") then
+	if not h or not root or not c or isOut() or os.clock() < stunUntil or not lessonAllows("Dodge") or ArenaHud.camRecording then
 		return
 	end
 	local t = os.clock()
@@ -423,7 +448,7 @@ end
 
 local function setBlock(on: boolean)
 	if on then
-		if isOut() or not lessonAllows("BlockOn") then
+		if isOut() or not lessonAllows("BlockOn") or ArenaHud.camRecording then
 			return
 		end
 		if not squared then
@@ -556,12 +581,37 @@ local function bind()
 		end
 		return nil
 	end, Enum.KeyCode.V, Enum.KeyCode.ButtonR3)
-	act("Soon", function(s)
+	-- phase 2: the advanced moves (PC G/X/F/T; pad R1/L1/DPad Left/DPad Down; the phone's MORE panel)
+	for _, mv in { { "Heavy", Enum.KeyCode.G, Enum.KeyCode.ButtonR1 }, { "Grab", Enum.KeyCode.X, Enum.KeyCode.ButtonL1 }, { "DropKick", Enum.KeyCode.F, Enum.KeyCode.DPadLeft }, { "Taunt", Enum.KeyCode.T, Enum.KeyCode.DPadDown } } do
+		act(mv[1] :: string, function(s)
+			if s == Enum.UserInputState.Begin then
+				doAttack(mv[1] :: string)
+			end
+			return nil
+		end, mv[2], mv[3])
+	end
+	act("Party", function(s)
 		if s == Enum.UserInputState.Begin and not inLesson then
 			ArenaHud.onMenu("PARTY")
 		end
 		return nil
 	end, Enum.KeyCode.P)
+	act("Controls", function(s)
+		if s == Enum.UserInputState.Begin and not inLesson then
+			ArenaHud.onMenu("CONTROLS")
+		end
+		return nil
+	end, Enum.KeyCode.H) -- (not the pad's Select: Roblox uses it to move through menus such as FIGHTERS)
+	-- K hides the whole HUD (BONE CAM's own K wins while recording)
+	act("HideUI", function(s)
+		if ArenaHud.camRecording or inLesson then
+			return Enum.ContextActionResult.Pass
+		end
+		if s == Enum.UserInputState.Begin then
+			gui.Enabled = not gui.Enabled
+		end
+		return nil
+	end, Enum.KeyCode.K)
 end
 
 ------------------------------------------------------------------------------------------------
@@ -611,11 +661,12 @@ local function buildMenu()
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 10)
 	list.Parent = menu
-	for i, item in { { "SHOP", "\u{1F4B5}" }, { "BAG", "\u{1F392}" }, { "DAILY", "\u{1F381}" }, { "PARTY", "\u{1F465}" }, { "THE PIT", "\u{1F94A}" } } do
+	-- (phase 12: the owner's fightui icons when uploaded (ArenaTuning.ART), the emoji otherwise; SETTINGS at the end)
+	for i, item in { { "SHOP", "\u{1F4B5}", "shop" }, { "BAG", "\u{1F392}", "bag" }, { "DAILY", "\u{1F381}", "daily" }, { "PARTY", "\u{1F465}", "party" }, { "THE PIT", "\u{1F94A}", "pit" }, { "SETTINGS", "\u{2699}", "settings" } } do
 		local b = Instance.new("TextButton")
 		b.Name = item[1]
 		b.LayoutOrder = i
-		b.Size = UDim2.fromOffset(76, 76)
+		b.Size = if i == 6 then UDim2.fromOffset(56, 56) else UDim2.fromOffset(76, 76)
 		b.BackgroundColor3 = T.INK
 		b.BackgroundTransparency = 0.15
 		b.AutoButtonColor = true
@@ -623,15 +674,32 @@ local function buildMenu()
 		b.Parent = menu
 		corner(b, 0.22)
 		stroke(b, T.BONE, 2)
-		text(b, item[2], UDim2.fromScale(0.6, 0.5), UDim2.fromScale(0.2, 0.08))
-		text(b, item[1], UDim2.fromScale(0.9, 0.26), UDim2.fromScale(0.05, 0.66), T.BONE)
-		if i >= 4 then
-			local soon = text(b, "SOON", UDim2.fromOffset(44, 16), UDim2.new(1, -40, 0, -6), T.INK)
-			soon.BackgroundColor3 = T.GOLD
-			soon.BackgroundTransparency = 0
-			soon.TextStrokeTransparency = 1
-			corner(soon, 0.4)
+		local id = (T.ART :: any)[item[3]]
+		if type(id) == "number" and id > 0 then
+			local img = Instance.new("ImageLabel")
+			img.Size = UDim2.fromScale(0.62, 0.55)
+			img.Position = UDim2.fromScale(0.19, 0.06)
+			img.BackgroundTransparency = 1
+			img.ScaleType = Enum.ScaleType.Fit
+			img.Image = "rbxassetid://" .. id
+			img.Parent = b
+		else
+			text(b, item[2], UDim2.fromScale(0.6, 0.5), UDim2.fromScale(0.2, 0.08))
 		end
+		if i < 6 then
+			text(b, item[1], UDim2.fromScale(0.9, 0.26), UDim2.fromScale(0.05, 0.66), T.BONE)
+		end
+		local press = Instance.new("UIScale")
+		press.Parent = b
+		b.MouseButton1Down:Connect(function()
+			press.Scale = 0.93
+		end)
+		b.MouseButton1Up:Connect(function()
+			press.Scale = 1
+		end)
+		b.MouseLeave:Connect(function()
+			press.Scale = 1
+		end)
 		b.Activated:Connect(function()
 			ArenaFx.sound("click", nil, 0.4)
 			ArenaHud.onMenu(item[1])
@@ -689,6 +757,32 @@ local function buildFightPad()
 	end)
 	small("DODGE", 98, 28, Color3.fromRGB(40, 150, 140)).MouseButton1Down:Connect(function()
 		doDodge()
+	end)
+	-- the secondary panel (phase 2): MORE opens HEAVY, GRAB, DROP KICK and TAUNT in a column left of the pad, so the
+	-- six big buttons stay where the thumb knows them
+	local more = Instance.new("Frame")
+	more.Name = "More"
+	more.BackgroundTransparency = 1
+	more.Size = UDim2.fromOffset(76, 4 * 82)
+	more.AnchorPoint = Vector2.new(1, 1)
+	more.Position = UDim2.fromOffset(cx - 180, 320)
+	more.Visible = false
+	more.Parent = fightPad
+	for i, mv in { { "HEAVY", "Heavy", Color3.fromRGB(160, 60, 60) }, { "GRAB", "Grab", Color3.fromRGB(150, 90, 30) }, { "DROP KICK", "DropKick", Color3.fromRGB(70, 74, 86) }, { "TAUNT", "Taunt", Color3.fromRGB(110, 90, 30) } } do
+		local b = button(more, mv[1] :: string, 70, mv[3] :: Color3)
+		b.Position = UDim2.fromOffset(38, (i - 1) * 82 + 38)
+		b.MouseButton1Down:Connect(function()
+			doAttack(mv[2] :: string)
+		end)
+	end
+	local moreBtn = small("MORE", 0, 118, Color3.fromRGB(50, 54, 64))
+	moreBtn.Size = UDim2.fromOffset(62, 62)
+	moreBtn.Activated:Connect(function()
+		more.Visible = not more.Visible
+		local l = moreBtn:FindFirstChild("Label") :: TextLabel? -- lihfolk-ignore: findfirstchild-chain (a cast; l is checked next)
+		if l then
+			l.Text = if more.Visible then "LESS" else "MORE"
+		end
 	end)
 	runBtn = button(gui, "RUN", 70, Color3.fromRGB(70, 74, 86))
 	runBtn.Position = UDim2.new(0, 230, 1, -250)
@@ -763,7 +857,7 @@ function ArenaHud.build(): ScreenGui
 	hints = text(gui, "", UDim2.fromScale(0.3, 0.03), UDim2.fromScale(0.04, 0.82), T.BONE, Enum.Font.GothamBold)
 	hints.TextXAlignment = Enum.TextXAlignment.Left
 	hints.Visible = not TOUCH
-	hints.Text = if PAD and not UserInputService.KeyboardEnabled then "Y SLAM \u{00B7} X ELBOW \u{00B7} B KICK \u{00B7} L2 BLOCK" else "[Q] SLAM \u{00B7} [R] ELBOW \u{00B7} [E] KICK \u{00B7} [RMB] BLOCK \u{00B7} [SPACE] DODGE"
+	hints.Text = if PAD and not UserInputService.KeyboardEnabled then "Y SLAM \u{00B7} X ELBOW \u{00B7} B KICK \u{00B7} R1 HEAVY \u{00B7} L1 GRAB \u{00B7} L2 BLOCK" else "[Q] SLAM \u{00B7} [R] ELBOW \u{00B7} [E] KICK \u{00B7} [G] HEAVY \u{00B7} [X] GRAB \u{00B7} [F] DROP KICK \u{00B7} [H] CONTROLS"
 	cashLabel = text(gui, "\u{1F4B5} $0", UDim2.fromScale(0.3, 0.07), UDim2.fromScale(0.35, 0.02), Color3.new(1, 1, 1))
 	fistsBtn = button(gui, "\u{270B} DOWN", if TOUCH then 110 else 88, Color3.fromRGB(60, 64, 74))
 	fistsBtn.Position = UDim2.fromScale(0.5, 0.9)
@@ -790,7 +884,7 @@ function ArenaHud.build(): ScreenGui
 	stroke(crosshair, T.INK, 1.5) -- (a dark ring: readable on snow and sky)
 	toastList = Instance.new("Frame")
 	toastList.AnchorPoint = Vector2.new(1, 0)
-	toastList.Position = UDim2.new(1, -16, 0, 60)
+	toastList.Position = UDim2.new(1, -16, 0.45, 0) -- (below the FIGHTERS list, which owns the top right: phase 12)
 	toastList.Size = UDim2.fromOffset(360, 300)
 	toastList.BackgroundTransparency = 1
 	toastList.Parent = gui
