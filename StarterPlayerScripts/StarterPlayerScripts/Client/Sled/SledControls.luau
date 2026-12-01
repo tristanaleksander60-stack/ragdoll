@@ -191,8 +191,8 @@ local function touchButtons(gui: ScreenGui)
 	local function update()
 		touchSteer = (if held[right] then 1 else 0) - (if held[left] then 1 else 0)
 		touchBrake = held[brakeB] == true
-		for b, on in { [left] = held[left], [right] = held[right], [brakeB] = held[brakeB] } do
-			b.BackgroundTransparency = if on then 0 else 0.25
+		for _, b in { left, right, brakeB } do
+			b.BackgroundTransparency = if held[b] then 0 else 0.25
 		end
 	end
 	for _, b in { left, right, brakeB } do

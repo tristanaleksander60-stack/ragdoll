@@ -4,7 +4,7 @@
 
 local SledConfig = {
 	TITLE = "Ragdoll Sled Crash [\u{1F384} XMAS]",
-	VERSION = "0.90.0",
+	VERSION = "0.90.1",
 
 	-- Switches (each piece can be turned off alone)
 	XMAS = true, -- the Christmas layer: advent doors, decorations, music, the Christmas skeleton skin in the advent

@@ -196,8 +196,9 @@ function SledStore.buy(player: Player, key: string)
 		if pass.id ~= 0 then
 			MarketplaceService:PromptGamePassPurchase(player, pass.id)
 		elseif studio then
-			passesOwned[player] = passesOwned[player] or {}
-			(passesOwned[player] :: any)[key] = true -- Studio test: the pass is not created yet
+			local owned = passesOwned[player] or {}
+			passesOwned[player] = owned
+			owned[key] = true -- Studio test: the pass is not created yet
 			tell(player, "Toast", "(Studio) " .. pass.name .. " granted for this test")
 			SledStore.push(player)
 		else
