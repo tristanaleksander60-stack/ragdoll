@@ -289,3 +289,28 @@ Common rules:
 ## 7. Analytics (SessionStats/Funnels; read by `tools/live_kpis.luau`)
 - **Stages:** 1 Joined, 2 Lesson started, 3 Lesson done, 4 First KO, 5 First finish, 6 Min3, 7 Min5, 8 Min10.
 - **Per visit:** KOs, OUTs, finishers, best streak, belt, cash earned, the lesson step at the leave.
+
+## 8. BONE CAM (our take on the genre's "film the fights for views" idea; phase B, cut item 2.5)
+The key is J, the pad's DPad Up, or the phone's camera button left of FISTS (a round button with a camera icon and a "J" chip).
+
+**Open:**
+- Your fists go down. A camera frame overlays the screen (rounded dark border).
+- At the top-middle a "● REC 0:00" pill counts up.
+- At the bottom: zoom chips 1x / 2x / 3x (the camera FOV 70/45/30) and a "HIDE UI" button (K).
+- You walk and aim the view while recording. Max 60 s.
+
+**What counts:** the server scores the recording, not the video. Every second it checks the fights in your view (within 60 studs, in the camera frustum):
+- a hit: +5 views;
+- a KO: +60;
+- a slam KO: +120;
+- a finish: +80;
+- a belt change: +300;
+- an **X-ray KO card on screen: x1.5**.
+
+**Stop (J again, or 60 s):** a big card in the middle, "POSTED · 1,240 VIEWS · +$12": a red upload-arrow tile on the left, the views in white, the cash in green (views / 100, rounded up).
+
+**Rules:** one post per 90 s; nothing is saved but cash and an added `arenaViews` total. It is a safe way to earn while chilling, and it pulls spectators to the fights.
+
+## 9. The court ring (the main fight spot, from the screenshots' genre look, our own paint)
+- In the middle of the schoolyard court: a big circle, about 40 studs across, with a thick red band (#E23B3B), a white inner line, and yellow dashed lane marks pointing in.
+- At the ring's edge: benches, a decorated Christmas tree, and a SANTA NPC (level 99) who gives the daily gift (GIFT menu).
