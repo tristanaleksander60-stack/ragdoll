@@ -426,3 +426,149 @@ The look is clean and consistent, not their art level.
 - the SLAMS and EMOTES tabs;
 - a spin wheel;
 - quests.
+
+---
+
+## 15. NETCODE: how a hit feels instant on every device and is still fair
+The players' avatars are client-owned (Roblox default). The server decides every hit; the attacker's screen predicts.
+
+**The loop of one punch (the timeline in ms, a 120 ms round trip as the example):**
+1. **t=0 (attacker's client):**
+   - Input read on `ContextActionService` (one binding per action and device; section 17).
+   - The client checks its local cooldown and stamina; if OK it plays the move's animation at once (`ArenaAnim`) and plays the whoosh sound.
+   - It sends `ArenaIntent(kind, seq, clientTime, aimDir)`; `seq` is a counter per player.
+2. **t = startup (100 ms, still on the client):** the client runs its own hit cone against the other characters as it sees them.
+   - On a local hit: the impact sound, the spark and the hit-stop on its own screen at once (**prediction**).
+   - It marks `seq` as "predicted hit".
+3. **t≈60 (server receives the intent):**
+   - Checks the state, cooldown and stamina (server copies).
+   - **Lag compensation:** the server keeps the last 400 ms of every fighter root's CFrame (a ring buffer at 20 Hz, `ArenaHistory`). It rewinds the victims to `serverNow - min(ping/2 + 50, 200)` ms and tests the cone (range +0.75 stud of slack) against those positions.
+   - Hit: damage, state and `ArenaHit(seq, victimId, dmg, kind, dir)` to **all** clients.
+   - Miss: `ArenaMiss(seq)` to the attacker only.
+4. **t≈120 (attacker gets the answer):**
+   - A confirmed predicted hit: nothing more (it already played).
+   - A predicted hit that missed: no rollback of the visuals (it is under 0.2 s and reads as a near miss), but no damage number. The HP bars only move on server truth.
+   - A server hit the client did not predict (a lagged target): play the impact now.
+5. **Victim's client:** on `ArenaHit` the hit reaction, the knockback (4.5) and the screen effects.
+
+**Fairness rules:**
+- **Trades:** two hits in the same server frame both land.
+- **Dodge vs hit:** decided on the server at the rewound time. If the victim's dodge started (server time) before the hit's active frame, it misses.
+- **Block:** the victim's `Block` state on the server at the hit's server time (no rewind for the victim's own defence: block is a commitment).
+- **Parry window** (0.18 s) measured on the server, plus 60 ms of slack for the victim's ping/2 at most.
+- **A moving target's reach:** the server's rewound cone, never the client's claim. A client claim of "I hit X" is a hint only and is never trusted.
+
+**Rate and validation:**
+- `ArenaIntent` at most 15/s.
+- `seq` must increase.
+- `clientTime` is only used to cap the rewind, never to grant a hit.
+- A cooldown hit early by under 40 ms is buffered to its exact time (input buffer); earlier, it is dropped.
+- The input buffer on the client is 150 ms: a punch pressed during the last 150 ms of recovery fires the moment recovery ends (this is what makes combos feel smooth on phones).
+
+## 16. Body physics of a fighter (not OUT)
+
+**Moving:**
+- `Humanoid.WalkSpeed` set by the server from the state (section 10) and also on the client (prediction).
+- Acceleration feel: the client lerps its own move vector 0 to 1 over 0.08 s when squared up (a weighted step).
+
+**Knockback on a client-owned avatar:**
+- The server sends `ArenaKnock(dv, stunTime)` to the victim's client.
+- That client sets `Root.AssemblyLinearVelocity += dv` the same frame, puts the Humanoid in `PlatformStand = false`, and for the stun time **zeroes the move input** (the player cannot walk out of a hit).
+- A wall within the knockback path: the body stops at the wall (physics), with a wall-thud sound if the speed is over 12.
+- **Air knockback:** dv.Y over 6 lifts the body. In the air there is no control until landing (the stun lasts at least until grounded, a max of 1 s).
+
+**Hit-stop:**
+- On a landed hit both the attacker's and the victim's animations freeze for 50 ms (hooks and kicks 80 ms) on every screen that sees it. The physics does not freeze, only the animation player and the procedural rig.
+- The camera shake starts after the freeze.
+
+**Hit reaction spring** (on every screen, procedural, about 0.25 s):
+- The victim's `Neck.Transform` rotates away from the hit direction by `20 + 15*heavy` degrees; `Waist` by `8 + 10*heavy`; the shoulders flinch 10 degrees.
+- A damped spring back: stiffness 140, damping 18.
+- A hit from behind tips the head forward.
+
+**Collisions:**
+- Fighters collide with each other (a CollisionGroup "Fighters" with Fighters on).
+- Their own limbs do not (the default).
+- The OUT ragdoll is in the group "Down": it collides with the world and Fighters, but a Fighter walking into it pushes it (the body weighs `PHYSICS.MASS` x1; a player is not stopped by it).
+
+**Edges and falling:**
+- The block has no drops.
+- Any fighter under `y < floor - 30` respawns at once with no KO credit (a safety net, `ArenaMain` checks it every 0.5 s).
+
+## 17. Every device, in detail
+
+### PC (keyboard and mouse)
+- **Bindings (ContextActionService, priority high while squared up):**
+  - LMB punch, RMB block (held), Space dodge, E kick, R elbow, Q slam;
+  - 1 square up/relax, Shift run (held), V view, J camera, P party, K hide UI (in the camera);
+  - WASD move.
+- **Squared up, third person:**
+  - The mouse turns the camera (the default); the body strafes to face the camera's look.
+  - The cursor is hidden and locked to the middle (`MouseBehavior.LockCenter`), with a small white dot crosshair (4 px).
+  - Relaxed: the default free mouse.
+- **First person (V):** `CameraMode` Classic with `CameraMinZoomDistance = CameraMaxZoomDistance = 0.5`; the local arms and fists are drawn (the arms' `LocalTransparencyModifier` = 0, the head hidden).
+- **Aim:** there is no aim assist on PC. The hit cone is the aim (40 degrees half angle). Auto-face only snaps within 12 studs to targets inside 60 degrees of the camera look (so the camera, not the auto-face, decides on PC).
+
+### Console (gamepad)
+- **Bindings:** R2 punch, L2 block (held, analog over 0.3), A dodge, B kick, X elbow, Y slam, DPad Right square up, L3 run (a toggle), R3 view, DPad Up camera, Start menu.
+- **Sticks:** left move, right camera; the right stick sensitivity is 1.2x the default while squared up.
+- **Soft lock-on:** while squared up the nearest fighter within 18 studs and 45 degrees of the camera look is the target.
+  - The camera drifts toward them at 25 degrees/s when there is no right-stick input for 0.4 s.
+  - The auto-face snaps to them.
+  - A small white chevron is over their head.
+  - Flick the right stick over 0.8 to switch targets.
+- **Haptics:** `HapticService` on the attacker: punch 0.25 for 60 ms, kick/slam 0.6 for 120 ms, KO 1.0 for 200 ms. On the victim: a hit 0.4 for 80 ms.
+- **UI navigation:** the menus are selectable (`GuiService.SelectedObject`); B closes a window.
+
+### Phone (touch, landscape)
+- **Layout:**
+  - The Roblox thumbstick on the left (the dynamic thumbstick).
+  - The right thumb: the fight button arc, the PUNCH center 140 px from the right edge and 150 px from the bottom, 120 px diameter; KICK above-left, ELBOW above, SLAM above-right, BLOCK left (hold), DODGE right.
+  - The others 84 px with a 12 px gap.
+  - The FISTS (1) button and J and V on the bottom middle as in section 1.
+  - The camera: drag anywhere not on a button (the default touch camera).
+- **Assist** (phones need it; a finger cannot aim and turn at once):
+  - **Auto-face** within 12 studs and 90 degrees of the body's facing (a wider cone than PC).
+  - **Lunge:** a punch on a target 5.5-8 studs away dashes the attacker 2.5 studs toward it during startup (a step-in).
+  - **Target lock:** the last fighter you hit or who hit you stays the target for 3 s (the auto-face prefers them).
+- **Holds:** BLOCK is held. A tap of 0.1 s gives a 0.3 s block (enough to parry with a tap: phones parry by tap). A tap on DODGE uses the thumbstick direction, or back.
+- **Haptics:** `HapticService` if supported, the same values as the pad, halved.
+- **Readability:** the HP bars over heads are 1.3x larger on phones; the move hint chips are hidden.
+
+### Tablet
+Like the phone, with the buttons at 1.15x and the PUNCH at 130 px (bigger screen, same thumbs). Portrait is not supported: `ScreenOrientation` LandscapeSensor (already set).
+
+### Performance budget (all devices; the FULL_SERVER_FX rules stay on)
+- 12 players + 6 bots on the block.
+- Phone target 40 fps with this.
+- Others' hit sparks are capped by the existing quality level.
+- Ragdolls at once: 12. The 13th freezes after 2 s at rest (4.6).
+- The KO X-ray card hides the X-ray bone parts beyond 80 studs from the camera (the card shows only for your own KOs, the ones you suffer, or within 40 studs).
+- The history ring buffer: 18 fighters x 8 samples, about 2 KB.
+
+## 18. Move frame data on every device (the same server numbers; only the input differs)
+Section 3's table is the truth for all devices. The only device differences:
+- the phone's lunge and wider auto-face (17);
+- the pad's soft lock (17);
+- the tap block on touch (17);
+- the input buffer of 150 ms everywhere (15).
+
+No device does more damage or reaches further on the server.
+
+## 19. Edge cases (each must be handled by the build; the owner's tests check the first five)
+1. **Hit while relaxed:** the hit lands in full, then auto square up (10). The victim's next input works at once.
+2. **Two attackers on one victim:** both hits land. Hitstun does not stack beyond 0.6 s. After 3 hits in 1 s the victim gets 0.4 s of i-frames ("breaker"), so you can never be juggled forever.
+3. **Slam vs slam at the same time:** the server's first intent wins; the second whiffs.
+4. **A KO during the victim's own attack:** the victim's move is cancelled; no damage from it.
+5. **Leaving during a fight:** a KO is credited to the last hitter within 5 s (cash 50 %, no streak).
+6. **An attack on a teammate (PARTY, v1.1) or a shielded rookie:** no damage, a grey "SHIELD" pop, no auto square up.
+7. **Stomp on a body that got up this frame:** it misses (the server state).
+8. **A belt holder who leaves:** the belt goes to THE DOC until the next player KO.
+9. **A knockback into a car or a wall:** the physics stops it, and a speed over 12 gives a wall-thud plus 4 extra damage (a wall combo).
+10. **The network owner of an OUT player body** stays the player. If the player leaves, the server takes the body and it is removed after 2 s.
+11. **Lag over 400 ms:** the rewind caps at 200 ms. A very laggy attacker misses more; the victim is never punished for the attacker's lag.
+12. **Exploits:**
+    - speed: the server checks the root's distance per 0.5 s, max (run speed + dash) x 1.3; over it, the player is moved back;
+    - teleporting into reach: the hit cone uses the server's position history, not the client's;
+    - spamming intents: the rate limit and cooldowns;
+    - god mode: HP lives only on the server.
