@@ -15,6 +15,8 @@ local ArenaHud = require(script.Parent:WaitForChild("ArenaHud"))
 local ArenaAnim = require(script.Parent:WaitForChild("ArenaAnim"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 local ArenaMenus = require(script.Parent:WaitForChild("ArenaMenus"))
+local ArenaPayback = require(script.Parent:WaitForChild("ArenaPayback"))
+local ArenaBoneCam = require(script.Parent:WaitForChild("ArenaBoneCam"))
 
 local ArenaClient = {}
 
@@ -187,6 +189,9 @@ function ArenaClient.start()
 	end
 	ArenaFx.start(gui)
 	ArenaMenus.start(gui)
+	ArenaPayback.start(gui)
+	ArenaBoneCam.start(gui)
+	ArenaBoneCam.ask = ArenaHud.ask
 	ArenaMenus.ask = ArenaHud.ask
 	ArenaHud.onMenu = ArenaMenus.open
 	ArenaAnim.start()
@@ -260,13 +265,16 @@ function ArenaClient.start()
 		if typeof(a.p) ~= "Vector3" then
 			return
 		end
-		ArenaFx.dustRing(a.p)
-		ArenaFx.sound("slam", rootOf(a.v), 0.9)
+		-- THE SLAM (V2 spec 2): the impact scaled to who you are (ArenaFx), a hit-stop for the two in it, and the
+		-- server-wide notice top right when a player was in it
+		ArenaFx.slamLand(a)
 		local me = player.Character
-		local myRoot = rootOf(me)
-		if myRoot and (myRoot.Position - a.p).Magnitude < 40 then
-			ArenaFx.shake(0.6, 0.25)
-			ArenaFx.banner("SLAM!", T.RED, 0.8)
+		if me ~= nil and (a.a == me or a.v == me) then
+			ArenaAnim.hitStop(a.a, "Slam")
+			ArenaAnim.hitStop(a.v, "Slam")
+		end
+		if a.pl then
+			ArenaHud.toast(string.upper(tostring(a.an or "")) .. " SLAMMED " .. string.upper(tostring(a.vn or "")) .. "!", if a.ko then "FF3B3B" else "FFC83D")
 		end
 	end
 	h.Finish = function(a)
@@ -291,11 +299,26 @@ function ArenaClient.start()
 		end
 		if typeof(a.v) == "Instance" then
 			ArenaFx.blink(a.v, tonumber(a.t) or 1.5)
+			ArenaAnim.play(a.v, "GetUp")
 		end
 	end
 	h.Lesson = function(a)
 		ArenaMenus.close() -- (no SHOP/BAG/DAILY during the lesson)
 		ArenaHud.lesson(a)
+	end
+	h.Payback = function(a)
+		ArenaPayback.open(a)
+	end
+	h.PaybackDone = function(a)
+		ArenaPayback.done(a)
+	end
+	h.PaybackEnd = function(_a)
+		ArenaPayback.stop()
+	end
+	for _, k in { "CamOn", "CamDenied", "CamScore", "CamPosted" } do
+		h[k] = function(a)
+			ArenaBoneCam.handle(k, a)
+		end
 	end
 	h.FightMe = function(a)
 		if typeof(a.a) == "Instance" and (a.a :: Instance):IsA("Model") then

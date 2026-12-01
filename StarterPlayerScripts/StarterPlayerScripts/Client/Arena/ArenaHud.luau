@@ -29,6 +29,7 @@ local TOUCH = UserInputService.TouchEnabled and not UserInputService.KeyboardEna
 local PAD = UserInputService.GamepadEnabled
 
 ArenaHud.ask = function(_kind: string, _arg: any?) end
+ArenaHud.prefer = nil :: Model? -- PAYBACK's target (ArenaPayback sets it)
 ArenaHud.onMenu = function(name: string)
 	ArenaFx.banner(name .. " SOON", T.BONE, 0.8)
 end
@@ -228,8 +229,18 @@ local function autoTarget(): Model?
 			return lastTargetModel
 		end
 	end
-	local best, bestD = nil, range
 	local cosArc = math.cos(math.rad(arc))
+	-- PAYBACK: the one who knocked you out comes first while they are in reach and in the arc
+	local pref = ArenaHud.prefer
+	local pr = pref and pref.Parent and pref:FindFirstChild("HumanoidRootPart")
+	if pref and pr and pr:IsA("BasePart") and pref:GetAttribute("Out") ~= true then
+		local to = pr.Position - root.Position
+		local flat = Vector3.new(to.X, 0, to.Z)
+		if flat.Magnitude <= range and flat.Magnitude > 0.01 and flat.Unit:Dot(look) >= cosArc then
+			return pref
+		end
+	end
+	local best, bestD = nil, range
 	for _, m in fighters() do
 		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if r and m:GetAttribute("Fighter") == true and m:GetAttribute("Out") ~= true then
@@ -792,6 +803,10 @@ end
 
 ------------------------------------------------------------------------------------------------
 -- server → HUD
+
+function ArenaHud.isLesson(): boolean
+	return inLesson
+end
 
 function ArenaHud.toast(textValue: string, color: string?)
 	if inLesson then

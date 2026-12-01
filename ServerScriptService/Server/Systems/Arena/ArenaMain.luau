@@ -17,6 +17,8 @@ local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
 local ArenaBots = require(script.Parent:WaitForChild("ArenaBots"))
 local ArenaLesson = require(script.Parent:WaitForChild("ArenaLesson"))
 local ArenaShop = require(script.Parent:WaitForChild("ArenaShop"))
+local ArenaPayback = require(script.Parent:WaitForChild("ArenaPayback"))
+local ArenaBoneCam = require(script.Parent:WaitForChild("ArenaBoneCam"))
 
 local ArenaMain = {}
 
@@ -57,16 +59,31 @@ local function cleanArg(x: unknown): any
 	return nil
 end
 
--- Hooks are chained here, so the lesson and the bots both hear every hit.
+-- Hooks are chained here, so the lesson, the bots, PAYBACK and BONE CAM all hear every hit.
 local function wire()
 	ArenaCombat.filter = ArenaLesson.filter
 	ArenaCombat.onSquared = ArenaLesson.onSquared
 	ArenaCombat.onLanded = function(att, vic, move, blocked, parried)
 		ArenaBots.onLanded(att, vic)
 		ArenaLesson.onLanded(att, vic, move, blocked, parried)
+		ArenaBoneCam.onLanded(att, vic, move, blocked, parried)
 	end
-	ArenaCombat.onAvoided = ArenaLesson.onAvoided
-	ArenaCombat.onFinish = ArenaLesson.onFinish
+	ArenaCombat.onAvoided = function(att, vic, move, how)
+		ArenaLesson.onAvoided(att, vic, move, how)
+		ArenaBoneCam.onAvoided(att, vic, move, how)
+	end
+	ArenaCombat.onFinish = function(att, vic)
+		ArenaLesson.onFinish(att, vic)
+		ArenaPayback.onFinish(att, vic)
+		ArenaBoneCam.onFinish(att, vic)
+	end
+	ArenaCombat.onKO = function(att, vic, move)
+		ArenaPayback.onKO(att, vic, move)
+		ArenaBoneCam.onKO(att, vic, move)
+	end
+	ArenaPayback.onClaim = function(pos)
+		ArenaBoneCam.event(pos, "payback")
+	end
 	ArenaCombat.onAttack = ArenaBots.onAttack
 	ArenaCombat.placeSpawn = ArenaLesson.placeSpawn
 end
@@ -92,6 +109,8 @@ function ArenaMain.start()
 	ArenaLesson.start(points)
 	task.spawn(ArenaBots.start, points)
 	ArenaShop.start(ArenaMain.extra)
+	ArenaPayback.start()
+	ArenaBoneCam.start(ArenaMain.extra)
 
 	remote.OnServerEvent:Connect(function(player: Player, kind: unknown, arg: unknown)
 		if type(kind) ~= "string" or not T.INTENTS[kind] or not allowed(player) then

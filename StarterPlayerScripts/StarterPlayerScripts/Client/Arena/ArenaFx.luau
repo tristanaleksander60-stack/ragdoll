@@ -17,7 +17,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local T = require(Shared:WaitForChild("Arena"):WaitForChild("ArenaTuning"))
-local SledBones = require(Shared:WaitForChild("Sled"):WaitForChild("SledBones"))
 
 local ArenaFx = {}
 
@@ -240,101 +239,20 @@ end
 ------------------------------------------------------------------------------------------------
 -- the KO card
 
-local function partOfLabel(label: string): string?
-	for _, p in SledBones.PARTS do
-		if table.find(p.bones, label) then
-			return p.id
-		end
-	end
-	return nil
-end
-
-local function xray(model: Model, bones: { string }, seconds: number)
-	local broken: { [string]: number } = {}
-	for _, b in bones do
-		local p = partOfLabel(b)
-		if p then
-			broken[p] = (broken[p] or 0) + 1
-		end
-	end
-	local made: { Instance } = {}
-	local skins: { BasePart } = {}
-	local redParts: { BasePart } = {}
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
-			table.insert(skins, d)
-			d.LocalTransparencyModifier = 0.85
-			local id = SledBones.partOf(d.Name)
-			if id and not d:FindFirstAncestorOfClass("Accessory") then
-				local b = Instance.new("Part")
-				b.Name = "XrayBone"
-				b.Massless = true
-				b.CanCollide = false
-				b.CanQuery = false
-				b.CanTouch = false
-				b.CastShadow = false
-				b.Material = Enum.Material.Neon
-				local s = d.Size
-				if id == "Head" then
-					b.Shape = Enum.PartType.Ball
-					b.Size = Vector3.one * math.min(s.X, s.Y) * 0.75
-				elseif id == "UpperTorso" or id == "LowerTorso" then
-					b.Size = Vector3.new(s.X * 0.7, s.Y * 0.8, s.Z * 0.35)
-				else
-					b.Size = Vector3.new(math.max(s.X * 0.32, 0.2), s.Y * 0.92, math.max(s.Z * 0.32, 0.2))
-				end
-				b.CFrame = d.CFrame
-				b.Color = if broken[id] then T.RED else T.BONE
-				local w = Instance.new("WeldConstraint")
-				w.Part0 = d
-				w.Part1 = b
-				w.Parent = b
-				b.Parent = model
-				table.insert(made, b)
-				if broken[id] then
-					table.insert(redParts, b)
-				end
-			end
-		elseif d:IsA("Decal") then
-			(d :: any).LocalTransparencyModifier = 0.85
-		end
-	end
+-- The X-ray (V2 spec 1): only a brief cyan scan over the body (a Highlight that fades in 0.45 s). The body itself
+-- is never changed: the same avatar, clothes, hair, accessories, face and colours stay fully visible while it is
+-- OUT. The broken bones are shown on the KO card (strip), not on the body.
+local function xray(model: Model, _bones: { string }, _seconds: number)
 	local hl = Instance.new("Highlight")
-	hl.FillTransparency = 0.85
+	hl.Name = "ArenaScan"
 	hl.FillColor = T.CYAN
 	hl.OutlineColor = T.CYAN
+	hl.FillTransparency = 0.55
 	hl.OutlineTransparency = 0
-	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
 	hl.Parent = model
-	table.insert(made, hl)
-	-- the broken bones pulse twice
-	task.spawn(function()
-		for _ = 1, 2 do
-			for _, b in redParts do
-				TweenService:Create(b, TweenInfo.new(0.2), { Color = Color3.new(1, 1, 1) }):Play()
-			end
-			task.wait(0.2)
-			for _, b in redParts do
-				TweenService:Create(b, TweenInfo.new(0.25), { Color = T.RED }):Play()
-			end
-			task.wait(0.3)
-		end
-	end)
-	task.delay(seconds, function()
-		for _, x in made do
-			x:Destroy()
-		end
-		for _, s in skins do
-			if s.Parent then
-				s.LocalTransparencyModifier = 0
-			end
-		end
-		for _, d in model:GetDescendants() do
-			if d:IsA("Decal") then
-				(d :: any).LocalTransparencyModifier = 0
-			end
-		end
-	end)
+	TweenService:Create(hl, TweenInfo.new(0.45, Enum.EasingStyle.Quad), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+	Debris:AddItem(hl, 0.5)
 end
 
 local function strip(title: string, count: number, sub: string, bones: { string })
@@ -470,6 +388,104 @@ function ArenaFx.ko(data: { [string]: any })
 			ArenaFx.banner("KNOCKOUT!", T.GOLD, 1)
 		else
 			strip("KNOCKED OUT BY " .. string.upper(tostring(data.an or "")), #bones, #bones .. " BONES \u{00B7} GET UP OR GET FINISHED", bones)
+		end
+	end
+end
+
+-- A full-screen flash (white on the attacker's slam, red on the victim's).
+local function flash(color: Color3, from: number, seconds: number)
+	local f = Instance.new("Frame")
+	f.Size = UDim2.fromScale(1, 1)
+	f.BackgroundColor3 = color
+	f.BackgroundTransparency = from
+	f.BorderSizePixel = 0
+	f.ZIndex = 25
+	f.Parent = gui
+	TweenService:Create(f, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+	Debris:AddItem(f, seconds + 0.05)
+end
+
+-- THE SLAM's impact (V2 spec 2), on every screen, scaled to who you are: the attacker gets the big confirmation
+-- (white flash, SLAM!), the victim the hardest shake, a red flash and ~0.55 s of slow-motion tint naming who did it,
+-- players within SLAM_FX_RANGE a shake scaled by distance, the shockwave, the dust and the 3D sound; players far away
+-- only the top-right notice (ArenaClient). The physics never slows: the "slow motion" is a local look.
+function ArenaFx.slamLand(d: { [string]: any })
+	local pos = d.p :: Vector3
+	local victim = d.v :: Model?
+	local attacker = d.a :: Model?
+	local me = player.Character
+	local myRoot = me and me:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (checked below)
+	local dist = if myRoot then (myRoot.Position - pos).Magnitude else math.huge
+	local isAtt = me ~= nil and me == attacker
+	local isVic = me ~= nil and me == victim
+	if dist <= T.SLAM_FX_RANGE or isAtt or isVic then
+		local vroot = victim and victim:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (nil-safe: sound() takes nil)
+		ArenaFx.dustRing(pos)
+		task.delay(0.08, ArenaFx.dustRing, pos + Vector3.new(0, 0.3, 0))
+		-- the shockwave: a wide flat ring over the dust
+		local ring = Instance.new("Part")
+		ring.Anchored = true
+		ring.CanCollide = false
+		ring.CanQuery = false
+		ring.CanTouch = false
+		ring.CastShadow = false
+		ring.Shape = Enum.PartType.Cylinder
+		ring.Size = Vector3.new(0.15, 3, 3)
+		ring.CFrame = CFrame.new(pos.X, pos.Y - 2.3, pos.Z) * CFrame.Angles(0, 0, math.rad(90))
+		ring.Color = Color3.new(1, 1, 1)
+		ring.Material = Enum.Material.Neon
+		ring.Transparency = 0.35
+		ring.Parent = workspace
+		TweenService:Create(ring, TweenInfo.new(0.6, Enum.EasingStyle.Quart), { Size = Vector3.new(0.15, 34, 34), Transparency = 1 }):Play()
+		Debris:AddItem(ring, 0.65)
+		-- dust off the ground
+		local a = anchorAt(pos - Vector3.new(0, 2, 0))
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		e.Color = ColorSequence.new(Color3.fromRGB(225, 228, 235))
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 4) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+		e.Lifetime = NumberRange.new(0.6, 1)
+		e.Speed = NumberRange.new(10, 18)
+		e.SpreadAngle = Vector2.new(80, 80)
+		e.EmissionDirection = Enum.NormalId.Top
+		e.Rate = 0
+		e.Parent = a
+		e:Emit(if UserInputService.TouchEnabled then 10 else 18)
+		Debris:AddItem(a, 1.2)
+		-- the sound: the slam, a low second thud, and on a KO the crowd's gasp (all 3D, fading with distance)
+		ArenaFx.sound("slam", vroot, 0.9)
+		task.delay(0.07, ArenaFx.sound, "heavy", vroot, 0.6, 0.55)
+		if d.ko then
+			task.delay(0.15, ArenaFx.sound, "crowd", vroot, 0.55)
+		end
+		if not isAtt and not isVic then
+			ArenaFx.shake(T.SLAM_SHAKE_NEAR * math.clamp(1 - dist / T.SLAM_FX_RANGE, 0, 1), 0.3)
+		end
+	end
+	if isAtt then
+		ArenaFx.shake(T.SLAM_SHAKE_ATTACKER, 0.3)
+		flash(Color3.new(1, 1, 1), 0.45, 0.18)
+		ArenaFx.banner(if d.ko then "SLAM KO!" else "SLAM!", T.GOLD, 1)
+		ArenaFx.haptic(0.8, 160)
+	elseif isVic then
+		ArenaFx.shake(T.SLAM_SHAKE_VICTIM, 0.35)
+		flash(T.RED, 0.4, T.SLAM_FX_TIME)
+		ArenaFx.banner("SLAMMED BY " .. string.upper(tostring(d.an or "")), T.RED, 1.4)
+		ArenaFx.haptic(1, 260)
+		-- the local slow motion: a hard desaturated tint and a FOV squeeze that ease out over SLAM_FX_TIME
+		local cc = Instance.new("ColorCorrectionEffect")
+		cc.TintColor = Color3.fromRGB(255, 205, 205)
+		cc.Saturation = -0.6
+		cc.Contrast = 0.25
+		cc.Parent = Lighting
+		TweenService:Create(cc, TweenInfo.new(T.SLAM_FX_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Saturation = 0, Contrast = 0, TintColor = Color3.new(1, 1, 1) }):Play()
+		Debris:AddItem(cc, T.SLAM_FX_TIME + 0.05)
+		local cam = workspace.CurrentCamera
+		if cam then
+			local fov = cam.FieldOfView
+			cam.FieldOfView = fov - 14
+			TweenService:Create(cam, TweenInfo.new(T.SLAM_FX_TIME, Enum.EasingStyle.Quad), { FieldOfView = fov }):Play()
 		end
 	end
 end

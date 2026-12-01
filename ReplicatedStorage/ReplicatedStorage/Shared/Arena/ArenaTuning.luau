@@ -234,7 +234,46 @@ T.INTENTS = table.freeze({
 	Punch = true, Kick = true, Elbow = true, Slam = true, BlockOn = true, BlockOff = true, Dodge = true,
 	Fists = true, Hello = true, Skip = true, Run = true,
 	Buy = true, Equip = true, Claim = true, Code = true, Group = true, Advent = true,
+	CamStart = true, CamStop = true, CamView = true, CamZoom = true,
 })
+
+-- SLAM spectacle (V2 spec 2): the local emphasis and who sees/hears it
+T.SLAM_FX_RANGE = 70 -- studs: nearer players get the shake (scaled by distance), the shockwave and the 3D sound
+T.SLAM_FX_TIME = 0.55 -- s of local emphasis (hit-stop, flash, the victim's slow-motion tint)
+T.SLAM_SHAKE_ATTACKER = 0.6
+T.SLAM_SHAKE_VICTIM = 0.9
+T.SLAM_SHAKE_NEAR = 0.45 -- at 0 studs, falling to 0 at SLAM_FX_RANGE
+
+-- PAYBACK · RUN IT BACK (V2 spec 3)
+T.PAYBACK_CASH = 50
+T.PAYBACK_TIME = 120 -- s the objective lasts once you are back on your feet
+T.PAYBACK_WAIT = 20 -- s after the KO to wait for the victim to stand again (get-up or respawn)
+T.PAYBACK_PAIR_COOLDOWN = 300 -- s before the same victim gets an objective on the same attacker again
+
+-- BONE CAM (ARENA_SPEC 8 + V2 spec 4): the server scores what is in the recorder's view
+T.CAM_MAX = 60 -- s per recording
+T.CAM_COOLDOWN = 90 -- s between posts
+T.CAM_RANGE = 60 -- studs from the recorder's head
+T.CAM_FOV = table.freeze({ ["1"] = 70, ["2"] = 45, ["3"] = 30 })
+T.CAM_ASPECT = 1.78 -- the view's width / height for the frustum check
+T.CAM_POINTS = table.freeze({
+	hit = 5, heavy = 15, parry = 20, dodge = 15, combo = 20, wall = 30, brawl = 35,
+	ko = 60, slamko = 120, finish = 80, belt = 300, payback = 100,
+})
+T.CAM_LABELS = table.freeze({
+	hit = "HIT", heavy = "HEAVY HIT", parry = "PARRY", dodge = "CLOSE DODGE", combo = "3-HIT COMBO", wall = "WALL BOUNCE",
+	brawl = "BRAWL", ko = "KNOCKOUT", slamko = "SLAM KO", finish = "FINISH", belt = "BELT CHANGE", payback = "PAYBACK",
+})
+T.CAM_CARD = 1.5 -- a KO (with its KO card) in view
+T.CAM_KO_KINDS = table.freeze({ ko = true, slamko = true })
+-- fight intensity: each scored event in the last CAM_INTENSITY_WINDOW s adds STEP to the multiplier (up to 1 + MAX)
+T.CAM_INTENSITY_WINDOW = 6
+T.CAM_INTENSITY_STEP = 0.15
+T.CAM_INTENSITY_MAX = 1.5
+T.CAM_BRAWL_FIGHTERS = 3 -- distinct fighters trading within CAM_BRAWL_RADIUS in CAM_BRAWL_WINDOW s
+T.CAM_BRAWL_RADIUS = 20
+T.CAM_BRAWL_WINDOW = 5
+T.CAM_VIEWS_PER_CASH = 100 -- cash = views / 100, rounded up
 
 -- SHOP (spec 12): cash looks. kind "glove" colours the hands; kind "fx" plays at the victim on your KOs.
 T.SHOP = table.freeze({

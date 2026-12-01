@@ -4,7 +4,7 @@
 -- load is never saved, Studio is memory-only (a test never touches a live record), and the lab's profile is never
 -- touched (old saves are kept as they are).
 --
---   cash xp kos finishers outs bestStreak belts   numbers
+--   cash xp kos finishers outs bestStreak belts views   numbers (views: BONE CAM total, added 1 Dec)
 --   lesson        true once COACH BONES' lesson is done (or skipped)
 --   gloves kofx   { [id] = true } owned; glove / fx = the one in use
 --   group         true once the group reward was given
@@ -24,7 +24,7 @@ local AUTOSAVE = 90
 
 export type Record = {
 	v: number,
-	cash: number, xp: number, kos: number, finishers: number, outs: number, bestStreak: number, belts: number,
+	cash: number, xp: number, kos: number, finishers: number, outs: number, bestStreak: number, belts: number, views: number,
 	lesson: boolean,
 	gloves: { [string]: boolean }, glove: string,
 	kofx: { [string]: boolean }, fx: string,
@@ -45,7 +45,7 @@ ArenaData.ready = nil :: ((Player) -> ())?
 
 local function blank(): Record
 	return {
-		v = 1, cash = 0, xp = 0, kos = 0, finishers = 0, outs = 0, bestStreak = 0, belts = 0,
+		v = 1, cash = 0, xp = 0, kos = 0, finishers = 0, outs = 0, bestStreak = 0, belts = 0, views = 0,
 		lesson = false,
 		gloves = { Tape = true }, glove = "Tape",
 		kofx = { Stars = true }, fx = "Stars",
@@ -77,7 +77,7 @@ function ArenaData.migrate(old: any): Record
 	if type(old) ~= "table" then
 		return r
 	end
-	for _, k in { "cash", "xp", "kos", "finishers", "outs", "bestStreak", "belts" } do
+	for _, k in { "cash", "xp", "kos", "finishers", "outs", "bestStreak", "belts", "views" } do
 		(r :: any)[k] = num(old[k], 1e12)
 	end
 	r.lesson = old.lesson == true

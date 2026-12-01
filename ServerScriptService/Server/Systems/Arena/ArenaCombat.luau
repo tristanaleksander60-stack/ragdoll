@@ -1124,9 +1124,15 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3)
 	local fwd = flat(att.root.CFrame.LookVector)
 	local side = att.root.CFrame.RightVector
 	pushAll(vic, fwd * T.SLAM_FORWARD + Vector3.new(0, -T.SLAM_DOWN, 0), side * T.SLAM_SPIN)
+	-- the impact, to every screen: who slammed whom and whether it was the KO (the clients scale it by distance;
+	-- `pl` = a player was in it, so the server-wide "A SLAMMED B!" shows)
+	local slamKO = false
 	task.delay(0.28, function()
 		if vic.model.Parent then
-			ArenaCombat.broadcast("SlamLand", { p = vic.root.Position, v = vic.model })
+			ArenaCombat.broadcast("SlamLand", {
+				p = vic.root.Position, v = vic.model, a = att.model, an = att.name, vn = vic.name,
+				ko = slamKO, pl = (att.player ~= nil or vic.player ~= nil) and not vic.coachOf and not vic.student,
+			})
 		end
 	end)
 	local dmg = T.MOVES.Slam.damage
@@ -1134,6 +1140,7 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3)
 		dmg = (ArenaCombat.filter :: any)(att, vic, "Slam", dmg)
 	end
 	vic.hp = math.max(0, vic.hp - dmg)
+	slamKO = vic.hp <= 0
 	vic.lastDamageAt = now()
 	if att.player then
 		ArenaCombat.reward(att.player :: Player, 0, T.XP_HIT, nil)
