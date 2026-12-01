@@ -1564,6 +1564,128 @@ local function buildChristmas(): Folder
 	return x
 end
 
+-- XMAS_OWNERMAP (owner 1 Dec "build Christmas so [XMAS] in the title is true"): on the owner's map the old CHRISTMAS_SPOTS
+-- (x LAB_SPREAD 3.84) put the chimney, the present and the sleigh outside the map, where nobody saw them. Once the map
+-- stands they move to free floor near the spawn, in view, off the spine road, and a big tree with presents stands on
+-- the lawn where the weapon stand was (STAND_SPOT, measured free). All in the lab's ChristmasLab folder: it comes and
+-- goes with the season (showChristmas).
+Playground.XMAS_TREE_AT = Vector2.new(14, -88) -- lab-relative x, z (the old weapon stand's spot)
+Playground.XMAS_SPAWN = Vector3.new(0, 4, -132) -- the spawn from the lab origin (OwnerMapPlan Spawn)
+local XMAS_GROUPS = {
+	{ key = "Chimney", parts = { "Chimney", "ChimneyPad" }, size = Vector3.new(9, 14, 15) },
+	{ key = "Present", parts = { "PresentTrap", "Ribbon" }, size = Vector3.new(8, 7, 8) },
+	{ key = "Sleigh", parts = { "SleighRamp", "Sleigh" }, size = Vector3.new(10, 9, 20) },
+}
+local function placeXmas(x: Folder, labOrigin: Vector3)
+	local spawnAt = labOrigin + Playground.XMAS_SPAWN
+	local skip: { Instance } = { x }
+	local dummies = Workspace:FindFirstChild("Dummies")
+	if dummies then
+		table.insert(skip, dummies)
+	end
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = skip
+	local rays = RaycastParams.new()
+	rays.FilterType = Enum.RaycastFilterType.Exclude
+	rays.FilterDescendantsInstances = skip
+	rays.RespectCanCollide = true
+	local taken: { { at: Vector3, r: number } } = {}
+	local function floorAt(px: number, pz: number): Vector3?
+		local hit = Workspace:Raycast(Vector3.new(px, spawnAt.Y + 40, pz), Vector3.new(0, -80, 0), rays)
+		if hit and hit.Normal.Y > 0.95 and not string.find(hit.Instance.Name, "^Baseplate") and not string.find(hit.Instance.Name, "Rail") then
+			return hit.Position
+		end
+		return nil
+	end
+	local function free(at: Vector3, size: Vector3): boolean
+		local r = math.max(size.X, size.Z) / 2
+		for _, t in taken do
+			if (Vector3.new(at.X, 0, at.Z) - Vector3.new(t.at.X, 0, t.at.Z)).Magnitude < r + t.r + 3 then
+				return false
+			end
+		end
+		-- (off the spine road the spawn looks down: 14 wide at the spawn's x)
+		if math.abs(at.X - spawnAt.X) < r + 9 and at.Z > spawnAt.Z then
+			return false
+		end
+		local box = CFrame.new(at + Vector3.new(0, 1 + size.Y / 2, 0))
+		if #Workspace:GetPartBoundsInBox(box, size + Vector3.new(2, 0, 2), params) > 0 then
+			return false
+		end
+		for _, c in { Vector3.new(-1, 0, -1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, 1), Vector3.new(1, 0, 1) } do
+			local e = floorAt(at.X + c.X * size.X / 2, at.Z + c.Z * size.Z / 2)
+			if not e or math.abs(e.Y - at.Y) > 0.6 then
+				return false
+			end
+		end
+		return true
+	end
+	local function find(want: Vector2?, size: Vector3): Vector3?
+		if want then
+			local f = floorAt(labOrigin.X + want.X, labOrigin.Z + want.Y)
+			if f and free(f, size) then
+				return f
+			end
+		end
+		-- (in front of the spawn first: it looks south, +z)
+		for dist = 30, 130, 8 do
+			for step = 0, 17 do
+				local a = math.rad(step * 10) * (if step % 2 == 0 then 1 else -1)
+				local dir = Vector3.new(math.sin(a), 0, math.cos(a))
+				for _, d in { dir, Vector3.new(dir.X, 0, -dir.Z) } do
+					local at = spawnAt + d * dist
+					local f = floorAt(at.X, at.Z)
+					if f and math.abs(f.Y - spawnAt.Y) < 12 and free(f, size) then
+						return f
+					end
+				end
+			end
+		end
+		return nil
+	end
+	-- The tree and its presents, first, on the measured-free lawn.
+	local treeAt = find(Playground.XMAS_TREE_AT, Vector3.new(26, 22, 26))
+	if treeAt then
+		table.insert(taken, { at = treeAt, r = 13 })
+		local ok, err = pcall(function()
+			require(script.Parent:WaitForChild("ChristmasService")).treeWithPresents(x, treeAt + Vector3.new(0, 0.1, 0))
+		end)
+		if not ok then
+			log.warn("XMAS tree failed: " .. tostring(err))
+		end
+	end
+	-- The chimney, the present and the sleigh ramp, moved as groups to free floor.
+	local spots = Playground.CHRISTMAS_SPOTS
+	for _, g in XMAS_GROUPS do
+		local s = (spots :: any)[g.key] :: Vector2
+		local old = labOrigin + Vector3.new(s.X, 0, s.Y)
+		local to = find(nil, g.size)
+		local list: { BasePart } = {}
+		for _, d in x:GetChildren() do
+			if d:IsA("BasePart") and table.find(g.parts, d.Name) then
+				table.insert(list, d)
+			end
+		end
+		if to then
+			table.insert(taken, { at = to, r = math.max(g.size.X, g.size.Z) / 2 })
+			local delta = to - old
+			for _, p in list do
+				p.CFrame = p.CFrame + delta
+			end
+		else
+			for _, p in list do
+				p:Destroy() -- (no free floor: better gone than outside the map)
+			end
+		end
+	end
+end
+
 -- In season the Christmas lab is in the world; out of season it waits (the Touched links stay).
 function Playground.showChristmas(on: boolean)
 	for _, x in christmasFolders do
@@ -2008,6 +2130,22 @@ function Playground.build(labOrigin: Vector3, name: string?)
 		if not okW then
 			log.warn("WeaponStand failed in " .. folder.Name .. ": " .. tostring(errW))
 		end
+	end
+	-- XMAS_OWNERMAP: the Christmas lab into the owner's map, once it stands (the arms move at 6 s).
+	if lab and Config.CHRISTMAS_LAB and (Config :: any).LAB_OWNERMAP and (Config :: any).XMAS_OWNERMAP then
+		local labOrigin = origin
+		local labName = folder.Name
+		task.delay(9, function()
+			for _, x in christmasFolders do
+				if x:GetAttribute("Lab") == labName and x:GetAttribute("Placed") == nil then
+					x:SetAttribute("Placed", true)
+					local okX, errX = pcall(placeXmas, x, labOrigin)
+					if not okX then
+						log.warn("XMAS placement failed in " .. labName .. ": " .. tostring(errX))
+					end
+				end
+			end
+		end)
 	end
 	-- GUARD_DOG: the doghouse with its Whistle prompt (Systems/GuardDog).
 	if lab and (Config :: any).GUARD_DOG then

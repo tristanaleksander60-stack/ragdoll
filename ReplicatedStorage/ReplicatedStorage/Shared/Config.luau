@@ -640,6 +640,8 @@ local Config = {
 	--   sleigh ramp in every lab while the season is on; ADVENT: a daily advent experiment 1-24 Dec.
 	CHRISTMAS_FROM_DEC1 = true,
 	CHRISTMAS_LAB = true,
+	XMAS_OWNERMAP = true, -- owner 1 Dec "build Christmas so [XMAS] in the title is true": on the owner's map the chimney, present and sleigh ramp move from outside the map to free floor near the spawn, and a tree with presents stands where the weapon stand was (Playground.placeXmas, ChristmasService.treeWithPresents)
+	XMAS_SEASON_RESET = true, -- owner 1 Dec: the Christmas theme's "off" from 20 Nov (before the season) counts as "auto", so it is on from 1 Dec (ChristmasService adopt); a later admin choice stands
 	TAKEDOWN_GUARD = true, -- AUDIT 27 Nov 4: one takedown per server-stamped hit (a client toggling Down/Standing needs a new real hit each time) and at most 120 takedowns a minute a player, the rest to Metrics (ProgressService)
 	PROFILE_LOCK = true, -- AUDIT 27 Nov 3: a session lock on the player profile (a fast hop waits up to 10 s for the other server's leave save) and the economy merged safely (BOLTS as a change since the last save, codes/got/journal unions, perks/counts the larger) (ProgressService)
 	ADVENT = true,

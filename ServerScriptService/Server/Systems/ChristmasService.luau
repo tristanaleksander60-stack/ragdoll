@@ -619,6 +619,11 @@ local function adopt(record: unknown): boolean
 	if not Christmas.validMode(m) or at <= modeAt then
 		return false
 	end
+	-- (XMAS_SEASON_RESET, owner 1 Dec "build Christmas": the theme was switched "off" on 20 Nov, before the season, so it
+	-- stayed off on 1 Dec. An "off" from before 1 Dec 2026 counts as "auto": the season decides; a later choice stands.)
+	if (require(Shared:WaitForChild("Config")) :: any).XMAS_SEASON_RESET and m == "off" and at < 1796083200 then
+		m = "auto"
+	end
 	mode, modeAt = m :: Christmas.Mode, at
 	apply()
 	return true
@@ -742,6 +747,19 @@ function ChristmasService.start(origin: Vector3)
 			end
 		end
 	end)
+end
+
+-- XMAS_OWNERMAP (Playground.placeXmas): the plaza's tree with eight presents round its foot, into a lab's ChristmasLab
+-- folder (it comes and goes with the season there).
+function ChristmasService.treeWithPresents(parent: Instance, base: Vector3)
+	tree(parent, base)
+	local rng = Random.new(12)
+	for k = 1, 8 do
+		local ang = k / 8 * math.pi * 2 + 0.3
+		local r = rng:NextNumber(10.6, 12)
+		local s = rng:NextNumber(1.4, 2.3)
+		present(parent, CFrame.new(base + Vector3.new(math.cos(ang) * r, s * 0.425, math.sin(ang) * r)) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0), s, WRAPS[k % #WRAPS + 1], true)
+	end
 end
 
 return ChristmasService
