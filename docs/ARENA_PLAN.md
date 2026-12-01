@@ -1,3 +1,74 @@
+# ARENA_PLAN v3 decisions (owner 1 Dec: "find the weakest parts and raise the bottom line"; these WIN over section 6 below)
+
+## The 8 weak points found in v2, and the fix for each
+1. **The budget did not fit.** The blocks added up to 5 h 40 min before any reading or tuning, and over 5 h nothing would ship.
+   **Fix:** a hard **SHIP LINE** at about 3 h 30 min (below). Everything after it is a bonus in a fixed order. Every block is timeboxed: a block over its time by 15 min is cut to its must-lines, then committed.
+2. **The animations are the biggest quality risk.** Fighting games live on them, and procedural Motor6D poses do not replicate (every screen has to redo them) and look stiff.
+   **Fix (v1):** Claude builds each move as a real `KeyframeSequence` in Studio through the MCP (ServerStorage.ArenaAnims): stance, jab L, cross R, hook, elbow, kick, slam lift and throw, stomp, block, dodge, hit-react front and back, get-up.
+   - Each is 4-6 keyframes with easing, from the angles in ARENA_SPEC 4.5 and 16.
+   - **Owner step (10 min):** right-click each, then "Save to Roblox", and send the ids (or one Animation pack id list).
+   - Until the ids come, the same poses play procedurally (the fallback), so nothing waits.
+   - Real Animator animations replicate to everyone by themselves and blend.
+3. **The lag compensation is the riskiest code.**
+   **Fix:** v1 does without rewind:
+   - the server uses the hit cone with 1.5 studs of slack for a moving target (`AssemblyLinearVelocity` x ping/2 x 0.5);
+   - the client predicts the effects (as written).
+
+   The rewind ring buffer is v1.1, done only if the owner's test shows "my hits do not land".
+4. **The reuse is not proven.** The sled's X-ray replay and the City map were never played. If they break, it costs hours.
+   **Fix:** the first 15 min of the run is a **reuse check** in Edit, before any building:
+   - require `OutdoorMaps` City and build it into a test folder;
+   - screen_capture it;
+   - list what the sled's autopsy and X-ray code needs (its function names, its inputs).
+
+   If the City does not build cleanly: build **the court plot only** (a 160 x 120 stud schoolyard from parts plus 6-8 Creator Store props: a fence, benches, a hoop, a tree, 2 brownstone facades) and skip the City. If the X-ray replay does not fit: the KO card is a 2D X-ray skeleton picture (drawn icon) with the broken bones tinted red. That is still our signature, and cheaper.
+5. **A run that long overflows the context** and is compacted: it can forget where it is.
+   **Fix:** after every block, a `## State` line is written in this file (what is done, what is next, the commit), then a commit and push. A resumed or new session reads State first and goes on from it. No block lives only in the conversation.
+6. **The owner's tests come late.** One test at block 2 and one at block 5 left the core's feel unchecked during the whole bot and lesson build.
+   **Fix:** **3 short owner tests** of 5 min each:
+   - **T1** after block 1 (punch, block, dodge and kick vs a standing bot);
+   - **T2** after block 3 (KO, finish, bots, the X-ray card);
+   - **T3** at the ship line.
+
+   Between them Claude keeps building the next block. The owner's notes are tuned in `ArenaTuning` in at most 10 min per test.
+7. **The thumbnail and icon decide whether ads convert.** Leaving them to the last 30 min risked a weak one.
+   **Fix:** a **10-minute thumbnail block right after T2** (the KO and X-ray exist then):
+   - stage the money shot in Edit: a fighter mid-hook, the victim's head snapping, the X-ray skull glowing cyan with a red crack, snow, the court behind;
+   - screen_capture at 1920x1080, 3 angles;
+   - the owner picks one, then adds the title text in any editor.
+
+   The icon: a fist with a cyan X-ray bone glow on red (DrawnIcons style), 512 px.
+8. **The quality bar was not measurable.** "10/10" had no check.
+   **Fix:** **the ship gate** (all yes, the owner's T3 decides):
+   - the first KO within 2 min for a new account;
+   - no stuck states in 5 min of play (always able to move or get up);
+   - phone buttons all reachable and 40+ fps;
+   - no console errors;
+   - the lesson completes in under 90 s;
+   - every hit has a sound, a spark and a stagger.
+
+## The new build order (each block: compile, length check, commit, State line)
+
+| # | Block | Timebox | Must-lines (never cut) |
+|---|---|---|---|
+| 0 | Reuse check (City map, the sled X-ray, Main gating), `Config.ARENA`, `Shared/Arena/ArenaTuning.luau` with every number from ARENA_SPEC | 15 min | the ARENA mode starts clean, the lab off |
+| 1 | The map (the City or the court plot), spawns, the SQUARED UP state (10), the HUD (HP, stamina, FISTS, the phone buttons, menus hiding), ArenaCombat for punch combo, block/parry, dodge, kick and elbow, server hits with slack, KeyframeSequences plus the procedural fallback, hit-stop and the hit spring, sounds | 80 min | every move lands on a standing bot on the phone and the PC; **T1** |
+| 2 | OUT (launch table), get-up, slam (4.3), stomp/finish, respawn, the KO card (the X-ray replay or the 2D fallback), cash/XP/level/rank fields, leaderstats | 55 min | a KO always works and always ends |
+| 3 | Bots (6, levels 1-15, aggro rules, fill rule), the rookie shield, FIGHT ME | 45 min | there is always someone to fight; **T2**, then the **thumbnail block (10 min)** |
+| 4 | The lesson with COACH BONES (8 steps, skips, SKIP for returning players), the badges (ids or 0), the analytics stages | 35 min | a new player gets from the lesson to the block alone |
+| **SHIP LINE (about 3 h 30)** | Streak, bounty and the belt (5.5), toasts | 20 min | **T3**, the ship gate, "Klar: tryk Alt+P"; the owner can start ads here |
+| 5 | SHOP (GLOVES, KO FX, PASSES), BAG | 30 min | (bonus) |
+| 6 | DAILY: playtime gifts, the group reward, codes, advent reuse | 25 min | (bonus) |
+| 7 | Christmas on the block, the store text, the final compile | 15 min | (bonus) |
+
+The total with the ship line is about 4 h 20 min including the tests, so it fits 5 h with room. Blocks 5-7 can slip to the next run without hurting the ads.
+
+## State
+(One line per block: done, the commit, what is next.)
+- 1 Dec: the plan v3 is written; the build has not started.
+
+---
+
 # ARENA_PLAN v2 (owner 1 Dec 2026): RAGDOLL FIGHTS, ready for ads in ONE ~5-hour run
 
 The goal: one build session (the owner's 5-hour credit window) ends with a version good enough to put ads on at once.
