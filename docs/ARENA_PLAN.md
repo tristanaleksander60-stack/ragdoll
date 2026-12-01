@@ -101,6 +101,11 @@ Block 0 checks each one's name with `BadgeService:GetBadgeInfoAsync(id)` in Edit
   - ReplicatedFirst/FirstCover: title RAGDOLL FIGHTS, lifts when ArenaHud is up (it waited up to 30 s for the lab's StartMenu).
   - v1 cuts: no rewind (slack instead), procedural animations (KeyframeSequences not made yet), no first person forced in the lesson (`LESSON_FIRST_PERSON = false`), no leaderboard board, the 12-ragdoll cap not coded, run stamina is client-side.
   - Next: owner test T1+T2 together (the whole loop exists), then the thumbnail staging, KeyframeSequences, block 5 (shop).
+- 1 Dec, blocks 5-7 + fixes (1.0.0): `ArenaShop` (server: GLOVES Tape/Red/Ice/Gold/X-Ray, KO FX Stars/Bone Burst/Flatline/Bell, VIP pass 2075632736 = x1.5 cash, playtime gifts 2/5/10/15/25 min, the group card hidden while GROUP_ID = 0, codes RAGDOLLFIGHTS/BONES/GROUPFIGHT) and `Client/Arena/ArenaMenus` (SHOP, BAG, DAILY windows, the DAILY chip, KO FX). The store text is at the top of `STORE_TEXT.md`. Christmas on the block = the snow fall, the lit pine, snow piles, the winter light (no ChristmasService reuse).
+  - **Found and fixed:** the place's rigs are Avatar Joint Upgrade (AnimationConstraints, 0 Motor6Ds). The ragdoll now loosens the AnimationConstraints and the poses write their Transform. Proved in Edit with two real rigs: a jab (94 HP), a kick KO (14 joints loose), a stomp finish, a slam (78 HP, lies, gets up), a parry (attacker stunned 0.55 s), a get-up at 40 HP with the joints tight again.
+  - Every Arena module requires clean from a fresh clone in Edit; every pushed file's length equals the disk.
+  - Not done: KeyframeSequences (the procedural moves are the only animations), the thumbnail shots (screen_capture is white), the advent reuse, the leaderboard board, BONE CAM, THE PIT, PARTY.
+  - The ship gate is the owner's T3 (Claude never plays). Next: the owner's notes from the test, tuned in ArenaTuning.
 
 ---
 

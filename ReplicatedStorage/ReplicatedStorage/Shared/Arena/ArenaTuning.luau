@@ -230,4 +230,43 @@ T.INTENTS = table.freeze({
 	Buy = true, Equip = true, Claim = true, Code = true, Group = true, Advent = true,
 })
 
+-- SHOP (spec 12): cash looks. kind "glove" colours the hands; kind "fx" plays at the victim on your KOs.
+T.SHOP = table.freeze({
+	{ id = "Tape", kind = "glove", name = "Tape", price = 0, rarity = "common", color = Color3.fromHex("F2EEE3"), material = Enum.Material.Fabric, line = "Wrapped and ready" },
+	{ id = "Red", kind = "glove", name = "Red", price = 500, rarity = "rare", color = Color3.fromHex("E23B3B"), material = Enum.Material.SmoothPlastic, line = "Classic red leather" },
+	{ id = "Ice", kind = "glove", name = "Ice", price = 1500, rarity = "epic", color = Color3.fromHex("9FEFFF"), material = Enum.Material.Glass, glow = true, line = "Cold, clear, mean" },
+	{ id = "Gold", kind = "glove", name = "Gold", price = 8000, rarity = "legendary", color = Color3.fromHex("FFC83D"), material = Enum.Material.Metal, line = "Champion shine" },
+	{ id = "XRay", kind = "glove", name = "X-Ray", price = 20000, rarity = "legendary", color = Color3.fromHex("4FE3FF"), material = Enum.Material.Neon, glow = true, line = "Glowing cyan bones" },
+	{ id = "Candy", kind = "glove", name = "Candy Cane", price = -1, rarity = "epic", color = Color3.fromHex("FF5C7A"), material = Enum.Material.SmoothPlastic, line = "Group reward" },
+	{ id = "Stars", kind = "fx", name = "Stars", price = 0, rarity = "common", line = "Seeing stars" },
+	{ id = "BoneBurst", kind = "fx", name = "Bone Burst", price = 900, rarity = "rare", line = "Bones fly out" },
+	{ id = "Flatline", kind = "fx", name = "Flatline", price = 3000, rarity = "epic", line = "A heart-monitor line" },
+	{ id = "Bell", kind = "fx", name = "Bell", price = 20000, rarity = "legendary", line = "DING. Ring of light" },
+})
+T.SHOP_BY_ID = {} :: { [string]: any }
+T.GLOVE_BY_ID = {} :: { [string]: any }
+for _, item in T.SHOP do
+	T.SHOP_BY_ID[item.id] = item
+	if item.kind == "glove" then
+		T.GLOVE_BY_ID[item.id] = item
+	end
+end
+T.RARITY = table.freeze({ common = Color3.fromRGB(150, 155, 165), rare = Color3.fromRGB(70, 140, 255), epic = Color3.fromRGB(170, 90, 255), legendary = Color3.fromHex("FFC83D") })
+T.VIP_PASS = 2075632736 -- the existing VIP game pass (Shared/Shop)
+T.VIP_CASH = 1.5
+
+-- DAILY (spec 13): playtime gifts this visit (minutes), codes
+T.GIFTS = table.freeze({
+	{ at = 2, cash = 50, label = "$50" },
+	{ at = 5, cash = 100, label = "$100" },
+	{ at = 10, cash = 200, item = "Red", label = "RED GLOVES" },
+	{ at = 15, cash = 250, label = "$250" },
+	{ at = 25, cash = 400, item = "BoneBurst", label = "BONE BURST KO FX" },
+})
+T.CODES = table.freeze({
+	RAGDOLLFIGHTS = { cash = 500 },
+	BONES = { cash = 250 },
+	GROUPFIGHT = { cash = 1000, group = true },
+} :: { [string]: { cash: number, group: boolean? } })
+
 return T

@@ -16,6 +16,7 @@ local ArenaData = require(script.Parent:WaitForChild("ArenaData"))
 local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
 local ArenaBots = require(script.Parent:WaitForChild("ArenaBots"))
 local ArenaLesson = require(script.Parent:WaitForChild("ArenaLesson"))
+local ArenaShop = require(script.Parent:WaitForChild("ArenaShop"))
 
 local ArenaMain = {}
 
@@ -90,6 +91,7 @@ function ArenaMain.start()
 	ArenaCombat.start(points)
 	ArenaLesson.start(points)
 	task.spawn(ArenaBots.start, points)
+	ArenaShop.start(ArenaMain.extra)
 
 	remote.OnServerEvent:Connect(function(player: Player, kind: unknown, arg: unknown)
 		if type(kind) ~= "string" or not T.INTENTS[kind] or not allowed(player) then

@@ -80,6 +80,9 @@ ArenaCombat.onSquared = nil :: ((f: Fighter) -> ())?
 ArenaCombat.onAttack = nil :: ((f: Fighter, move: string) -> ())?
 ArenaCombat.botGone = nil :: ((f: Fighter) -> ())?
 ArenaCombat.placeSpawn = nil :: ((player: Player, character: Model) -> boolean)?
+ArenaCombat.cashMult = nil :: ((player: Player) -> number)?
+ArenaCombat.fxOf = nil :: ((player: Player) -> string?)?
+ArenaCombat.onSpawn = nil :: ((player: Player, character: Model) -> ())?
 
 local fighters = ArenaCombat.fighters
 local byModel = ArenaCombat.byModel
@@ -183,6 +186,9 @@ end
 -- Cash and XP; `why` pops on the player's screen ("+$25").
 function ArenaCombat.reward(player: Player, cash: number, xp: number, why: string?)
 	local before = 0
+	if cash > 0 and ArenaCombat.cashMult then
+		cash = math.floor(cash * (ArenaCombat.cashMult :: any)(player))
+	end
 	ArenaData.edit(player, function(r)
 		before = T.level(r.xp)
 		r.cash = math.max(0, r.cash + math.floor(cash))
@@ -369,6 +375,15 @@ local function prepRig(f: Fighter)
 			table.insert(f.sockets, bs)
 		end
 	end
+	-- (Avatar Joint Upgrade rigs: AnimationConstraints drive the limbs and BallSocketConstraints are already in place;
+	-- going limp = the AnimationConstraints let go)
+	local acs = {}
+	for _, d in f.model:GetDescendants() do
+		if d:IsA("AnimationConstraint") and d.Name ~= "Root" then
+			table.insert(acs, { c = d, k = d.IsKinematic, f = d.MaxForce })
+		end
+	end
+	(f :: any).acs = acs
 	for _, d in f.model:GetDescendants() do
 		if d:IsA("BasePart") then
 			f.collide[d] = d.CanCollide
@@ -400,6 +415,10 @@ local function limp(f: Fighter, on: boolean)
 		for _, s in f.sockets do
 			s.Enabled = true
 		end
+		for _, a in (f :: any).acs or {} do
+			a.c.IsKinematic = false
+			a.c.MaxForce = 0
+		end
 		for p in f.collide do
 			if p.Parent and p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and not p:FindFirstAncestorOfClass("Accessory") then
 				p.CanCollide = true
@@ -409,6 +428,10 @@ local function limp(f: Fighter, on: boolean)
 	else
 		for _, s in f.sockets do
 			s.Enabled = false
+		end
+		for _, a in (f :: any).acs or {} do
+			a.c.IsKinematic = a.k
+			a.c.MaxForce = a.f
 		end
 		for _, m in f.motors do
 			m.Enabled = true
@@ -903,6 +926,7 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
 	ArenaCombat.broadcast("KO", {
 		a = att and att.model, v = vic.model, m = move, label = m.label, bones = labels, cash = cash,
 		an = att and att.name or "", vn = vic.name, slam = move == "Slam",
+		fx = if att and att.player and ArenaCombat.fxOf then (ArenaCombat.fxOf :: any)(att.player) else nil,
 	})
 	if ArenaCombat.onKO then
 		(ArenaCombat.onKO :: any)(att, vic, move)
@@ -1353,6 +1377,9 @@ local function onCharacter(player: Player, character: Model)
 		end
 	else
 		f.student = true
+	end
+	if ArenaCombat.onSpawn then
+		task.spawn(ArenaCombat.onSpawn :: any, player, character)
 	end
 	ArenaCombat.refreshTag(f)
 	h.Died:Connect(function()

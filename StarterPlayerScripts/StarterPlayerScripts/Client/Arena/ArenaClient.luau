@@ -14,6 +14,7 @@ local T = require(Shared:WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaHud = require(script.Parent:WaitForChild("ArenaHud"))
 local ArenaAnim = require(script.Parent:WaitForChild("ArenaAnim"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
+local ArenaMenus = require(script.Parent:WaitForChild("ArenaMenus"))
 
 local ArenaClient = {}
 
@@ -99,11 +100,15 @@ function ArenaClient.start()
 		remote:FireServer(kind, arg)
 	end
 	ArenaFx.start(gui)
+	ArenaMenus.start(gui)
+	ArenaMenus.ask = ArenaHud.ask
+	ArenaHud.onMenu = ArenaMenus.open
 	ArenaAnim.start()
 	ArenaHud.start()
 	local h = ArenaClient.handlers
 	h.Profile = function(a)
 		ArenaHud.setProfile(a)
+		ArenaMenus.setProfile(a)
 	end
 	h.Cash = function(a)
 		ArenaHud.cash(tonumber(a.n) or 0, a.why)
@@ -149,6 +154,12 @@ function ArenaClient.start()
 	end
 	h.KO = function(a)
 		ArenaFx.ko(a)
+		if type(a.fx) == "string" and a.fx ~= "Stars" then
+			ArenaMenus.koFx(a.fx, a.v)
+		end
+	end
+	h.Daily = function(a)
+		ArenaMenus.setDaily(a)
 	end
 	h.Slam = function(a)
 		if a.a ~= player.Character then

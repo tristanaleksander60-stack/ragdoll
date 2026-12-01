@@ -60,7 +60,7 @@ local K, D = 140, 18
 
 type Rig = {
 	model: Model,
-	motors: { [string]: Motor6D },
+	motors: { [string]: any },
 	move: string?,
 	moveAt: number,
 	frozen: number,
@@ -85,7 +85,7 @@ local function rigOf(model: Model): Rig?
 	end
 	local motors = {}
 	for _, d in model:GetDescendants() do
-		if d:IsA("Motor6D") then
+		if d:IsA("Motor6D") or d:IsA("AnimationConstraint") then -- (Avatar Joint Upgrade rigs use AnimationConstraints)
 			motors[d.Name] = d
 		end
 	end

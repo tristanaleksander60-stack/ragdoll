@@ -1,3 +1,32 @@
+# RAGDOLL FIGHTS (1 Dec 2026, Config.ARENA; paste after the owner's T3 test passes)
+
+## Title
+`RAGDOLL FIGHTS 🦴 [🎄 XMAS]` (search Roblox for the name first; if a big game owns it: `Ragdoll Brawl 🦴`)
+
+## Description
+🥊 Hit the block and square up!
+👊 Punch, block, dodge, kick, elbow and SLAM.
+🦴 Knock them OUT: the body flies like a real ragdoll, and the X-RAY shows every bone you broke.
+⭐ Finish them before they get up, go ON FIRE, and take the 👑 BELT (one per server).
+🎓 New? COACH BONES teaches you every move in a minute.
+🎁 Daily gifts while you play, gloves and KO effects in the shop.
+🎟️ CODES: RAGDOLLFIGHTS, BONES
+
+CONTROLS
+PC: LMB punch · RMB block · SPACE dodge · E kick · R elbow · Q slam · 1 fists up/down · SHIFT run · V view
+Controller: R2 punch · L2 block · A dodge · B kick · X elbow · Y slam · D-pad right fists · L3 run · R3 view
+Phone: the fight buttons on the right
+
+Like and favorite for more updates!
+
+## Genre, maturity, tags
+Fighting · Mild (all ages: no blood, X-ray bones and stars only) · street fighting, boxing, ragdoll, PVP, FFA, 1v1
+
+## Roblox Events titles
+CHRISTMAS UPDATE · RANKED: COMING SOON · XMAS REWARDS WEEK · WINTER ON THE BLOCK · ??? SUNDAY TEASER
+
+---
+
 # Store text (phase 0, 19 Nov 2026)
 
 Paste into Creator Dashboard → the experience → Configure → Basic info. Every line below is true for
