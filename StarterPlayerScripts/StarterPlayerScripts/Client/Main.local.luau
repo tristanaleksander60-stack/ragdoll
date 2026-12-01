@@ -6,6 +6,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Log = require(Shared:WaitForChild("Log"))
+if (Config :: any).SLED_CRASH then
+	-- RAGDOLL SLED CRASH [XMAS] (owner spec, 1 Dec 2026): only the sled game on this screen (Client/Sled).
+	require(script.Parent:WaitForChild("Sled"):WaitForChild("SledClient")).start()
+	return
+end
 
 local Client = script.Parent
 local FxController = require(Client:WaitForChild("FxController"))

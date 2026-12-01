@@ -1,4 +1,5 @@
 --!strict
+if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).SLED_CRASH then return end -- (Ragdoll Sled Crash: not in the sled game)
 -- LoadCover (V10 phase 1, owner 22 Nov 2026: "nobody may see a half-loaded map or half-loaded ragdolls"). A plain
 -- cover over the screen from the first frame until the player's own lab is really there on this screen: its
 -- floor streamed in round the spawn, and its ragdolls dressed in their skins (DummySkins puts a "Skins" folder in

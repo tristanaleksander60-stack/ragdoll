@@ -9,6 +9,17 @@ game:GetService("StarterPlayer").EnableMouseLockOption = false
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Log = require(Shared:WaitForChild("Log"))
+if (Config :: any).SLED_CRASH then
+	-- RAGDOLL SLED CRASH [XMAS] (owner spec, 1 Dec 2026): the sled game instead of the lab game. Only Purchases (the one
+	-- ProcessReceipt and its owed orders) and the sled systems start; the lab's systems stay in the place, switched off.
+	local SledSystems = script.Parent:WaitForChild("Systems")
+	local sledSafe = require(Shared:WaitForChild("SafeStart")).new(function(failedList: string)
+		workspace:SetAttribute("BootFailed", failedList)
+	end)
+	sledSafe("Purchases", function() require(SledSystems:WaitForChild("Purchases")).start() end)
+	sledSafe("SledMain", function() require(SledSystems:WaitForChild("Sled"):WaitForChild("SledMain")).start() end)
+	return
+end
 do
 	-- (THE FINISH LINE, a clean console: two remotes a client waits for at its start were made seconds later by their
 	-- systems ("Infinite yield possible" on Trial and NpcCommand); they exist from the first moment now)

@@ -1,4 +1,5 @@
 --!strict
+if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).SLED_CRASH then return end -- (Ragdoll Sled Crash: not in the sled game)
 -- ViewBob (23 Nov 2026, owner: "the camera goes up and down when you walk and run in first person"). In first person,
 -- on the ground and moving, the view bobs: a step's dip and a little sway from side to side, faster and bigger on the
 -- run; it eases out when you stop or jump. Through Humanoid.CameraOffset, so it never builds up.

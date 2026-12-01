@@ -182,3 +182,7 @@ Built this run (v1349-1417): FIXES_27NOV_LATE, MILD EXTRAS A+C3, LAG-FREE 2 item
 ## 28 Nov, /klar continued (PC), v0.80.0
 - DONE: LIFT_LEASH (the stale-lift drag, 247-311 studs at 42 studs/s; 0 CALM_GUARD after), X-ray shatter on PC, BOARD_SCROLL_ACTIVE (WorldGuiPass had made the boards inactive), 4.3 five more switches, 0.80.0, release check on PC, council (ship after fixes).
 - LEFT: real-phone check (owner), a limp-body speed guard, V7-2, mesh bones.
+
+## 1 Dec 2026: Ragdoll Sled Crash [XMAS] (0.90.0, Config.SLED_CRASH = true)
+- Done: sled mode built (mountain, rounds, crash/bones, autopsy X-ray replay + card, podium, Today's Hill board, album, coins/tiers, advent, passes/products, funnel + events).
+- Left: compile/Play check in Studio (place was not open), owner creates 3 passes + 2 products and sends ids (Shared/Sled/SledItems), owner picks a licensed Christmas track (SledConfig.MUSIC_ID), store title/description/icon.

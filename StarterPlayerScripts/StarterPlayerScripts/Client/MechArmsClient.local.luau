@@ -1,4 +1,5 @@
 --!strict
+if (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).SLED_CRASH then return end -- (Ragdoll Sled Crash: not in the sled game)
 -- MechArmsClient (23 Nov 2026, owner: "mechanical arms on your back that pull ragdolls apart"; then "you must tear it
 -- off yourself"; then "the body must not move while you hold a limb, the arms rest behind you, you see the claw take
 -- hold of the limb, then a few clicks tear it more and more and you see strands of flesh between the pieces; in

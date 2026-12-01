@@ -68,6 +68,7 @@ Net.Names = table.freeze({
 	RocketSteer = "RocketSteer", -- client -> server (unreliable, ~10/s): the rocket pilot's wanted nose direction (a unit Vector3); checked in RocketRide (only the pilot of a flight now, finite, length 0.5-1.5, at most ~25 a second) (RUN 1.18 PILOT)
 	RocketBoom = "RocketBoom", -- client -> server: blow the rocket up now (no arguments; only its pilot, during the flight) (RUN 1.18 PILOT)
 	CameraView = "CameraView", -- client -> server (unreliable): the camera's position and look, twice a second (OVERVIEW 0.158 the "in view" report); checked in RagdollDirector (Vector3s, finite, within 400 studs of the character, a unit look, at most 4 a second)
+	Sled = "Sled", -- both ways (Ragdoll Sled Crash, Config.SLED_CRASH; Systems/Sled/SledMain): client Hello / Again / Bail / Buy key / BuyTier id / EquipTier|EquipLook|EquipSkin id / Advent (a word of at most 32 letters, 6 a second); server State / Score / Profile / Board / Style / Toast / Stuck / Finish / Crash / Bone / Autopsy / Podium / Advent. No client message carries bones, points or coins.
 })
 
 local function folder(): Folder
