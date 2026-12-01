@@ -966,7 +966,7 @@ function ShopV9.build(win: any, given: Api)
 	end
 	-- (SHOP_STAND, owner 1 Dec "update the SHOP menu, so the stand's things can be bought here too"): the weapon stand's 8
 	-- passes, ALL 8 and the mechanical arms in their own row at the top of PASSES, ALL 8 first.
-	if (Config :: any).SHOP_STAND and pages.PASSES then
+	if (Config :: any).SHOP_STAND and not (Config :: any).SHOP_ONLY and pages.PASSES then -- (SHOP_ONLY: the arms sit with VIP and ULTRA)
 		heading(pages.PASSES, if (Config :: any).WEAPON_STAND == false then "NEW: TOP WEAPONS" else "NEW: WEAPON STAND", 5)
 		grids.STAND = grid(pages.PASSES, 6)
 	end

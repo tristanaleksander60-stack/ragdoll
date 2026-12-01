@@ -16,7 +16,10 @@ local Toys = require(script.Parent:WaitForChild("Toys")) :: any
 
 local ShopArt = {}
 
-ShopArt.TABS = table.freeze({ "FEATURED", "PASSES", "ITEMS", "EVENTS", "BOLTS" })
+-- (SHOP_ONLY, owner 1 Dec "the shop sells only what we really sell: VIP, ULTRA, the mechanical arms and events": no ITEMS or
+-- BOLTS tab, they would be empty)
+ShopArt.SHOP_ONLY = table.freeze({ Ultra = true, VIP = true, MechArmsPass = true })
+ShopArt.TABS = if Config.SHOP_ONLY then table.freeze({ "FEATURED", "PASSES", "EVENTS" }) else table.freeze({ "FEATURED", "PASSES", "ITEMS", "EVENTS", "BOLTS" })
 
 export type Kind = "pass" | "offer" | "event" | "weapon"
 export type Item = {
@@ -82,9 +85,10 @@ ShopArt.SHOW = table.freeze({
 ShopArt.MODELS = table.freeze({ "Crate", "BigButton", "PetRobotDog", "PetParrot", "Trampoline", "BigFan", "MSpider" })
 
 -- FEATURED: the hero first (BEST VALUE), then a hand-picked row.
-ShopArt.HERO = "Everything"
+ShopArt.HERO = if Config.SHOP_ONLY then "Ultra" else "Everything" -- (SHOP_ONLY: EVERYTHING is not sold)
 -- (NOW 8, 26 Nov 2026: a few strong, cheaper picks first instead of a wall of big passes.)
-ShopArt.FEATURED = if Config.SHOP_CHEAP_FIRST
+ShopArt.FEATURED = if Config.SHOP_ONLY then table.freeze({ "Ultra", "VIP", "MechArmsPass" })
+	elseif Config.SHOP_CHEAP_FIRST
 	then table.freeze({ "AllEight", "MechArmsPass", "RainbowTrail", "Ultra", "RobotDog", "VIP" }) -- (1 Dec 2026, owner "update the shop": the new stand weapons and the arms first)
 	else table.freeze({ "God", "Ultra", "VIP", "RobotDog", "GorillaRampage", "MegaTrampoline" })
 
@@ -199,6 +203,15 @@ function ShopArt.items(): { Item }
 				})
 			end
 		end
+	end
+	if Config.SHOP_ONLY then
+		local kept: { Item } = {}
+		for _, item in out do
+			if item.kind == "event" or ShopArt.SHOP_ONLY[item.key] then
+				table.insert(kept, item)
+			end
+		end
+		return kept
 	end
 	return out
 end
