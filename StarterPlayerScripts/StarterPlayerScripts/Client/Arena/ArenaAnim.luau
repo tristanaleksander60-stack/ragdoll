@@ -54,7 +54,7 @@ ArenaAnim.KEYS = {
 	Dodge = { { t = 0, p = STANCE }, { t = 0.08, p = merge(STANCE, { RightHip = { 40, 0, 0 }, RightKnee = { -65, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -65, 0, 0 }, Waist = { -18, 0, 0 }, Root = { 0, 0, 0, -0.55 } }) }, { t = 0.22, p = merge(STANCE, { RightHip = { 30, 0, 0 }, RightKnee = { -50, 0, 0 }, LeftHip = { 30, 0, 0 }, LeftKnee = { -50, 0, 0 }, Waist = { -12, 0, 0 }, Root = { 0, 0, 0, -0.4 } }) }, { t = 0.36, p = STANCE } },
 	-- the get-up after OUT (V2 spec 1): from a low crouch, a hand on the knee, up into the stance
 	GetUp = { { t = 0, p = merge(STANCE, { Waist = { 45, 0, 0 }, Neck = { 10, 0, 0 }, RightHip = { 95, 0, 0 }, RightKnee = { -120, 0, 0 }, LeftHip = { 60, 0, 0 }, LeftKnee = { -110, 0, 0 }, RightShoulder = { 20, 0, -15 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { 25, 0, 15 }, LeftElbow = { 30, 0, 0 }, Root = { 0, 0, 0, -1.3 } }) }, { t = 0.3, p = merge(STANCE, { Waist = { 25, 0, 0 }, RightHip = { 55, 0, 0 }, RightKnee = { -75, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -70, 0, 0 }, Root = { 0, 0, 0, -0.6 } }) }, { t = 0.65, p = STANCE } },
-	Parry = { { t = 0, p = GUARD },{ t = 0.08, p = merge(GUARD, { RightShoulder = { 110, 0, -10 }, LeftShoulder = { 110, 0, 10 }, RightElbow = { 60, 0, 0 }, LeftElbow = { 60, 0, 0 } }) }, { t = 0.3, p = STANCE } },
+	Parry = { { t = 0, p = GUARD }, { t = 0.08, p = merge(GUARD, { RightShoulder = { 110, 0, -10 }, LeftShoulder = { 110, 0, 10 }, RightElbow = { 60, 0, 0 }, LeftElbow = { 60, 0, 0 } }) }, { t = 0.3, p = STANCE } },
 } :: { [string]: { Key } }
 
 local HIT_STOP = { Punch3 = 0.08, Kick = 0.08, Slam = 0.08 }
