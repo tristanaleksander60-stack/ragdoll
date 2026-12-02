@@ -534,6 +534,30 @@ local function street(m: Instance, a: Vector3, b: Vector3, w: number, side: numb
 					-- a cylinder lies on its X axis: turned 90 degrees about Z it lies flat as a disc
 					local mh = flat("Manhole", Vector3.new(0.08, 3.2, 3.2), rng:NextNumber(-w / 4, w / 4), 0.04, a + 9, Color3.fromRGB(70, 66, 62), Enum.Material.DiamondPlate, Enum.PartType.Cylinder)
 					mh.CFrame = CFrame.new(mh.Position) * CFrame.Angles(0, 0, math.rad(90))
+					-- (2 Dec, polish 6: a living winter street) every other cover near the plaza breathes a slow plume
+					-- of steam; few, slow particles (phone-light), drifting with the snow's wind
+					if (Vector3.new(mh.Position.X, 0, mh.Position.Z)).Magnitude < 170 and rng:NextNumber() < 0.5 then
+						local at = Instance.new("Attachment")
+						at.Orientation = Vector3.new(0, 0, -90) -- (the disc lies on its X axis: point +Y up again)
+						at.Parent = mh
+						local e = Instance.new("ParticleEmitter")
+						e.Name = "Steam"
+						e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+						e.Rate = 3
+						e.Lifetime = NumberRange.new(3, 4.5)
+						e.Speed = NumberRange.new(2, 3.5)
+						e.SpreadAngle = Vector2.new(10, 10)
+						e.EmissionDirection = Enum.NormalId.Top
+						e.Acceleration = Vector3.new(1.2, 0.4, 0.5)
+						e.Drag = 0.4
+						e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 6) })
+						e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.72), NumberSequenceKeypoint.new(1, 1) })
+						e.Color = ColorSequence.new(Color3.fromRGB(235, 238, 242))
+						e.LightInfluence = 1
+						e.Rotation = NumberRange.new(0, 360)
+						e.RotSpeed = NumberRange.new(-15, 15)
+						e.Parent = at
+					end
 				end
 				for _, s in { -1, 1 } do
 					flat("Drain", Vector3.new(1.1, 0.05, 3), s * (w / 2 - 0.55), 0.1, a - 6, Color3.fromRGB(34, 34, 38), Enum.Material.DiamondPlate)
@@ -831,6 +855,57 @@ local function buildCity(m: Model)
 			end
 		end
 		prefab(kit(BUSHES[(i % #BUSHES) + 1]), m, at + Vector3.new(6, 0, 4), Vector3.new(0, 0, 1), "-Z", 0.8)
+	end
+
+	------------------------------------------------------------------ festive lights over the plaza (2 Dec, polish 6)
+	-- three strings of warm bulbs hung from the lamp posts on the north sidewalk to the south one (x -56, 0, 56),
+	-- sagging over the fight; a dark wire (a curved Beam) and neon bulbs on the same curve. High enough (12+ studs)
+	-- that nothing on the ground touches them; no collision, no queries, no shadows.
+	do
+		local BULBS = { Color3.fromHex("FFC83D"), Color3.fromHex("FF3B3B"), Color3.fromRGB(255, 240, 210), Color3.fromHex("4FE3FF") }
+		local hiY, sag = ROAD_Y + CURB + 16.5, 4.5
+		local holder = Instance.new("Folder")
+		holder.Name = "PlazaLights"
+		holder.Parent = m
+		for si, x in { -56, 0, 56 } do
+			local a0 = Vector3.new(x, hiY, -66)
+			local a1 = Vector3.new(x, hiY, 66)
+			local anchor = part(holder, "LightWireEnd", Vector3.new(0.2, 0.2, 0.2), CFrame.new(a0), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic, false)
+			anchor.Transparency = 1
+			anchor.CanQuery = false
+			local other = part(holder, "LightWireEnd", Vector3.new(0.2, 0.2, 0.2), CFrame.new(a1), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic, false)
+			other.Transparency = 1
+			other.CanQuery = false
+			local at0 = Instance.new("Attachment")
+			at0.Parent = anchor
+			local at1 = Instance.new("Attachment")
+			at1.Parent = other
+			local wire = Instance.new("Beam")
+			wire.Attachment0 = at0
+			wire.Attachment1 = at1
+			wire.Width0 = 0.12
+			wire.Width1 = 0.12
+			wire.Color = ColorSequence.new(Color3.fromRGB(28, 28, 32))
+			wire.Transparency = NumberSequence.new(0)
+			wire.LightInfluence = 1
+			wire.FaceCamera = true
+			wire.Segments = 24
+			-- (a Beam's curve is a cubic Bezier; both handles pulled down by 4/3 of the sag puts its middle `sag` low)
+			wire.CurveSize0 = -sag * 4 / 3
+			wire.CurveSize1 = sag * 4 / 3
+			at0.Orientation = Vector3.new(0, 0, 90)
+			at1.Orientation = Vector3.new(0, 0, 90)
+			wire.Parent = anchor
+			local n = 30
+			for k = 1, n - 1 do
+				local t = k / n
+				local pos = a0:Lerp(a1, t) - Vector3.new(0, sag * 4 * t * (1 - t), 0)
+				local b = part(holder, "Bulb", Vector3.one * 0.55, CFrame.new(pos - Vector3.new(0, 0.3, 0)), BULBS[((k + si) % #BULBS) + 1], Enum.Material.Neon, false, Enum.PartType.Ball)
+				b.CastShadow = false
+				b.CanQuery = false
+				b.CanTouch = false
+			end
+		end
 	end
 
 	------------------------------------------------------------------ street furniture along the sidewalks

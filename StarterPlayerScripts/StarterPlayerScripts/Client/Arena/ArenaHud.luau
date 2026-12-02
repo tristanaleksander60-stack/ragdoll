@@ -1306,8 +1306,10 @@ local function keyItem(row: Instance, order: number, key: string, what: string)
 	l.Parent = item
 	local cap = Instance.new("TextLabel")
 	cap.LayoutOrder = 1
-	cap.AutomaticSize = Enum.AutomaticSize.X
-	cap.Size = UDim2.fromOffset(24, 24)
+	-- (2 Dec, owner: "the key must not grow") a fixed width from the text: with AutomaticSize the cooldown veil
+	-- inside it fed back into the width and SPACE stretched across the screen
+	local tw = game:GetService("TextService"):GetTextSize(key, 15, Enum.Font.FredokaOne, Vector2.new(400, 24)).X
+	cap.Size = UDim2.fromOffset(math.max(24, math.ceil(tw) + 12), 24)
 	cap.BackgroundColor3 = T.BONE
 	cap.TextColor3 = T.INK
 	cap.Font = Enum.Font.FredokaOne
@@ -1316,10 +1318,6 @@ local function keyItem(row: Instance, order: number, key: string, what: string)
 	cap.Parent = item
 	corner(cap, 0.2)
 	stroke(cap, T.INK, 2)
-	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 6)
-	pad.PaddingRight = UDim.new(0, 6)
-	pad.Parent = cap
 	local word = Instance.new("TextLabel")
 	word.LayoutOrder = 2
 	word.AutomaticSize = Enum.AutomaticSize.X
