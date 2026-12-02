@@ -37,7 +37,7 @@ ArenaHud.ask = function(_kind: string, _arg: any?) end
 ArenaHud.prefer = nil :: Model? -- PAYBACK's target (ArenaPayback sets it)
 ArenaHud.rival = nil :: Model? -- the accepted SQUARE UP opponent (ArenaSocial sets it; PAYBACK wins over it)
 ArenaHud.camRecording = false -- BONE CAM is recording (ArenaBoneCam sets it)
-ArenaHud.controlsOpen = true -- the inline key list (H) is open
+ArenaHud.controlsOpen = false -- the inline key list (H) is open (2 Dec, owner: only the main 6 until H)
 ArenaHud.onMenu = function(name: string)
 	ArenaFx.banner(name .. " SOON", T.BONE, 0.8)
 end
@@ -492,6 +492,9 @@ local dash: (dir: Vector3, speed: number, seconds: number, up: number?) -> ()
 -- to the server's clock, and is dropped if the server never confirms the move (no "Swing"/"Dodge" back in 0.6 s).
 local CooldownWipe = require(script.Parent:WaitForChild("CooldownWipe"))
 local cdVeils: { [string]: { (number) -> () } } = {}
+-- (2 Dec, owner: "see the delays on the keys on a computer too") the same clock wipe on the key caps of the PC key
+-- list; rebuilt with the list, so kept apart from the buttons' veils
+local keyVeils: { [string]: { (number) -> () } } = {}
 local cooling: { [string]: { a: number, b: number, sent: number, ok: boolean } } = {}
 
 local function cdFor(kind: string, move: string?): number
@@ -513,7 +516,7 @@ end
 
 local function cdStart(kind: string, move: string?)
 	local dur = cdFor(kind, move)
-	if dur <= 0.05 or not next(cdVeils) then
+	if dur <= 0.05 or (not next(cdVeils) and not next(keyVeils)) then
 		return
 	end
 	local ping = 0
@@ -535,20 +538,21 @@ end
 
 local function cdTick()
 	local t = os.clock()
-	for kind, veils in cdVeils do
-		local c = cooling[kind]
-		local rem = 0
-		if c then
-			if not c.ok and t - c.sent > 0.6 then
-				cooling[kind] = nil -- (refused by the server: the button was never really locked)
-			elseif t < c.b then
-				rem = (c.b - t) / math.max(0.01, c.b - c.a)
-			else
-				cooling[kind] = nil
-			end
+	local rems: { [string]: number } = {}
+	for kind, c in cooling do
+		if not c.ok and t - c.sent > 0.6 then
+			cooling[kind] = nil -- (refused by the server: the button was never really locked)
+		elseif t < c.b then
+			rems[kind] = (c.b - t) / math.max(0.01, c.b - c.a)
+		else
+			cooling[kind] = nil
 		end
-		for _, set in veils do
-			set(rem)
+	end
+	for _, set in { cdVeils, keyVeils } do
+		for kind, veils in set do
+			for _, f in veils do
+				f(rems[kind] or 0)
+			end
 		end
 	end
 end
@@ -1285,6 +1289,8 @@ local function keyRow(parent: Instance, order: number): Frame
 	return row
 end
 
+-- (the key list's moves that have a wait; their caps get the clock wipe)
+local KEY_KIND = { PUNCH = "Punch", DODGE = "Dodge", KICK = "Kick", SLAM = "Slam", ELBOW = "Elbow", HEAVY = "Heavy", GRAB = "Grab", ["DROP KICK"] = "DropKick", TAUNT = "Taunt" }
 local function keyItem(row: Instance, order: number, key: string, what: string)
 	local item = Instance.new("Frame")
 	item.LayoutOrder = order
@@ -1326,6 +1332,11 @@ local function keyItem(row: Instance, order: number, key: string, what: string)
 	word.TextSize = 17
 	word.Text = what
 	word.Parent = item
+	local kind = KEY_KIND[what]
+	if kind then
+		keyVeils[kind] = keyVeils[kind] or {}
+		table.insert(keyVeils[kind], CooldownWipe.attach(cap, 0.2, 0.25))
+	end
 end
 
 function renderControls()
@@ -1338,9 +1349,18 @@ function renderControls()
 			c:Destroy()
 		end
 	end
+	table.clear(keyVeils)
 	p.Visible = not inLesson and not TOUCH and UserInputService.KeyboardEnabled
 	if not ArenaHud.controlsOpen then
-		keyItem(keyRow(p, 1), 1, "H", "CONTROLS")
+		-- (2 Dec, owner: "only the most important 5-6 keys out; H brings the rest") on two short rows
+		local a = keyRow(p, 1)
+		keyItem(a, 1, "1", if squared then "FISTS AWAY" else "FISTS UP")
+		keyItem(a, 2, "LMB", "PUNCH")
+		keyItem(a, 3, "RMB", "BLOCK")
+		local b = keyRow(p, 2)
+		keyItem(b, 1, "SPACE", "DODGE")
+		keyItem(b, 2, "G", "HEAVY")
+		keyItem(b, 3, "H", "MORE KEYS")
 		return
 	end
 	local rows = {

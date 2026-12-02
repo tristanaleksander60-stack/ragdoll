@@ -90,6 +90,17 @@ local function redrawList()
 	end
 end
 
+
+-- (2 Dec, owner: "no UI too big on any device") a fixed-size panel shrinks to fit the screen (never grows)
+local function fitScale(f: GuiObject, w: number, h: number, maxW: number, maxH: number): number
+	local cam = workspace.CurrentCamera
+	local vp = if cam then cam.ViewportSize else Vector2.new(1280, 720)
+	local k = math.clamp(math.min(vp.X * maxW / w, vp.Y * maxH / h), 0.45, 1)
+	local sc = Instance.new("UIScale")
+	sc.Scale = k
+	sc.Parent = f
+	return k
+end
 local function buildList()
 	list = Instance.new("Frame")
 	list.Name = "Fighters"
@@ -129,6 +140,7 @@ local function showCard(a: { [string]: any })
 	f.AnchorPoint = Vector2.new(1, 0)
 	f.Position = UDim2.new(1, -240, 0, 10)
 	f.Size = UDim2.fromOffset(250, 300)
+	fitScale(f, 250, 300, 0.4, 0.7)
 	f.BackgroundColor3 = T.INK
 	f.ZIndex = 50
 	f.Parent = gui
@@ -203,8 +215,9 @@ local function invite(a: { [string]: any })
 	for _ in invitesShown do
 		shown += 1
 	end
-	f.Position = UDim2.new(0.5, 0, 0, 110 + shown * 96)
 	f.Size = UDim2.fromOffset(380, 88)
+	local k = fitScale(f, 380, 88, 0.8, 0.2)
+	f.Position = UDim2.new(0.5, 0, 0, math.floor((110 + shown * 96) * k))
 	f.BackgroundColor3 = T.INK
 	f.ZIndex = 55
 	f.Parent = gui

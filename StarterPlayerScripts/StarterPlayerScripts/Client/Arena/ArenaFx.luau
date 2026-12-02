@@ -635,38 +635,112 @@ local function koFigure(holder: Frame, victim: Model, ids: { string }, log: { [s
 end
 
 local function koCard(title: string, sub: string, victim: Model?, bones: { string }, ids: { string }, log: { [string]: Damage }?)
-	local W, H = 620, 210
+	-- (2 Dec, owner: "the same theme as the rest of the UI, the fight look") built like the menu windows
+	-- (ArenaMenus.frame): a dark panel with a thick black outline and a hard shadow, a gold header strip with the
+	-- title in black LuckiestGuy, a strip of warning tape under it; the X-ray figure keeps its cyan
+	local W, H = 560, 200
+	local HEAD = 46
+	local BLACK = Color3.fromRGB(10, 10, 12)
 	local f = Instance.new("Frame")
 	f.AnchorPoint = Vector2.new(0.5, 1)
 	f.Position = UDim2.new(0.5, 0, 1, H + 40)
 	f.Size = UDim2.fromOffset(W, H)
-	f.BackgroundColor3 = T.INK
-	f.BackgroundTransparency = 0.06
+	f.BackgroundTransparency = 1
 	f.ZIndex = 30
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, 16)
-	c.Parent = f
-	local st = Instance.new("UIStroke")
-	st.Color = T.CYAN
-	st.Thickness = 2
-	st.Parent = f
-	-- (phones: the card scales down with the screen's height)
+	-- (every screen: the card scales with the screen and never takes more than ~45% of its height)
 	local cam = workspace.CurrentCamera
 	local vpSize = if cam then cam.ViewportSize else Vector2.new(1280, 720)
 	local sc = Instance.new("UIScale")
-	sc.Scale = math.clamp(math.min(vpSize.Y / 640, vpSize.X / (W + 60)), 0.55, 1)
+	sc.Scale = math.clamp(math.min(vpSize.Y * 0.32 / H, (vpSize.X - 40) / W), 0.45, 1)
 	sc.Parent = f
-	-- the figure, on a dark cyan panel
+	local shadow = Instance.new("Frame")
+	shadow.Size = UDim2.fromScale(1, 1)
+	shadow.Position = UDim2.fromOffset(7, 7)
+	shadow.BackgroundColor3 = BLACK
+	shadow.BackgroundTransparency = 0.25
+	shadow.ZIndex = 30
+	shadow.Parent = f
+	local panel = Instance.new("Frame")
+	panel.Size = UDim2.fromScale(1, 1)
+	panel.BackgroundColor3 = Color3.fromRGB(30, 31, 36)
+	panel.ZIndex = 30
+	panel.Parent = f
+	for _, x in { shadow, panel } do
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 8)
+		c.Parent = x
+	end
+	local st = Instance.new("UIStroke")
+	st.Color = BLACK
+	st.Thickness = 4
+	st.Parent = panel
+	local head = Instance.new("Frame")
+	head.Size = UDim2.new(1, 0, 0, HEAD)
+	head.BackgroundColor3 = T.GOLD
+	head.ZIndex = 31
+	head.Parent = f
+	local hc = Instance.new("UICorner")
+	hc.CornerRadius = UDim.new(0, 8)
+	hc.Parent = head
+	local sq = Instance.new("Frame") -- (square bottom corners under the rounded top)
+	sq.Size = UDim2.new(1, 0, 0, 10)
+	sq.Position = UDim2.new(0, 0, 1, -10)
+	sq.BackgroundColor3 = T.GOLD
+	sq.BorderSizePixel = 0
+	sq.ZIndex = 31
+	sq.Parent = head
+	local under = Instance.new("Frame")
+	under.Size = UDim2.new(1, 0, 0, 4)
+	under.Position = UDim2.fromOffset(0, HEAD)
+	under.BackgroundColor3 = BLACK
+	under.BorderSizePixel = 0
+	under.ZIndex = 31
+	under.Parent = f
+	local tape = Instance.new("Frame")
+	tape.Size = UDim2.new(1, -8, 0, 6)
+	tape.Position = UDim2.fromOffset(4, HEAD + 4)
+	tape.BackgroundColor3 = T.GOLD
+	tape.BorderSizePixel = 0
+	tape.ClipsDescendants = true
+	tape.ZIndex = 31
+	tape.Parent = f
+	for k = 0, 34 do
+		local s = Instance.new("Frame")
+		s.Size = UDim2.fromOffset(9, 14)
+		s.Position = UDim2.fromOffset(k * 18, -4)
+		s.Rotation = 35
+		s.BackgroundColor3 = BLACK
+		s.BorderSizePixel = 0
+		s.ZIndex = 32
+		s.Parent = tape
+	end
+	local tl = Instance.new("TextLabel")
+	tl.Size = UDim2.new(1, -24, 0, 34)
+	tl.Position = UDim2.fromOffset(14, 7)
+	tl.BackgroundTransparency = 1
+	tl.Font = Enum.Font.LuckiestGuy
+	tl.TextScaled = true
+	tl.TextXAlignment = Enum.TextXAlignment.Left
+	tl.TextColor3 = BLACK
+	tl.Rotation = -1.5
+	tl.Text = string.upper(title)
+	tl.ZIndex = 33
+	tl.Parent = f
+	-- the figure, on a dark cyan panel with the same black outline
 	local fig = Instance.new("Frame")
-	fig.Size = UDim2.fromOffset(170, H - 16)
-	fig.Position = UDim2.fromOffset(8, 8)
+	fig.Size = UDim2.fromOffset(130, H - HEAD - 26)
+	fig.Position = UDim2.fromOffset(12, HEAD + 16)
 	fig.BackgroundColor3 = Color3.fromRGB(14, 40, 52)
 	fig.ZIndex = 31
 	fig.ClipsDescendants = true
 	fig.Parent = f
 	local fc = Instance.new("UICorner")
-	fc.CornerRadius = UDim.new(0, 12)
+	fc.CornerRadius = UDim.new(0, 6)
 	fc.Parent = fig
+	local fs = Instance.new("UIStroke")
+	fs.Color = BLACK
+	fs.Thickness = 3
+	fs.Parent = fig
 	local stop = function() end
 	if victim then
 		local ok, res = pcall(koFigure, fig, victim, ids, log)
@@ -678,8 +752,8 @@ local function koCard(title: string, sub: string, victim: Model?, bones: { strin
 	end
 	local function line(text: string, y: number, h: number, color: Color3, font: Enum.Font): TextLabel
 		local l = Instance.new("TextLabel")
-		l.Size = UDim2.new(1, -200, 0, h)
-		l.Position = UDim2.fromOffset(190, y)
+		l.Size = UDim2.new(1, -170, 0, h)
+		l.Position = UDim2.fromOffset(158, y)
 		l.BackgroundTransparency = 1
 		l.Font = font
 		l.TextScaled = true
@@ -690,13 +764,14 @@ local function koCard(title: string, sub: string, victim: Model?, bones: { strin
 		l.Parent = f
 		return l
 	end
-	line(title, 12, 44, Color3.new(1, 1, 1), Enum.Font.FredokaOne)
-	line(sub, 58, 26, T.GOLD, Enum.Font.GothamBold)
+	local sl = line(string.upper(sub), HEAD + 20, 34, T.GOLD, Enum.Font.LuckiestGuy)
+	sl.TextStrokeTransparency = 0
+	sl.TextStrokeColor3 = BLACK
 	local list = {}
 	for i = 1, math.min(5, #bones) do
 		table.insert(list, bones[i])
 	end
-	local b = line("\u{1F9B4} " .. table.concat(list, " \u{00B7} ") .. (if #bones > 5 then " \u{00B7} +" .. (#bones - 5) else ""), 96, 44, Color3.fromRGB(200, 205, 215), Enum.Font.Gotham)
+	local b = line("\u{1F9B4} " .. table.concat(list, " \u{00B7} ") .. (if #bones > 5 then " \u{00B7} +" .. (#bones - 5) else ""), HEAD + 62, 56, T.BONE, Enum.Font.FredokaOne)
 	b.TextWrapped = true
 	f.Parent = gui
 	TweenService:Create(f, TweenInfo.new(0.28, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 1, -140) }):Play()

@@ -167,6 +167,17 @@ local function clearVote()
 	end
 end
 
+
+-- (2 Dec, owner: "no UI too big on any device") a fixed-size panel shrinks to fit the screen (never grows)
+local function fitScale(f: GuiObject, w: number, h: number, maxW: number, maxH: number): number
+	local cam = workspace.CurrentCamera
+	local vp = if cam then cam.ViewportSize else Vector2.new(1280, 720)
+	local k = math.clamp(math.min(vp.X * maxW / w, vp.Y * maxH / h), 0.45, 1)
+	local sc = Instance.new("UIScale")
+	sc.Scale = k
+	sc.Parent = f
+	return k
+end
 local function vote(a: { [string]: any })
 	clearVote()
 	ArenaMenus.close()
@@ -177,6 +188,7 @@ local function vote(a: { [string]: any })
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
 	f.Position = UDim2.fromScale(0.5, 0.45)
 	f.Size = UDim2.fromOffset(620, 300)
+	fitScale(f, 620, 300, 0.94, 0.8)
 	f.BackgroundColor3 = T.INK
 	f.ZIndex = 60
 	f.Parent = gui
@@ -228,6 +240,7 @@ local function scoreBar(score: { number }?, round: number?)
 		f.AnchorPoint = Vector2.new(0.5, 0)
 		f.Position = UDim2.new(0.5, 0, 0, 70)
 		f.Size = UDim2.fromOffset(300, 40)
+		fitScale(f, 300, 40, 0.5, 0.08)
 		f.BackgroundColor3 = T.INK
 		f.Parent = gui
 		ui.corner(f, 12)
