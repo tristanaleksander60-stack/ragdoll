@@ -707,8 +707,10 @@ T.SETTINGS = table.freeze({
 -- ART (phase 12): the owner's fightui PNGs uploaded to Roblox (0 = not uploaded: the text/emoji fallback shows)
 -- (uploaded 1 Dec from fightui/07-30 by the Studio MCP; 01-06, the icon and badges, are for the experience page)
 T.ART = {
-	shop = 76079707594224, bag = 126144313982199, daily = 106749717461200, party = 111894012465688,
-	pit = 123018887942594, fist = 78688485461677, camera = 114866499756519, settings = 133470750314265,
+	-- (2 Dec, the owner's new icons: art/ui/hud; old shop 76079707594224 bag 126144313982199 daily 106749717461200
+	-- party 111894012465688 pit 123018887942594)
+	shop = 84872937463035, bag = 89759440922384, daily = 104766138833360, party = 119318753298651,
+	pit = 131628955603637, fist = 78688485461677, camera = 114866499756519, settings = 133470750314265,
 	button = 107552391088550, film = 85948218004936,
 	card_common = 131368065794633, card_rare = 115160140930823, card_epic = 78082661818163, card_legendary = 121421020629280,
 	Tape = 107417234152934, Red = 128046439269921, Ice = 123978076478575, Gold = 137404874559995, XRay = 106610167440924,

@@ -1338,7 +1338,49 @@ end
 
 -- (the key list's moves that have a wait; their caps get the clock wipe)
 local KEY_KIND = { PUNCH = "Punch", DODGE = "Dodge", KICK = "Kick", SLAM = "Slam", ELBOW = "Elbow", HEAVY = "Heavy", GRAB = "Grab", ["DROP KICK"] = "DropKick", TAUNT = "Taunt" }
+-- (2 Dec, the owner's key pictures: art/ui/hud, cap + word in one image) "KEY|WORD" -> { image id, width / height,
+-- the cap's share of the width (the cooldown wipe sits over it) }; a row with no picture keeps the drawn cap
+local KEY_ART: { [string]: { number } } = {
+	["E|KICK"] = { 140420629454033, 227 / 102, 0.515 },
+	["Q|SLAM"] = { 72336979032419, 239 / 102, 0.49 },
+	["R|ELBOW"] = { 139216524560392, 272 / 102, 0.43 },
+	["X|GRAB"] = { 105597622360871, 239 / 102, 0.49 },
+	["SHIFT|RUN"] = { 77330706972942, 221 / 102, 0.557 },
+	["F|DROP KICK"] = { 105220356973970, 347 / 102, 0.337 },
+	["T|TAUNT"] = { 127890283203272, 261 / 102, 0.448 },
+	["1|FISTS AWAY"] = { 106089406416722, 364 / 102, 0.321 },
+	["V|THIRD PERSON"] = { 79215775508093, 419 / 102, 0.279 },
+	["G|HEAVY"] = { 95939592645378, 262 / 102, 0.447 },
+	["H|CONTROLS"] = { 107734450889244, 340 / 102, 0.344 },
+	["LMB|PUNCH"] = { 110102612063782, 216 / 88, 0.306 },
+	["RMB|BLOCK / TAP PARRY"] = { 127491779336732, 454 / 88, 0.145 },
+	["SPACE|DODGE"] = { 80885075364897, 276 / 102, 0.446 },
+}
+local KEY_ART_H = 30
+
 local function keyItem(row: Instance, order: number, key: string, what: string)
+	local art = KEY_ART[key .. "|" .. what]
+	if art then
+		local img = Instance.new("ImageLabel")
+		img.LayoutOrder = order
+		img.BackgroundTransparency = 1
+		img.Size = UDim2.fromOffset(math.floor(KEY_ART_H * art[2]), KEY_ART_H)
+		img.ScaleType = Enum.ScaleType.Fit
+		img.Image = "rbxassetid://" .. art[1]
+		img.Parent = row
+		local kind = KEY_KIND[what]
+		if kind then
+			local capBox = Instance.new("Frame")
+			capBox.BackgroundTransparency = 1
+			capBox.Size = UDim2.new(art[3] * 0.94, 0, 0.84, 0)
+			capBox.Position = UDim2.fromScale(art[3] * 0.03, 0.04)
+			capBox.Parent = img
+			corner(capBox, 0.2)
+			keyVeils[kind] = keyVeils[kind] or {}
+			table.insert(keyVeils[kind], CooldownWipe.attach(capBox, 0.2, 0.25))
+		end
+		return
+	end
 	local item = Instance.new("Frame")
 	item.LayoutOrder = order
 	item.BackgroundTransparency = 1
@@ -1401,11 +1443,11 @@ function renderControls()
 		local a = keyRow(p, 1)
 		keyItem(a, 1, "1", if squared then "FISTS AWAY" else "FISTS UP")
 		keyItem(a, 2, "LMB", "PUNCH")
-		keyItem(a, 3, "RMB", "BLOCK")
+		keyItem(a, 3, "RMB", "BLOCK / TAP PARRY")
 		local b = keyRow(p, 2)
 		keyItem(b, 1, "SPACE", "DODGE")
 		keyItem(b, 2, "G", "HEAVY")
-		keyItem(b, 3, "H", "MORE KEYS")
+		keyItem(b, 3, "H", "CONTROLS")
 		return
 	end
 	local rows = {
