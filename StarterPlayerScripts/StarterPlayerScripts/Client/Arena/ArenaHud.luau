@@ -2599,7 +2599,7 @@ function ArenaHud.start()
 		end
 		if squared and not TOUCH and not isOut() then
 			-- (a menu window open: the mouse stays free to click it)
-			UserInputService.MouseBehavior = if ArenaMenus.anyOpen() then Enum.MouseBehavior.Default else Enum.MouseBehavior.LockCenter
+			UserInputService.MouseBehavior = if ArenaMenus.anyOpen() or ArenaMenus.overlay then Enum.MouseBehavior.Default else Enum.MouseBehavior.LockCenter
 		end
 	end)
 	player.CharacterAdded:Connect(function()

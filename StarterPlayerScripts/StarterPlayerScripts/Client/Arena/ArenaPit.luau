@@ -6,8 +6,11 @@
 --   A match: the arena vote (THE CELLAR / THE CAGE / THE ROOF, live counts, a timer), ROUND n with the score, FIGHT!,
 --   the round's winner, and the result card (WIN/LOSS, RP +/-, the new tier). LEAVE MATCH forfeits (a loss).
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
@@ -30,6 +33,9 @@ function ArenaPit.queuedNow(): boolean
 end
 local koBoard: { any } = {}
 local voteFrame: Frame? = nil
+local resultFrame: Frame? = nil
+local resultCard: (a: { [string]: any }) -> ()
+local lastMode = 1
 local matchBar: Frame? = nil
 local myTeam = 1
 
@@ -55,7 +61,7 @@ local function pitWindow()
 	-- YOU (2 Dec UI repair: one clear order): the tier big on the left, the RP and the peak under it; ranked and season
 	-- records on the right, right-aligned
 	local me = Instance.new("Frame")
-	me.LayoutOrder = 1
+	me.LayoutOrder = 0
 	me.Size = UDim2.new(1, -10, 0, 104)
 	me.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
 	me.Parent = body
@@ -88,6 +94,9 @@ local function pitWindow()
 		ui.label(c, t.name, UDim2.new(1, -8, 0, 22), UDim2.fromOffset(4, 5), if mine then T.INK else tierColor(t.name))
 		ui.label(c, t.min .. "+ RP", UDim2.new(1, -8, 0, 16), UDim2.fromOffset(4, 30), if mine then T.INK else GREY, Enum.Font.GothamBold)
 	end
+	-- (THE PIT GRIND) the streak and today's double-cash wins
+	local grind = ui.label(body, "\u{1F525} WIN STREAK x" .. tostring(pitInfo.streak or 0) .. "  (BEST x" .. tostring(pitInfo.best or 0) .. ")   \u{00B7}   DOUBLE CASH WINS LEFT TODAY: " .. tostring(pitInfo.dailyLeft or T.PIT_DAILY_WINS), UDim2.new(1, -10, 0, 22), UDim2.new(), T.GOLD, Enum.Font.GothamBold)
+	grind.LayoutOrder = 1
 	-- the queue: three equal buttons; under them the state line and LEAVE (only live while queued or in a match)
 	local q = Instance.new("Frame")
 	q.LayoutOrder = 3
@@ -99,7 +108,8 @@ local function pitWindow()
 	for mode = 1, 3 do
 		local queued = pitInfo.queued == mode
 		local count = tostring(sizes[mode] or 0) .. "/" .. (mode * 2)
-		local text = if queued then ("SEARCHING " .. count) else (mode .. "v" .. mode .. "  " .. count)
+		-- (THE PIT GRIND) 1v1 always finds a fight: a challenger after PIT_BOT_WAIT s
+		local text = if queued then (if mode == 1 then "SEARCHING... CHALLENGER SOON" else ("SEARCHING " .. count)) elseif mode == 1 then "1v1 \u{00B7} ALWAYS A FIGHT" else (mode .. "v" .. mode .. "  " .. count)
 		local color = if queued then Color3.fromRGB(60, 170, 90) elseif inQueue or pitInfo.inMatch then Color3.fromRGB(110, 40, 44) else T.RED
 		local b = ui.btn(q, text, UDim2.new(1 / 3, -8, 0, 52), UDim2.new((mode - 1) / 3, 4, 0, 0), color, function()
 			if not queued and not pitInfo.inMatch then
@@ -147,7 +157,7 @@ local function pitWindow()
 			row.TextXAlignment = Enum.TextXAlignment.Left
 		end
 	end
-	local note = ui.label(body, "Ranked RP is separate from your level. Best of 3 rounds. Leaving a match counts as a loss.", UDim2.new(1, -10, 0, 20), UDim2.new(), Color3.fromRGB(150, 155, 165), Enum.Font.Gotham)
+	local note = ui.label(body, "Best of 3. 1v1 gives you a CHALLENGER bot if nobody comes (half RP). Win in a row for streak cash. Leaving a match counts as a loss.", UDim2.new(1, -10, 0, 20), UDim2.new(), Color3.fromRGB(150, 155, 165), Enum.Font.Gotham)
 	note.LayoutOrder = 5
 end
 
@@ -160,11 +170,43 @@ end
 ------------------------------------------------------------------------------------------------
 -- a match
 
+-- the vote and the result card free the mouse (a Modal button + ArenaMenus.overlay) and give a pad a selection
+local function overlayChanged()
+	ArenaMenus.overlay = voteFrame ~= nil or resultFrame ~= nil
+end
+local function freeMouse(f: GuiObject)
+	local modal = Instance.new("TextButton")
+	modal.Name = "MouseFree"
+	modal.Modal = true
+	modal.Text = ""
+	modal.BackgroundTransparency = 1
+	modal.Size = UDim2.fromOffset(1, 1)
+	modal.Selectable = false
+	modal.Parent = f
+end
+local function dropSelection(f: Instance)
+	local sel = GuiService.SelectedObject
+	if sel and sel:IsDescendantOf(f) then
+		GuiService.SelectedObject = nil
+	end
+end
+
 local function clearVote()
 	if voteFrame then
+		dropSelection(voteFrame)
 		voteFrame:Destroy()
 		voteFrame = nil
 	end
+	overlayChanged()
+end
+
+local function clearResult()
+	if resultFrame then
+		dropSelection(resultFrame)
+		resultFrame:Destroy()
+		resultFrame = nil
+	end
+	overlayChanged()
 end
 
 
@@ -182,6 +224,8 @@ local function vote(a: { [string]: any })
 	clearVote()
 	ArenaMenus.close()
 	myTeam = tonumber(a.team) or 1
+	lastMode = tonumber(a.mode) or lastMode
+	clearResult()
 	local ui = ArenaMenus.ui
 	local f = Instance.new("Frame")
 	f.Name = "PitVote"
@@ -202,18 +246,32 @@ local function vote(a: { [string]: any })
 	for side = 1, 2 do
 		local names = {}
 		for _, r in roster[side] or {} do
-			table.insert(names, tostring(r.name) .. " (" .. tostring(r.tier) .. ")")
+			if r.bot then
+				table.insert(names, "CHALLENGER " .. tostring(r.name) .. " LV " .. tostring(r.level) .. " (" .. tostring(r.tier) .. ")")
+			else
+				table.insert(names, tostring(r.name) .. " (" .. tostring(r.tier) .. ")")
+			end
 		end
 		local l = ui.label(f, (if side == myTeam then "YOU: " else "VS: ") .. table.concat(names, ", "), UDim2.new(1, -20, 0, 22), UDim2.fromOffset(10, 50 + (side - 1) * 24), if side == myTeam then T.CYAN else T.RED, Enum.Font.GothamBold)
 		l.ZIndex = 61
 	end
 	local arenas = if type(a.arenas) == "table" then a.arenas else T.PIT_ARENAS
+	local first: GuiObject? = nil
 	for i, name in arenas do
 		local b = ui.btn(f, tostring(name), UDim2.new(1 / 3, -16, 0, 110), UDim2.new((i - 1) / 3, 8, 0, 110), Color3.fromRGB(50, 54, 66), function()
 			ArenaPit.ask("PitVote", tostring(i))
+			ArenaFx.sound("click", nil, 0.5)
 		end)
 		b.Name = "Arena" .. i
 		b.ZIndex = 61
+		b.Selectable = true
+		first = first or b
+	end
+	-- (2 Dec, owner) the mouse is free while you vote; a pad starts on the first arena (A votes)
+	freeMouse(f)
+	overlayChanged()
+	if first and UserInputService.GamepadEnabled then
+		GuiService.SelectedObject = first
 	end
 	local timer = ui.label(f, "", UDim2.new(1, -20, 0, 30), UDim2.new(0, 10, 1, -44), Color3.new(1, 1, 1))
 	timer.ZIndex = 61
@@ -257,6 +315,111 @@ local function scoreBar(score: { number }?, round: number?)
 	end
 end
 
+-- the tier you are in and the next one up, for the RP bar (STREET .. LEGEND)
+local function tierSpan(rp: number): (string, number, string?, number?)
+	local list = T.PIT_TIERS
+	for i, t in list do
+		if rp >= t.min then
+			local up = list[i - 1]
+			return t.name, t.min, if up then up.name else nil, if up then up.min else nil
+		end
+	end
+	return "STREET", 0, nil, nil
+end
+
+-- THE RESULT CARD (2 Dec, THE PIT GRIND): VICTORY/DEFEAT, the RP change filling the bar to the next tier, the cash
+-- (streak and daily bonus named), and PLAY AGAIN (the same mode again at once) / CLOSE. Mouse free, a pad starts on
+-- PLAY AGAIN. It stays 14 s, also back on the street.
+resultCard = function(a: { [string]: any })
+	clearResult()
+	local ui = ArenaMenus.ui
+	local won, draw = a.won == true, a.draw == true
+	local d = tonumber(a.delta) or 0
+	local rp = tonumber(a.rp) or 0
+	local prev = tonumber(a.prevRp) or (rp - d)
+	local f = Instance.new("Frame")
+	f.Name = "PitResult"
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromScale(0.5, 0.48)
+	f.Size = UDim2.fromOffset(440, 300)
+	fitScale(f, 440, 300, 0.9, 0.75)
+	f.BackgroundColor3 = T.INK
+	f.ZIndex = 60
+	f.Parent = gui
+	ui.corner(f, 18)
+	local edge = if won then T.GOLD elseif draw then T.BONE else T.RED
+	ui.stroke(f, edge, 3)
+	resultFrame = f
+	local function lbl(text: string, h: number, y: number, color: Color3, font: Enum.Font?): TextLabel
+		local l = ui.label(f, text, UDim2.new(1, -24, 0, h), UDim2.fromOffset(12, y), color, font)
+		l.ZIndex = 61
+		return l
+	end
+	local head = lbl(if won then "VICTORY!" elseif draw then "DRAW" else "DEFEAT", 52, 10, edge)
+	local sc = Instance.new("UIScale")
+	sc.Scale = 1.6
+	sc.Parent = head
+	TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	local vs = if a.vsBot then " vs CHALLENGER" else ""
+	lbl((if d >= 0 then "+" else "") .. d .. " RP" .. vs, 26, 64, if d >= 0 then Color3.fromRGB(110, 255, 120) else T.RED)
+	-- the bar: from your tier's start to the next tier, filling (or emptying) from the old RP to the new
+	local tier, lo, nextName, hi = tierSpan(rp)
+	local track = Instance.new("Frame")
+	track.Position = UDim2.fromOffset(24, 100)
+	track.Size = UDim2.new(1, -48, 0, 18)
+	track.BackgroundColor3 = Color3.fromRGB(40, 44, 56)
+	track.ZIndex = 61
+	track.Parent = f
+	ui.corner(track, 9)
+	local fill = Instance.new("Frame")
+	fill.BackgroundColor3 = tierColor(tier)
+	fill.ZIndex = 62
+	fill.Parent = track
+	ui.corner(fill, 9)
+	local span = if hi then math.max(1, hi - lo) else 1
+	local function frac(v: number): number
+		return if hi then math.clamp((v - lo) / span, 0, 1) else 1
+	end
+	fill.Size = UDim2.fromScale(frac(prev), 1)
+	TweenService:Create(fill, TweenInfo.new(0.9, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(frac(rp), 1) }):Play()
+	lbl(tier .. " \u{00B7} " .. rp .. " RP" .. (if nextName and hi then ("   " .. (hi - rp) .. " TO " .. nextName) else "   TOP TIER"), 20, 122, tierColor(tier), Enum.Font.GothamBold)
+	-- the cash and the streak
+	local lines = {}
+	local cash = tonumber(a.cash) or 0
+	if cash > 0 then
+		table.insert(lines, "+$" .. cash .. (if a.daily then (" \u{00B7} DAILY x" .. T.PIT_DAILY_MULT .. " (" .. tostring(a.daily) .. "/" .. T.PIT_DAILY_WINS .. ")") else ""))
+	end
+	local streak = tonumber(a.streak) or 0
+	if won and streak >= 2 then
+		table.insert(lines, "\u{1F525} WIN STREAK x" .. streak .. (if streak >= (tonumber(a.best) or 0) and streak >= 3 then " \u{00B7} NEW BEST!" else ""))
+	elseif not won and not draw then
+		table.insert(lines, "STREAK LOST \u{00B7} BEST x" .. tostring(a.best or 0))
+	end
+	lbl(table.concat(lines, "\n"), 48, 150, T.GOLD, Enum.Font.GothamBold)
+	local again = ui.btn(f, "PLAY AGAIN", UDim2.new(0.6, -18, 0, 56), UDim2.new(0, 12, 1, -70), T.RED, function()
+		clearResult()
+		ArenaPit.ask("PitQueue", tostring(lastMode))
+		ArenaFx.sound("click", nil, 0.6)
+	end)
+	again.ZIndex = 61
+	again.Selectable = true
+	local close = ui.btn(f, "CLOSE", UDim2.new(0.4, -18, 0, 56), UDim2.new(0.6, 6, 1, -70), Color3.fromRGB(70, 74, 86), function()
+		clearResult()
+	end)
+	close.ZIndex = 61
+	close.Selectable = true
+	freeMouse(f)
+	overlayChanged()
+	if UserInputService.GamepadEnabled then
+		GuiService.SelectedObject = again
+	end
+	task.delay(14, function()
+		if resultFrame == f then
+			clearResult()
+		end
+	end)
+end
+
 function ArenaPit.handle(kind: string, a: any)
 	if kind == "PitInfo" then
 		pitInfo = a
@@ -293,13 +456,13 @@ function ArenaPit.handle(kind: string, a: any)
 		local w = tonumber(a.winner) or 0
 		ArenaFx.banner(if w == 0 then "DRAW ROUND" elseif w == myTeam then "ROUND WON!" else "ROUND LOST", if w == myTeam then T.GOLD else T.BONE, 1.6)
 	elseif kind == "PitResult" then
-		local d = tonumber(a.delta) or 0
-		ArenaFx.banner((if a.won then "VICTORY! " else "DEFEAT ") .. (if d >= 0 then "+" else "") .. d .. " RP", if a.won then T.GOLD else T.RED, 2.4)
+		resultCard(a)
 		if a.won then
 			ArenaFx.sound("crowd", nil, 0.7)
+			task.delay(0.2, ArenaFx.sound, "cash", nil, 0.6)
 		end
 	elseif kind == "PitEnd" then
-		clearVote()
+		clearVote() -- (the result card stays: PLAY AGAIN from the street too)
 		if matchBar then
 			matchBar:Destroy()
 			matchBar = nil

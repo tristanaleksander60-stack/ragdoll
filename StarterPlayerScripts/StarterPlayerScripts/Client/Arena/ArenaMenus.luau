@@ -791,6 +791,10 @@ function ArenaMenus.setOpen(name: string?)
 	openName = name
 end
 -- any window up (ArenaHud leaves the mouse free while one is)
+-- (2 Dec, owner: "use the mouse when you vote for THE PIT's arena on a computer/console") a panel outside the
+-- windows (THE PIT's vote, its result card) sets this while it shows: ArenaHud leaves the mouse free
+ArenaMenus.overlay = false
+
 function ArenaMenus.anyOpen(): boolean
 	return window ~= nil and window.Parent ~= nil
 end

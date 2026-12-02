@@ -372,7 +372,7 @@ end
 function ArenaBots.spawnBot(def: any, at: CFrame?, extra: { [string]: any }?): Fighter?
 	local cf = at or spawns[rng:NextInteger(1, math.max(1, #spawns))] or CFrame.new(0, 5, 0)
 	-- (CITY V2, 2 Dec) a bot with a patrol starts (and respawns) on its own route, not in the plaza ring
-	local route = if T.CITY_V2 and not (extra and (extra.coach or extra.coachOf)) then def.patrol else nil
+	local route = if T.CITY_V2 and not (extra and (extra.coach or extra.coachOf or extra.pitFor)) then def.patrol else nil
 	if route and #route > 0 then
 		local p = route[1]
 		cf = CFrame.new(p[1], cf.Position.Y, p[2])
@@ -436,6 +436,10 @@ end
 local function pickTarget(f: Fighter): Fighter?
 	local b = f.bot :: any
 	local t = now()
+	-- (THE PIT CHALLENGER) fights only the one it was made for, only while the round is on
+	if b.pitFor then
+		return if validTarget(f, b.pitFor) then b.pitFor else nil
+	end
 	-- a bot that is hit always answers (10 s memory)
 	if b.aggro and t - b.aggroAt < 10 and validTarget(f, b.aggro) then
 		return b.aggro
@@ -720,7 +724,7 @@ end
 local function fillTick()
 	local t = now()
 	for _, p in ArenaCombat.fighters do
-		if p.player and p.squared and p.state == "Ready" and not p.student then
+		if p.player and p.squared and p.state == "Ready" and not p.student and not p.pit then
 			local near = 0
 			for _, o in ArenaCombat.fighters do
 				if o ~= p and o.state == "Ready" and not o.coachOf and not o.student and (o.root.Position - p.root.Position).Magnitude <= T.FILL_RADIUS then
@@ -734,7 +738,7 @@ local function fillTick()
 					local best, bestD = nil, math.huge
 					for _, f in ArenaCombat.fighters do
 						local b = f.bot :: any
-						if b and not f.coachOf and not b.coach and not b.zone and f.state == "Ready" and not b.target and not b.assigned then
+						if b and not f.coachOf and not b.coach and not b.zone and not b.pitFor and f.state == "Ready" and not b.target and not b.assigned then
 							if p.rookieUntil > t and f.level > T.ROOKIE_BOT_MAX then
 								continue
 							end
@@ -778,7 +782,7 @@ function ArenaBots.start(points: any)
 		task.delay(1, function()
 			model:Destroy()
 		end)
-		if def and not f.coachOf and not (f.bot :: any).coach then
+		if def and not f.coachOf and not (f.bot :: any).coach and not (f.bot :: any).pitFor then
 			task.delay(T.BOT_RESPAWN, function()
 				ArenaBots.spawnBot(def, nil)
 			end)

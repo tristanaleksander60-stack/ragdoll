@@ -14,6 +14,12 @@
 --   each other, never a teammate, never before the round starts, no finish on an OUT body, nobody from outside.
 --   KING OF THE PIT: the season's top 10 by RP (OrderedDataStore PIT_STORE .. season). A new season (T.season()) gives
 --   last season's tier cash / 2 once, on the first join after it.
+--   THE PIT GRIND (2 Dec, owner: "make THE PIT much better in every way, something people grind"):
+--   CHALLENGERS: alone in the 1v1 queue for PIT_BOT_WAIT s = a challenger bot near your RP (its level follows the RP;
+--   PIT_BOT_RP x the RP, PIT_BOT_CASH a win); it fights only you, only while the round is on, and goes after the match.
+--   WIN STREAK (saved, rec.pit.streak): + PIT_STREAK_CASH x streak and + PIT_STREAK_RP RP per win in a row.
+--   DAILY: the first PIT_DAILY_WINS wins a day pay PIT_DAILY_MULT x. PLAY AGAIN: queueing while your match is over is
+--   allowed (the result card's button), so the next fight starts from the arena.
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
@@ -24,6 +30,7 @@ local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena")
 local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
 local ArenaData = require(script.Parent:WaitForChild("ArenaData"))
 local ArenaWorld = require(script.Parent:WaitForChild("ArenaWorld"))
+local ArenaBots = require(script.Parent:WaitForChild("ArenaBots"))
 
 local ArenaPit = {}
 
@@ -42,6 +49,10 @@ type Match = {
 	roundEnds: number,
 	done: boolean,
 	left: { [Player]: boolean },
+	bot: Fighter?, -- (CHALLENGER) side 2 is this bot
+	botDef: any,
+	botRp: number,
+	botOut: boolean,
 }
 
 local queues: { [number]: { Player } } = { {}, {}, {} }
@@ -51,6 +62,8 @@ local arenas: { { spawns: { { CFrame } }, center: Vector3 } } = {}
 local board: { { name: string, rp: number } } = {}
 local boardStore: OrderedDataStore? = nil
 local nextId = 0
+local queuedAt: { [Player]: number } = {}
+local rng = Random.new()
 
 local function now(): number
 	return os.clock()
@@ -242,6 +255,17 @@ local function avgRp(team: { Player }): number
 	return if n > 0 then sum / n else T.PIT_START_RP
 end
 
+local function sideRp(m: Match, side: number): number
+	if side == 2 and m.botDef then
+		return m.botRp
+	end
+	return avgRp(m.teams[side])
+end
+
+local function today(): number
+	return math.floor(os.time() / 86400)
+end
+
 local function writeBoard(p: Player, rp: number)
 	local s = boardStore
 	if not s or RunService:IsStudio() then
@@ -255,15 +279,34 @@ local function writeBoard(p: Player, rp: number)
 end
 
 -- One player's result (once per match): RP, the record, tier rewards, cash.
-local function book(m: Match, p: Player, won: boolean, delta: number)
+local function book(m: Match, p: Player, won: boolean, delta: number, draw: boolean?)
 	local r = ArenaData.get(p)
 	if not r then
 		return
 	end
 	local newTiers = {}
 	local newRp = 0
+	local prevRp = r.rp
+	local streak, best, dailyN = 0, 0, 0
 	ArenaData.edit(p, function(rec)
 		season(rec)
+		-- (THE PIT GRIND) today's wins and the win streak
+		local pit = rec.pit
+		local day = today()
+		if pit.day ~= day then
+			pit.day = day
+			pit.wins = 0
+		end
+		if won then
+			pit.streak += 1
+			pit.best = math.max(pit.best, pit.streak)
+			pit.wins += 1
+			dailyN = pit.wins
+			delta += math.min(pit.streak - 1, T.PIT_STREAK_CAP) * T.PIT_STREAK_RP
+		elseif not draw then
+			pit.streak = 0
+		end
+		streak, best = pit.streak, pit.best
 		rec.rp = math.max(0, rec.rp + delta)
 		rec.peakRp = math.max(rec.peakRp, rec.rp)
 		rec.season.rp = rec.rp
@@ -282,8 +325,14 @@ local function book(m: Match, p: Player, won: boolean, delta: number)
 		end
 		newRp = rec.rp
 	end)
+	local cash = 0
+	local daily = won and dailyN <= T.PIT_DAILY_WINS
 	if won then
-		ArenaCombat.reward(p, T.PIT_WIN_CASH, 0, "PIT WIN")
+		cash = (if m.botDef then T.PIT_BOT_CASH else T.PIT_WIN_CASH) + T.PIT_STREAK_CASH * (math.min(streak, T.PIT_STREAK_CAP) - 1)
+		if daily then
+			cash *= T.PIT_DAILY_MULT
+		end
+		ArenaCombat.reward(p, cash, 0, if daily then "PIT WIN x" .. T.PIT_DAILY_MULT else "PIT WIN")
 	end
 	for _, tier in newTiers do
 		ArenaCombat.reward(p, tier.cash, 0, "NEW RANK: " .. tier.name)
@@ -292,7 +341,8 @@ local function book(m: Match, p: Player, won: boolean, delta: number)
 	ArenaCombat.profile(p)
 	writeBoard(p, newRp)
 	ArenaCombat.send(p, "PitResult", {
-		won = won, delta = delta, rp = newRp, tier = T.tier(newRp), score = m.score, team = m.team[p],
+		won = won, draw = draw == true, delta = delta, rp = newRp, prevRp = prevRp, tier = T.tier(newRp), score = m.score, team = m.team[p],
+		cash = cash, streak = streak, best = best, daily = if daily then dailyN else nil, vsBot = m.botDef ~= nil, mode = m.mode,
 	})
 end
 
@@ -323,6 +373,54 @@ local function place(m: Match, p: Player, slot: number)
 	f.shieldUntil = 0
 	f.rookieUntil = 0
 	ArenaCombat.setSquared(f, true)
+	if botIn(m) then
+		((m.bot :: Fighter).bot :: any).pitFor = f -- (a new body of yours after a fall)
+	end
+end
+
+-- the CHALLENGER into its corner (side 2, the middle place)
+local function placeBot(m: Match)
+	local f = m.bot
+	local a = arenas[m.arena]
+	if not f or not a or not botIn(m) then
+		return
+	end
+	local cf = a.spawns[2][2]
+	f.pit = m
+	if f.state ~= "Ready" then
+		ArenaCombat.getUp(f, T.HP, 0)
+	end
+	f.hp = T.HP
+	f.stamina = T.STAMINA
+	f.root.AssemblyLinearVelocity = Vector3.zero
+	f.model:PivotTo(cf)
+	f.iframesUntil = 0
+	f.shieldUntil = 0
+	local b = f.bot :: any
+	b.home = cf
+	b.aggro = nil
+	ArenaCombat.setSquared(f, true)
+end
+
+-- a challenger near this player's RP: the bot crew's look nearest its level, the level from the RP
+local function pickChallenger(p: Player): (any, number)
+	local r = ArenaData.get(p)
+	local rp = math.max(0, (if r then r.rp else T.PIT_START_RP) + rng:NextInteger(-T.PIT_BOT_SPREAD, T.PIT_BOT_SPREAD))
+	local level = math.clamp(math.floor((rp - 900) / 45 + 0.5), 1, 15)
+	local base, bestD = nil, math.huge
+	for _, d in T.BOTS do
+		if d.patrol and d.name ~= "THE DOC" then
+			local dd = math.abs(d.level - level) + rng:NextNumber(0, 1.5)
+			if dd < bestD then
+				base, bestD = d, dd
+			end
+		end
+	end
+	local def = table.clone(base or T.BOTS[1])
+	def.level = level
+	def.patrol = nil
+	def.zone = nil
+	return def, rp
 end
 
 local function placeAll(m: Match)
@@ -335,7 +433,15 @@ local function placeAll(m: Match)
 	end
 end
 
+local function botIn(m: Match): boolean
+	local b = m.bot
+	return b ~= nil and ArenaCombat.fighters[b.id] == b
+end
+
 local function sideAlive(m: Match, side: number): number
+	if side == 2 and m.botDef then
+		return if botIn(m) and not m.botOut then 1 else 0
+	end
 	local n = 0
 	for _, p in m.teams[side] do
 		if not m.left[p] and p.Parent == Players and not m.out[p] then
@@ -346,6 +452,9 @@ local function sideAlive(m: Match, side: number): number
 end
 
 local function sideHp(m: Match, side: number): number
+	if side == 2 and m.botDef then
+		return if botIn(m) and not m.botOut then (m.bot :: Fighter).hp else 0
+	end
 	local hp = 0
 	for _, p in m.teams[side] do
 		local f = fighterOf(p)
@@ -389,7 +498,9 @@ local function nextRound(m: Match)
 	m.round += 1
 	m.phase = "pause"
 	m.out = {}
+	m.botOut = false
 	placeAll(m)
+	placeBot(m)
 	tell(m, "PitRound", { round = m.round, score = m.score, arena = T.PIT_ARENAS[m.arena], t = 3 })
 	task.delay(3, function()
 		if m.done then
@@ -420,8 +531,8 @@ function finishMatch(m: Match, winner: number)
 	m.done = true
 	m.phase = "done"
 	-- RP for both sides from the team averages; a draw changes nothing but the record of play
-	local factor = repeatFactor(m)
-	local avg = { avgRp(m.teams[1]), avgRp(m.teams[2]) }
+	local factor = if m.botDef then T.PIT_BOT_RP else repeatFactor(m)
+	local avg = { sideRp(m, 1), sideRp(m, 2) }
 	for side = 1, 2 do
 		local other = 3 - side
 		local expected = 1 / (1 + 10 ^ ((avg[other] - avg[side]) / 400))
@@ -432,7 +543,7 @@ function finishMatch(m: Match, winner: number)
 		end
 		for _, p in m.teams[side] do
 			if not m.left[p] and p.Parent == Players then
-				book(m, p, winner == side, delta)
+				book(m, p, winner == side, delta, winner == 0)
 			end
 		end
 	end
@@ -450,6 +561,9 @@ function finishMatch(m: Match, winner: number)
 				leaveMatch(p)
 			end
 		end
+		if botIn(m) then
+			ArenaCombat.respawn(m.bot :: Fighter) -- (a challenger leaves with its match)
+		end
 	end)
 end
 
@@ -461,9 +575,10 @@ local function forfeit(p: Player)
 	end
 	m.left[p] = true
 	local side = m.team[p]
-	local avg = { avgRp(m.teams[1]), avgRp(m.teams[2]) }
+	local avg = { sideRp(m, 1), sideRp(m, 2) }
 	local expected = 1 / (1 + 10 ^ ((avg[3 - side] - avg[side]) / 400))
-	book(m, p, false, math.min(-1, math.floor(-T.PIT_K * expected + 0.5)))
+	local k = if m.botDef then T.PIT_K * T.PIT_BOT_RP else T.PIT_K
+	book(m, p, false, math.min(-1, math.floor(-k * expected + 0.5)))
 	tell(m, "Toast", { text = string.upper(p.DisplayName) .. " LEFT THE MATCH", color = "9AA0AA" })
 	local stillIn = 0
 	for _, q in m.teams[side] do
@@ -478,7 +593,7 @@ local function forfeit(p: Player)
 	end
 end
 
-local function startMatch(mode: number, players: { Player })
+local function startMatch(mode: number, players: { Player }, challenger: boolean?)
 	-- the teams: sorted by RP, a snake draft (1,2,2,1,1,2)
 	table.sort(players, function(a, b)
 		local ra, rb = ArenaData.get(a), ArenaData.get(b)
@@ -487,8 +602,11 @@ local function startMatch(mode: number, players: { Player })
 	nextId += 1
 	local m: Match = {
 		id = nextId, mode = mode, teams = { {}, {} }, team = {}, votes = {}, arena = 1, phase = "vote", round = 0,
-		score = { 0, 0 }, out = {}, roundEnds = 0, done = false, left = {},
+		score = { 0, 0 }, out = {}, roundEnds = 0, done = false, left = {}, bot = nil, botDef = nil, botRp = 0, botOut = false,
 	}
+	if challenger then
+		m.botDef, m.botRp = pickChallenger(players[1])
+	end
 	local order = { 1, 2, 2, 1, 1, 2 }
 	for i, p in players do
 		local side = order[i] or (if i % 2 == 1 then 1 else 2)
@@ -503,8 +621,11 @@ local function startMatch(mode: number, players: { Player })
 			table.insert(roster[side], { name = p.DisplayName, rp = if r then r.rp else T.PIT_START_RP, tier = if r then T.tier(r.rp) else "STREET" })
 		end
 	end
+	if m.botDef then
+		table.insert(roster[2], { name = tostring(m.botDef.tag or m.botDef.name), rp = m.botRp, tier = T.tier(m.botRp), level = m.botDef.level, bot = true })
+	end
 	for _, p in players do
-		ArenaCombat.send(p, "PitVote", { arenas = T.PIT_ARENAS, t = T.PIT_VOTE, roster = roster, team = m.team[p], mode = mode })
+		ArenaCombat.send(p, "PitVote", { arenas = T.PIT_ARENAS, t = T.PIT_VOTE, roster = roster, team = m.team[p], mode = mode, vsBot = m.botDef ~= nil })
 	end
 	task.delay(T.PIT_VOTE, function()
 		if m.done then
@@ -523,6 +644,15 @@ local function startMatch(mode: number, players: { Player })
 			end
 		end
 		m.arena = if #ties > 1 then ties[math.random(1, #ties)] else best
+		-- the CHALLENGER steps in, in its corner of the chosen arena
+		if m.botDef and arenas[m.arena] then
+			local me = fighterOf(m.teams[1][1])
+			m.bot = ArenaBots.spawnBot(m.botDef, arenas[m.arena].spawns[2][2], { pitFor = me })
+			if not m.bot then
+				finishMatch(m, 0)
+				return
+			end
+		end
 		-- a side that left during the vote loses at once
 		for side = 1, 2 do
 			if sideAlive(m, side) == 0 then
@@ -538,7 +668,7 @@ local function tryMatch(mode: number)
 	local q = queues[mode]
 	local keep = {}
 	for _, p in q do
-		if p.Parent == Players and not matchOf[p] then
+		if p.Parent == Players and (not matchOf[p] or matchOf[p].done) then
 			table.insert(keep, p)
 		end
 	end
@@ -553,6 +683,7 @@ local function tryMatch(mode: number)
 end
 
 local function unqueue(p: Player): boolean
+	queuedAt[p] = nil
 	for _, q in queues do
 		local i = table.find(q, p)
 		if i then
@@ -591,6 +722,11 @@ end
 function ArenaPit.onKO(_att: Fighter?, vic: Fighter)
 	local m = vic.pit :: Match?
 	local p = vic.player
+	if m and m.phase == "round" and m.bot == vic then
+		m.botOut = true -- (the CHALLENGER is down: the round is yours)
+		endRound(m, 1)
+		return
+	end
 	if not m or not p or m.phase ~= "round" then
 		return
 	end
@@ -639,7 +775,10 @@ local function info(p: Player)
 		tier = if r then T.tier(r.rp) else "STREET", peakTier = if r then T.tier(r.peakRp) else "STREET",
 		wins = if r then r.rWins else 0, losses = if r then r.rLosses else 0,
 		seasonId = T.season(), sWins = if r then r.season.wins else 0, sLosses = if r then r.season.losses else 0,
-		queued = queued, sizes = sizes, board = board, tiers = T.PIT_TIERS, inMatch = matchOf[p] ~= nil,
+		queued = queued, sizes = sizes, board = board, tiers = T.PIT_TIERS, inMatch = matchOf[p] ~= nil and not matchOf[p].done,
+		streak = if r then r.pit.streak else 0, best = if r then r.pit.best else 0,
+		dailyLeft = if r then (if r.pit.day == today() then math.max(0, T.PIT_DAILY_WINS - r.pit.wins) else T.PIT_DAILY_WINS) else T.PIT_DAILY_WINS,
+		botWait = T.PIT_BOT_WAIT, waitedFor = if queuedAt[p] then math.floor(now() - (queuedAt[p] :: number)) else 0,
 	})
 end
 
@@ -650,10 +789,12 @@ function ArenaPit.queue(p: Player, word: any)
 	end
 	local mode = type(word) == "string" and (T.PIT_MODES :: any)[word] or nil
 	local f = fighterOf(p)
-	if not mode or matchOf[p] then
+	local cur = matchOf[p]
+	if not mode or (cur and not cur.done) then
 		return
 	end
-	if not f or f.student or f.recording or f.state ~= "Ready" then
+	-- (PLAY AGAIN: from a finished match you may be down; the next match stands you up)
+	if not f or f.student or f.recording or (f.state ~= "Ready" and not cur) then
 		toast(p, "NOT NOW")
 		return
 	end
@@ -663,7 +804,8 @@ function ArenaPit.queue(p: Player, word: any)
 	end
 	unqueue(p)
 	table.insert(queues[mode], p)
-	toast(p, "IN THE QUEUE: " .. mode .. "v" .. mode, "4FE3FF")
+	queuedAt[p] = now()
+	toast(p, if mode == 1 then "SEARCHING 1v1 - A CHALLENGER IN " .. T.PIT_BOT_WAIT .. "s" else "IN THE QUEUE: " .. mode .. "v" .. mode, "4FE3FF")
 	tryMatch(mode)
 	info(p)
 end
@@ -751,12 +893,29 @@ function ArenaPit.start(extra: { [string]: (Player, any) -> () }, origin: Vector
 					end
 				end
 			end
+			-- (THE PIT GRIND) a challenger vanished mid-match (fell out of the world): the player takes it
+			for m in seen do
+				if m.botDef and m.bot and not m.done and not botIn(m) then
+					finishMatch(m, 1)
+				end
+			end
+			-- CHALLENGERS: alone in the 1v1 queue for PIT_BOT_WAIT s = a challenger match
+			local q1 = queues[1]
+			for i = #q1, 1, -1 do
+				local p = q1[i]
+				local at = queuedAt[p]
+				if p.Parent == Players and (not matchOf[p] or matchOf[p].done) and at and now() - at >= T.PIT_BOT_WAIT then
+					table.remove(q1, i)
+					queuedAt[p] = nil
+					startMatch(1, { p }, true)
+				end
+			end
 			-- (2 Dec, owner: a "(!)" on THE PIT when someone searches for a fight) how many wait, all modes; the
 			-- client badges THE PIT when anyone but itself waits
 			local waiting = 0
 			for _, q in queues do
 				for _, p in q do
-					if p.Parent == Players and not matchOf[p] then
+					if p.Parent == Players and (not matchOf[p] or matchOf[p].done) then
 						waiting += 1
 					end
 				end

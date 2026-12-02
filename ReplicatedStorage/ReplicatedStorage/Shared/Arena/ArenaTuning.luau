@@ -207,6 +207,13 @@ T.MAX_RAGDOLLS = 12
 
 -- Slam (spec 4.3)
 T.SLAM_HOLD = 0.25
+-- (2 Dec, owner) the hold: the hips in the slammer's hands, GRIP_OUT studs in front, rising from GRIP_LOW to GRIP_HIGH over
+-- the slammer's root while the body tips back SLAM_TIP degrees, facing the slammer; GROUND_FIX s of no limbs in the floor
+T.SLAM_GRIP_OUT = 2.6
+T.SLAM_GRIP_LOW = 0.4
+T.SLAM_GRIP_HIGH = 3.2
+T.SLAM_TIP = 70
+T.SLAM_GROUND_FIX = 1.2
 T.SLAM_LIFT = 0.2
 T.SLAM_FORWARD = 18
 T.SLAM_DOWN = 30
@@ -688,7 +695,7 @@ T.ADVENT_BIG = 2500
 -- THE PIT (phase 10): ranked fights in their own arenas, best of 3 rounds; RP is separate from XP and levels
 T.PIT_MODES = table.freeze({ ["1"] = 1, ["2"] = 2, ["3"] = 3 }) -- 1v1, 2v2, 3v3
 T.PIT_ARENAS = table.freeze({ "THE CELLAR", "THE CAGE", "THE ROOF" })
-T.PIT_VOTE = 8 -- s to vote for the arena
+T.PIT_VOTE = 6 -- s to vote for the arena
 T.PIT_ROUNDS = 3 -- best of
 T.PIT_ROUND_TIME = 90 -- s; then the side with more HP left wins the round
 T.PIT_START_RP = 1000
@@ -711,6 +718,20 @@ function T.tier(rp: number): string
 	return "STREET"
 end
 T.PIT_WIN_CASH = 150
+-- THE PIT GRIND (2 Dec, owner: "make THE PIT much better in every way, something people grind")
+-- CHALLENGERS: nobody else in the 1v1 queue after PIT_BOT_WAIT s = a challenger bot near your RP (its level follows
+-- the RP); a win or loss against it moves PIT_BOT_RP x the RP and pays PIT_BOT_CASH
+T.PIT_BOT_WAIT = 6
+T.PIT_BOT_RP = 0.5
+T.PIT_BOT_CASH = 60
+T.PIT_BOT_SPREAD = 40 -- the challenger's RP = yours +- this
+-- WIN STREAK (saved): every win in a row adds PIT_STREAK_CASH x the streak (up to PIT_STREAK_CAP) and PIT_STREAK_RP RP
+T.PIT_STREAK_CASH = 20
+T.PIT_STREAK_CAP = 10
+T.PIT_STREAK_RP = 1
+-- DAILY: the first PIT_DAILY_WINS wins of each day pay PIT_DAILY_MULT x the cash
+T.PIT_DAILY_WINS = 3
+T.PIT_DAILY_MULT = 2
 T.PIT_STORE = "RagdollFights_Pit_" -- .. season id; KING OF THE PIT = its top 10
 function T.season(): string
 	local d = os.date("!*t")

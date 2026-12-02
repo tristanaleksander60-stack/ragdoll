@@ -43,6 +43,7 @@ export type Record = {
 	rp: number, peakRp: number, rWins: number, rLosses: number,
 	season: { id: string, rp: number, wins: number, losses: number },
 	tiers: { [string]: boolean },
+	pit: { day: number, wins: number, streak: number, best: number }, -- (THE PIT GRIND) today's wins, the win streak
 	settings: { [string]: number },
 }
 
@@ -68,6 +69,7 @@ local function blank(): Record
 		styles = { Street = true }, style = "Street", perks = {}, perkOn = {}, playtime = 0,
 		login = { day = 0, streak = 0 }, rp = 1000, peakRp = 1000, rWins = 0, rLosses = 0,
 		season = { id = "", rp = 1000, wins = 0, losses = 0 }, tiers = {}, settings = {},
+		pit = { day = 0, wins = 0, streak = 0, best = 0 },
 	}
 end
 
@@ -139,6 +141,9 @@ function ArenaData.migrate(old: any): Record
 		r.season = { id = old.season.id, rp = num(old.season.rp, 1e6), wins = num(old.season.wins, 1e9), losses = num(old.season.losses, 1e9) }
 	end
 	r.tiers = set(old.tiers)
+	if type(old.pit) == "table" then
+		r.pit = { day = num(old.pit.day, 1e7), wins = num(old.pit.wins, 1e6), streak = num(old.pit.streak, 1e6), best = num(old.pit.best, 1e6) }
+	end
 	if type(old.settings) == "table" then
 		for k, v in old.settings do
 			if type(k) == "string" and type(v) == "number" and #k <= 16 then

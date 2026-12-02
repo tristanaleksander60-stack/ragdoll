@@ -1629,14 +1629,28 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 	align.MaxForce = 1e6
 	align.Responsiveness = 80
 	align.Parent = vic.root
+	-- (2 Dec, owner: "you see the one slammed face you, you take hold of the hips and smash them down, not from the
+	-- side") the body is turned to face the slammer the whole hold: its hips in the slammer's hands, rising from hip
+	-- to head height while it tips over backwards (SLAM_TIP degrees); the release carries that turn on, so it comes
+	-- down on its back right in front of the slammer
+	local turn = Instance.new("AlignOrientation")
+	turn.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	turn.Attachment0 = a0
+	turn.MaxTorque = 1e6
+	turn.Responsiveness = 60
+	turn.Parent = vic.root
 	local hold = if throw then T.THROW_HOLD else T.SLAM_HOLD + T.SLAM_LIFT
 	local t0 = now()
 	while now() - t0 < hold and att.model.Parent and vic.model.Parent do
 		local k = math.clamp((now() - t0) / hold, 0, 1)
-		align.Position = (att.root.CFrame * CFrame.new(0, 2 + k * 1.5, -2.5)).Position
+		local at = (att.root.CFrame * CFrame.new(0, T.SLAM_GRIP_LOW + k * (T.SLAM_GRIP_HIGH - T.SLAM_GRIP_LOW), -T.SLAM_GRIP_OUT)).Position
+		align.Position = at
+		local face = att.root.Position
+		turn.CFrame = CFrame.lookAt(at, Vector3.new(face.X, at.Y, face.Z)).Rotation * CFrame.Angles(math.rad(T.SLAM_TIP * k), 0, 0)
 		RunService.Heartbeat:Wait()
 	end
 	align:Destroy()
+	turn:Destroy()
 	a0:Destroy()
 	if not vic.model.Parent then
 		return
@@ -1646,8 +1660,40 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 	if throw then
 		pushAll(vic, fwd * T.THROW_FORWARD + Vector3.new(0, T.THROW_UP, 0), side * (T.SLAM_SPIN * 0.5))
 	else
-		pushAll(vic, fwd * T.SLAM_FORWARD + Vector3.new(0, -T.SLAM_DOWN, 0), side * T.SLAM_SPIN)
+		-- (it faces the slammer: its own right is the slammer's left, so -side keeps it tipping onto its back)
+		pushAll(vic, fwd * T.SLAM_FORWARD + Vector3.new(0, -T.SLAM_DOWN, 0), -side * T.SLAM_SPIN)
 	end
+	-- (2 Dec, owner: "no flat legs when they land, it looks like half of them goes through the ground") a hard
+	-- landing could push the limbs through the floor: for a moment after the release every limb that sinks under
+	-- the floor below it is lifted back on top of it and stops going down
+	task.spawn(function()
+		local token = vic.token
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		local skip: { Instance } = { vic.model, att.model }
+		rp.FilterDescendantsInstances = skip
+		local tEnd = now() + T.SLAM_GROUND_FIX
+		while now() < tEnd and vic.token == token and vic.model.Parent do
+			for _, d in vic.model:GetDescendants() do
+				if d:IsA("BasePart") and not d.Anchored and d.CanCollide then
+					local pos = d.Position
+					local hit = workspace:Raycast(pos + Vector3.new(0, 3, 0), Vector3.new(0, -6, 0), rp)
+					if hit then
+						local low = math.min(d.Size.X, d.Size.Y, d.Size.Z) / 2
+						local floor = hit.Position.Y + low
+						if pos.Y < floor - 0.05 then
+							d.CFrame += Vector3.new(0, floor - pos.Y, 0)
+							local v = d.AssemblyLinearVelocity
+							if v.Y < 0 then
+								d.AssemblyLinearVelocity = Vector3.new(v.X, 0, v.Z)
+							end
+						end
+					end
+				end
+			end
+			RunService.Heartbeat:Wait()
+		end
+	end)
 	-- the impact, to every screen: who slammed whom and whether it was the KO (the clients scale it by distance;
 	-- `pl` = a player was in it, so the server-wide "A SLAMMED B!" shows)
 	local slamKO = false
