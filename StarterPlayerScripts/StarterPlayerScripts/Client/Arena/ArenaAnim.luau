@@ -174,6 +174,14 @@ function ArenaAnim.windup(model: Model?, seconds: number)
 	end
 end
 
+-- A fighter frozen for `seconds` (the PERFECT DUCK's stagger: the whiffed striker hangs in the air)
+function ArenaAnim.freeze(model: Model?, seconds: number)
+	local r = model and rigOf(model)
+	if r then
+		r.freezeUntil = math.max(r.freezeUntil, os.clock() + seconds)
+	end
+end
+
 function ArenaAnim.hitStop(model: Model?, move: string)
 	local r = model and rigOf(model)
 	if r then

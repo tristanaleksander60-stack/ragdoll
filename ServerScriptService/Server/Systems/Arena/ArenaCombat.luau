@@ -43,6 +43,7 @@ export type Fighter = {
 	combo: number,
 	lastPunchEnd: number,
 	windUntil: number, -- (COUNTER!) the end of the startup of the move being thrown
+	perfectUntil: number, -- (PERFECT DUCK) the next clean hit before this does PERFECT_MULT
 	token: number,
 	state: string, -- "Ready" | "Out" | "Grabbed" | "Down"
 	outUntil: number,
@@ -635,7 +636,7 @@ local function newFighter(model: Model, humanoid: Humanoid, root: BasePart, play
 		name = if player then player.DisplayName else tostring(bot and (bot.def and bot.def.tag or bot.name) or "BOT"), -- (a bot shows its player-style tag)
 		level = if bot then (bot.level or 1) else 1,
 		hp = T.HP, stamina = T.STAMINA, squared = false, blocking = false, blockAt = 0, blockUntil = 0,
-		iframesUntil = 0, stunUntil = 0, busyUntil = 0, lastDodge = -10, combo = 0, lastPunchEnd = -10, windUntil = 0, token = 0,
+		iframesUntil = 0, stunUntil = 0, busyUntil = 0, lastDodge = -10, combo = 0, lastPunchEnd = -10, windUntil = 0, perfectUntil = 0, token = 0,
 		state = "Ready", outUntil = 0, lastActive = now(), lastDamageAt = -10, lastStaminaUse = -10, running = false,
 		lastHitBy = nil, lastHitAt = -10, hitTimes = {}, streak = 0, rookieUntil = 0, shieldUntil = 0,
 		cds = {}, mods = {}, recording = false, pit = nil, survived = false,
@@ -1291,6 +1292,17 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 	markPvp(att, vic)
 	-- dodge i-frames
 	if vic.iframesUntil > t then
+		-- PERFECT DUCK: the duck began just before this strike reached them
+		-- (players only: the street bots stay easy, owner 2 Dec)
+		if vic.player and t - vic.lastDodge <= T.PERFECT_WINDOW and vic.state == "Ready" then
+			att.token += 1 -- (their move is over)
+			att.stunUntil = math.max(att.stunUntil, t + T.PERFECT_STUN)
+			att.busyUntil = math.max(att.busyUntil, att.stunUntil)
+			att.windUntil = 0
+			vic.perfectUntil = t + T.PERFECT_BUFF
+			pop(vic.root.Position + Vector3.new(0, 3.6, 0), "PERFECT!", "4FE3FF")
+			ArenaCombat.broadcast("Perfect", { a = att.model, v = vic.model, t = T.PERFECT_STUN })
+		end
 		if ArenaCombat.onAvoided then
 			(ArenaCombat.onAvoided :: any)(att, vic, move, "dodge")
 		end
@@ -1341,6 +1353,12 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 			knockMult = 1.5
 			pop(vic.root.Position + Vector3.new(0, 4.6, 0), "KNOCKDOWN!", "FFC83D")
 		end
+	end
+	-- the PERFECT DUCK's answer: the ducker's next clean hit
+	if not blocked and att.perfectUntil > t then
+		att.perfectUntil = 0
+		dmg *= T.PERFECT_MULT
+		pop(vic.root.Position + Vector3.new(0, 4.2, 0), "PUNISHED!", "4FE3FF")
 	end
 	-- COUNTER!: caught in the wind-up of their own move
 	local counter = not blocked and t < vic.windUntil

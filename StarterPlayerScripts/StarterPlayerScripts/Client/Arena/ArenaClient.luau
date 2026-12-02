@@ -510,6 +510,20 @@ function ArenaClient.start()
 	end
 	-- SECOND WIND coming (the server rolled it at the KO): "GETTING UP!" over the body for everyone (finish him
 	-- now), and for the one on the ground their eyes blink back open
+	-- PERFECT DUCK: the striker hangs in their whiffed strike for a beat (everyone sees it); the one who ducked gets
+	-- the slow-motion look and a whoosh; the striker a small jolt
+	h.Perfect = function(a)
+		local me = Players.LocalPlayer.Character
+		if typeof(a.a) == "Instance" and (a.a :: Instance):IsA("Model") then
+			ArenaAnim.freeze(a.a :: Model, math.min(tonumber(a.t) or 0.45, 0.35))
+		end
+		if me ~= nil and a.v == me then
+			pcall(ArenaFx.slowmo)
+			ArenaFx.sound("whoosh", nil, 0.7, 0.8)
+		elseif me ~= nil and a.a == me then
+			ArenaFx.shake(0.2, 0.2)
+		end
+	end
 	h.Stirring = function(a)
 		local r = rootOf(a.v)
 		if r then

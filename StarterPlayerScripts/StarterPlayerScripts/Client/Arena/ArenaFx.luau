@@ -132,6 +132,42 @@ function ArenaFx.spark(pos: Vector3, big: boolean, color: Color3?)
 end
 
 -- A word that floats up from a world point.
+-- The PERFECT DUCK's slow-motion look on your own screen (0.6 s): the colour drains, the view squeezes in a little,
+-- then both ease back. Cheap: one ColorCorrectionEffect (kept, off between uses) and the camera's FOV.
+local slowCC: ColorCorrectionEffect? = nil
+local slowRun = 0
+function ArenaFx.slowmo()
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local cc = slowCC
+	if not cc or not cc.Parent then
+		cc = Instance.new("ColorCorrectionEffect")
+		cc.Name = "PerfectSlowmo"
+		cc.Parent = cam
+		slowCC = cc
+	end
+	local c = cc :: ColorCorrectionEffect
+	slowRun += 1
+	local mine = slowRun
+	c.Enabled = true
+	c.Saturation = -0.75
+	c.Contrast = 0.15
+	c.TintColor = Color3.fromRGB(215, 240, 255)
+	local fov = cam.FieldOfView
+	TweenService:Create(cam, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = fov - 7 }):Play()
+	task.delay(0.3, function()
+		TweenService:Create(cam, TweenInfo.new(0.35, Enum.EasingStyle.Sine), { FieldOfView = fov }):Play()
+		TweenService:Create(c, TweenInfo.new(0.35, Enum.EasingStyle.Sine), { Saturation = 0, Contrast = 0, TintColor = Color3.new(1, 1, 1) }):Play()
+		task.delay(0.4, function()
+			if slowRun == mine then
+				c.Enabled = false
+			end
+		end)
+	end)
+end
+
 function ArenaFx.pop(pos: Vector3, text: string, color: Color3?, size: number?)
 	local a = anchorAt(pos)
 	local g = Instance.new("BillboardGui")

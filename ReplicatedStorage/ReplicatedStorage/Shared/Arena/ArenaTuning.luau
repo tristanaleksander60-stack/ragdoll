@@ -113,6 +113,14 @@ T.WHIFF_RECOVERY = 0.5
 -- a bigger hit; rewards timing over spam. Works both ways (bots can counter you too). Not on a block or a dodge.
 T.COUNTER_MULT = 1.5
 T.COUNTER_STUN = 1.3
+-- PERFECT DUCK (2 Dec, fight polish 2): a duck started at most PERFECT_WINDOW s before a strike reaches you makes it
+-- whiff PERFECT: the striker is staggered PERFECT_STUN s (their move cancelled), "PERFECT!" shows, the ducker's
+-- screen drops into a short slow-motion look (grey, a zoom), and their next clean hit within PERFECT_BUFF s does
+-- PERFECT_MULT damage. Only real ducks count (not get-up, combo-breaker or spawn i-frames), and only players earn it.
+T.PERFECT_WINDOW = 0.22
+T.PERFECT_STUN = 0.45
+T.PERFECT_BUFF = 1.5
+T.PERFECT_MULT = 1.4
 T.MAX_STUN = 0.6 -- hitstun never stacks beyond this
 T.BREAKER_HITS = 3 -- this many hits in 1 s gives i-frames
 T.BREAKER_IFRAMES = 0.4
