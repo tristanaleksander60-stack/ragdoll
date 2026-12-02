@@ -214,11 +214,13 @@ T.BOT_HESITATE = 0.15
 -- Man / Woman / ROBLOX Boy / ROBLOX Girl bundles, ids read with AssetService:GetBundleDetailsAsync on 2 Dec): torso,
 -- arms, legs, and for some the bundle's own head with its face; no more default block body with box hands.
 T.BODY_PKG = table.freeze({
-	man = { torso = 86500008, la = 86500054, ra = 86500036, ll = 86500064, rl = 86500078 },
+	-- (2 Dec: every package has a real Roblox head with its own face (the bundles' Man / Woman face heads); the old
+	-- default head with a face decal stuck on did not read as a real player)
+	man = { torso = 86500008, la = 86500054, ra = 86500036, ll = 86500064, rl = 86500078, head = 10725826963, hair = "62234425" },
 	manHead = { torso = 86500008, la = 86500054, ra = 86500036, ll = 86500064, rl = 86500078, head = 10725826963, hair = "62234425" },
 	woman = { torso = 86499666, la = 86499716, ra = 86499698, ll = 86499753, rl = 86499793, head = 10725626210, hair = "62724852" },
-	boy = { torso = 376532000, la = 376530220, ra = 376531012, ll = 376531300, rl = 376531703 },
-	girl = { torso = 376547767, la = 376547633, ra = 376547341, ll = 376546668, rl = 376547092 },
+	boy = { torso = 376532000, la = 376530220, ra = 376531012, ll = 376531300, rl = 376531703, head = 10725826963, hair = "62234425" },
+	girl = { torso = 376547767, la = 376547633, ra = 376547341, ll = 376546668, rl = 376547092, head = 10725626210, hair = "62724852" },
 })
 -- (2 Dec) bodies: each bot's `body` sets the HumanoidDescription's height, width, depth, head, body-type and proportion
 -- scales (Roblox's own avatar scales), so the crew no longer shares one build; `patrol` = its own route across the
