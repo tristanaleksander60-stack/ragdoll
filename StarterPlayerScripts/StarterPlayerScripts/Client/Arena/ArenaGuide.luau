@@ -86,56 +86,17 @@ local function tick()
 		clearMarker()
 		return
 	end
-	local t = pickTarget()
-	if t ~= target then
-		clearMarker()
-		local head = t and t:FindFirstChild("Head")
-		if t and head and head:IsA("BasePart") then
-			local g = Instance.new("BillboardGui")
-			g.Name = "GuideMarker"
-			g.Adornee = head
-			-- (the name plate is 112 px over a 1.4-stud anchor; this sits in pixels right above it)
-			g.Size = UDim2.fromOffset(260, ArenaTagScale.height() + 4 + 34)
-			g.SizeOffset = Vector2.new(0, 0.5)
-			g.StudsOffset = Vector3.new(0, 1.4, 0)
-			g.AlwaysOnTop = true -- (a guide to a bot, never to a player)
-			g.LightInfluence = 0
-			g.ResetOnSpawn = false
-			local l = Instance.new("TextLabel")
-			l.Size = UDim2.fromOffset(170, 34)
-			l.Position = UDim2.new(0.5, -85, 0, 0)
-			l.BackgroundColor3 = T.GOLD
-			l.TextColor3 = T.INK
-			l.Font = Enum.Font.FredokaOne
-			l.TextScaled = true
-			l.Text = "\u{1F44A} FIGHT HIM"
-			l.Parent = g
-			local c = Instance.new("UICorner")
-			c.CornerRadius = UDim.new(0.4, 0)
-			c.Parent = l
-			local s = Instance.new("UIStroke")
-			s.Color = T.INK
-			s.Thickness = 2
-			s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			s.Parent = l
-			g.Parent = player:FindFirstChildOfClass("PlayerGui")
-			marker, markerText, target = g, l, t
-		end
-	end
+	-- (2 Dec, owner: "remove the FIGHT HIM tag completely") no marker over the bot any more; the target is still picked
+	-- so the FIRST FIGHT raises your fists by itself when you walk up to it
+	target = pickTarget()
 	local me = player.Character
 	local root = me and me:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; checked next)
 	local head = target and target:FindFirstChild("Head") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; checked next)
-	if markerText and root and head then
-		local d = math.floor((head.Position - root.Position).Magnitude)
-		markerText.Text = if d > 12 then "\u{1F44A} FIGHT HIM \u{00B7} " .. d .. "m" else "\u{1F44A} FIGHT HIM"
-		-- (2 Dec playtest) close to him: the fists go up by themselves (the lesson never taught the FISTS button)
-		if d <= 12 then
-			ArenaHud.fistsUp()
-		end
+	if root and head and (head.Position - root.Position).Magnitude <= 12 then
+		ArenaHud.fistsUp()
 	end
 end
 
--- the profile from the server: the goal is on after the lesson until the first real KO
 function ArenaGuide.setProfile(p: { [string]: any })
 	active = p.lesson == true and p.firstKo == false
 	tick()
