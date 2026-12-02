@@ -175,6 +175,18 @@ T.LESSON_CASH = 50
 -- (2 Dec, first two minutes) after the lesson a new player gets one clear goal, FIRST FIGHT: knock out a fighter (a
 -- marker shows the nearest easy bot, ArenaGuide); the first KO pays FIRST_KO_CASH (lesson 50 + this = Street gloves)
 T.FIRST_KO_CASH = 100
+-- GOALS (2 Dec, polish 4, minutes 3-10): after the FIRST FIGHT, one short goal at a time for this visit, always on
+-- screen with its reward ("LAND 15 HITS 7/15 · $40"); done pays and the next one starts. After the last one the
+-- list starts again with each `need` and `cash` doubled (then tripled ...). kind: hits (clean hits landed), kos,
+-- slams (slams landed), finish (finishers), streak (KOs in a row this life). Not saved: every visit starts at 1.
+T.GOALS = table.freeze({
+	{ kind = "hits", need = 15, cash = 40, text = "LAND %d HITS" },
+	{ kind = "kos", need = 2, cash = 60, text = "KO %d FIGHTERS" },
+	{ kind = "slams", need = 1, cash = 60, text = "LAND %d SLAM" },
+	{ kind = "finish", need = 1, cash = 80, text = "FINISH %d FIGHTER" },
+	{ kind = "kos", need = 5, cash = 120, text = "KO %d FIGHTERS" },
+	{ kind = "streak", need = 3, cash = 150, text = "GET A %d KO STREAK" },
+})
 T.GUIDE_BOT_MAX = 3 -- the marker picks bots up to this level
 T.ROOKIE_TIME = 3600 -- (2 Dec, owner) a cap only: the shield really ends on the rookie's first hit on a real player
 T.ROOKIE_MAX_LEVEL = 2

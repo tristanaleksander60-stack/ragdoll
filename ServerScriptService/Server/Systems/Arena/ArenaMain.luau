@@ -22,6 +22,7 @@ local ArenaBoneCam = require(script.Parent:WaitForChild("ArenaBoneCam"))
 local ArenaSocial = require(script.Parent:WaitForChild("ArenaSocial"))
 local ArenaPit = require(script.Parent:WaitForChild("ArenaPit"))
 local ArenaBoard = require(script.Parent:WaitForChild("ArenaBoard"))
+local ArenaGoals = require(script.Parent:WaitForChild("ArenaGoals"))
 local ArenaBackup = require(script.Parent:WaitForChild("ArenaBackup"))
 
 local ArenaMain = {}
@@ -142,6 +143,7 @@ function ArenaMain.start()
 	ArenaSocial.start(ArenaMain.extra)
 	ArenaPit.start(ArenaMain.extra, points.center + Vector3.new(0, 0, 900))
 	ArenaBoard.start()
+	ArenaGoals.start()
 	ArenaBackup.start() -- (2 Dec) GET BACKUP: the invite card after the first respawn, cash per friend who joins
 	ArenaMain.extra.Board = function(p)
 		ArenaBoard.send(p)

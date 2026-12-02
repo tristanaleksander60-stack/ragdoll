@@ -360,6 +360,9 @@ function ArenaClient.start()
 	h.Cash = function(a)
 		ArenaHud.cash(tonumber(a.n) or 0, a.why)
 	end
+	h.Goal = function(a)
+		ArenaGuide.setGoal(a)
+	end
 	h.Toast = function(a)
 		ArenaHud.toast(tostring(a.text), a.color)
 		if a.big then

@@ -16,6 +16,9 @@ local ArenaGuide = {}
 local player = Players.LocalPlayer
 local active = false
 local chip: Frame? = nil
+local chipText: TextLabel? = nil
+local chipFill: Frame? = nil
+local goal: { [string]: any } = { on = false }
 local marker: BillboardGui? = nil
 local markerText: TextLabel? = nil
 local target: Model? = nil
@@ -52,8 +55,25 @@ end
 
 local function tick()
 	local on = active
-	if chip then
-		chip.Visible = on and not ArenaFoe.isShowing() -- (in a fight the foe bar takes this place)
+	-- (2 Dec, polish 4) after the FIRST FIGHT the same chip shows the visit's goal (ArenaGoals) with its progress;
+	-- during a fight it steps down under the foe bar instead of hiding
+	if chip and chipText and chipFill then
+		local fight = ArenaFoe.isShowing()
+		chip.Position = UDim2.fromScale(0.5, 0.15)
+		if on then
+			chip.Visible = not fight
+			chipText.Text = "FIRST FIGHT: KNOCK OUT A FIGHTER \u{00B7} +$" .. T.FIRST_KO_CASH
+			chipFill.Visible = false
+		elseif goal.on then
+			local have, need = tonumber(goal.have) or 0, math.max(1, tonumber(goal.need) or 1)
+			chip.Visible = true
+			chip.Position = UDim2.new(0.5, 0, 0.15, if fight then 60 else 0)
+			chipText.Text = "\u{1F3AF} " .. tostring(goal.text) .. "  " .. have .. "/" .. need .. " \u{00B7} +$" .. tostring(goal.cash)
+			chipFill.Visible = true
+			chipFill.Size = UDim2.fromScale(math.clamp(have / need, 0, 1), 1)
+		else
+			chip.Visible = false
+		end
 	end
 	if not on then
 		clearMarker()
@@ -110,6 +130,12 @@ function ArenaGuide.setProfile(p: { [string]: any })
 	tick()
 end
 
+-- the visit's goal from the server (ArenaGoals "Goal": on, text, have, need, cash)
+function ArenaGuide.setGoal(g: { [string]: any })
+	goal = g
+	tick()
+end
+
 function ArenaGuide.start(gui: ScreenGui)
 	local f = Instance.new("Frame")
 	f.Name = "FirstFight"
@@ -139,9 +165,19 @@ function ArenaGuide.start(gui: ScreenGui)
 	l.Font = Enum.Font.FredokaOne
 	l.TextScaled = true
 	l.TextColor3 = T.GOLD
-	l.Text = "FIRST FIGHT: KNOCK OUT A FIGHTER \u{00B7} +$" .. T.FIRST_KO_CASH
+	l.ZIndex = 2
 	l.Parent = f
-	chip = f
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(0, 1)
+	fill.BackgroundColor3 = T.GOLD
+	fill.BackgroundTransparency = 0.7
+	fill.BorderSizePixel = 0
+	fill.Visible = false
+	fill.Parent = f
+	local fc = Instance.new("UICorner")
+	fc.CornerRadius = UDim.new(0.3, 0)
+	fc.Parent = fill
+	chip, chipText, chipFill = f, l, fill
 	task.spawn(function()
 		while true do
 			task.wait(0.5)

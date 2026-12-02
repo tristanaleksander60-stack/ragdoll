@@ -83,6 +83,7 @@ ArenaCombat.onLanded = nil :: ((att: Fighter, vic: Fighter, move: string, blocke
 ArenaCombat.onAvoided = nil :: ((att: Fighter, vic: Fighter, move: string, how: string) -> ())?
 ArenaCombat.onKO = nil :: ((att: Fighter?, vic: Fighter, move: string) -> ())?
 ArenaCombat.onFinish = nil :: ((att: Fighter, vic: Fighter) -> ())?
+ArenaCombat.onGoal = nil :: ((player: Player, kind: string, n: number) -> ())? -- (2 Dec: the visit's goals, ArenaGoals)
 ArenaCombat.onSquared = nil :: ((f: Fighter) -> ())?
 ArenaCombat.onAttack = nil :: ((f: Fighter, move: string) -> ())?
 ArenaCombat.botGone = nil :: ((f: Fighter) -> ())?
@@ -1115,6 +1116,10 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
 				ArenaCombat.send(p, "Toast", { text = "FIRST KO! NEW GLOVES IN THE SHOP \u{1F94A}", color = "FFC83D", big = true })
 			end
 		end
+		if not vic.coachOf and not pit and ArenaCombat.onGoal then
+			(ArenaCombat.onGoal :: any)(p, "kos", 1)
+			;(ArenaCombat.onGoal :: any)(p, "streak", att.streak)
+		end
 		if att.streak == T.FIRE_AT then
 			setFire(att, true)
 			ArenaCombat.badge(p, "ON_FIRE")
@@ -1213,6 +1218,9 @@ local function finish(att: Fighter, vic: Fighter)
 		ArenaCombat.reward(p, T.FINISH_CASH, T.XP_FINISH, "FINISHED")
 		ArenaCombat.badge(p, "NO_GETTING_UP")
 		ArenaCombat.step(p, "FirstFinish")
+		if ArenaCombat.onGoal and not vic.coachOf then
+			(ArenaCombat.onGoal :: any)(p, "finish", 1)
+		end
 	end
 	if ArenaCombat.onFinish then
 		(ArenaCombat.onFinish :: any)(att, vic)
@@ -1324,6 +1332,9 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 		dmg = (ArenaCombat.filter :: any)(att, vic, move, dmg)
 	end
 	vic.hp = math.max(0, vic.hp - dmg)
+	if att.player and not blocked and not vic.coachOf and not vic.pit and ArenaCombat.onGoal then
+		(ArenaCombat.onGoal :: any)(att.player, "hits", 1)
+	end
 	-- Last Stand (perk): once per life a KO is survived on 1 HP
 	if vic.hp <= 0 and vic.mods.survive and not vic.survived and not vic.pit then
 		vic.survived = true
@@ -1456,6 +1467,9 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 	vic.hp = math.max(0, vic.hp - dmg)
 	slamKO = vic.hp <= 0
 	vic.lastDamageAt = now()
+	if att.player and not vic.coachOf and not vic.pit and ArenaCombat.onGoal then
+		(ArenaCombat.onGoal :: any)(att.player, "slams", 1)
+	end
 	if att.player then
 		ArenaCombat.reward(att.player :: Player, 0, T.XP_HIT, nil)
 	end
