@@ -44,12 +44,14 @@ end
 -- old one"): three steps by the basketball court's gate (where the old sign stood), facing the court where everyone
 -- spawns: #1 in the middle and highest (gold), #2 on its left (silver), #3 on its right (bronze), each with the
 -- fighter's own Roblox avatar standing on it (Players:CreateHumanoidModelFromUserId; a street bot = a copy of its
--- body), idling, its name and KOs over its head, and a gold TOP FIGHTERS banner behind. The all-time top by KOs;
+-- body), idling, its name on a small plaque at its step (no floating display), and a gold TOP FIGHTERS banner behind. The all-time top by KOs;
 -- while that list is empty (Studio, a new game) this server's fighters. A figure is only rebuilt when its fighter
 -- changes. Redrawn every BOARD_PAINT s.
 local BOARD_PAINT = 15
-local PODIUM_AT = Vector3.new(-44, 0, 138)
-local PODIUM_FACE = Vector3.new(0, 0, 190)
+-- (2 Dec, owner: "face the road, not right behind the lamp post") on the park's north edge, its front to the
+-- street (z 92), clear of the park lamp at (-50, 135) and the court fence (x -30 from z 146)
+local PODIUM_AT = Vector3.new(-38, 0, 130)
+local PODIUM_FACE = Vector3.new(-38, 0, 92)
 local IDLE = "rbxassetid://507766388" -- (Roblox's own R15 idle)
 local STEPS = {
 	{ x = 0, h = 4.2, color = Color3.fromRGB(255, 196, 46) },
@@ -96,8 +98,8 @@ local function buildPodium()
 		g.LightInfluence = 0
 		g.Parent = body
 		local n = Instance.new("TextLabel")
-		n.Size = UDim2.fromScale(0.7, 0.75)
-		n.Position = UDim2.fromScale(0.15, 0.12)
+		n.Size = UDim2.fromScale(0.7, 0.42)
+		n.Position = UDim2.fromScale(0.15, 0.04)
 		n.BackgroundTransparency = 1
 		n.Font = Enum.Font.LuckiestGuy
 		n.TextScaled = true
@@ -105,6 +107,26 @@ local function buildPodium()
 		n.TextStrokeTransparency = 0
 		n.Text = tostring(i)
 		n.Parent = g
+		-- (2 Dec, owner: "no display over them, just their name on a little sign under them") a small metal plaque
+		-- standing on the plinth's lip in front of the step, the name printed on it in ink
+		local plaque = block("Plaque" .. i, Vector3.new(4.6, 1, 0.16), base * CFrame.new(s.x, 1.05, -3.1) * CFrame.Angles(math.rad(12), 0, 0), s.color, Enum.Material.Metal)
+		plaque.CanCollide = false
+		local pg = Instance.new("SurfaceGui")
+		pg.Face = Enum.NormalId.Front
+		pg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		pg.PixelsPerStud = 50
+		pg.LightInfluence = 0.4
+		pg.Parent = plaque
+		local pl = Instance.new("TextLabel")
+		pl.Size = UDim2.fromScale(0.92, 0.7)
+		pl.Position = UDim2.fromScale(0.04, 0.15)
+		pl.BackgroundTransparency = 1
+		pl.Font = Enum.Font.FredokaOne
+		pl.TextScaled = true
+		pl.TextColor3 = Color3.fromRGB(18, 18, 22)
+		pl.Text = "\u{2014}"
+		pl.Parent = pg
+		standing[i].label = pl
 	end
 	-- the banner behind, on two posts
 	for _, x in { -9, 9 } do
@@ -124,7 +146,7 @@ local function buildPodium()
 	t.Font = Enum.Font.LuckiestGuy
 	t.TextScaled = true
 	t.TextColor3 = Color3.fromRGB(10, 10, 12)
-	t.Text = "\u{1F451} TOP FIGHTERS \u{00B7} KOS"
+	t.Text = "\u{1F451} TOP FIGHTERS"
 	t.Parent = g
 	m.Parent = workspace
 	podium = m
@@ -184,7 +206,7 @@ local function stand(i: number, e: { [string]: any }?)
 	local key = if e then tostring(e.userId or e.name) else ""
 	local s = STEPS[i]
 	if slot.label then
-		(slot.label :: TextLabel).Text = if e then string.upper(tostring(e.name)) .. "\n" .. tostring(tonumber(e.kos) or 0) .. " KOS" else "\u{2014}"
+		(slot.label :: TextLabel).Text = if e then string.upper(tostring(e.name)) else "\u{2014}"
 	end
 	if slot.key == key then
 		return
@@ -220,33 +242,6 @@ local function stand(i: number, e: { [string]: any }?)
 		slot.model = fig
 	elseif fig then
 		fig:Destroy()
-	end
-	-- the name and KOs over the head (built once per slot)
-	if not slot.label and podium then
-		local at = Instance.new("Part")
-		at.Name = "NameAt" .. i
-		at.Anchored = true
-		at.CanCollide = false
-		at.CanQuery = false
-		at.Transparency = 1
-		at.Size = Vector3.new(1, 1, 1)
-		at.CFrame = top * CFrame.new(0, 7, 0)
-		at.Parent = podium
-		local g = Instance.new("BillboardGui")
-		g.Size = UDim2.fromOffset(200, 56)
-		g.MaxDistance = 140
-		g.LightInfluence = 0
-		g.Parent = at
-		local l = Instance.new("TextLabel")
-		l.Size = UDim2.fromScale(1, 1)
-		l.BackgroundTransparency = 1
-		l.Font = Enum.Font.FredokaOne
-		l.TextScaled = true
-		l.TextColor3 = s.color
-		l.TextStrokeTransparency = 0
-		l.Text = if e then string.upper(tostring(e.name)) .. "\n" .. tostring(tonumber(e.kos) or 0) .. " KOS" else "\u{2014}"
-		l.Parent = g
-		slot.label = l
 	end
 end
 

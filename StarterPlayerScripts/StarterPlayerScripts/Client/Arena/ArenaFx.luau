@@ -284,13 +284,33 @@ end
 -- THE KO CARD (owner 2 Dec: "a 3D figure of the one you knocked out, every place you hit him and how many times, and
 -- you must see the bones"). Bottom centre, ~3.6 s: on the left a ViewportFrame with an X-ray copy of the body
 -- (its own parts in its rest pose, see-through cyan), bone-white bones inside every part (skull and jaw, ribs and
--- spine, pelvis, the long bones with their knuckle ends, hands and feet), the broken ones red and pulsing, and a red
--- dot with "xN" on each spot your hits landed (logged by ArenaFx.noteHit); the figure sways slowly. On the right the
--- title, the move and cash, the hits per body part and the broken bones.
-local hitLog: { [Model]: { [string]: { n: number, sum: Vector3 } } } = setmetatable({}, { __mode = "k" }) :: any
+-- spine, pelvis, the long bones with their knuckle ends, hands and feet), the broken ones red and pulsing; the
+-- figure sways slowly. (owner 2 Dec: "no counts; you must SEE where he was hit many times, or slammed, e.g. his
+-- spine smashed") The damage logged per body part (ArenaFx.noteHit: 1 a hit, 2 a heavy; noteSlam: 4 on the back)
+-- shows on the bones themselves: a tinted bruise on the skin where the hits landed, bones going from white to
+-- sore red, dark crack lines from 2, and from 5 (or a bone the server broke) the bones snap apart into pieces with
+-- chips round them. On the right: the title, the move and cash and the broken bones.
+type Damage = { n: number, sum: Vector3, dmg: number }
+local hitLog: { [Model]: { [string]: Damage } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function logOn(vic: Model, part: BasePart, l: Vector3, dmg: number)
+	local log = hitLog[vic]
+	if not log then
+		log = {}
+		hitLog[vic] = log
+	end
+	local e = log[part.Name]
+	if not e then
+		e = { n = 0, sum = Vector3.zero, dmg = 0 }
+		log[part.Name] = e
+	end
+	e.n += 1
+	e.sum += l
+	e.dmg += dmg
+end
 
 -- A landed hit you dealt or took (ArenaClient onHit): the body part nearest the spot and the spot in its own space.
-function ArenaFx.noteHit(vic: Model, pos: Vector3)
+function ArenaFx.noteHit(vic: Model, pos: Vector3, weight: number?)
 	local best: BasePart?, bestD = nil, math.huge
 	for _, bp in vic:GetChildren() do
 		if bp:IsA("BasePart") and bp.Name ~= "HumanoidRootPart" and SledBones.partOf(bp.Name) then
@@ -307,18 +327,17 @@ function ArenaFx.noteHit(vic: Model, pos: Vector3)
 	local half = part.Size / 2
 	local l = part.CFrame:PointToObjectSpace(pos)
 	l = Vector3.new(math.clamp(l.X, -half.X, half.X), math.clamp(l.Y, -half.Y, half.Y), math.clamp(l.Z, -half.Z, half.Z))
-	local log = hitLog[vic]
-	if not log then
-		log = {}
-		hitLog[vic] = log
+	logOn(vic, part, l, weight or 1)
+end
+
+-- A slam you did or took: the back takes it (the spine and the ribs behind, the pelvis).
+function ArenaFx.noteSlam(vic: Model)
+	for _, name in { "UpperTorso", "LowerTorso", "Torso" } do
+		local part = vic:FindFirstChild(name)
+		if part and part:IsA("BasePart") then
+			logOn(vic, part, Vector3.new(0, 0, part.Size.Z * 0.45), 4)
+		end
 	end
-	local e = log[part.Name]
-	if not e then
-		e = { n = 0, sum = Vector3.zero }
-		log[part.Name] = e
-	end
-	e.n += 1
-	e.sum += l
 end
 
 local XRAY_SKIN = Color3.fromRGB(120, 205, 235)
@@ -355,6 +374,7 @@ local function restPose(model: Model, root: BasePart): { [BasePart]: CFrame }
 	return pose
 end
 
+local collecting: { Part }? = nil -- (the pieces of the body part being built, for its damage)
 local function bonePiece(world: Instance, cf: CFrame, size: Vector3, broken: boolean, shape: string?, list: { BasePart })
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -374,6 +394,84 @@ local function bonePiece(world: Instance, cf: CFrame, size: Vector3, broken: boo
 	p.Parent = world
 	if broken then
 		table.insert(list, p)
+	end
+	if collecting then
+		table.insert(collecting :: { Part }, p)
+	end
+end
+
+-- The damage on one body part's bones: sore red from the first hit, cracks from 2, snapped into pieces from 5 (or
+-- broken by the server). Seeded by the part's name, so the same beating always looks the same.
+local CRACK = Color3.fromRGB(46, 18, 16)
+local SORE = Color3.fromRGB(214, 88, 66)
+local function damageBones(world: Instance, pieces: { Part }, dmg: number, broken: boolean, seed: string, pulse: { BasePart })
+	if dmg <= 0 and not broken then
+		return
+	end
+	local rng = Random.new(#seed * 131 + string.byte(seed, 1) * 7)
+	local tint = math.clamp(dmg / 6, 0, 1) * 0.8
+	local cracks = if dmg >= 2 then math.min(math.floor(dmg / 2), 4) else 0
+	local shatter = dmg >= 5 or broken
+	local function chip(at: CFrame, size: number, color: Color3)
+		local c = Instance.new("Part")
+		c.Anchored = true
+		c.CanCollide = false
+		c.CastShadow = false
+		c.Size = Vector3.new(size, size * rng:NextNumber(0.5, 1), size * rng:NextNumber(0.6, 1.2))
+		c.CFrame = at * CFrame.Angles(rng:NextNumber(0, 6.28), rng:NextNumber(0, 6.28), rng:NextNumber(0, 6.28))
+		c.Color = color
+		c.Material = Enum.Material.SmoothPlastic
+		c.Parent = world
+	end
+	for _, p in pieces do
+		if p.Material ~= Enum.Material.Neon then
+			p.Color = T.BONE:Lerp(SORE, tint)
+		end
+		local big = math.max(p.Size.X, p.Size.Y, p.Size.Z)
+		-- cracks: dark lines across the bone (a thin band round a shaft, a thin slash over the rest)
+		for k = 1, cracks do
+			local line = Instance.new("Part")
+			line.Anchored = true
+			line.CanCollide = false
+			line.CastShadow = false
+			line.Color = CRACK
+			line.Material = Enum.Material.SmoothPlastic
+			if p.Shape == Enum.PartType.Cylinder then
+				local x = rng:NextNumber(-0.35, 0.35) * p.Size.X
+				line.Size = Vector3.new(0.03, p.Size.Y * 1.06, p.Size.Z * 1.06)
+				line.Shape = Enum.PartType.Cylinder
+				line.CFrame = p.CFrame * CFrame.new(x, 0, 0) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-25, 25)))
+			else
+				line.Size = Vector3.new(big * rng:NextNumber(0.55, 0.9), 0.03, 0.03)
+				line.CFrame = p.CFrame * CFrame.new(rng:NextNumber(-0.15, 0.15) * p.Size.X, rng:NextNumber(-0.3, 0.3) * p.Size.Y, -p.Size.Z * 0.48 * (if k % 2 == 0 then -1 else 1))
+					* CFrame.Angles(0, 0, math.rad(rng:NextNumber(-60, 60)))
+			end
+			line.Parent = world
+		end
+		if shatter then
+			if p.Shape == Enum.PartType.Cylinder then
+				-- a snapped shaft: two halves, apart and bent at the break
+				-- (the piece itself becomes one half, so a broken bone's red pulse still drives it; the clone joins it)
+				local len = p.Size.X
+				local at = p.CFrame
+				for _, side in { -1, 1 } do
+					local half = if side < 0 then p else p:Clone()
+					half.Size = Vector3.new(len * 0.44, p.Size.Y, p.Size.Z)
+					half.CFrame = at * CFrame.new(side * len * 0.29, rng:NextNumber(-0.04, 0.04), rng:NextNumber(-0.04, 0.04))
+						* CFrame.Angles(0, math.rad(rng:NextNumber(-8, 8)), math.rad(side * rng:NextNumber(6, 16)))
+					half.Parent = world
+					if side > 0 and table.find(pulse, p) then
+						table.insert(pulse, half)
+					end
+				end
+			else
+				p.CFrame = p.CFrame * CFrame.new(rng:NextNumber(-0.06, 0.06) * big, rng:NextNumber(-0.06, 0.06) * big, rng:NextNumber(-0.06, 0.06) * big)
+					* CFrame.Angles(math.rad(rng:NextNumber(-14, 14)), math.rad(rng:NextNumber(-14, 14)), math.rad(rng:NextNumber(-14, 14)))
+			end
+			for _ = 1, rng:NextInteger(2, 4) do
+				chip(p.CFrame * CFrame.new(rng:NextNumber(-0.5, 0.5) * p.Size.X, rng:NextNumber(-0.5, 0.5) * p.Size.Y, rng:NextNumber(-0.5, 0.5) * p.Size.Z), big * rng:NextNumber(0.08, 0.16), p.Color)
+			end
+		end
 	end
 end
 
@@ -427,7 +525,7 @@ local function kindOf(id: string): string
 end
 
 -- the X-ray figure in `holder`; returns a stop function (ends the sway loop)
-local function koFigure(holder: Frame, victim: Model, ids: { string }, log: { [string]: { n: number, sum: Vector3 } }?): () -> ()
+local function koFigure(holder: Frame, victim: Model, ids: { string }, log: { [string]: Damage }?): () -> ()
 	local root = victim:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root then
 		return function() end
@@ -479,7 +577,12 @@ local function koFigure(holder: Frame, victim: Model, ids: { string }, log: { [s
 				local S = bp.Size
 				local kind = if bp.Name == "Torso" then "Torso" else kindOf(id)
 				local broken = brokenAt[id] == true or (bp.Name == "Torso" and (brokenAt.UpperTorso or brokenAt.LowerTorso) == true)
+				local pieces: { Part } = {}
+				collecting = pieces
 				bonesIn(world, kind, cf, S, broken, pulse)
+				collecting = nil
+				local e = log and log[bp.Name]
+				damageBones(world, pieces, if e then e.dmg else 0, broken, bp.Name, pulse)
 				placed[bp.Name] = cf
 				minY = math.min(minY, cf.Position.Y - S.Y / 2)
 				maxY = math.max(maxY, cf.Position.Y + S.Y / 2)
@@ -489,41 +592,22 @@ local function koFigure(holder: Frame, victim: Model, ids: { string }, log: { [s
 	if minY > maxY then
 		return function() end
 	end
-	-- the hit spots: a red ball on the body and an "xN" tag over it
-	local marks: { { pos: Vector3, tag: TextLabel } } = {}
+	-- the bruises: a soft red patch on the skin where the hits landed, bigger and darker the more it took (no numbers)
 	if log then
 		for name, e in log do
 			local cf = placed[name]
-			local part = victim:FindFirstChild(name) :: BasePart?
-			if cf and part then
-				local at = cf:PointToWorldSpace(e.sum / e.n)
-				local ball = Instance.new("Part")
-				ball.Anchored = true
-				ball.Shape = Enum.PartType.Ball
-				ball.Size = Vector3.one * math.clamp(0.28 + e.n * 0.06, 0.3, 0.6)
-				ball.Color = BROKEN
-				ball.Material = Enum.Material.Neon
-				ball.CFrame = CFrame.new(at)
-				ball.Parent = world
-				local tag = Instance.new("TextLabel")
-				tag.AnchorPoint = Vector2.new(0, 0.5)
-				tag.Size = UDim2.fromOffset(34, 20)
-				tag.BackgroundColor3 = BROKEN
-				tag.TextColor3 = Color3.new(1, 1, 1)
-				tag.Font = Enum.Font.FredokaOne
-				tag.TextScaled = true
-				tag.Text = "\u{00D7}" .. e.n
-				tag.ZIndex = vp.ZIndex + 2
-				local c = Instance.new("UICorner")
-				c.CornerRadius = UDim.new(0.5, 0)
-				c.Parent = tag
-				local st = Instance.new("UIStroke")
-				st.Color = T.INK
-				st.Thickness = 1.5
-				st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-				st.Parent = tag
-				tag.Parent = holder
-				table.insert(marks, { pos = at, tag = tag })
+			if cf and e.n > 0 then
+				local b = Instance.new("Part")
+				b.Anchored = true
+				b.CanCollide = false
+				b.CastShadow = false
+				b.Shape = Enum.PartType.Ball
+				b.Size = Vector3.one * math.clamp(0.3 + e.dmg * 0.07, 0.3, 0.85)
+				b.Color = Color3.fromRGB(150, 30, 60):Lerp(Color3.fromRGB(70, 10, 40), math.clamp(e.dmg / 8, 0, 1))
+				b.Transparency = 0.45
+				b.Material = Enum.Material.SmoothPlastic
+				b.CFrame = CFrame.new(cf:PointToWorldSpace(e.sum / e.n))
+				b.Parent = world
 			end
 		end
 	end
@@ -538,17 +622,6 @@ local function koFigure(holder: Frame, victim: Model, ids: { string }, log: { [s
 	local function place()
 		local a = math.rad(28) * math.sin((os.clock() - t0) * 1.6)
 		cam.CFrame = CFrame.lookAt(mid + Vector3.new(math.sin(a) * dist, h * 0.06, -math.cos(a) * dist), mid)
-		local size = vp.AbsoluteSize
-		local aspect = if size.Y > 0 then size.X / size.Y else 0.8
-		local tv = math.tan(math.rad(cam.FieldOfView / 2))
-		for _, mk in marks do
-			local p = cam.CFrame:PointToObjectSpace(mk.pos)
-			if p.Z < 0 then
-				local x = 0.5 + (p.X / -p.Z) / (tv * aspect) * 0.5
-				local y = 0.5 - (p.Y / -p.Z) / tv * 0.5
-				mk.tag.Position = UDim2.new(x, 8, y, 0)
-			end
-		end
 		local glow = 0.15 + 0.35 * (0.5 + 0.5 * math.sin((os.clock() - t0) * 9))
 		for _, bp in pulse do
 			bp.Transparency = glow
@@ -561,7 +634,7 @@ local function koFigure(holder: Frame, victim: Model, ids: { string }, log: { [s
 	end
 end
 
-local function koCard(title: string, sub: string, victim: Model?, bones: { string }, ids: { string }, log: { [string]: { n: number, sum: Vector3 } }?)
+local function koCard(title: string, sub: string, victim: Model?, bones: { string }, ids: { string }, log: { [string]: Damage }?)
 	local W, H = 620, 210
 	local f = Instance.new("Frame")
 	f.AnchorPoint = Vector2.new(0.5, 1)
@@ -619,32 +692,11 @@ local function koCard(title: string, sub: string, victim: Model?, bones: { strin
 	end
 	line(title, 12, 44, Color3.new(1, 1, 1), Enum.Font.FredokaOne)
 	line(sub, 58, 26, T.GOLD, Enum.Font.GothamBold)
-	-- the hits per body part, most first
-	local hits = {}
-	local total = 0
-	if log then
-		for name, e in log do
-			local id = SledBones.partOf(name)
-			local p = id and SledBones.byId[id]
-			table.insert(hits, { label = if p then p.label else name, n = e.n })
-			total += e.n
-		end
-	end
-	table.sort(hits, function(a, b)
-		return a.n > b.n
-	end)
-	if #hits > 0 then
-		local parts = {}
-		for i = 1, math.min(4, #hits) do
-			table.insert(parts, hits[i].label .. " \u{00D7}" .. hits[i].n)
-		end
-		line("\u{1F44A} " .. total .. " HITS: " .. table.concat(parts, " \u{00B7} "), 96, 24, Color3.fromRGB(255, 120, 120), Enum.Font.GothamBold)
-	end
 	local list = {}
 	for i = 1, math.min(5, #bones) do
 		table.insert(list, bones[i])
 	end
-	local b = line("\u{1F9B4} " .. table.concat(list, " \u{00B7} ") .. (if #bones > 5 then " \u{00B7} +" .. (#bones - 5) else ""), if #hits > 0 then 128 else 96, 22, Color3.fromRGB(200, 205, 215), Enum.Font.Gotham)
+	local b = line("\u{1F9B4} " .. table.concat(list, " \u{00B7} ") .. (if #bones > 5 then " \u{00B7} +" .. (#bones - 5) else ""), 96, 44, Color3.fromRGB(200, 205, 215), Enum.Font.Gotham)
 	b.TextWrapped = true
 	f.Parent = gui
 	TweenService:Create(f, TweenInfo.new(0.28, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 1, -140) }):Play()

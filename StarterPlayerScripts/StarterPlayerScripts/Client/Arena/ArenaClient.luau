@@ -272,7 +272,7 @@ local function onHit(d: { [string]: any })
 	end
 	-- (2 Dec: the KO card shows every spot you hit, or were hit, and how often)
 	if not d.b and not d.parry and vic and vic:IsA("Model") and (att == me or vic == me) then
-		ArenaFx.noteHit(vic, pos)
+		ArenaFx.noteHit(vic, pos, if heavy >= 1 then 2 else 1)
 	end
 	local dir = if typeof(d.d) == "Vector3" then d.d else Vector3.new(0, 0, -1)
 	local vroot = rootOf(vic)
@@ -454,6 +454,9 @@ function ArenaClient.start()
 		if me ~= nil and (a.a == me or a.v == me) then
 			ArenaAnim.hitStop(a.a, "Slam")
 			ArenaAnim.hitStop(a.v, "Slam")
+			if typeof(a.v) == "Instance" and (a.v :: Instance):IsA("Model") then
+				ArenaFx.noteSlam(a.v :: Model) -- (the KO card shows the smashed back)
+			end
 		end
 		if a.pl and not a.small then
 			ArenaHud.toast(string.upper(tostring(a.an or "")) .. " SLAMMED " .. string.upper(tostring(a.vn or "")) .. "!", if a.ko then "FF3B3B" else "FFC83D")
