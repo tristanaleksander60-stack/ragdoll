@@ -1774,8 +1774,9 @@ function ArenaHud.build(): ScreenGui
 		toastList.Size = UDim2.fromOffset(300, 200)
 		local grid = menu:FindFirstChildOfClass("UIGridLayout")
 		if grid then
-			grid.FillDirectionMaxCells = 1
-			grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			-- (2 Dec, owner: "not in one long line, 3 and 3 like on the computer") two columns, three rows, SETTINGS in it
+			grid.FillDirectionMaxCells = 2
+			grid.HorizontalAlignment = Enum.HorizontalAlignment.Left
 		end
 		-- (2 Dec playtest: the column ran down to 0.82 of the screen, under the ROOKIE pill and into the stick's corner)
 		MENU_IN = UDim2.fromScale(0.09, 0.12)
@@ -1811,22 +1812,22 @@ function ArenaHud.build(): ScreenGui
 			stBack.Size = UDim2.fromScale(0.27, 0.03)
 			rankPill.Position = UDim2.fromScale(0.03, 0.795)
 			rankPill.Size = UDim2.fromScale(0.27, 0.05)
-			-- the left menu: one column of five (SETTINGS is the gear top right), bigger tiles, clear of the stick
-			local cell = math.floor(H * 0.1)
-			local gap = math.floor(H * 0.022)
+			-- the left menu: 2 x 3 like the computer's (owner 2 Dec), SETTINGS as its sixth tile (the gear top right is
+			-- off), from 0.12 down to about 0.68 of the screen: clear of the ROOKIE pill and the stick's corner
+			local cell = math.floor(H * 0.15)
+			local gapX = math.floor(H * 0.03)
+			local gapY = math.floor(H * 0.045)
 			if grid then
 				grid.CellSize = UDim2.fromOffset(cell, cell)
-				grid.CellPadding = UDim2.fromOffset(0, gap)
+				grid.CellPadding = UDim2.fromOffset(gapX, gapY)
 			end
-			menu.Size = UDim2.fromOffset(cell, 5 * cell + 4 * gap)
+			menu.Size = UDim2.fromOffset(2 * cell + gapX, 3 * cell + 2 * gapY)
 			local set = menu:FindFirstChild("SETTINGS") :: GuiObject?
 			if set then
-				set.Visible = false
+				set.Visible = true
 			end
 			if gear then
-				local gs = math.floor(H * 0.1)
-				gear.Size = UDim2.fromOffset(gs, gs)
-				gear.Visible = not inLesson and not squared
+				gear.Visible = false
 			end
 			-- the fight cluster
 			for label, p in PAD do

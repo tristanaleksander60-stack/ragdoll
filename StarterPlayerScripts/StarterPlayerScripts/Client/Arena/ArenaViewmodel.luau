@@ -304,6 +304,110 @@ local MOVE_CAM: { [string]: { yaw: number, pitch: number, roll: number, push: nu
 -- The spring is near critically damped (k 220, d 24): a kick of v deg/s peaks at about v / 40 deg.
 local PEAK = 40
 
+-- PUNCH ON THE FACE (2 Dec, owner: "in first person you must see your punch actually hit the other one's face"): the
+-- arms alone stop about 3 studs out, a fighter in reach stands up to 6 away. When a punch (or the HEAVY) starts with a
+-- fighter in front, the striking fist is carried the rest of the way to their face over the move's active frames and
+-- comes back with the recovery: the copy's shoulder joint is moved toward the head (the upper arm is never drawn, so
+-- the forearm and glove simply fly further). The fist that is further forward is the striking one.
+local REACH_MOVES = { Punch1 = true, Punch2 = true, Punch3 = true, Heavy = true }
+local reach: { head: BasePart, t0: number, peak: number, t1: number }? = nil
+local reachOff: { [Motor6D]: Vector3 } = {}
+
+local function faceInFront(range: number): BasePart?
+	local c = player.Character
+	local cam = workspace.CurrentCamera
+	if not c or not cam then
+		return nil
+	end
+	local eye = cam.CFrame.Position
+	local look = cam.CFrame.LookVector
+	local best: BasePart?, bestD = nil, math.huge
+	local function consider(m: Instance)
+		if m == c or not m:IsA("Model") or m:GetAttribute("Out") == true then
+			return
+		end
+		local h = m:FindFirstChild("Head")
+		if not h or not h:IsA("BasePart") then
+			return
+		end
+		local to = h.Position - eye
+		local d = to.Magnitude
+		if d < range and d > 0.5 and to.Unit:Dot(look) > math.cos(math.rad(40)) and d < bestD then
+			best, bestD = h, d
+		end
+	end
+	local bots = workspace:FindFirstChild("ArenaBots")
+	if bots then
+		for _, m in bots:GetChildren() do
+			consider(m)
+		end
+	end
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			consider(p.Character)
+		end
+	end
+	return best
+end
+
+local function applyReach(tNow: number)
+	-- the shoulders back as the real body has them (step copied the Transforms just before this)
+	table.clear(reachOff)
+	local r = reach
+	if not r then
+		return
+	end
+	if tNow >= r.t1 or not r.head.Parent then
+		reach = nil
+		return
+	end
+	if tNow <= r.t0 then
+		return
+	end
+	-- 0 -> 1 by the peak (the active frames), back to 0 by the end
+	local k = if tNow < r.peak then (tNow - r.t0) / math.max(0.01, r.peak - r.t0) else 1 - (tNow - r.peak) / math.max(0.01, r.t1 - r.peak)
+	k = math.clamp(k, 0, 1)
+	k = k * k * (3 - 2 * k)
+	local m = vm
+	if not m then
+		return
+	end
+	local face = r.head.Position - Vector3.new(0, r.head.Size.Y * 0.1, 0)
+	-- where each copied hand is this frame, from the real body (always posed) put into the copy's root: no reading of
+	-- the copy's own solved parts, so nothing lags a frame or feeds back
+	local c = player.Character
+	local realRoot = c and c:FindFirstChild("HumanoidRootPart")
+	local copyRoot = vmRoot
+	if not c or not realRoot or not realRoot:IsA("BasePart") or not copyRoot then
+		return
+	end
+	-- the striking hand: the one nearer the face
+	local bestJ: Motor6D?, bestPos: Vector3?, bestD = nil, nil, math.huge
+	for _, side in { "Right", "Left" } do
+		local hand = c:FindFirstChild(side .. "Hand")
+		local j = m:FindFirstChild(side .. "Shoulder", true)
+		if hand and hand:IsA("BasePart") and j and j:IsA("Motor6D") then
+			local at = (copyRoot.CFrame * realRoot.CFrame:ToObjectSpace(hand.CFrame)).Position
+			local d = (at - face).Magnitude
+			if d < bestD then
+				bestJ, bestPos, bestD = j, at, d
+			end
+		end
+	end
+	local j, handAt = bestJ, bestPos
+	if not j or not handAt or not j.Part0 then
+		return
+	end
+	local want = (face - handAt)
+	if want.Magnitude > 5 then
+		want = want.Unit * 5
+	end
+	local frame = (j.Part0 :: BasePart).CFrame * j.C0
+	local local_ = frame:VectorToObjectSpace(want * k)
+	j.Transform = CFrame.new(local_) * j.Transform
+	reachOff[j] = want * k
+end
+
 -- Your own strike starts (ArenaHud, the same frame as ArenaAnim.play): a small wind-up, then the throw timed to land
 -- with the move's active frames. First person only; nothing on screen in third person changes.
 function ArenaViewmodel.swing(move: string, startup: number)
@@ -311,6 +415,14 @@ function ArenaViewmodel.swing(move: string, startup: number)
 	local p = MOVE_CAM[move]
 	if not p or not c or not firstPerson(c) then
 		return
+	end
+	if REACH_MOVES[move] then
+		local mv = T.MOVES[move]
+		local head = faceInFront((if mv then mv.range else 5.5) + 2)
+		if head and mv then
+			local t = os.clock()
+			reach = { head = head, t0 = t + startup * 0.4, peak = t + startup + mv.active * 0.5, t1 = t + startup + mv.active + mv.recovery * 0.8 }
+		end
 	end
 	local s = scale()
 	if s <= 0 then
@@ -427,6 +539,7 @@ local function step()
 			p.copy.Transform = real.Transform
 		end
 	end
+	applyReach(tNow)
 	syncPhone(c)
 end
 
