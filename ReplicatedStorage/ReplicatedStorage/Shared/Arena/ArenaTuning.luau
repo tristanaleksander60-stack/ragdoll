@@ -82,8 +82,16 @@ T.AIM = table.freeze({
 	behind = table.freeze({ pc = 0, pad = 0, phone = 6 }),
 	smooth = 0.08,
 	sticky = 2,
-	track = table.freeze({ pc = 1, pad = 1.6, phone = 2.2 }),
-	trackMax = table.freeze({ pc = 0.6, pad = 1, phone = 1.4 }),
+	-- (2 Dec, owner: "do aim assist like the big games, per device") the shooters' model (Halo, CoD, Apex, Fortnite):
+	-- a MOUSE gets no camera help (pc track 0; only the small per-strike correction above), a PAD gets SLOWDOWN
+	-- (`slow`: that share of your own turning is held back while the target is within `slowArc` degrees of the
+	-- middle, so the view does not slide off it) and ROTATIONAL assist only while you or the target move
+	-- (`trackMoving`), and TOUCH gets the most: slowdown plus rotational assist all the time. Was pc track 1 / max 0.6.
+	track = table.freeze({ pc = 0, pad = 1.6, phone = 2.2 }),
+	trackMax = table.freeze({ pc = 0, pad = 1, phone = 1.4 }),
+	slow = table.freeze({ pc = 0, pad = 0.4, phone = 0.3 }),
+	slowArc = 9,
+	trackMoving = table.freeze({ pc = true, pad = true, phone = false }),
 	deadzone = 3,
 	boost = 1.3,
 	boostTime = 0.2,

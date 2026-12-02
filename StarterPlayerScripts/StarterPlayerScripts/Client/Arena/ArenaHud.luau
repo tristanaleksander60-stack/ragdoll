@@ -2281,12 +2281,14 @@ end
 -- faster than AIM.trackMax, nothing inside AIM.deadzone, stronger for a moment after a press. The target is kept
 -- while it stays valid (a little more range and arc than picking it), so it never flicks between two fighters; a
 -- wall between you drops it (aimable's line check). Your own camera input still turns freely on top.
+local lastYaw: number? = nil -- (SLOWDOWN) the view's yaw as this left it last frame
 local function aimTrack(dt: number)
 	local cam = workspace.CurrentCamera
 	local c = character()
 	local root = rootPart()
 	if not cam or not c or not root or not squared or isOut() or ArenaHud.camRecording then
 		trackTarget = nil
+		lastYaw = nil
 		return
 	end
 	local head = c:FindFirstChild("Head")
@@ -2310,25 +2312,50 @@ local function aimTrack(dt: number)
 		end
 	end
 	local tr = trackTarget and trackTarget:FindFirstChild("HumanoidRootPart")
+	local function yawOf(cf: CFrame): number
+		local lv = cf.LookVector
+		return math.atan2(-lv.X, -lv.Z)
+	end
 	if not tr or not tr:IsA("BasePart") then
+		lastYaw = yawOf(cam.CFrame)
 		return
 	end
 	local to = tr.Position - cam.CFrame.Position
 	local flatTo = Vector3.new(to.X, 0, to.Z)
 	if flatTo.Magnitude < 0.5 then
+		lastYaw = yawOf(cam.CFrame)
 		return
 	end
 	flatTo = flatTo.Unit
 	local err = math.atan2(look:Cross(flatTo).Y, look:Dot(flatTo))
-	if math.abs(err) < math.rad((T.AIM :: any).deadzone) then
+	local d = device()
+	local A = T.AIM :: any
+	-- SLOWDOWN: near the target, part of this frame's own turning is held back
+	local slow = (A.slow and A.slow[d]) or 0
+	if slow > 0 and lastYaw and math.abs(err) < math.rad(A.slowArc or 9) then
+		local dy = yawOf(cam.CFrame) - (lastYaw :: number)
+		dy = (dy + math.pi) % (2 * math.pi) - math.pi
+		local cf0 = cam.CFrame
+		cam.CFrame = CFrame.new(cf0.Position) * CFrame.Angles(0, -dy * slow, 0) * (cf0 - cf0.Position)
+	end
+	lastYaw = yawOf(cam.CFrame)
+	if math.abs(err) < math.rad(A.deadzone) then
 		return
 	end
-	local d = device()
+	-- ROTATIONAL assist: on a pad only while you or the target move (touch always; a mouse never: track 0)
+	if A.trackMoving and A.trackMoving[d] then
+		local h = humanoid()
+		local moving = (h and h.MoveDirection.Magnitude > 0.1) or tr.AssemblyLinearVelocity.Magnitude > 2
+		if not moving then
+			return
+		end
+	end
 	local rate = ((T.AIM :: any).track[d] or (T.AIM :: any).track.pc) * (if os.clock() < boostUntil then (T.AIM :: any).boost else 1)
 	local maxStep = ((T.AIM :: any).trackMax[d] or (T.AIM :: any).trackMax.pc) * dt
 	local turn = math.clamp(err * (1 - math.exp(-dt * rate)), -maxStep, maxStep)
 	local cf = cam.CFrame
 	cam.CFrame = CFrame.new(cf.Position) * CFrame.Angles(0, turn, 0) * (cf - cf.Position)
+	lastYaw = yawOf(cam.CFrame)
 end
 
 
