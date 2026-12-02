@@ -36,6 +36,16 @@ T.MOVES = table.freeze({
 	Grab = { startup = 0.18, active = 0.12, recovery = 0.5, range = 4, damage = 10, stamina = 2, hitstun = 0, kb = 0, up = 0, out = 18, outUp = 8, spin = 2, bones = { 2, 4 }, label = "THROW", cd = 5 },
 	Taunt = { startup = 0.2, active = 0, recovery = 0.9, range = 0, damage = 0, stamina = 0, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 0, 0 }, label = "TAUNT", cd = 4 },
 } :: { [string]: Move })
+-- STYLE SPECIALS (2 Dec, owner: "everything in the shop must really work"): the style's HEAVY (G) is its special, each
+-- one its own hit (it used to be HAYMAKER under five names). x on the Heavy's damage, knockback, lift and stun;
+-- guardBreak = goes through a block; word/color = the big word over the hit for everyone.
+T.SPECIALS = table.freeze({
+	HAYMAKER = { dmg = 1, kb = 1, up = 1, stun = 1, word = "HAYMAKER!", color = "FFC83D" },
+	UPPERCUT = { dmg = 1.1, kb = 0.45, up = 4.5, stun = 1.2, word = "UPPERCUT!", color = "FF5A3C" }, -- (Boxer: a launch straight up)
+	["SPIN KICK"] = { dmg = 1.05, kb = 1.7, up = 1.4, stun = 1, word = "SPIN KICK!", color = "4FE3FF" }, -- (Kicker: sent flying)
+	HEADBUTT = { dmg = 1.2, kb = 0.6, up = 0.5, stun = 2.4, word = "HEADBUTT!", color = "FF3B3B" }, -- (Bruiser: a long daze)
+	["PALM STRIKE"] = { dmg = 0.95, kb = 2.1, up = 1.2, stun = 1, word = "PALM STRIKE!", color = "C9B8FF", guardBreak = true }, -- (Ghost)
+})
 -- The bones a KO breaks by the last hit (spec 4.2), parts of Shared/Sled/SledBones.
 T.BONE_PARTS = table.freeze({
 	Punch1 = { "Head" }, Punch2 = { "Head" }, Punch3 = { "Head" },

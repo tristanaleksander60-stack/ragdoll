@@ -1414,6 +1414,13 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 	local dmg = m.damage
 	local stun = m.hitstun
 	local parried = false
+	-- (STYLE SPECIALS) the Heavy is the style's special (ArenaTuning.SPECIALS)
+	local sp = if move == "Heavy" then ((T :: any).SPECIALS[att.mods.special or "HAYMAKER"] or (T :: any).SPECIALS.HAYMAKER) else nil
+	if blocked and sp and sp.guardBreak then
+		blocked = false
+		stun = math.max(stun, T.GUARD_BREAK_STUN)
+		pop(vic.root.Position + Vector3.new(0, 3, 0), "GUARD BREAK!", "FF3B3B")
+	end
 	if blocked then
 		if (isPunch or move == "Elbow") and t - vic.blockAt <= T.PARRY_WINDOW + T.PARRY_SLACK then
 			parried = true
@@ -1463,6 +1470,11 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 		att.perfectUntil = 0
 		dmg *= T.PERFECT_MULT
 		pop(vic.root.Position + Vector3.new(0, 4.2, 0), "PUNISHED!", "4FE3FF")
+	end
+	if sp and not blocked then
+		dmg *= sp.dmg
+		stun *= sp.stun
+		pop(vic.root.Position + Vector3.new(0, 5.2, 0), sp.word, sp.color)
 	end
 	-- COUNTER!: caught in the wind-up of their own move
 	local counter = not blocked and t < vic.windUntil
@@ -1553,8 +1565,8 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 		pop(vic.root.Position + Vector3.new(0, 4, 0), "KNOCKED DOWN!", "FFC83D")
 		knockOut(att, vic, move, dir, true)
 	else
-		local kb = (if blocked then m.kb * 0.4 else m.kb) * knockMult
-		knock(vic, dir * kb + Vector3.new(0, if blocked then 0 else m.up, 0), stun)
+		local kb = (if blocked then m.kb * 0.4 else m.kb) * knockMult * (if sp and not blocked then sp.kb else 1)
+		knock(vic, dir * kb + Vector3.new(0, if blocked then 0 else m.up * (if sp then sp.up else 1), 0), stun)
 		-- WALL BOUNCE: a hard hit that sends the body into a wall right behind it
 		if not blocked and kb >= T.WALL_MIN_KB then
 			local rp = RaycastParams.new()

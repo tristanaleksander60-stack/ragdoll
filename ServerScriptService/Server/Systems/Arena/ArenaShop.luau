@@ -487,10 +487,10 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 	-- ONE LIFE: the item goes on the body you have now (or your next one if you have none); a prop on the hands
 	-- so everyone sees it; it ends with that body
 	local pendingLife: { [Player]: any } = {}
-	local function prop(c: Model, name: string, size: Vector3, color: Color3, mat: Enum.Material, handName: string, off: CFrame, shape: Enum.PartType?)
+	local function prop(c: Model, name: string, size: Vector3, color: Color3, mat: Enum.Material, handName: string, off: CFrame, shape: Enum.PartType?): Part?
 		local hand = c:FindFirstChild(handName)
 		if not hand or not hand:IsA("BasePart") then
-			return
+			return nil
 		end
 		local p = Instance.new("Part")
 		p.Name = "OneLife_" .. name
@@ -510,6 +510,7 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 		w.Part1 = p
 		w.Parent = p
 		p.Parent = c
+		return p
 	end
 	local function applyLife(player: Player, item: any): boolean
 		local f = ArenaCombat.ofPlayer(player)
@@ -519,13 +520,31 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 		f.oneLife = item
 		f.model:SetAttribute("OneLife", item.key)
 		local c = f.model
+		-- (2 Dec, owner: "everything in the shop must look great in game") BRASS KNUCKLES: a gold bar with four rings over
+		-- each fist and a warm glow; THE BAT: a knob, a red-taped handle and a fat barrel with a rounded end
+		local Y90 = CFrame.Angles(0, 0, math.rad(90))
+		local gold = Color3.fromHex("FFC83D")
 		if item.key == "Knuckles" then
 			for _, h in { "RightHand", "LeftHand" } do
-				prop(c, "Knuckles", Vector3.new(1.05, 0.32, 0.3), Color3.fromHex("FFC83D"), Enum.Material.Metal, h, CFrame.new(0, -0.25, -0.5))
+				local bar = prop(c, "Knuckles", Vector3.new(1.0, 0.2, 0.26), gold, Enum.Material.Foil, h, CFrame.new(0, -0.12, -0.52))
+				for k = -1.5, 1.5 do
+					prop(c, "KnuckleRing", Vector3.new(0.3, 0.3, 0.3), gold, Enum.Material.Foil, h, CFrame.new(k * 0.25, -0.32, -0.6), Enum.PartType.Ball)
+				end
+				if bar then
+					local glow = Instance.new("PointLight")
+					glow.Color = gold
+					glow.Range = 5
+					glow.Brightness = 1.2
+					glow.Parent = bar
+				end
 			end
 		elseif item.key == "Bat" then
-			prop(c, "Bat", Vector3.new(3.8, 0.5, 0.5), Color3.fromHex("B5793F"), Enum.Material.Wood, "RightHand", CFrame.new(0, -1.9, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
-			prop(c, "BatGrip", Vector3.new(0.9, 0.42, 0.42), Color3.fromHex("C0392B"), Enum.Material.Fabric, "RightHand", CFrame.new(0, -0.35, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+			prop(c, "BatKnob", Vector3.new(0.5, 0.5, 0.5), Color3.fromHex("8A5A2B"), Enum.Material.Wood, "RightHand", CFrame.new(0, 0.38, 0), Enum.PartType.Ball)
+			prop(c, "BatGrip", Vector3.new(1.5, 0.36, 0.36), Color3.fromHex("C0392B"), Enum.Material.Fabric, "RightHand", CFrame.new(0, -0.4, 0) * Y90, Enum.PartType.Cylinder)
+			prop(c, "BatNeck", Vector3.new(0.6, 0.44, 0.44), Color3.fromHex("C08848"), Enum.Material.Wood, "RightHand", CFrame.new(0, -1.35, 0) * Y90, Enum.PartType.Cylinder)
+			prop(c, "Bat", Vector3.new(2.3, 0.66, 0.66), Color3.fromHex("C08848"), Enum.Material.Wood, "RightHand", CFrame.new(0, -2.6, 0) * Y90, Enum.PartType.Cylinder)
+			prop(c, "BatEnd", Vector3.new(0.66, 0.66, 0.66), Color3.fromHex("C08848"), Enum.Material.Wood, "RightHand", CFrame.new(0, -3.75, 0), Enum.PartType.Ball)
+			prop(c, "BatBand", Vector3.new(0.12, 0.68, 0.68), Color3.fromHex("1E1E24"), Enum.Material.SmoothPlastic, "RightHand", CFrame.new(0, -1.75, 0) * Y90, Enum.PartType.Cylinder)
 		end
 		ArenaCombat.send(player, "Toast", { text = item.name .. " ON \u{00B7} THIS LIFE" .. (if f.pit then " (NOT IN THE PIT)" else ""), color = "FFC83D", big = true })
 		return true

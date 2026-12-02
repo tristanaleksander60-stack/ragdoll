@@ -71,6 +71,9 @@ local blocking = false
 local blockPressedAt = 0
 local running = false
 local firstPerson = false
+-- (2 Dec, STYLE SPECIALS) the HEAVY button and key list say your style's special
+local heavyBtn: TextButton? = nil
+local specialName = "HAYMAKER"
 -- (2 Dec, owner: "first person is ONLY possible with the fists up") lowering the fists goes back to third person
 -- (and the zoom cannot reach first person then); raising them again returns to first person if you were in it
 local wantFirst = false
@@ -1269,6 +1272,9 @@ local function buildFightPad()
 	for i, mv in { { "HEAVY", "Heavy", Color3.fromRGB(160, 60, 60) }, { "GRAB", "Grab", Color3.fromRGB(150, 90, 30) }, { "DROP KICK", "DropKick", Color3.fromRGB(70, 74, 86) }, { "TAUNT", "Taunt", Color3.fromRGB(110, 90, 30) } } do
 		local b = button(more, mv[1] :: string, 56, mv[3] :: Color3)
 		b.Position = UDim2.fromOffset(((i - 1) % 2) * 62 + 31, math.floor((i - 1) / 2) * 62 + 31)
+		if mv[2] == "Heavy" then
+			heavyBtn = b -- (its label names your style's special, ArenaHud.setProfile)
+		end
 		cdVeil(b, mv[2] :: string)
 		b.MouseButton1Down:Connect(function()
 			doAttack(mv[2] :: string)
@@ -1480,12 +1486,12 @@ function renderControls()
 		keyItem(a, 3, "RMB", "BLOCK / TAP PARRY")
 		local b = keyRow(p, 2)
 		keyItem(b, 1, "SPACE", "DODGE")
-		keyItem(b, 2, "G", "HEAVY")
+		keyItem(b, 2, "G", specialName)
 		keyItem(b, 3, "H", "CONTROLS")
 		return
 	end
 	local rows = {
-		{ { "1", if squared then "FISTS AWAY" else "FISTS UP" }, { "V", if firstPerson then "THIRD PERSON" else "FIRST PERSON" }, { "G", "HEAVY" }, { "J", "BONE CAM" }, { "K", "HIDE UI" }, { "H", "CONTROLS" } },
+		{ { "1", if squared then "FISTS AWAY" else "FISTS UP" }, { "V", if firstPerson then "THIRD PERSON" else "FIRST PERSON" }, { "G", specialName }, { "J", "BONE CAM" }, { "K", "HIDE UI" }, { "H", "CONTROLS" } },
 		{ { "LMB", "PUNCH" }, { "RMB", "BLOCK / TAP PARRY" }, { "SPACE", "DODGE" }, { "E", "KICK" }, { "Q", "SLAM" } },
 		{ { "R", "ELBOW" }, { "X", "GRAB" }, { "SHIFT", "RUN" }, { "F", "DROP KICK" }, { "T", "TAUNT" } },
 		{ { "M", "SHOP" }, { "B", "BAG" }, { "N", "DAILY" }, { "P", "PARTY" }, { "U", "THE PIT" }, { "L", "SETTINGS" } },
@@ -2017,6 +2023,13 @@ function ArenaHud.setGoal(g: { [string]: any })
 end
 
 function ArenaHud.setProfile(p: { [string]: any })
+	local st = T.SHOP_BY_ID[tostring(p.style or "Street")]
+	specialName = if st and st.special then tostring(st.special) else "HAYMAKER"
+	local hb = heavyBtn
+	local hl = hb and hb:FindFirstChild("Label")
+	if hl and hl:IsA("TextLabel") then
+		hl.Text = specialName
+	end
 	firstFight = p.lesson == true and p.firstKo == false
 	level = tonumber(p.level) or level
 	rank = tostring(p.rank or rank)
