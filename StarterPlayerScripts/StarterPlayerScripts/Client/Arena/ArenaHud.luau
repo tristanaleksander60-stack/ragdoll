@@ -1779,7 +1779,9 @@ function ArenaHud.build(): ScreenGui
 			grid.HorizontalAlignment = Enum.HorizontalAlignment.Left
 		end
 		-- (2 Dec playtest: the column ran down to 0.82 of the screen, under the ROOKIE pill and into the stick's corner)
-		MENU_IN = UDim2.fromScale(0.09, 0.12)
+		-- (2 Dec, owner: "move the menus further left so they take less of the screen") the HUD already sits inside the
+		-- device's safe area (DeviceSafeInsets), so the grid goes right to its left edge
+		MENU_IN = UDim2.fromScale(0.008, 0.12)
 		MENU_OUT = UDim2.new(0, -200, 0.12, 0)
 		menu.Position = MENU_IN
 		-- (2 Dec, owner: "all controls on phone/tablet further right, off the middle of the screen") the whole fight
@@ -1814,8 +1816,8 @@ function ArenaHud.build(): ScreenGui
 			rankPill.Size = UDim2.fromScale(0.27, 0.05)
 			-- the left menu: 2 x 3 like the computer's (owner 2 Dec), SETTINGS as its sixth tile (the gear top right is
 			-- off), from 0.12 down to about 0.68 of the screen: clear of the ROOKIE pill and the stick's corner
-			local cell = math.floor(H * 0.15)
-			local gapX = math.floor(H * 0.03)
+			local cell = math.floor(H * 0.135)
+			local gapX = math.floor(H * 0.02)
 			local gapY = math.floor(H * 0.045)
 			if grid then
 				grid.CellSize = UDim2.fromOffset(cell, cell)
