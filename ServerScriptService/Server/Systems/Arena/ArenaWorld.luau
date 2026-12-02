@@ -341,6 +341,10 @@ end
 
 local ROAD_Y = 0 -- the asphalt top; sidewalks and the plaza sit CURB higher
 local CURB = 0.6
+-- (2 Dec slam fix) every walkable ground piece reaches this far DOWN under its top: a slammed ragdoll is driven into
+-- the ground at SLAM_DOWN studs/s, and the old 0.2-0.6 stud plates let its limbs pass through onto the snow floor
+-- below ("half under the ground" until the get-up). The tops are unchanged; only the hidden depth grows.
+local DEEP = 4
 local ASPHALT = Color3.fromRGB(46, 48, 54)
 local WALK = Color3.fromRGB(176, 178, 182)
 local SNOW = Color3.fromRGB(236, 241, 248)
@@ -462,7 +466,7 @@ local function street(m: Instance, a: Vector3, b: Vector3, w: number, side: numb
 	local dir = d.Unit
 	local mid = (a + b) / 2
 	local cf = CFrame.lookAt(Vector3.new(mid.X, ROAD_Y, mid.Z), Vector3.new(mid.X, ROAD_Y, mid.Z) + dir)
-	part(m, "Street", Vector3.new(w, 1, len), cf * CFrame.new(0, -0.5, 0), ASPHALT, Enum.Material.Asphalt)
+	part(m, "Street", Vector3.new(w, DEEP, len), cf * CFrame.new(0, -DEEP / 2, 0), ASPHALT, Enum.Material.Asphalt)
 	-- the open spans along the street (distance from the middle along `dir`) between the crossings
 	local holes = {}
 	for _, c in cuts or {} do
@@ -494,8 +498,8 @@ local function street(m: Instance, a: Vector3, b: Vector3, w: number, side: numb
 	for _, s in { -1, 1 } do
 		run("EdgeLine", 0.3, 0.06, s * (w / 2 - 1.6), 0.03, WHITE, Enum.Material.SmoothPlastic, false)
 		-- the curb and the sidewalk
-		run("Curb", 0.6, CURB, s * (w / 2 + 0.3), CURB / 2, Color3.fromRGB(150, 152, 156), Enum.Material.Concrete)
-		run("Sidewalk", side - 0.6, CURB, s * (w / 2 + 0.6 + (side - 0.6) / 2), CURB / 2, WALK, Enum.Material.Pavement)
+		run("Curb", 0.6, CURB + DEEP, s * (w / 2 + 0.3), (CURB - DEEP) / 2, Color3.fromRGB(150, 152, 156), Enum.Material.Concrete)
+		run("Sidewalk", side - 0.6, CURB + DEEP, s * (w / 2 + 0.6 + (side - 0.6) / 2), (CURB - DEEP) / 2, WALK, Enum.Material.Pavement)
 		-- slush in the gutter: the soft grey line where the road meets the curb
 		for _, sp in spans do
 			local slush = part(m, "Slush", Vector3.new(1.3, 0.08, sp[2] - sp[1]), cf * CFrame.new(s * (w / 2 - 0.65), 0.04, -(sp[1] + sp[2]) / 2), Color3.fromRGB(196, 202, 210), Enum.Material.Snow, false)
@@ -582,7 +586,7 @@ local function buildCity(m: Model)
 		plate.CanTouch = false
 	end
 	base:SetAttribute("Floor", true)
-	slab(m, "Plaza", -60, -60, 60, 60, ROAD_Y + CURB, CURB, Color3.fromRGB(168, 170, 176), Enum.Material.Pavement)
+	slab(m, "Plaza", -60, -60, 60, 60, ROAD_Y + CURB, CURB + DEEP, Color3.fromRGB(168, 170, 176), Enum.Material.Pavement)
 	-- streets: N and S streets across the map, W and E avenues, the school street
 	-- (the E-W streets keep their sidewalks through the corners; the avenues' stop at the E-W sidewalks' outer edge)
 	local function xs(z: number): { Vector3 }
@@ -597,7 +601,7 @@ local function buildCity(m: Model)
 	-- the intersections: clean asphalt squares over the crossing curbs, crosswalks on all four sides
 	for _, x in { -92, 92 } do
 		for _, z in { -230, -92, 92 } do
-			part(m, "Intersection", Vector3.new(40, 1.06, 40), CFrame.new(x, ROAD_Y - 0.47, z), ASPHALT, Enum.Material.Asphalt)
+			part(m, "Intersection", Vector3.new(40, DEEP + 0.06, 40), CFrame.new(x, ROAD_Y + 0.06 - (DEEP + 0.06) / 2, z), ASPHALT, Enum.Material.Asphalt)
 			crosswalk(m, Vector3.new(x, 0, z - 24), Vector3.new(1, 0, 0), 40)
 			crosswalk(m, Vector3.new(x, 0, z + 24), Vector3.new(1, 0, 0), 40)
 			crosswalk(m, Vector3.new(x - 24, 0, z), Vector3.new(0, 0, 1), 40)
@@ -692,7 +696,7 @@ local function buildCity(m: Model)
 
 	------------------------------------------------------------------ the park and basketball court (south block)
 	local pc = Vector3.new(0, CURB, 190)
-	slab(m, "ParkGround", -62, 124, 62, 262, CURB + 0.02, 0.4, Color3.fromRGB(222, 228, 236), Enum.Material.Snow)
+	slab(m, "ParkGround", -62, 124, 62, 262, CURB + 0.02, CURB + 0.02 + DEEP, Color3.fromRGB(222, 228, 236), Enum.Material.Snow)
 	slab(m, "BallCourt", -26, 150, 26, 230, CURB + 0.08, 0.2, Color3.fromRGB(70, 104, 150), Enum.Material.Concrete)
 	slab(m, "BallKey", -8, 150, 8, 168, CURB + 0.1, 0.05, Color3.fromRGB(180, 64, 52), Enum.Material.SmoothPlastic, false)
 	slab(m, "BallKey", -8, 212, 8, 230, CURB + 0.1, 0.05, Color3.fromRGB(180, 64, 52), Enum.Material.SmoothPlastic, false)
