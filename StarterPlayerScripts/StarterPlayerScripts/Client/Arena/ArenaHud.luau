@@ -425,7 +425,14 @@ local renderControls: () -> () = function() end
 local phoneLayout: (() -> ())? = nil
 local gear: TextButton? = nil -- (phones: SETTINGS as a gear top right)
 
+-- (2 Dec, owner) the first FISTS UP (outside the lesson, once a visit) goes to first person by itself, whatever
+-- raised the fists: the 1 key / FISTS button, a right-click block, a punch or any move, or being hit (owner 2 Dec:
+-- "right-click gives fists up, so that must go to first person too")
+local autoFirstPerson: () -> () = function() end
+local autoFirstDone = false
+
 local function setSquaredLocal(on: boolean)
+	local was = squared
 	squared = on
 	predictedAt = os.clock()
 	ArenaAnim.localSquared = on
@@ -455,6 +462,10 @@ local function setSquaredLocal(on: boolean)
 	end
 	fistsBtn.BackgroundColor3 = if on then T.RED else Color3.fromRGB(60, 64, 74)
 	renderControls()
+	if on and not was and not inLesson and not autoFirstDone then
+		autoFirstDone = true
+		task.defer(autoFirstPerson) -- (deferred: it is set further down, after toggleView)
+	end
 end
 
 function ArenaHud.isSquared(): boolean
@@ -782,19 +793,12 @@ local function setBlock(on: boolean)
 	end
 end
 
--- (2 Dec, owner) the first FISTS UP (outside the lesson, once a visit) goes to first person by itself
-local autoFirstPerson: () -> () = function() end
-local autoFirstDone = false
 local function toggleFists()
 	-- (in the lesson: only FISTS UP in step 1, never down)
 	if isOut() or (inLesson and (not lessonAllows("Fists") or squared)) then
 		return
 	end
 	setSquaredLocal(not squared)
-	if squared and not inLesson and not autoFirstDone then
-		autoFirstDone = true
-		autoFirstPerson()
-	end
 	ArenaHud.ask("Fists", nil)
 end
 
