@@ -481,6 +481,7 @@ local function setSquaredLocal(on: boolean)
 	end
 	fistsBtn.BackgroundColor3 = if on then T.RED else Color3.fromRGB(60, 64, 74)
 	renderControls()
+	pcall(paintChip) -- (the next-goal bar hides with the fists up)
 	if not inLesson and toggleViewRef then
 		local tv = toggleViewRef
 		if not on and was and firstPerson then
@@ -1873,7 +1874,8 @@ paintChip = function()
 		k, color = math.clamp(have / need, 0, 1), T.GOLD
 	end
 	-- (2 Dec, owner: "only the tutorial text in the tutorial, not the next goal") hidden for the whole lesson
-	chip.Visible = text ~= nil and not inLesson
+	-- (2 Dec, owner: "the next goal only shows when your fists are not up")
+	chip.Visible = text ~= nil and not inLesson and not squared
 	if text then
 		if label.Text ~= text then
 			label.Text = text

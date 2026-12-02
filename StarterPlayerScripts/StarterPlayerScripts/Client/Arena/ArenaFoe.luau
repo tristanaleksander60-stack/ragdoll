@@ -105,6 +105,10 @@ function ArenaFoe.hit(att: Model?, vic: Model?, blocked: boolean)
 			local t = os.clock()
 			combo = if t - lastLanded <= COMBO_GAP then combo + 1 else 1
 			lastLanded = t
+			-- (2 Dec, owner: "3 HITS stuck on my screen") a new chain after a gap clears the old count at once
+			if combo < 2 then
+				counter.Visible = false
+			end
 			if combo >= 2 then
 				counter.Text = combo .. " HITS!"
 				counter.TextColor3 = Color3.new(1, 1, 1):Lerp(T.GOLD, math.clamp((combo - 1) / 4, 0, 1))
