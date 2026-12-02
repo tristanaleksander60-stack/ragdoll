@@ -176,6 +176,17 @@ T.GETUP_IFRAMES = 1.5
 -- (2 Dec, owner: "you wake up if you are not stomped") now EVERY knocked-out player gets back up where they lie
 -- unless they are finished (stomped) first; replaces the 30 % chance. Only the stomp sends you to a respawn.
 T.SECOND_WIND_CHANCE = 1
+-- KNOCKDOWNS (2 Dec, owner: "someone gets knocked down at random, a bigger chance the lower your life; then you can
+-- be stomped if you do not get up before they stomp you and finish you; knocked out again and you are done"). Every
+-- clean hit may drop the one hit while they still have life: chance = KD_BASE * (1 - life share)^KD_CURVE, at most
+-- KD_MAX (about 3 % at 80 % life, 12 % at 50 %, 25 % at 20 %). Down is the same OUT as a KO (stomp it to FINISH)
+-- and you get up with the life you had; a KO at 0 life gets you up with SECOND_WIND_HP. The SECOND time you go down
+-- in one life you stay down and respawn (KD_LIVES = downs a life survives). Not in THE PIT or the lesson.
+T.KD_ON = true
+T.KD_BASE = 0.35
+T.KD_CURVE = 1.5
+T.KD_MAX = 0.3
+T.KD_LIVES = 1
 T.SECOND_WIND_HP = 0.25
 T.SECOND_WIND_WARN = 1.6
 T.MAX_RAGDOLLS = 12
@@ -205,6 +216,8 @@ T.KO_CASH = 15
 T.KO_STEAL = 0.10
 T.BOT_CASH_PER_LEVEL = 10
 T.FINISH_CASH = 10
+-- (2 Dec, owner: "cash for a finish, more the higher the level") + this per level of the one finished (level 20 = +$40)
+T.FINISH_PER_LEVEL = 2
 T.BOUNTY_PER = 25
 T.BOUNTY_AT = 3
 T.FIRE_AT = 5
@@ -593,6 +606,9 @@ for _, item in T.SHOP do
 end
 T.RARITY = table.freeze({ common = Color3.fromRGB(150, 155, 165), rare = Color3.fromRGB(70, 140, 255), epic = Color3.fromRGB(170, 90, 255), legendary = Color3.fromHex("FFC83D") })
 T.VIP_PASS = 2075632736 -- the existing VIP game pass (Shared/Shop)
+-- (2 Dec) Robux cash packs for the SHOP's CASH tab: { id = <developer product id>, robux = n, cash = n } each; empty until
+-- the owner makes them on the Creator Hub (the server also needs their receipt handler then)
+T.CASH_PACKS = table.freeze({})
 T.VIP_CASH = 1.5
 
 -- DAILY (spec 13): playtime gifts this visit (minutes), codes

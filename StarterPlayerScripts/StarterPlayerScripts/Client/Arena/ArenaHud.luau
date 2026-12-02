@@ -71,6 +71,10 @@ local blocking = false
 local blockPressedAt = 0
 local running = false
 local firstPerson = false
+-- (2 Dec, owner: "first person is ONLY possible with the fists up") lowering the fists goes back to third person
+-- (and the zoom cannot reach first person then); raising them again returns to first person if you were in it
+local wantFirst = false
+local toggleViewRef: (() -> ())? = nil
 local busyUntil = 0
 local stunUntil = 0
 local lastDodge = -10
@@ -477,6 +481,17 @@ local function setSquaredLocal(on: boolean)
 	end
 	fistsBtn.BackgroundColor3 = if on then T.RED else Color3.fromRGB(60, 64, 74)
 	renderControls()
+	if not inLesson and toggleViewRef then
+		local tv = toggleViewRef
+		if not on and was and firstPerson then
+			task.defer(function()
+				tv()
+				wantFirst = true
+			end)
+		elseif on and not was and wantFirst and not firstPerson then
+			task.defer(tv)
+		end
+	end
 	if on and not was and not inLesson and not autoFirstDone then
 		autoFirstDone = true
 		task.defer(autoFirstPerson) -- (deferred: it is set further down, after toggleView)
@@ -858,8 +873,12 @@ local function toggleView()
 	if inLesson then
 		return -- the lesson stays in first person
 	end
+	if not firstPerson and not squared then
+		return -- (first person only with the fists up)
+	end
 	viewBlinkUntil = 0 -- (found it: stop blinking)
 	firstPerson = not firstPerson
+	wantFirst = firstPerson
 	player.CameraMinZoomDistance = 0.5
 	player.CameraMaxZoomDistance = if firstPerson then 0.5 else 22
 	if not firstPerson then
@@ -876,6 +895,7 @@ local function toggleView()
 	end
 	renderControls()
 end
+toggleViewRef = toggleView
 autoFirstPerson = function()
 	if firstPerson or inLesson then
 		return
@@ -1490,7 +1510,7 @@ function ArenaHud.build(): ScreenGui
 		l.Name = "Label"
 		l.ZIndex = 3
 		g.Activated:Connect(function()
-			ArenaHud.onMenu("SHOP")
+			ArenaHud.onMenu("BAG") -- (the cash shop: 2 Dec, the BAG sells for cash)
 		end)
 		goalChip = g
 		-- (the glove and the goal take turns: repaint twice a second)
@@ -1782,10 +1802,21 @@ function ArenaHud.phoneMode(on: boolean)
 end
 
 function ArenaHud.toast(textValue: string, color: string?)
-	if inLesson or ArenaFx.quietKO() then
+	-- (2 Dec, owner: "minimal notifications on every device; with fists up the focus is the fight") nothing while
+	-- your fists are up, at most 2 at a time, and small
+	if inLesson or ArenaFx.quietKO() or squared then
 		return -- (the lesson shows only its own instruction; a phone stays quiet while you are knocked out)
 	end
-	local l = text(toastList, textValue, UDim2.fromOffset(360, 34), UDim2.new(), if color then Color3.fromHex(color) else Color3.new(1, 1, 1))
+	local shown = {}
+	for _, c in toastList:GetChildren() do
+		if c:IsA("TextLabel") then
+			table.insert(shown, c)
+		end
+	end
+	if #shown >= 2 then
+		shown[1]:Destroy()
+	end
+	local l = text(toastList, textValue, UDim2.fromOffset(250, 22), UDim2.new(), if color then Color3.fromHex(color) else Color3.new(1, 1, 1))
 	l.BackgroundColor3 = T.INK
 	l.BackgroundTransparency = 0.25
 	l.TextXAlignment = Enum.TextXAlignment.Right
@@ -1794,7 +1825,7 @@ function ArenaHud.toast(textValue: string, color: string?)
 	pad.PaddingRight = UDim.new(0, 10)
 	pad.PaddingLeft = UDim.new(0, 10)
 	pad.Parent = l
-	task.delay(4, function()
+	task.delay(2.6, function()
 		TweenService:Create(l, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1, TextStrokeTransparency = 1 }):Play()
 		task.wait(0.45)
 		l:Destroy()
@@ -2202,6 +2233,10 @@ local function frame(dt: number)
 	end
 	if firstFight and squared and not firstPerson and not inLesson and not viewChosen then
 		toggleView()
+	end
+	-- fists down: the zoom stops short of first person
+	if not squared and not inLesson and player.CameraMinZoomDistance < 6 then
+		player.CameraMinZoomDistance = 6
 	end
 	local out = isOut()
 	-- HP

@@ -72,6 +72,7 @@ export type Fighter = {
 	moving: boolean,
 	lastMove: string?,
 	recent: { { k: string, t: number } }, -- (LESS SPAM) this fighter's recent landed strikes
+	downs: number, -- (KNOCKDOWNS) times down this life
 }
 
 ArenaCombat.fighters = {} :: { [string]: Fighter }
@@ -643,6 +644,7 @@ local function newFighter(model: Model, humanoid: Humanoid, root: BasePart, play
 		cds = {}, mods = {}, recording = false, pit = nil, survived = false,
 		coachOf = nil, student = false, limp = false, sockets = {}, motors = {}, collide = {}, tag = nil, moving = false, lastMove = nil,
 		recent = {},
+		downs = 0,
 	}
 	humanoid.BreakJointsOnDeath = false
 	humanoid.RequiresNeck = false
@@ -1008,13 +1010,19 @@ local function getUp(f: Fighter, hp: number?, iframes: number?)
 end
 ArenaCombat.getUp = getUp
 
-local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
+local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3, knockdown: boolean?)
 	if vic.state == "Out" then
 		return
 	end
 	vic.token += 1
 	vic.state = "Out"
+	local hpBefore = vic.hp
 	vic.hp = 0
+	if not vic.pit then
+		vic.downs += 1 -- (THE PIT runs its own rounds)
+	end
+	-- (KNOCKDOWNS) the last down of this life: no getting up (the lesson's coach always gets up)
+	local last = vic.downs > T.KD_LIVES and not (vic.bot and vic.bot.lessonOut) and not vic.coachOf
 	vic.blocking = false
 	local outTime = T.OUT_TIME
 	if vic.bot and vic.bot.lessonOut then
@@ -1175,7 +1183,8 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
 	end
 	local token = vic.token
 	-- SECOND WIND: decided now, shown SECOND_WIND_WARN s before the end so the other side can still finish
-	local wakes = vic.player ~= nil and not vic.student and math.random() < T.SECOND_WIND_CHANCE
+	local wakes = not last and not vic.student and (vic.player == nil or math.random() < T.SECOND_WIND_CHANCE)
+	local upHp = if knockdown then math.max(1, math.floor(hpBefore)) else math.max(1, math.floor(T.HP * T.SECOND_WIND_HP))
 	if wakes then
 		task.delay(math.max(0, outTime - T.SECOND_WIND_WARN), function()
 			if vic.token == token and vic.state == "Out" and vic.model.Parent then
@@ -1186,13 +1195,15 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
 	task.delay(outTime, function()
 		if vic.token == token and vic.state == "Out" and vic.model.Parent then
 			if wakes then
-				getUp(vic, math.max(1, math.floor(T.HP * T.SECOND_WIND_HP)), T.GETUP_IFRAMES)
-				ArenaCombat.send(vic.player :: Player, "Toast", { text = "NOBODY FINISHED YOU - BACK UP!", color = "4FE3FF", big = true })
+				getUp(vic, upHp, T.GETUP_IFRAMES)
+				if vic.player then
+					ArenaCombat.send(vic.player :: Player, "Toast", { text = "BACK UP! NEXT KO = OUT", color = "4FE3FF" })
+				end
 				return
 			end
 			-- (2 Dec, owner: "you must not wake up in the same place after being killed") a PLAYER wakes up at a
-			-- spawn spot with a new body; bots (and the lesson's coach) get up where they lie
-			if vic.player and not vic.student and ArenaCombat.respawn then
+			-- spawn spot with a new body; a bot down for the last time goes too; the lesson's coach gets up
+			if ((vic.player and not vic.student) or (last and vic.bot)) and ArenaCombat.respawn then
 				(ArenaCombat.respawn :: any)(vic)
 			else
 				getUp(vic, T.GETUP_HP, T.GETUP_IFRAMES)
@@ -1233,7 +1244,7 @@ local function finish(att: Fighter, vic: Fighter)
 		ArenaData.edit(p, function(r)
 			r.finishers += 1
 		end)
-		ArenaCombat.reward(p, T.FINISH_CASH, T.XP_FINISH, "FINISHED")
+		ArenaCombat.reward(p, T.FINISH_CASH + T.FINISH_PER_LEVEL * math.max(1, math.floor(tonumber(vic.level) or 1)), T.XP_FINISH, "FINISHED")
 		ArenaCombat.badge(p, "NO_GETTING_UP")
 		ArenaCombat.step(p, "FirstFinish")
 		if ArenaCombat.onGoal and not vic.coachOf then
@@ -1440,8 +1451,16 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 	end
 	setAttr(vic)
 	ArenaCombat.refreshTag(vic)
+	-- KNOCKDOWNS: a clean hit may drop them while they still have life (more likely the lower it is)
+	local kdChance = 0
+	if T.KD_ON and not blocked and vic.hp > 0 and not vic.pit and not vic.student and not vic.coachOf and not (vic.bot and vic.bot.lessonOut) then
+		kdChance = math.min(T.KD_MAX, T.KD_BASE * (1 - vic.hp / T.HP) ^ T.KD_CURVE)
+	end
 	if vic.hp <= 0 then
 		knockOut(att, vic, move, dir)
+	elseif kdChance > 0 and rng:NextNumber() < kdChance then
+		pop(vic.root.Position + Vector3.new(0, 4, 0), "KNOCKED DOWN!", "FFC83D")
+		knockOut(att, vic, move, dir, true)
 	else
 		local kb = (if blocked then m.kb * 0.4 else m.kb) * knockMult
 		knock(vic, dir * kb + Vector3.new(0, if blocked then 0 else m.up, 0), stun)

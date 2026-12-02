@@ -23,6 +23,8 @@ local gui: ScreenGui
 local targetId = 0
 local untilT = 0
 local marker: BillboardGui? = nil
+local losRay = RaycastParams.new()
+losRay.FilterType = Enum.RaycastFilterType.Exclude
 
 local function label(parent: Instance, text: string, size: UDim2, pos: UDim2, color: Color3, stroke: number): TextLabel
 	local l = Instance.new("TextLabel")
@@ -194,6 +196,15 @@ local function tick()
 	end
 	ArenaHud.prefer = m
 	if marker and marker.Adornee == head then
+		-- (2 Dec, owner: "PAYBACK must not glitch through the tags") the marker draws on top of every plate
+		-- (AlwaysOnTop: no fight for depth with the name plates), so it hides itself when a wall is between
+		local cam = workspace.CurrentCamera
+		if cam then
+			losRay.FilterDescendantsInstances = { m, player.Character :: Instance }
+			local from = cam.CFrame.Position
+			local hit = workspace:Raycast(from, (head :: BasePart).Position - from, losRay)
+			marker.Enabled = hit == nil or (hit.Instance:FindFirstAncestorOfClass("Model") ~= nil and (hit.Instance:FindFirstAncestorOfClass("Model") :: Model):FindFirstChildOfClass("Humanoid") ~= nil)
+		end
 		return
 	end
 	if marker then
@@ -210,14 +221,14 @@ local function tick()
 	g.StudsOffset = Vector3.new(0, 1.4, 0)
 	g.SizeOffset = Vector2.new(0, 0.5)
 	g.LightInfluence = 0
-	g.AlwaysOnTop = false -- (never through walls)
+	g.AlwaysOnTop = true -- (over the plates; tick() hides it behind walls: never a wallhack)
 	g.MaxDistance = 150
 	g.ResetOnSpawn = false
 	local l = Instance.new("TextLabel")
 	l.Size = UDim2.fromOffset(110, 28)
 	l.Position = UDim2.new(0.5, -55, 0, 0)
-	l.BackgroundColor3 = T.GOLD
-	l.TextColor3 = T.INK
+	l.BackgroundColor3 = T.RED -- (2 Dec, owner: "PAYBACK is RED")
+	l.TextColor3 = Color3.new(1, 1, 1)
 	l.Font = Enum.Font.FredokaOne
 	l.TextScaled = true
 	l.Text = "\u{1F501} PAYBACK"

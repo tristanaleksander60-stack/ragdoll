@@ -445,10 +445,16 @@ function preview(item: any)
 	x.ZIndex = 47
 end
 
+-- (2 Dec, owner: "make the shop a Robux shop, and the bag is where you buy things for in-game cash") SHOP = Robux
+-- only (passes; cash packs once the owner sends their product ids: T.CASH_PACKS), BAG = the cash shop by kind (the
+-- same cards: buy, equip, preview) plus MINE, everything you own.
 local function shop()
 	local _, body, nav = frame("SHOP", 112)
 	openName = "SHOP"
-	for i, t in { "GLOVES", "KO FX", "STYLES", "PERKS", "PASSES" } do
+	if tab ~= "PASSES" and tab ~= "CASH" then
+		tab = "PASSES"
+	end
+	for i, t in { "PASSES", "CASH" } do
 		local b = btn(nav :: ScrollingFrame, t, UDim2.new(1, -8, 0, 40), UDim2.new(), if tab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
 			tab = t
 			shop()
@@ -473,22 +479,53 @@ local function shop()
 		end)
 		return
 	end
-	local kind = if tab == "GLOVES" then "glove" elseif tab == "STYLES" then "style" elseif tab == "PERKS" then "perk" else "fx"
-	for i, item in T.SHOP do
-		if item.kind == kind and item.price >= 0 then
-			card(body, item, i)
-		end
+	-- CASH: Robux cash packs (none until their product ids are in T.CASH_PACKS)
+	local packs = (T :: any).CASH_PACKS or {}
+	if #packs == 0 then
+		local l = label(body, "CASH PACKS COMING SOON", UDim2.fromOffset(300, 40), UDim2.new(), T.GOLD)
+		l.TextXAlignment = Enum.TextXAlignment.Left
+		return
+	end
+	for i, pk in packs do
+		local f = Instance.new("Frame")
+		f.LayoutOrder = i
+		f.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
+		f.Parent = body
+		corner(f, 14)
+		stroke(f, T.GOLD, 3)
+		label(f, "\u{1F4B5}", UDim2.fromOffset(70, 70), UDim2.new(0.5, -35, 0, 12))
+		label(f, "$" .. tostring(pk.cash), UDim2.new(1, -12, 0, 28), UDim2.fromOffset(6, 90), T.GOLD)
+		btn(f, "R$ " .. tostring(pk.robux), UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -46), Color3.fromRGB(40, 160, 80), function()
+			MarketplaceService:PromptProductPurchase(player, pk.id)
+		end)
 	end
 end
 
--- BAG: everything you own, by kind; tap EQUIP (a perk: ON/OFF), tap the picture to preview
+-- BAG: the cash shop by kind, and MINE (everything you own); tap BUY / EQUIP (a perk: ON/OFF), the picture previews
+local bagTab = "STYLES"
 local function bag()
-	local _, body = frame("BAG")
+	local _, body, nav = frame("BAG", 112)
 	openName = "BAG"
+	for i, t in { "STYLES", "HANDS", "KO FX", "TRAITS", "MINE" } do
+		local b = btn(nav :: ScrollingFrame, t, UDim2.new(1, -8, 0, 40), UDim2.new(), if bagTab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
+			bagTab = t
+			bag()
+		end)
+		b.LayoutOrder = i
+	end
 	grid(body)
+	if bagTab == "MINE" then
+		for i, item in T.SHOP do
+			local mine = ownedOf(item.kind)
+			if (type(mine) == "table" and mine[item.id]) or (item.kind == "style" and item.price == 0) then
+				card(body, item, i)
+			end
+		end
+		return
+	end
+	local kind = if bagTab == "HANDS" then "glove" elseif bagTab == "STYLES" then "style" elseif bagTab == "TRAITS" then "perk" else "fx"
 	for i, item in T.SHOP do
-		local mine = ownedOf(item.kind)
-		if (type(mine) == "table" and mine[item.id]) or (item.kind == "style" and item.price == 0) then
+		if item.kind == kind and item.price >= 0 then
 			card(body, item, i)
 		end
 	end

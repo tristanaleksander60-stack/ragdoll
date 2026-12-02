@@ -16,14 +16,21 @@ local ArenaAnim = {}
 type Pose = { [string]: { number } } -- joint -> { x, y, z } degrees (Root: { x, y, z, dy })
 type Key = { t: number, p: Pose }
 
+-- (2 Dec, owner's reference: fists up = both fists high at the face, elbows in, a low crouch) was shoulders 48/62,
+-- elbows 112/104, knees 16/-30/14 (only when still)
 local STANCE: Pose = {
-	RightShoulder = { 48, 0, -18 }, RightElbow = { 112, 0, 0 },
-	LeftShoulder = { 62, 0, 18 }, LeftElbow = { 104, 0, 0 },
-	Neck = { -10, 0, 0 }, Waist = { 0, -8, 0 },
+	RightShoulder = { 78, 0, -22 }, RightElbow = { 132, 0, 0 },
+	LeftShoulder = { 86, 0, 22 }, LeftElbow = { 128, 0, 0 },
+	Neck = { -14, 0, 0 }, Waist = { 8, -8, 0 },
 }
 local KNEES: Pose = {
-	RightHip = { 16, 0, 0 }, RightKnee = { -30, 0, 0 }, RightAnkle = { 14, 0, 0 },
-	LeftHip = { 16, 0, 0 }, LeftKnee = { -30, 0, 0 }, LeftAnkle = { 14, 0, 0 },
+	RightHip = { 30, 0, 0 }, RightKnee = { -54, 0, 0 }, RightAnkle = { 24, 0, 0 },
+	LeftHip = { 30, 0, 0 }, LeftKnee = { -54, 0, 0 }, LeftAnkle = { 24, 0, 0 },
+	Root = { 0, 0, 0, -0.35 },
+}
+-- moving with the fists up: the same arms, a lighter bend so the walk still reads
+local KNEES_MOVING: Pose = {
+	RightHip = { 14, 0, 0 }, RightKnee = { -24, 0, 0 }, LeftHip = { 14, 0, 0 }, LeftKnee = { -24, 0, 0 },
 }
 -- (2 Dec, owner: clearer moves) BLOCK: both forearms straight up in front of the face, elbows tight, chin tucked,
 -- a slight crouch; nobody can mistake it for the stance
@@ -341,7 +348,7 @@ local function step(dt: number)
 			elseif squared then
 				local v = root.AssemblyLinearVelocity
 				local still = Vector3.new(v.X, 0, v.Z).Magnitude < 2
-				pose = if still then merge(STANCE, KNEES) else STANCE
+				pose = if still then merge(STANCE, KNEES) else merge(STANCE, KNEES_MOVING)
 				-- the fighting style's own stance (phase 8; the body's "Style" attribute, set by the server)
 				local styleName = model:GetAttribute("Style")
 				local sp = type(styleName) == "string" and (ArenaAnim.STYLE_STANCE :: any)[styleName] or nil

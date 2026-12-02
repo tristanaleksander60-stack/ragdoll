@@ -219,8 +219,9 @@ function ArenaFx.banner(text: string, color: Color3, seconds: number?)
 	end
 	local l = Instance.new("TextLabel")
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
-	l.Position = UDim2.fromScale(0.5, 0.32)
-	l.Size = UDim2.fromScale(0.6, 0.13)
+	-- (2 Dec, owner: "texts take far too much room") a third of the old size, high up, out of the fight's way
+	l.Position = UDim2.fromScale(0.5, 0.24)
+	l.Size = UDim2.fromScale(0.34, 0.06)
 	l.BackgroundTransparency = 1
 	l.Font = Enum.Font.FredokaOne
 	l.TextScaled = true

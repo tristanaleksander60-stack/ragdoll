@@ -60,7 +60,7 @@ local STEPS = {
 }
 local podium: Model? = nil
 local podiumBase = CFrame.identity
-local standing: { { key: string, model: Model?, label: TextLabel? } } = { { key = "" }, { key = "" }, { key = "" } }
+local standing: { { key: string, model: Model?, label: TextLabel?, stats: TextLabel? } } = { { key = "" }, { key = "" }, { key = "" } }
 
 local function buildPodium()
 	local params = RaycastParams.new()
@@ -109,7 +109,7 @@ local function buildPodium()
 		n.Parent = g
 		-- (2 Dec, owner: "no display over them, just their name on a little sign under them") a small metal plaque
 		-- standing on the plinth's lip in front of the step, the name printed on it in ink
-		local plaque = block("Plaque" .. i, Vector3.new(4.6, 1, 0.16), base * CFrame.new(s.x, 1.05, -3.1) * CFrame.Angles(math.rad(12), 0, 0), s.color, Enum.Material.Metal)
+		local plaque = block("Plaque" .. i, Vector3.new(4.6, 1.6, 0.16), base * CFrame.new(s.x, 1.3, -3.1) * CFrame.Angles(math.rad(12), 0, 0), s.color, Enum.Material.Metal)
 		plaque.CanCollide = false
 		local pg = Instance.new("SurfaceGui")
 		pg.Face = Enum.NormalId.Front
@@ -118,8 +118,8 @@ local function buildPodium()
 		pg.LightInfluence = 0.4
 		pg.Parent = plaque
 		local pl = Instance.new("TextLabel")
-		pl.Size = UDim2.fromScale(0.92, 0.7)
-		pl.Position = UDim2.fromScale(0.04, 0.15)
+		pl.Size = UDim2.fromScale(0.92, 0.46)
+		pl.Position = UDim2.fromScale(0.04, 0.06)
 		pl.BackgroundTransparency = 1
 		pl.Font = Enum.Font.FredokaOne
 		pl.TextScaled = true
@@ -127,6 +127,17 @@ local function buildPodium()
 		pl.Text = "\u{2014}"
 		pl.Parent = pg
 		standing[i].label = pl
+		-- (2 Dec, owner: "you can see the stats of the 3 on the podium") their numbers under the name
+		local ps = Instance.new("TextLabel")
+		ps.Size = UDim2.fromScale(0.92, 0.36)
+		ps.Position = UDim2.fromScale(0.04, 0.56)
+		ps.BackgroundTransparency = 1
+		ps.Font = Enum.Font.FredokaOne
+		ps.TextScaled = true
+		ps.TextColor3 = Color3.fromRGB(40, 40, 46)
+		ps.Text = ""
+		ps.Parent = pg
+		standing[i].stats = ps
 	end
 	-- the banner behind, on two posts
 	for _, x in { -9, 9 } do
@@ -207,6 +218,19 @@ local function stand(i: number, e: { [string]: any }?)
 	local s = STEPS[i]
 	if slot.label then
 		(slot.label :: TextLabel).Text = if e then string.upper(tostring(e.name)) else "\u{2014}"
+	end
+	if slot.stats then
+		local line = ""
+		if e then
+			line = tostring(e.kos or 0) .. " KOs"
+			-- (a player on this server: their level, finishes and best streak too)
+			local p = if e.userId then Players:GetPlayerByUserId(e.userId) else nil
+			local r = if p then ArenaData.get(p) else nil
+			if r then
+				line = "LV " .. tostring(T.level(r.xp)) .. " \u{00B7} " .. line .. " \u{00B7} " .. tostring(r.finishers or 0) .. " FINISHES"
+			end
+		end
+		(slot.stats :: TextLabel).Text = line
 	end
 	if slot.key == key then
 		return
