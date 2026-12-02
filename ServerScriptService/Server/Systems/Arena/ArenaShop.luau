@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
+local GloveBuilder = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("GloveBuilder"))
 local ArenaData = require(script.Parent:WaitForChild("ArenaData"))
 local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
 
@@ -74,54 +75,9 @@ function ArenaShop.dress(player: Player, character: Model?)
 	end
 	ArenaShop.applyMods(player)
 	local g = T.GLOVE_BY_ID[r.glove] or T.GLOVE_BY_ID.Tape
-	for _, name in { "LeftHand", "RightHand" } do
-		local hand = c:FindFirstChild(name)
-		if hand and hand:IsA("BasePart") then
-			hand.Color = g.color
-			hand.Material = g.material
-			local old = hand:FindFirstChild("GloveGlow")
-			if old then
-				old:Destroy()
-			end
-			-- (2 Dec, owner: "you must see the gloves on your hands") a real glove over each hand, so no skin
-			-- texture, bundle hand or sleeve can hide the colour: a round padded mitt (Tape: a thin wrap)
-			local oldGlove = c:FindFirstChild("Glove" .. name)
-			if oldGlove then
-				oldGlove:Destroy()
-			end
-			local tape = r.glove == "Tape"
-			local k = if tape then 1.12 else 1.5
-			local mitt = Instance.new("Part")
-			mitt.Name = "Glove" .. name
-			mitt.Size = Vector3.new(math.max(hand.Size.X, 0.5) * k, math.max(hand.Size.Y, 0.5) * (if tape then 1.05 else 1.25), math.max(hand.Size.Z, 0.5) * k)
-			mitt.Color = g.color
-			mitt.Material = g.material
-			mitt.Massless = true
-			mitt.CanCollide = false
-			mitt.CanQuery = false
-			mitt.CanTouch = false
-			mitt.CastShadow = false
-			if not tape then
-				local mesh = Instance.new("SpecialMesh")
-				mesh.MeshType = Enum.MeshType.Sphere
-				mesh.Parent = mitt
-			end
-			mitt.CFrame = hand.CFrame * CFrame.new(0, -hand.Size.Y * 0.08, 0)
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = hand
-			weld.Part1 = mitt
-			weld.Parent = mitt
-			mitt.Parent = c
-			if g.glow then
-				local light = Instance.new("PointLight")
-				light.Name = "GloveGlow"
-				light.Color = g.color
-				light.Range = 4
-				light.Brightness = 1.5
-				light.Parent = hand
-			end
-		end
-	end
+	-- (owner 2 Dec night) a real 3D boxing glove (or hand tape) on both hands, with its aura and light: one shared
+	-- builder, so the server's gloves, your first-person view and the shop previews are the same model
+	GloveBuilder.dress(c, g, true)
 end
 
 local function push(player: Player)

@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
+local GloveBuilder = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("GloveBuilder"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 
 local ArenaMenus = {}
@@ -136,12 +137,15 @@ local function card(parent: Instance, item: any, order: number)
 	local pic = Instance.new("ImageButton")
 	pic.Size = UDim2.fromOffset(74, 74)
 	pic.Position = UDim2.new(0.5, -37, 0, 12)
-	pic.BackgroundColor3 = if item.kind == "glove" then item.color else Color3.fromRGB(40, 44, 56)
+	pic.BackgroundColor3 = if item.kind == "glove" then (T.RARITY[item.rarity] or T.BONE):Lerp(Color3.fromRGB(20, 22, 30), 0.55) else Color3.fromRGB(40, 44, 56)
 	pic.AutoButtonColor = true
 	pic.Parent = f
 	corner(pic, 37)
-	local img = art(item.id)
-	if img then
+	local img = if item.kind == "glove" then nil else art(item.id)
+	if item.kind == "glove" then
+		-- (2 Dec night) the real 3D glove you get, on a disc in its rarity colour
+		GloveBuilder.icon(pic, item)
+	elseif img then
 		pic.Image = img
 		pic.BackgroundTransparency = 1
 	else
@@ -400,12 +404,7 @@ function preview(item: any)
 				end
 			end
 			if item.kind == "glove" then
-				for _, n in { "LeftHand", "RightHand" } do
-					local h = clone:FindFirstChild(n)
-					if h and h:IsA("BasePart") then
-						h.Color = item.color
-					end
-				end
+				GloveBuilder.dress(clone, item, false) -- (the real 3D gloves, no aura in the preview)
 			end
 			local wm = Instance.new("WorldModel")
 			wm.Parent = vp

@@ -46,6 +46,7 @@ local hpGhost: Frame
 local stFill: Frame
 local rankPill: TextLabel
 local cashLabel: TextLabel
+local goalChip: TextButton? = nil -- (2 Dec night) NEXT GLOVE: the cheapest glove you do not own, a cash bar toward it
 local hints: TextLabel
 local fistsBtn: TextButton
 local viewChip: TextButton
@@ -609,6 +610,34 @@ local function doAttack(kind: string)
 	local look = if device() == "phone" then Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit else flatLook()
 	local target = autoTarget()
 	local aim = assistedAim(look, target, root)
+	-- GRAB ASSIST (owner 2 Dec night: slams were hard to land on a phone): a SLAM or GRAB locks on to the nearest
+	-- fighter in front (wider and a little further than a strike), turns you fully to them and lunges you in when
+	-- they stand just past your reach
+	local grabMove = (T.MOVES :: any)[kind]
+	if (kind == "Slam" or kind == "Grab") and grabMove then
+		local seek = grabMove.range + (T :: any).GRAB_SEEK
+		local cosArc = math.cos(math.rad((T :: any).GRAB_ARC))
+		local best: Model?, bestD = nil, math.huge
+		for _, f in fighters() do
+			local dir, d = aimable(f, root, look, seek, cosArc)
+			if dir and d < bestD then
+				best, bestD = f, d
+			end
+		end
+		if best then
+			target = best
+			local br = best:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; checked next)
+			if br then
+				local flatTo = Vector3.new(br.Position.X - root.Position.X, 0, br.Position.Z - root.Position.Z)
+				if flatTo.Magnitude > 0.05 then
+					aim = flatTo.Unit
+				end
+				if bestD > grabMove.range - 0.5 then
+					dash(aim, (T :: any).GRAB_LUNGE, (T :: any).GRAB_LUNGE_TIME)
+				end
+			end
+		end
+	end
 	if target then
 		lastTargetModel = target
 		lastTargetAt = os.clock()
@@ -1347,6 +1376,39 @@ function ArenaHud.build(): ScreenGui
 	hints.Text = "Y SLAM \u{00B7} X ELBOW \u{00B7} B KICK \u{00B7} R1 HEAVY \u{00B7} L1 GRAB \u{00B7} L2 BLOCK"
 	buildControls()
 	cashLabel = text(gui, "\u{1F4B5} $0", UDim2.fromScale(0.3, 0.07), UDim2.fromScale(0.35, 0.02), Color3.new(1, 1, 1))
+	-- NEXT GLOVE (owner 2 Dec night: "something to grind for"): a slim bar under the cash, filled by your cash toward
+	-- the cheapest glove you do not own yet; full = it turns gold and says BUY. Tap = the SHOP.
+	do
+		local g = Instance.new("TextButton")
+		g.Name = "GoalChip"
+		g.Size = UDim2.new(0.24, 0, 0, if TOUCH then 26 else 24)
+		g.Position = UDim2.new(0.38, 0, 0.09, 0)
+		g.BackgroundColor3 = Color3.fromRGB(20, 22, 30)
+		g.BackgroundTransparency = 0.25
+		g.AutoButtonColor = true
+		g.Text = ""
+		g.Visible = false
+		g.Parent = gui
+		local cr = Instance.new("UICorner")
+		cr.CornerRadius = UDim.new(1, 0)
+		cr.Parent = g
+		local fill = Instance.new("Frame")
+		fill.Name = "Fill"
+		fill.Size = UDim2.fromScale(0, 1)
+		fill.BackgroundColor3 = T.CYAN
+		fill.BorderSizePixel = 0
+		fill.Parent = g
+		local fc = Instance.new("UICorner")
+		fc.CornerRadius = UDim.new(1, 0)
+		fc.Parent = fill
+		local l = text(g, "", UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 2), Color3.new(1, 1, 1))
+		l.Name = "Label"
+		l.ZIndex = 3
+		g.Activated:Connect(function()
+			ArenaHud.onMenu("SHOP")
+		end)
+		goalChip = g
+	end
 	fistsBtn = button(gui, "\u{270B} DOWN", if TOUCH then 110 else 88, Color3.fromRGB(60, 64, 74))
 	fistsBtn.Position = UDim2.fromScale(0.5, 0.9)
 	fistsBtn.Activated:Connect(toggleFists)
@@ -1604,7 +1666,7 @@ end
 -- and stamina bars (and the rank) stay. Each element gets back exactly the visibility it had.
 local phoneHidden: { [GuiObject]: boolean } = {}
 function ArenaHud.phoneMode(on: boolean)
-	local list: { GuiObject? } = { cashLabel, fistsBtn, viewChip, runBtn, menu, fightPad, toastList, hints, controlsPanel, gear }
+	local list: { GuiObject? } = { cashLabel, goalChip, fistsBtn, viewChip, runBtn, menu, fightPad, toastList, hints, controlsPanel, gear }
 	local social = gui and gui:FindFirstChild("Fighters")
 	if social and social:IsA("GuiObject") then
 		table.insert(list, social)
@@ -1663,6 +1725,26 @@ function ArenaHud.setProfile(p: { [string]: any })
 	rank = tostring(p.rank or rank)
 	cashLabel.Text = "\u{1F4B5} $" .. tostring(p.cash or 0)
 	inLesson = p.lesson ~= true and inLesson
+	local chip = goalChip
+	if chip then
+		local owned = (p.gloves or {}) :: { [string]: any }
+		local nextG: any = nil
+		for _, item in T.SHOP do
+			if item.kind == "glove" and item.price > 0 and not owned[item.id] and (not nextG or item.price < nextG.price) then
+				nextG = item
+			end
+		end
+		chip.Visible = nextG ~= nil
+		if nextG then
+			local cash = tonumber(p.cash) or 0
+			local k = math.clamp(cash / nextG.price, 0, 1)
+			local fill = chip:FindFirstChild("Fill") :: Frame
+			local label = chip:FindFirstChild("Label") :: TextLabel
+			fill.BackgroundColor3 = if k >= 1 then T.GOLD else (T.RARITY[nextG.rarity] or T.CYAN)
+			TweenService:Create(fill, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(math.max(k, 0.06), 1) }):Play()
+			label.Text = if k >= 1 then ("\u{1F94A} " .. string.upper(nextG.name) .. " GLOVES \u{00B7} BUY NOW!") else ("\u{1F94A} NEXT: " .. string.upper(nextG.name) .. "  $" .. math.floor(cash) .. " / $" .. nextG.price)
+		end
+	end
 end
 
 -- The far-away FINISH: the OUT coach is out of stomp reach, so walking is allowed and asked for first.

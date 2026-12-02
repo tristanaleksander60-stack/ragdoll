@@ -75,6 +75,7 @@ local pairs_: { { real: any, copy: Motor6D } } = {}
 local eyeY = 1.5
 local builtFor: Model? = nil
 local handColour: Color3? = nil
+local gloveId: any = nil -- (the character's "Glove" attribute the copy was built with)
 local phoneCopy: Instance? = nil
 -- (2 Dec combat pass) the arms' life: they trail the camera a little on a turn (sway), breathe, bob with the steps;
 -- and the camera's directional impact on a confirmed hit (a damped spring, a few degrees, never a long shake)
@@ -176,7 +177,9 @@ local function build(c: Model)
 			d.Massless = true
 			d.Anchored = d.Name == "HumanoidRootPart"
 			d.LocalTransparencyModifier = 0 -- (a copy made while in first person would keep the hidden look)
-			if not SHOW[d.Name] then
+			-- (2 Dec night) the 3D gloves (GloveBuilder, tagged GlovePart) show too: before, they were hidden here
+			-- and first person showed only the bare hand's colour
+			if not SHOW[d.Name] and d:GetAttribute("GlovePart") ~= true then
 				d.Transparency = 1
 				for _, x in d:GetChildren() do
 					if x:IsA("Decal") then
@@ -198,6 +201,7 @@ local function build(c: Model)
 	builtFor = c
 	local rh = c:FindFirstChild("RightHand")
 	handColour = if rh and rh:IsA("BasePart") then rh.Color else nil
+	gloveId = c:GetAttribute("Glove")
 end
 
 -- Is the local camera in first person (inside or right at the head)?
@@ -367,7 +371,7 @@ local function step()
 		build(c)
 	else
 		local rh = c:FindFirstChild("RightHand")
-		if rh and rh:IsA("BasePart") and rh.Color ~= handColour then
+		if rh and rh:IsA("BasePart") and (rh.Color ~= handColour or c:GetAttribute("Glove") ~= gloveId) then
 			build(c) -- (new gloves)
 		end
 	end

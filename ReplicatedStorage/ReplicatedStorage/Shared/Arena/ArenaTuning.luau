@@ -47,6 +47,16 @@ T.BONE_PARTS = table.freeze({
 
 T.COMBO_WINDOW = 0.55
 T.HALF_ANGLE = 40 -- degrees of the hit cone
+-- GRAB ASSIST (owner 2 Dec night: "a slam is really hard to land on a phone"): SLAM and GRAB lock on to the nearest
+-- fighter in front within the move's range + GRAB_SEEK studs and GRAB_ARC degrees each side, turn you fully to them
+-- and, when they stand past the move's own reach, lunge you in (GRAB_LUNGE studs/s for GRAB_LUNGE_TIME s). The server
+-- gives grabs GRAB_REACH more studs and a GRAB_HALF_ANGLE cone. Strikes keep the plain close-range AIM above.
+T.GRAB_SEEK = 3.5
+T.GRAB_ARC = 70
+T.GRAB_LUNGE = 30
+T.GRAB_LUNGE_TIME = 0.12
+T.GRAB_REACH = 1.5
+T.GRAB_HALF_ANGLE = 70
 T.HEIGHT = 4 -- studs of height difference allowed
 T.SLACK = 1.5 -- studs added to the range for a moving target (v1: no rewind)
 T.AUTO_FACE = 12 -- studs
@@ -356,8 +366,8 @@ T.LESSON_STEPS = table.freeze({
 	{ id = "Block", word = "BLOCK", allow = "BlockOn", btn = "BLOCK", dist = 4.6, pc = "[ HOLD RMB ]", pad = "[ HOLD L2 ]", phone = "HOLD BLOCK", need = 1 },
 	{ id = "Dodge", word = "DUCK HIS KICK", allow = "Dodge", btn = "DODGE", dist = 5.5, pc = "[ SPACE ]", pad = "[ A ]", phone = "TAP DODGE" },
 	{ id = "Kick", word = "KICK", allow = "Kick", btn = "KICK", dist = 5.5, pc = "[ E ]", pad = "[ B ]", phone = "TAP KICK" },
-	{ id = "Elbow", word = "ELBOW", allow = "Elbow", btn = "ELBOW", dist = 3.5, pc = "[ R ]", pad = "[ X ]", phone = "TAP ELBOW" },
-	{ id = "Slam", word = "SLAM", allow = "Slam", btn = "SLAM", dist = 3.8, pc = "[ Q ]", pad = "[ Y ]", phone = "TAP SLAM" },
+	-- (owner 2 Dec night, sessions average 1.9 min: the lesson was 7 steps before any free play) ELBOW and SLAM left
+	-- the lesson; their buttons and hints teach them in the street
 	{ id = "Finish", word = "FINISH", allow = "Punch", btn = "PUNCH", dist = 3.5, pc = "[ LMB ON TARGET ]", pad = "[ R2 ON TARGET ]", phone = "TAP PUNCH ON TARGET" },
 })
 -- FINISH: when the OUT coach is out of stomp reach, walking is allowed and this shows first
@@ -477,12 +487,24 @@ T.CAM_VIEWS_PER_CASH = 100 -- cash = views / 100, rounded up
 
 -- SHOP (spec 12): cash looks. kind "glove" colours the hands; kind "fx" plays at the victim on your KOs.
 T.SHOP = table.freeze({
-	{ id = "Tape", kind = "glove", name = "Tape", price = 0, rarity = "common", color = Color3.fromHex("F2EEE3"), material = Enum.Material.Fabric, line = "Wrapped and ready" },
-	{ id = "Red", kind = "glove", name = "Red", price = 500, rarity = "rare", color = Color3.fromHex("E23B3B"), material = Enum.Material.SmoothPlastic, line = "Classic red leather" },
-	{ id = "Ice", kind = "glove", name = "Ice", price = 1500, rarity = "epic", color = Color3.fromHex("9FEFFF"), material = Enum.Material.Glass, glow = true, line = "Cold, clear, mean" },
-	{ id = "Gold", kind = "glove", name = "Gold", price = 8000, rarity = "legendary", color = Color3.fromHex("FFC83D"), material = Enum.Material.Metal, line = "Champion shine" },
-	{ id = "XRay", kind = "glove", name = "X-Ray", price = 20000, rarity = "legendary", color = Color3.fromHex("4FE3FF"), material = Enum.Material.Neon, glow = true, line = "Glowing cyan bones" },
-	{ id = "Candy", kind = "glove", name = "Candy Cane", price = -1, rarity = "epic", color = Color3.fromHex("FF5C7A"), material = Enum.Material.SmoothPlastic, line = "Group reward" },
+	-- GLOVES (owner 2 Dec night: "make every glove much nicer, something to grind for"): real 3D boxing gloves built
+	-- by Shared/Arena/GloveBuilder on both hands (seen by everyone and in your own first-person view). `color` = the
+	-- padded leather, `cuff` = the wrist cuff, `trim` = the bands and the side badge (`trimMat` Neon glows), `style`
+	-- "wrap" = hand tape instead of a glove, `bones` = glowing knuckle bones, `fx` = a light particle aura (sparkle,
+	-- snow, fire, drip, stars, gold), `glow` = a small light. A short ladder at the bottom so the first buy comes within
+	-- a few minutes, then a long climb. (Existing ids and prices kept: owners keep what they have.)
+	{ id = "Tape", kind = "glove", name = "Tape", price = 0, rarity = "common", style = "wrap", color = Color3.fromHex("F2EEE3"), cuff = Color3.fromHex("E4DDCC"), trim = Color3.fromHex("C9BFA8"), material = Enum.Material.Fabric, line = "Wrapped and ready" },
+	{ id = "Street", kind = "glove", name = "Street", price = 100, rarity = "common", color = Color3.fromHex("2A2C33"), cuff = Color3.fromHex("F2EEE3"), trim = Color3.fromHex("F2EEE3"), material = Enum.Material.SmoothPlastic, line = "Black leather, white cuff" },
+	{ id = "Red", kind = "glove", name = "Red", price = 500, rarity = "rare", color = Color3.fromHex("D92B2B"), cuff = Color3.fromHex("F5F1E8"), trim = Color3.fromHex("FFC83D"), material = Enum.Material.SmoothPlastic, line = "Classic red leather" },
+	{ id = "Blue", kind = "glove", name = "Blue Pro", price = 1000, rarity = "rare", color = Color3.fromHex("2456D6"), cuff = Color3.fromHex("10204F"), trim = Color3.fromHex("FFC83D"), material = Enum.Material.SmoothPlastic, line = "Pro fight night blue" },
+	{ id = "Ice", kind = "glove", name = "Ice", price = 1500, rarity = "epic", color = Color3.fromHex("9FEFFF"), cuff = Color3.fromHex("E8FBFF"), trim = Color3.fromHex("4FE3FF"), trimMat = Enum.Material.Neon, material = Enum.Material.Glass, glow = true, fx = "snow", line = "Cold, clear, mean" },
+	{ id = "Toxic", kind = "glove", name = "Toxic", price = 3000, rarity = "epic", color = Color3.fromHex("3B4A1E"), cuff = Color3.fromHex("1B2210"), trim = Color3.fromHex("9CFF2E"), trimMat = Enum.Material.Neon, material = Enum.Material.SmoothPlastic, glow = true, fx = "drip", line = "Glows. Drips. Do not lick" },
+	{ id = "Lava", kind = "glove", name = "Lava", price = 5000, rarity = "epic", color = Color3.fromHex("2B1A16"), cuff = Color3.fromHex("1A100D"), trim = Color3.fromHex("FF6A1A"), trimMat = Enum.Material.Neon, material = Enum.Material.Basalt, glow = true, fx = "fire", line = "Fists of molten rock" },
+	{ id = "Gold", kind = "glove", name = "Gold", price = 8000, rarity = "legendary", color = Color3.fromHex("FFC83D"), cuff = Color3.fromHex("2A2C33"), trim = Color3.fromHex("FFF3C4"), material = Enum.Material.Metal, fx = "gold", line = "Champion shine" },
+	{ id = "XRay", kind = "glove", name = "X-Ray", price = 20000, rarity = "legendary", color = Color3.fromHex("10303A"), cuff = Color3.fromHex("0A1A20"), trim = Color3.fromHex("4FE3FF"), trimMat = Enum.Material.Neon, material = Enum.Material.Glass, glow = true, bones = true, fx = "sparkle", line = "Glowing cyan bones" },
+	{ id = "Galaxy", kind = "glove", name = "Galaxy", price = 35000, rarity = "legendary", color = Color3.fromHex("2A145C"), cuff = Color3.fromHex("120A2E"), trim = Color3.fromHex("C08BFF"), trimMat = Enum.Material.Neon, material = Enum.Material.Glass, glow = true, fx = "stars", line = "A night sky in each fist" },
+	{ id = "BoneKing", kind = "glove", name = "Bone King", price = 60000, rarity = "legendary", color = Color3.fromHex("F2EEE3"), cuff = Color3.fromHex("FFC83D"), trim = Color3.fromHex("FFC83D"), material = Enum.Material.Marble, trimMat = Enum.Material.Metal, bones = true, glow = true, fx = "gold", line = "Rule the street. Top glove" },
+	{ id = "Candy", kind = "glove", name = "Candy Cane", price = -1, rarity = "epic", color = Color3.fromHex("FF5C7A"), cuff = Color3.fromHex("FFFFFF"), trim = Color3.fromHex("FFFFFF"), material = Enum.Material.SmoothPlastic, fx = "sparkle", line = "Group reward" },
 	{ id = "Stars", kind = "fx", name = "Stars", price = 0, rarity = "common", line = "Seeing stars" },
 	{ id = "BoneBurst", kind = "fx", name = "Bone Burst", price = 900, rarity = "rare", line = "Bones fly out" },
 	{ id = "Flatline", kind = "fx", name = "Flatline", price = 3000, rarity = "epic", line = "A heart-monitor line" },
@@ -517,8 +539,10 @@ T.VIP_CASH = 1.5
 
 -- DAILY (spec 13): playtime gifts this visit (minutes), codes
 T.GIFTS = table.freeze({
-	{ at = 2, cash = 50, label = "$50" },
-	{ at = 5, cash = 100, label = "$100" },
+	-- (2 Dec night) the first gift comes sooner (was 2 and 5 min), so the first minutes pay out
+	{ at = 1, cash = 50, label = "$50" },
+	{ at = 3, cash = 100, label = "$100" },
+	{ at = 6, cash = 150, label = "$150" },
 	{ at = 10, cash = 200, item = "Red", label = "RED GLOVES" },
 	{ at = 15, cash = 250, label = "$250" },
 	{ at = 25, cash = 400, item = "BoneBurst", label = "BONE BURST KO FX" },

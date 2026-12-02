@@ -739,7 +739,10 @@ local function findTarget(att: Fighter, move: string, aim: Vector3): (Fighter?, 
 	local best: Fighter? = nil
 	local bestD = math.huge
 	local why: string? = nil
-	local cosHalf = math.cos(math.rad(T.HALF_ANGLE))
+	-- (GRAB ASSIST) a SLAM or GRAB reaches a little further and wider than a strike
+	local grab = move == "Slam" or move == "Grab"
+	local cosHalf = math.cos(math.rad(if grab then (T :: any).GRAB_HALF_ANGLE else T.HALF_ANGLE))
+	local reach = m.range + (if grab then (T :: any).GRAB_REACH else 0)
 	for _, vic in fighters do
 		if vic ~= att and vic.model.Parent then
 			local vpos = vic.root.Position
@@ -747,7 +750,7 @@ local function findTarget(att: Fighter, move: string, aim: Vector3): (Fighter?, 
 			local dist = Vector3.new(to.X, 0, to.Z).Magnitude
 			local speed = vic.root.AssemblyLinearVelocity.Magnitude
 			local slack = 0.75 + math.min(T.SLACK, speed * ping * 0.5)
-			if dist <= m.range + slack and math.abs(to.Y) <= T.HEIGHT + (if move == "Stomp" then 2 else 0) then
+			if dist <= reach + slack and math.abs(to.Y) <= T.HEIGHT + (if move == "Stomp" then 2 else 0) then
 				local inCone = dist < 2.5 or flat(to):Dot(aim) >= cosHalf
 				-- (AIM ASSIST's server half: never through a wall)
 				if inCone and dist < bestD and dist > 2.5 then
