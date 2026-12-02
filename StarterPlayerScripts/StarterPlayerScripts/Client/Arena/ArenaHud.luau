@@ -307,7 +307,9 @@ local function aimable(m: Model?, root: BasePart, look: Vector3, range: number, 
 	return dir, d, dot
 end
 
+local behindTarget: Model? = nil -- (AIM.behind) the last pick came from all round you: turn fully to it
 local function autoTarget(): Model?
+	behindTarget = nil
 	local root = rootPart()
 	if not root then
 		return nil
@@ -334,6 +336,18 @@ local function autoTarget(): Model?
 				best, bestScore = m, score
 			end
 		end
+	end
+	-- nobody in front: on a phone, the nearest fighter close by anywhere round you (behind too)
+	local behind = ((T.AIM :: any).behind or {})[device()] or 0
+	if not best and behind > 0 then
+		local bestD = math.huge
+		for _, m in fighters() do
+			local dir, d = aimable(m, root, look, behind, -1.01)
+			if dir and d < bestD then
+				best, bestD = m, d
+			end
+		end
+		behindTarget = best
 	end
 	return best
 end
@@ -391,7 +405,7 @@ local function assistedAim(look: Vector3, target: Model?, root: BasePart): Vecto
 	local want = flat.Unit
 	local angle = math.acos(math.clamp(look:Dot(want), -1, 1))
 	local maxTurn = math.rad((T.AIM :: any).turn[device()] or (T.AIM :: any).turn.pc)
-	if angle <= maxTurn then
+	if angle <= maxTurn or (target ~= nil and target == behindTarget) then
 		return want
 	end
 	-- rotate `look` toward `want` by maxTurn about the up axis
@@ -2144,6 +2158,9 @@ local function aimTrack(dt: number)
 	if not trackTarget then
 		-- (2 Dec, owner) the one nearest your crosshair first, so the view and your body lock onto the same fighter
 		trackTarget = crosshairTarget(root) or autoTarget()
+		if trackTarget ~= nil and trackTarget == behindTarget then
+			trackTarget = nil -- (the view never swings round to someone behind you; only a strike turns you)
+		end
 	end
 	local tr = trackTarget and trackTarget:FindFirstChild("HumanoidRootPart")
 	if not tr or not tr:IsA("BasePart") then

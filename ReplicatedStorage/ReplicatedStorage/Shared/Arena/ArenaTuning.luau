@@ -72,10 +72,14 @@ T.AUTO_FACE = 12 -- studs
 -- turn are narrow, and the first-person drift is a light nudge, so it only helps a fighter right in front of you.
 -- (2 Dec, owner again: "closer before it works, and not as strong") range was 6.5/7/7.5, arc 25/32/40, turn
 -- 15/22/30, track 1.5/2.5/3.5, trackMax 1/1.6/2.2, boost 1.6
+-- (2 Dec, owner: "aim assist on mobile a bit further, and especially behind you") phone range 6 -> 8 (the phone's
+-- punch lunge closes 5.5-8 studs), arc 32 -> 40, turn 20 -> 30; and `behind`: with nobody in front, a fighter within
+-- this many studs ANYWHERE around you (behind too) is the target and the strike turns you fully to them (0 = off).
 T.AIM = table.freeze({
-	range = table.freeze({ pc = 5, pad = 5.5, phone = 6 }),
-	arc = table.freeze({ pc = 20, pad = 26, phone = 32 }),
-	turn = table.freeze({ pc = 10, pad = 15, phone = 20 }),
+	range = table.freeze({ pc = 5, pad = 5.5, phone = 8 }),
+	arc = table.freeze({ pc = 20, pad = 26, phone = 40 }),
+	turn = table.freeze({ pc = 10, pad = 15, phone = 30 }),
+	behind = table.freeze({ pc = 0, pad = 0, phone = 6 }),
 	smooth = 0.08,
 	sticky = 2,
 	track = table.freeze({ pc = 1, pad = 1.6, phone = 2.2 }),
