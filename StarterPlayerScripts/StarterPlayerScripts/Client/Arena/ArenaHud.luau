@@ -365,6 +365,9 @@ end
 -- squared up / relaxed (predicted, corrected by the body's attribute)
 
 local fistArt = type((T.ART :: any).fist) == "number" and (T.ART :: any).fist > 0 -- fightui 28 on the FISTS button
+-- the left menu's place shown and hidden (squared up); the phone layout moves it (ArenaHud.build)
+local MENU_IN = UDim2.new(0.02, 0, 0.3, 0)
+local MENU_OUT = UDim2.new(0, -120, 0.3, 0)
 -- the inline key list (H CONTROLS); set in ArenaHud.build, redrawn when the fists or the view change
 local renderControls: () -> () = function() end
 
@@ -377,7 +380,7 @@ local function setSquaredLocal(on: boolean)
 		ArenaAnim.localBlocking = false
 	end
 	-- the left menu slides out, the phone's fight buttons slide in
-	TweenService:Create(menu, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = if on then UDim2.new(0, -120, 0.3, 0) else UDim2.new(0.02, 0, 0.3, 0) }):Play()
+	TweenService:Create(menu, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = if on then MENU_OUT else MENU_IN }):Play()
 	if fightPad then
 		fightPad.Visible = true
 		TweenService:Create(fightPad, TweenInfo.new(0.2, Enum.EasingStyle.Quad), { Position = if on then UDim2.new(1, 0, 1, 0) else UDim2.new(1, 320, 1, 0) }):Play()
@@ -1088,9 +1091,13 @@ function ArenaHud.build(): ScreenGui
 	gui.IgnoreGuiInset = true
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
-	local _, hf, hg = bar(0.9, 0.04, T.RED)
+	-- (2 Dec: inside the device's safe area, so nothing sits under a notch or the home indicator)
+	pcall(function()
+		(gui :: any).ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	end)
+	local hpBack, hf, hg = bar(0.9, 0.04, T.RED)
 	hpFill, hpGhost = hf, hg
-	local _, sf, sg = bar(0.945, 0.015, T.CYAN)
+	local stBack, sf, sg = bar(0.945, 0.015, T.CYAN)
 	stFill = sf
 	sg.Visible = false
 	rankPill = text(gui, "ROOKIE", UDim2.fromScale(0.2, 0.035), UDim2.fromScale(0.04, 0.855), T.GOLD)
@@ -1164,6 +1171,71 @@ function ArenaHud.build(): ScreenGui
 	buildMenu()
 	if TOUCH then
 		buildFightPad()
+		-- PHONE LAYOUT (owner 2 Dec: overlaps and clipping on phones). Scale/anchor positions, nothing at the very
+		-- edge, the safe area above (ScreenInsets). Left: the menu as a 2-column grid at the top, the rank, HP and
+		-- stamina at the bottom. Bottom middle-left: FISTS, with VIEW and RUN stacked above-left of it (the BONE
+		-- CAM button sits left of FISTS, ArenaBoneCam). Right: the fight pad, scaled to the screen height, with
+		-- MORE's 2x2 grid beside its top-left corner. Toasts top-centre (the right side belongs to the pad).
+		hpBack.Position = UDim2.fromScale(0.03, 0.875)
+		hpBack.Size = UDim2.fromScale(0.25, 0.04)
+		stBack.Position = UDim2.fromScale(0.03, 0.925)
+		stBack.Size = UDim2.fromScale(0.25, 0.018)
+		rankPill.Position = UDim2.fromScale(0.03, 0.825)
+		rankPill.Size = UDim2.fromScale(0.25, 0.04)
+		fistsBtn.AnchorPoint = Vector2.new(0.5, 1)
+		fistsBtn.Size = UDim2.fromOffset(78, 78)
+		fistsBtn.Position = UDim2.new(0.44, 0, 0.97, 0)
+		viewChip.AnchorPoint = Vector2.new(0.5, 1)
+		viewChip.Size = UDim2.fromOffset(46, 46)
+		viewChip.Position = UDim2.new(0.44, -70, 0.97, -60)
+		if runBtn then
+			runBtn.AnchorPoint = Vector2.new(0.5, 1)
+			runBtn.Size = UDim2.fromOffset(54, 54)
+			runBtn.Position = UDim2.new(0.44, 0, 0.97, -88)
+		end
+		toastList.AnchorPoint = Vector2.new(0.5, 0)
+		toastList.Position = UDim2.new(0.5, 0, 0.11, 0)
+		toastList.Size = UDim2.fromOffset(300, 200)
+		local list = menu:FindFirstChildOfClass("UIListLayout")
+		if list then
+			list:Destroy()
+		end
+		local grid = Instance.new("UIGridLayout")
+		grid.CellSize = UDim2.fromOffset(54, 54)
+		grid.CellPadding = UDim2.fromOffset(6, 6)
+		grid.FillDirectionMaxCells = 2
+		grid.SortOrder = Enum.SortOrder.LayoutOrder
+		grid.Parent = menu
+		menu.Size = UDim2.fromOffset(114, 174)
+		MENU_IN = UDim2.new(0.015, 0, 0.13, 0)
+		MENU_OUT = UDim2.new(0, -140, 0.13, 0)
+		menu.Position = MENU_IN
+		local cam = workspace.CurrentCamera
+		local sc = fightPad:FindFirstChildOfClass("UIScale")
+		local function fit()
+			local vp = if cam then cam.ViewportSize else Vector2.new(800, 400)
+			if sc then
+				sc.Scale = math.clamp(vp.Y / 430, 0.7, 1.1)
+			end
+		end
+		fit()
+		if cam then
+			cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+		end
+		local more = fightPad:FindFirstChild("More")
+		if more and more:IsA("Frame") then
+			more.AnchorPoint = Vector2.new(1, 0)
+			more.Position = UDim2.fromOffset(-6, 0)
+			more.Size = UDim2.fromOffset(124, 124)
+			local i = 0
+			for _, b in more:GetChildren() do
+				if b:IsA("TextButton") then
+					i += 1
+					b.Size = UDim2.fromOffset(56, 56)
+					b.Position = UDim2.fromOffset(((i - 1) % 2) * 62 + 31, math.floor((i - 1) / 2) * 62 + 31)
+				end
+			end
+		end
 	end
 	buildLesson()
 	setSquaredLocal(false)
@@ -1175,6 +1247,30 @@ end
 
 function ArenaHud.isLesson(): boolean
 	return inLesson
+end
+
+-- BONE CAM's phone is up (2 Dec): the HUD's own controls step aside so the viewfinder has the screen; only the HP
+-- and stamina bars (and the rank) stay. Each element gets back exactly the visibility it had.
+local phoneHidden: { [GuiObject]: boolean } = {}
+function ArenaHud.phoneMode(on: boolean)
+	local list: { GuiObject? } = { cashLabel, fistsBtn, viewChip, runBtn, menu, fightPad, toastList, hints, controlsPanel }
+	local social = gui and gui:FindFirstChild("Fighters")
+	if social and social:IsA("GuiObject") then
+		table.insert(list, social)
+	end
+	if on then
+		for _, g in list do
+			if g and phoneHidden[g] == nil then
+				phoneHidden[g] = g.Visible
+				g.Visible = false
+			end
+		end
+	else
+		for g, was in phoneHidden do
+			g.Visible = was
+		end
+		table.clear(phoneHidden)
+	end
 end
 
 function ArenaHud.toast(textValue: string, color: string?)

@@ -147,7 +147,7 @@ local function setZoom(w: string)
 	end
 	for k, b in zoomChips do
 		local on = k == w
-		TweenService:Create(b, TweenInfo.new(0.12), { BackgroundColor3 = if on then Color3.new(1, 1, 1) else T.INK, Size = if on then UDim2.fromOffset(58, 58) else UDim2.fromOffset(50, 50) }):Play()
+		TweenService:Create(b, TweenInfo.new(0.12), { BackgroundColor3 = if on then Color3.new(1, 1, 1) else T.INK, Size = if on then UDim2.fromOffset(48, 48) else UDim2.fromOffset(42, 42) }):Play()
 		local l = b:FindFirstChild("Label") :: TextLabel? -- lihfolk-ignore: findfirstchild-chain (checked on the next line)
 		if l then
 			l.TextColor3 = if on then T.INK else Color3.new(1, 1, 1)
@@ -173,7 +173,7 @@ local function refreshShoot()
 		shootLabel.TextColor3 = RED
 		shootSub.Text = if TOUCH then "TAP TO POST" else "CLICK TO POST"
 		frameGlow.Color = RED
-		frameGlow.Transparency = 0.15
+		frameGlow.Transparency = 0.5
 	else
 		shoot.BackgroundColor3 = RED
 		shootLabel.Text = "REC"
@@ -181,7 +181,7 @@ local function refreshShoot()
 		local wait = math.ceil(cooldownUntil - os.clock())
 		shootSub.Text = if wait > 0 then ("READY IN " .. wait .. "s") elseif TOUCH then "TAP TO RECORD" else "CLICK TO RECORD"
 		frameGlow.Color = Color3.new(1, 1, 1)
-		frameGlow.Transparency = 0.55
+		frameGlow.Transparency = 0.75
 	end
 end
 
@@ -227,11 +227,11 @@ end
 
 -- one L-shaped corner bracket of the viewfinder
 local function bracket(parent: Instance, ax: number, ay: number)
-	local len, th = 46, 5
+	local len, th = 30, 3
 	for _, horiz in { true, false } do
 		local f = Instance.new("Frame")
 		f.AnchorPoint = Vector2.new(ax, ay)
-		f.Position = UDim2.new(ax, if ax == 0 then 34 else -34, ay, if ay == 0 then 34 else -34)
+		f.Position = UDim2.new(ax, if ax == 0 then 22 else -22, ay, if ay == 0 then 22 else -22)
 		f.Size = if horiz then UDim2.fromOffset(len, th) else UDim2.fromOffset(th, len)
 		f.BackgroundColor3 = Color3.new(1, 1, 1)
 		f.BorderSizePixel = 0
@@ -246,6 +246,10 @@ local function build()
 	camGui.ResetOnSpawn = false
 	camGui.IgnoreGuiInset = true
 	camGui.DisplayOrder = 5
+	-- (2 Dec: inside the device's safe area; no notch or home indicator over the controls)
+	pcall(function()
+		(camGui :: any).ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	end)
 	camGui.Parent = player:WaitForChild("PlayerGui")
 	chrome = Instance.new("Frame")
 	chrome.Name = "Viewfinder"
@@ -253,19 +257,18 @@ local function build()
 	chrome.BackgroundTransparency = 1
 	chrome.Visible = false
 	chrome.Parent = camGui
-	local ui = Instance.new("UIScale")
-	ui.Scale = if TOUCH then 1.1 else 1
-	ui.Parent = chrome
+	-- (2 Dec: no UIScale on the whole viewfinder: it scaled from the top-left corner and pushed everything anchored
+	-- to the right off the screen; the touch sizes are set per control instead)
 	-- the screen edge: a thin rounded frame that glows red while recording
 	local edge = Instance.new("Frame")
 	edge.AnchorPoint = Vector2.new(0.5, 0.5)
 	edge.Position = UDim2.fromScale(0.5, 0.5)
-	edge.Size = UDim2.new(1, -20, 1, -20)
+	edge.Size = UDim2.new(1, -12, 1, -12)
 	edge.BackgroundTransparency = 1
 	edge.Parent = chrome
 	corner(edge, 0.04)
-	frameGlow = outline(edge, Color3.new(1, 1, 1), 4)
-	frameGlow.Transparency = 0.55
+	frameGlow = outline(edge, Color3.new(1, 1, 1), 2)
+	frameGlow.Transparency = 0.75
 	for _, a in { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } } do
 		bracket(chrome, a[1], a[2])
 	end
@@ -282,8 +285,8 @@ local function build()
 	-- the top bar: BONE CAM, the clock, the battery
 	local bar = Instance.new("Frame")
 	bar.AnchorPoint = Vector2.new(0.5, 0)
-	bar.Position = UDim2.new(0.5, 0, 0, 22)
-	bar.Size = UDim2.fromOffset(300, 34)
+	bar.Position = UDim2.new(0.5, 0, 0, 12)
+	bar.Size = UDim2.fromOffset(260, 30)
 	bar.BackgroundColor3 = T.INK
 	bar.BackgroundTransparency = 0.25
 	bar.Parent = chrome
@@ -304,26 +307,27 @@ local function build()
 	cell.BackgroundColor3 = Color3.fromRGB(110, 255, 120)
 	cell.BorderSizePixel = 0
 	cell.Parent = bat
-	-- REC pill, top left (outside the viewfinder, so it stays when the UI is hidden)
+	-- REC pill, top left (outside the viewfinder, so it stays when the UI is hidden); compact (2 Dec): the
+	-- RECORDING time of this clip / the 1:00 cap, apart from the phone's clock in the top bar
 	recPill = Instance.new("Frame")
-	recPill.Position = UDim2.fromOffset(40, 70)
-	recPill.Size = UDim2.fromOffset(210, 46)
+	recPill.Position = UDim2.fromOffset(16, 12)
+	recPill.Size = UDim2.fromOffset(156, 30)
 	recPill.BackgroundColor3 = T.INK
 	recPill.BackgroundTransparency = 0.15
 	recPill.Visible = false
 	recPill.Parent = camGui
 	corner(recPill, 0.5)
-	outline(recPill, RED, 3)
+	outline(recPill, RED, 2)
 	recDot = Instance.new("Frame")
 	recDot.AnchorPoint = Vector2.new(0, 0.5)
-	recDot.Position = UDim2.new(0, 14, 0.5, 0)
-	recDot.Size = UDim2.fromOffset(18, 18)
+	recDot.Position = UDim2.new(0, 10, 0.5, 0)
+	recDot.Size = UDim2.fromOffset(12, 12)
 	recDot.BackgroundColor3 = RED
 	recDot.Parent = recPill
 	corner(recDot, 1)
-	local recWord = text(recPill, "REC", UDim2.fromOffset(52, 30), UDim2.fromOffset(38, 8), Color3.new(1, 1, 1))
+	local recWord = text(recPill, "REC", UDim2.fromOffset(36, 20), UDim2.fromOffset(28, 5), Color3.new(1, 1, 1))
 	recWord.TextXAlignment = Enum.TextXAlignment.Left
-	recTime = text(recPill, "0:00 / 1:00", UDim2.fromOffset(110, 26), UDim2.fromOffset(92, 10), Color3.fromRGB(220, 224, 230))
+	recTime = text(recPill, "0:00 / 1:00", UDim2.fromOffset(84, 18), UDim2.fromOffset(66, 6), Color3.fromRGB(220, 224, 230))
 	recTime.TextXAlignment = Enum.TextXAlignment.Left
 	-- tapping REC brings a hidden UI back (phones have no K)
 	local unhide = Instance.new("TextButton")
@@ -339,8 +343,8 @@ local function build()
 	-- the live views, top right, and the score popups under them
 	local views = Instance.new("Frame")
 	views.AnchorPoint = Vector2.new(1, 0)
-	views.Position = UDim2.new(1, -40, 0, 70)
-	views.Size = UDim2.fromOffset(190, 46)
+	views.Position = UDim2.new(1, -16, 0, 12)
+	views.Size = UDim2.fromOffset(150, 30)
 	views.BackgroundColor3 = T.INK
 	views.BackgroundTransparency = 0.15
 	views.Parent = chrome
@@ -350,43 +354,45 @@ local function build()
 	viewsLabel.TextXAlignment = Enum.TextXAlignment.Right
 	popups = Instance.new("Frame")
 	popups.AnchorPoint = Vector2.new(1, 0)
-	popups.Position = UDim2.new(1, -40, 0, 124)
-	popups.Size = UDim2.fromOffset(280, 200)
+	popups.Position = UDim2.new(1, -16, 0, 50)
+	popups.Size = UDim2.fromOffset(240, 180)
 	popups.BackgroundTransparency = 1
 	popups.Parent = chrome
 	local pl = Instance.new("UIListLayout")
 	pl.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	pl.Padding = UDim.new(0, 4)
 	pl.Parent = popups
-	-- REC / POST: the big round button at the bottom centre
+	-- REC / POST: the big round button in its own corner, bottom right (2 Dec: it covered the other controls in the
+	-- middle; the HUD's own buttons step aside while the phone is up, ArenaHud.phoneMode)
 	shoot = Instance.new("TextButton")
-	shoot.AnchorPoint = Vector2.new(0.5, 1)
-	shoot.Position = UDim2.new(0.5, 0, 1, -58)
-	shoot.Size = UDim2.fromOffset(if TOUCH then 112 else 100, if TOUCH then 112 else 100)
+	shoot.AnchorPoint = Vector2.new(1, 1)
+	shoot.Position = UDim2.new(1, -28, 1, -40)
+	shoot.Size = UDim2.fromOffset(if TOUCH then 96 else 84, if TOUCH then 96 else 84)
 	shoot.BackgroundColor3 = RED
 	shoot.AutoButtonColor = false
 	shoot.Text = ""
 	shoot.Parent = chrome
 	corner(shoot, 1)
-	outline(shoot, Color3.new(1, 1, 1), 5)
+	outline(shoot, Color3.new(1, 1, 1), 4)
 	pressable(shoot)
 	shootLabel = text(shoot, "REC", UDim2.fromScale(0.74, 0.38), UDim2.fromScale(0.13, 0.31), Color3.new(1, 1, 1))
-	shootSub = text(chrome, "", UDim2.fromOffset(220, 22), UDim2.new(0.5, -110, 1, -34), Color3.new(1, 1, 1))
+	shootSub = text(chrome, "", UDim2.fromOffset(150, 18), UDim2.new(1, -170, 1, -30), Color3.new(1, 1, 1))
+	shootSub.TextXAlignment = Enum.TextXAlignment.Right
 	shoot.Activated:Connect(shootPressed)
 	-- the zoom, a column on the right
 	for i, w in { "3", "2", "1" } do
-		local b = chip(chrome, w .. "x", UDim2.fromOffset(50, 50), UDim2.new(1, -60, 0.5, (i - 2) * 66), Vector2.new(0.5, 0.5))
+		local b = chip(chrome, w .. "x", UDim2.fromOffset(42, 42), UDim2.new(1, -48, 0.42, (i - 2) * 54), Vector2.new(0.5, 0.5))
 		zoomChips[w] = b
 		b.Activated:Connect(function()
 			setZoom(w)
 		end)
 	end
-	-- HIDE UI and PUT AWAY, bottom left and right of the big button
-	local hide = chip(chrome, if TOUCH then "HIDE UI" else "HIDE UI [K]", UDim2.fromOffset(150, 44), UDim2.new(0.5, -150, 1, -80), Vector2.new(1, 0.5))
+	-- HIDE UI top left under the REC pill (2 Dec: away from the HP bars), PUT AWAY at the bottom centre, fully inside
+	local hide = chip(chrome, if TOUCH then "HIDE UI" else "HIDE UI [K]", UDim2.fromOffset(if TOUCH then 110 else 128, 32), UDim2.fromOffset(16, 50), Vector2.new(0, 0))
 	hide.Activated:Connect(function()
 		setHidden(true)
 	end)
-	local away = chip(chrome, if TOUCH then "PUT AWAY" else "PUT AWAY [J]", UDim2.fromOffset(150, 44), UDim2.new(0.5, 150, 1, -80), Vector2.new(0, 0.5))
+	local away = chip(chrome, if TOUCH then "PUT AWAY" else "PUT AWAY [J]", UDim2.fromOffset(if TOUCH then 130 else 150, 38), UDim2.new(0.5, 0, 1, -16), Vector2.new(0.5, 1))
 	away.Activated:Connect(toggle)
 	-- the BONE CAM button in the bottom bar, left of FISTS, on every device (reference: SQUARE UP's phone button with
 	-- its [J] key cap); it lives in the HUD, so K hides it with the rest
@@ -394,9 +400,10 @@ local function build()
 		local size = if TOUCH then 72 else 64
 		local b = Instance.new("TextButton")
 		b.Name = "BoneCamButton"
-		b.AnchorPoint = Vector2.new(0.5, 0.5)
-		b.Position = UDim2.new(0.5, if TOUCH then -120 else -104, 0.9, 0)
-		b.Size = UDim2.fromOffset(size, size)
+		b.AnchorPoint = if TOUCH then Vector2.new(0.5, 1) else Vector2.new(0.5, 0.5)
+		-- (2 Dec, phones: left of the phone layout's FISTS with a clear gap, inside the safe bottom)
+		b.Position = if TOUCH then UDim2.new(0.44, -70, 0.97, 0) else UDim2.new(0.5, -104, 0.9, 0)
+		b.Size = UDim2.fromOffset(if TOUCH then 52 else size, if TOUCH then 52 else size)
 		b.BackgroundColor3 = T.INK
 		b.BackgroundTransparency = 0.1
 		b.AutoButtonColor = true
@@ -517,6 +524,7 @@ end
 local function phoneUp(cooldown: number)
 	phoneOn = true
 	ArenaHud.camRecording = true -- (no punching, blocking or dodging with the phone up)
+	ArenaHud.phoneMode(true)
 	cooldownUntil = os.clock() + (cooldown or 0)
 	lockCamera(true)
 	setHidden(false)
@@ -532,6 +540,7 @@ local function phoneDown()
 	phoneOn = false
 	recording = false
 	ArenaHud.camRecording = false
+	ArenaHud.phoneMode(false)
 	bindShoot(false)
 	recPill.Visible = false
 	setHidden(false)
@@ -624,12 +633,13 @@ function ArenaBoneCam.start(hud: ScreenGui)
 	local blink = 0
 	RunService.RenderStepped:Connect(function(dt)
 		if camBtn then
-			camBtn.Visible = not ArenaHud.isLesson()
+			camBtn.Visible = not ArenaHud.isLesson() and not phoneOn
 		end
 		if not phoneOn then
 			return
 		end
-		clockLabel.Text = os.date("%H:%M") :: string
+		-- (the phone's clock: the time of day, not the recording time, which is the REC pill's)
+		clockLabel.Text = "\u{1F552} " .. (os.date("%H:%M") :: string)
 		if not recording then
 			if math.floor(os.clock() * 2) ~= math.floor((os.clock() - dt) * 2) then
 				refreshShoot() -- (the cooldown count)

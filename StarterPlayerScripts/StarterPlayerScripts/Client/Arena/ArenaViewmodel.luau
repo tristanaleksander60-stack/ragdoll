@@ -15,12 +15,15 @@ local RunService = game:GetService("RunService")
 local ArenaViewmodel = {}
 
 local player = Players.LocalPlayer
+-- (2 Dec fix: the upper arms are hidden: they sat right at the lens and filled the screen; forearms, hands and legs
+-- are what a first-person view shows)
 local SHOW = {
-	LeftUpperArm = true, LeftLowerArm = true, LeftHand = true, RightUpperArm = true, RightLowerArm = true, RightHand = true,
+	LeftLowerArm = true, LeftHand = true, RightLowerArm = true, RightHand = true,
 	LeftUpperLeg = true, LeftLowerLeg = true, LeftFoot = true, RightUpperLeg = true, RightLowerLeg = true, RightFoot = true,
 }
--- how far behind and below the eye the copy's body sits (studs), and how much of the camera's pitch the arms follow
-local BACK = 0.45
+-- how far behind (+) the eye the copy's body sits (studs), and how much of the camera's pitch the arms follow
+-- (2 Dec fix: 0.45 put the shoulders behind the lens; the body now stands just under the eye)
+local BACK = 0.05
 local PITCH_FOLLOW = 0.55
 
 local vm: Model? = nil
@@ -103,6 +106,10 @@ local function build(c: Model)
 	if hum then
 		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		-- (kept only so the shirt and pants draw on the limbs: no state machine, no physics, no movement)
+		pcall(function()
+			(hum :: any).EvaluateStateMachine = false
+		end)
 		for _, st in Enum.HumanoidStateType:GetEnumItems() do
 			if st ~= Enum.HumanoidStateType.None then
 				pcall(function()

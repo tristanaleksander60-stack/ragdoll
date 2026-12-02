@@ -338,7 +338,15 @@ local function step(dt: number)
 		for name, v in final do
 			local m = r.motors[name]
 			if m then
-				m.Transform = cf(v)
+				-- (2 Dec, the first-person "flying" bug) On Avatar Joint Upgrade rigs the joints are physical
+				-- AnimationConstraints: a Root drop (the duck's -1.5, the stance bob, the get-up crouch) pushed the
+				-- torso into the floor and the floor threw the whole body (and the camera on it) up. A physical Root
+				-- only turns; only a Motor6D rig (no physics) takes the drop.
+				if name == "Root" and m:IsA("AnimationConstraint") then
+					m.Transform = cf({ v[1], v[2], v[3] })
+				else
+					m.Transform = cf(v)
+				end
 				r.touched[name] = true
 			end
 		end

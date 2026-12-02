@@ -22,6 +22,7 @@ export type Points = {
 	center: Vector3,
 	ground: number,
 	spawn: CFrame,
+	spawnPoints: { CFrame }, -- (CITY V2) the basketball court's spawn spots; empty = `spawn` plus a random offset
 	botSpawns: { CFrame },
 	lessonSlots: { { player: CFrame, coach: CFrame } },
 	lessonExit: CFrame,
@@ -452,25 +453,65 @@ local function sign(m: Instance, at: Vector3, facing: Vector3, words: string, co
 end
 
 -- one straight street from a to b (centre line), `w` wide: asphalt, a double yellow centre, white edge lines,
--- curbs and sidewalks either side (with snow along the building side)
-local function street(m: Instance, a: Vector3, b: Vector3, w: number, side: number)
+-- curbs and sidewalks either side (with snow along the building side and grey slush in the gutter).
+-- `cuts`: the centres of crossing streets; the lines, curbs and sidewalks stop `cutHalf` studs either side of each,
+-- so no curb runs across an intersection (2 Dec map polish: the curbs and lines used to cut through the crossings)
+local function street(m: Instance, a: Vector3, b: Vector3, w: number, side: number, cuts: { Vector3 }?, cutHalf: number?)
 	local d = b - a
 	local len = d.Magnitude
 	local dir = d.Unit
 	local mid = (a + b) / 2
 	local cf = CFrame.lookAt(Vector3.new(mid.X, ROAD_Y, mid.Z), Vector3.new(mid.X, ROAD_Y, mid.Z) + dir)
 	part(m, "Street", Vector3.new(w, 1, len), cf * CFrame.new(0, -0.5, 0), ASPHALT, Enum.Material.Asphalt)
-	for _, x in { -0.35, 0.35 } do
-		part(m, "YellowLine", Vector3.new(0.3, 0.06, len), cf * CFrame.new(x, 0.03, 0), YELLOW, Enum.Material.SmoothPlastic, false)
+	-- the open spans along the street (distance from the middle along `dir`) between the crossings
+	local holes = {}
+	for _, c in cuts or {} do
+		local at = Vector3.new(c.X - mid.X, 0, c.Z - mid.Z):Dot(dir)
+		table.insert(holes, { at - (cutHalf or 20), at + (cutHalf or 20) })
 	end
+	table.sort(holes, function(x, y)
+		return x[1] < y[1]
+	end)
+	local spans, from = {}, -len / 2
+	for _, h in holes do
+		if h[1] > from + 0.5 then
+			table.insert(spans, { from, math.min(h[1], len / 2) })
+		end
+		from = math.max(from, h[2])
+	end
+	if len / 2 > from + 0.5 then
+		table.insert(spans, { from, len / 2 })
+	end
+	local function run(name: string, sx: number, sy: number, x: number, y: number, color: Color3, mat: Enum.Material, collide: boolean?)
+		for _, sp in spans do
+			part(m, name, Vector3.new(sx, sy, sp[2] - sp[1]), cf * CFrame.new(x, y, -(sp[1] + sp[2]) / 2), color, mat, collide)
+		end
+	end
+	for _, x in { -0.35, 0.35 } do
+		run("YellowLine", 0.3, 0.06, x, 0.03, YELLOW, Enum.Material.SmoothPlastic, false)
+	end
+	local rng = Random.new(math.floor(len + mid.X * 3 + mid.Z * 7))
 	for _, s in { -1, 1 } do
-		part(m, "EdgeLine", Vector3.new(0.3, 0.06, len), cf * CFrame.new(s * (w / 2 - 1.6), 0.03, 0), WHITE, Enum.Material.SmoothPlastic, false)
+		run("EdgeLine", 0.3, 0.06, s * (w / 2 - 1.6), 0.03, WHITE, Enum.Material.SmoothPlastic, false)
 		-- the curb and the sidewalk
-		part(m, "Curb", Vector3.new(0.6, CURB, len), cf * CFrame.new(s * (w / 2 + 0.3), CURB / 2, 0), Color3.fromRGB(150, 152, 156), Enum.Material.Concrete)
-		part(m, "Sidewalk", Vector3.new(side - 0.6, CURB, len), cf * CFrame.new(s * (w / 2 + 0.6 + (side - 0.6) / 2), CURB / 2, 0), WALK, Enum.Material.Pavement)
-		-- snow drifted against the building side
-		local drift = part(m, "SnowDrift", Vector3.new(2.2, 0.35, len), cf * CFrame.new(s * (w / 2 + side - 1.1), CURB + 0.17, 0), SNOW, Enum.Material.Snow, false)
-		drift.CastShadow = false
+		run("Curb", 0.6, CURB, s * (w / 2 + 0.3), CURB / 2, Color3.fromRGB(150, 152, 156), Enum.Material.Concrete)
+		run("Sidewalk", side - 0.6, CURB, s * (w / 2 + 0.6 + (side - 0.6) / 2), CURB / 2, WALK, Enum.Material.Pavement)
+		-- slush in the gutter: the soft grey line where the road meets the curb
+		for _, sp in spans do
+			local slush = part(m, "Slush", Vector3.new(1.3, 0.08, sp[2] - sp[1]), cf * CFrame.new(s * (w / 2 - 0.65), 0.04, -(sp[1] + sp[2]) / 2), Color3.fromRGB(196, 202, 210), Enum.Material.Snow, false)
+			slush.CastShadow = false
+		end
+		-- snow drifted against the building side, in uneven heaps rather than one straight bar
+		for _, sp in spans do
+			local at = sp[1]
+			while at < sp[2] - 1 do
+				local l = math.min(rng:NextNumber(8, 26), sp[2] - at)
+				local wd, ht = rng:NextNumber(1.6, 3), rng:NextNumber(0.25, 0.6)
+				local drift = part(m, "SnowDrift", Vector3.new(wd, ht, l), cf * CFrame.new(s * (w / 2 + side - wd / 2), CURB + ht / 2 - 0.02, -(at + l / 2)), SNOW, Enum.Material.Snow, false)
+				drift.CastShadow = false
+				at += l + rng:NextNumber(0, 6)
+			end
+		end
 	end
 end
 
@@ -504,7 +545,9 @@ end
 -- a simple background tower (few parts: body, floor bands, a roof cap), coloured from a palette
 local TOWER = { Color3.fromRGB(150, 92, 72), Color3.fromRGB(176, 160, 140), Color3.fromRGB(120, 128, 140), Color3.fromRGB(196, 190, 178), Color3.fromRGB(110, 70, 60), Color3.fromRGB(160, 168, 176) }
 local function tower(m: Instance, at: Vector3, w: number, dpt: number, h: number, rng: Random)
-	local col = TOWER[rng:NextInteger(1, #TOWER)]
+	-- (2 Dec map polish: the further away, the paler, so the skyline has depth)
+	local far = math.clamp((Vector3.new(at.X, 0, at.Z).Magnitude - 300) / 400, 0, 1)
+	local col = TOWER[rng:NextInteger(1, #TOWER)]:Lerp(Color3.fromRGB(196, 206, 220), far * 0.45 + rng:NextNumber(0, 0.08))
 	local body = part(m, "Tower", Vector3.new(w, h, dpt), CFrame.new(at + Vector3.new(0, h / 2, 0)), col, if rng:NextNumber() < 0.5 then Enum.Material.Brick else Enum.Material.Concrete)
 	body.CastShadow = false
 	-- window bands (dark glass strips round the body)
@@ -530,11 +573,16 @@ local function buildCity(m: Model)
 	base:SetAttribute("Floor", true)
 	slab(m, "Plaza", -60, -60, 60, 60, ROAD_Y + CURB, CURB, Color3.fromRGB(168, 170, 176), Enum.Material.Pavement)
 	-- streets: N and S streets across the map, W and E avenues, the school street
-	street(m, Vector3.new(-420, 0, -92), Vector3.new(420, 0, -92), 40, 12)
-	street(m, Vector3.new(-420, 0, 92), Vector3.new(420, 0, 92), 40, 12)
-	street(m, Vector3.new(-92, 0, -250), Vector3.new(-92, 0, 340), 40, 12)
-	street(m, Vector3.new(92, 0, -250), Vector3.new(92, 0, 340), 40, 12)
-	street(m, Vector3.new(-420, 0, -230), Vector3.new(420, 0, -230), 40, 12)
+	-- (the E-W streets keep their sidewalks through the corners; the avenues' stop at the E-W sidewalks' outer edge)
+	local function xs(z: number): { Vector3 }
+		return { Vector3.new(-92, 0, z), Vector3.new(92, 0, z) }
+	end
+	local avenueCuts = { Vector3.new(0, 0, -230), Vector3.new(0, 0, -92), Vector3.new(0, 0, 92) }
+	street(m, Vector3.new(-420, 0, -92), Vector3.new(420, 0, -92), 40, 12, xs(-92), 20)
+	street(m, Vector3.new(-420, 0, 92), Vector3.new(420, 0, 92), 40, 12, xs(92), 20)
+	street(m, Vector3.new(-92, 0, -250), Vector3.new(-92, 0, 340), 40, 12, avenueCuts, 32)
+	street(m, Vector3.new(92, 0, -250), Vector3.new(92, 0, 340), 40, 12, avenueCuts, 32)
+	street(m, Vector3.new(-420, 0, -230), Vector3.new(420, 0, -230), 40, 12, xs(-230), 20)
 	-- the intersections: clean asphalt squares over the crossing curbs, crosswalks on all four sides
 	for _, x in { -92, 92 } do
 		for _, z in { -230, -92, 92 } do
@@ -612,9 +660,22 @@ local function buildCity(m: Model)
 		{ PB .. "I", 180.5, 168, Vector3.new(0, 0, -1), "-Z" }, { PB .. "C", 263, 161, Vector3.new(0, 0, -1), "-Z" },
 		{ "Brownstone", 321, 144, Vector3.new(0, 0, -1), "-X" },
 	}
+	-- (2 Dec map polish: a prefab used more than once gets its own wall tint each time, so the repeats read as
+	-- different buildings; glass, neon and snow keep their colour)
+	local TINTS = { Color3.fromRGB(150, 96, 80), Color3.fromRGB(196, 184, 160), Color3.fromRGB(120, 130, 146), Color3.fromRGB(170, 120, 96), Color3.fromRGB(110, 92, 86) }
+	local seen: { [string]: number } = {}
 	for _, r in rows do
 		local src = if r[1] == "Brownstone" then kit("Brownstone") else kit(r[1])
 		local mdl = prefab(src, m, Vector3.new(r[2], CURB, r[3]), r[4], r[5], if r[1] == "Brownstone" then 1.25 else 1)
+		seen[r[1]] = (seen[r[1]] or 0) + 1
+		if mdl and seen[r[1]] > 1 then
+			local tint = TINTS[((seen[r[1]] + #r[1]) % #TINTS) + 1]
+			for _, d in mdl:GetDescendants() do
+				if d:IsA("BasePart") and d.Material ~= Enum.Material.Glass and d.Material ~= Enum.Material.Neon and d.Material ~= Enum.Material.Snow and d.Transparency < 0.5 then
+					d.Color = d.Color:Lerp(tint, 0.3)
+				end
+			end
+		end
 		snowCap(m, mdl)
 	end
 
@@ -636,7 +697,12 @@ local function buildCity(m: Model)
 	ArenaWorld.asset("Hoop", m, CFrame.lookAt(Vector3.new(0, CURB, 147), Vector3.new(0, CURB, 190)), 14, true)
 	ArenaWorld.asset("Hoop", m, CFrame.lookAt(Vector3.new(0, CURB, 233), Vector3.new(0, CURB, 190)), 14, true)
 	-- the chain-link fence round the court (V3Assets Fence, the same as the plaza's)
-	fenceRun(m, Vector3.new(-30, CURB, 146), Vector3.new(30, CURB, 146))
+	-- (the north side has a gate in the middle: players spawn on this court and walk out toward the plaza)
+	-- (2 Dec: the court is where everyone spawns; a sign at its gate toward the plaza says so)
+	sign(m, Vector3.new(-9, CURB, 144), Vector3.new(0, 0, -1), "SPAWN PARK", Color3.fromRGB(30, 110, 60))
+	sign(m, Vector3.new(9, CURB, 144), Vector3.new(0, 0, -1), "TO THE PLAZA", Color3.fromRGB(190, 30, 30))
+	fenceRun(m, Vector3.new(-30, CURB, 146), Vector3.new(-8, CURB, 146))
+	fenceRun(m, Vector3.new(8, CURB, 146), Vector3.new(30, CURB, 146))
 	fenceRun(m, Vector3.new(-30, CURB, 234), Vector3.new(30, CURB, 234))
 	fenceRun(m, Vector3.new(-30, CURB, 146), Vector3.new(-30, CURB, 182))
 	fenceRun(m, Vector3.new(-30, CURB, 198), Vector3.new(-30, CURB, 234))
@@ -848,15 +914,33 @@ function ArenaWorld.build(): Points
 	yard.Name = "LessonYard"
 	yard.Parent = m
 	local slots, exit = lessonYard(yard, yc)
-	-- spawn and bot spawns
-	local spawnAt = centre + Vector3.new(0, 3, 40)
+	-- spawn and bot spawns. (owner 2 Dec, CITY V2) every player spawn is the park's basketball court: a grid of 20
+	-- spots on the court, each facing the plaza, one invisible anchored marker each (ArenaSpawnPoints); ArenaCombat
+	-- picks a free one. The bots stay on the plaza, 190 studs away.
+	local courtC = Vector3.new(0, CURB + 0.2, 190)
+	local spawnAt = if T.CITY_V2 then courtC + Vector3.new(0, 3, 0) else centre + Vector3.new(0, 3, 40)
+	local spawnPoints: { CFrame } = {}
+	if T.CITY_V2 then
+		local marks = Instance.new("Folder")
+		marks.Name = "ArenaSpawnPoints"
+		marks.Parent = m
+		for _, x in { -16, -8, 0, 8, 16 } do
+			for _, z in { 168, 180, 196, 208 } do
+				local at = Vector3.new(x, CURB + 3, z)
+				local cf = CFrame.lookAt(at, Vector3.new(0, CURB + 3, 0))
+				table.insert(spawnPoints, cf)
+				local mk = part(marks, "SpawnPoint", Vector3.new(2, 0.1, 2), CFrame.new(x, CURB + 0.25, z), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false)
+				mk.Transparency = 1
+			end
+		end
+	end
 	local sp = Instance.new("SpawnLocation")
 	sp.Name = "ArenaSpawn"
 	sp.Anchored = true
 	sp.Neutral = true
 	sp.Duration = 0
 	sp.Size = Vector3.new(6, 0.2, 6)
-	sp.CFrame = CFrame.new(centre + Vector3.new(0, 0.3, 40))
+	sp.CFrame = if T.CITY_V2 then CFrame.new(courtC + Vector3.new(0, 0.1, 0)) else CFrame.new(centre + Vector3.new(0, 0.3, 40))
 	sp.Transparency = 1
 	sp.CanCollide = false
 	sp.Parent = m
@@ -869,7 +953,8 @@ function ArenaWorld.build(): Points
 	return {
 		center = centre,
 		ground = g,
-		spawn = CFrame.lookAt(spawnAt, centre + Vector3.new(0, 3, 0)),
+		spawn = CFrame.lookAt(spawnAt, Vector3.new(centre.X, spawnAt.Y, centre.Z)),
+		spawnPoints = spawnPoints,
 		botSpawns = bots,
 		lessonSlots = slots,
 		lessonExit = CFrame.lookAt(exit.Position + Vector3.new(0, 0, 150 - 40), centre + Vector3.new(0, 3, 0)),

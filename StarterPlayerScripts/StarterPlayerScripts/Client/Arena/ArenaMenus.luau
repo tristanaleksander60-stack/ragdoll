@@ -692,7 +692,8 @@ local function chipTick()
 	end
 	local chip = b:FindFirstChild("Chip") :: TextLabel?
 	if not chip then
-		local c = label(b, "", UDim2.fromOffset(54, 18), UDim2.new(1, -48, 0, -8), T.INK)
+		-- (2 Dec: inside the DAILY button's top edge; it used to stick out over the button above, BAG)
+		local c = label(b, "", UDim2.new(0.86, 0, 0, 16), UDim2.new(0.07, 0, 0, 2), T.INK)
 		c.Name = "Chip"
 		c.BackgroundTransparency = 0
 		c.BackgroundColor3 = T.GOLD

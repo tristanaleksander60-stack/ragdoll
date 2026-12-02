@@ -1481,7 +1481,27 @@ local function onCharacter(player: Player, character: Model)
 	character:SetAttribute("Level", f.level)
 	if not placed then
 		local pts = ArenaCombat.points
-		if pts then
+		if pts and pts.spawnPoints and #pts.spawnPoints > 0 then
+			-- (CITY V2: the basketball court) a free spot: none of the other fighters within 4 studs, else the
+			-- emptiest of a few random tries
+			local best, bestD = pts.spawnPoints[1], -1
+			for _ = 1, 8 do
+				local cf = pts.spawnPoints[rng:NextInteger(1, #pts.spawnPoints)]
+				local nearest = math.huge
+				for _, o in fighters do
+					if o.model ~= character and o.model.Parent then
+						nearest = math.min(nearest, (o.root.Position - cf.Position).Magnitude)
+					end
+				end
+				if nearest > bestD then
+					best, bestD = cf, nearest
+				end
+				if nearest > 4 then
+					break
+				end
+			end
+			character:PivotTo(best)
+		elseif pts then
 			local off = Vector3.new(rng:NextNumber(-8, 8), 0, rng:NextNumber(-3, 3))
 			character:PivotTo(pts.spawn + off)
 		end
