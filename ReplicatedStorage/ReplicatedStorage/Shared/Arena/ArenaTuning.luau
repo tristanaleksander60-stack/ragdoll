@@ -50,12 +50,22 @@ T.AUTO_FACE = 12 -- studs
 -- the reach (studs) and the arc (degrees each side of where you look) a target must be in, the most an attack turns
 -- toward it (degrees, so never a snap or a 180), how long the turn takes (s), and how long the last opponent you
 -- traded with stays first (s). A phone gets the most help.
+-- FIRST-PERSON TRACKING (2 Dec, phones first): while squared up in first person the view itself drifts onto the
+-- target: `track` = how fast it closes the gap (per s), `trackMax` = the most it turns (rad/s, so your own thumb always
+-- wins), `deadzone` = degrees left alone (no jitter on a centred target), x`boost` for `boostTime` s after a press;
+-- `pvpSticky` = s the last real player you traded with stays first.
 T.AIM = table.freeze({
-	range = table.freeze({ pc = 9, pad = 11, phone = 12 }),
-	arc = table.freeze({ pc = 40, pad = 55, phone = 80 }),
-	turn = table.freeze({ pc = 25, pad = 35, phone = 70 }),
+	range = table.freeze({ pc = 9, pad = 12, phone = 14 }),
+	arc = table.freeze({ pc = 40, pad = 60, phone = 85 }),
+	turn = table.freeze({ pc = 25, pad = 40, phone = 90 }),
 	smooth = 0.08,
 	sticky = 3,
+	track = table.freeze({ pc = 3, pad = 6, phone = 10 }),
+	trackMax = table.freeze({ pc = 2.5, pad = 4, phone = 6.5 }),
+	deadzone = 1.5,
+	boost = 2.2,
+	boostTime = 0.3,
+	pvpSticky = 6,
 })
 T.INTENT_RATE = 15 -- per second
 T.INPUT_BUFFER = 0.15 -- s (client)
@@ -169,23 +179,44 @@ end
 -- assetdelivery): the default head is a dynamic head that ignores classic faces, so the face goes on as a decal.
 T.BOTS = table.freeze({
 	{ name = "RICO", level = 1, skin = "C68E68", top = "E23B3B", legs = "2B2F3A", hat = "F2EEE3",
-		look = { hats = "1772336109", face = 209995366, faceTex = 209713384, shirt = 398633584, pants = 398633812 } },
+		look = { hats = "1772336109", face = 209995366, faceTex = 209713384, shirt = 398633584, pants = 398633812 },
+		body = { h = 0.94, w = 0.88, d = 0.9, head = 1.02, type = 0.1, prop = 0 },
+		patrol = { { -40, -45 }, { 40, -45 }, { 44, 20 }, { -44, 20 } } },
 	{ name = "JUNE", level = 2, skin = "8D5A3B", top = "4FE3FF", legs = "1E2430", hat = nil,
-		look = { hats = "139589487", face = 7074764, faceTex = 7074749, shirt = 398634295, pants = 398634487, neck = "376527115" } },
+		look = { hats = "139589487", face = 7074764, faceTex = 7074749, shirt = 398634295, pants = 398634487, neck = "376527115" },
+		body = { h = 0.9, w = 0.82, d = 0.86, head = 0.97, type = 0.3, prop = 0.5 },
+		patrol = { { 118, -70 }, { 118, 0 }, { 118, 70 }, { 118, 170 } } },
 	{ name = "BIG MO", level = 4, skin = "5C3A24", top = "3A7D44", legs = "3B3B3B", hat = "14161C", scale = 1.15,
-		look = { hats = "607702162", face = 20418658, faceTex = 20418518, shirt = 382538059, pants = 382537806, glasses = "376526673" } },
+		look = { hats = "607702162", face = 20418658, faceTex = 20418518, shirt = 382538059, pants = 382537806, glasses = "376526673" },
+		body = { h = 1.02, w = 1.3, d = 1.2, head = 1.06, type = 0.55, prop = 0.15 },
+		patrol = { { -118, -70 }, { -118, 0 }, { -118, 70 }, { -118, 170 } } },
 	{ name = "PATCH", level = 6, skin = "E8B892", top = "8A4FFF", legs = "222222", hat = "FFC83D",
-		look = { hats = "262391075", face = 15432080, faceTex = 15431991, shirt = 4047884046, pants = 398635338 } },
+		look = { hats = "262391075", face = 15432080, faceTex = 15431991, shirt = 4047884046, pants = 398635338 },
+		body = { h = 1, w = 1, d = 1, head = 1, type = 0, prop = 0 },
+		patrol = { { -160, -118 }, { -40, -118 }, { 60, -118 }, { 170, -118 } } },
 	{ name = "DEX", level = 9, skin = "B97A57", top = "FF8A1F", legs = "1A1A1A", hat = nil,
-		look = { hats = "319642066", face = 398675764, faceTex = 398670843, shirt = 144076358, pants = 382538503, glasses = "376527500" } },
+		look = { hats = "319642066", face = 398675764, faceTex = 398670843, shirt = 144076358, pants = 382538503, glasses = "376527500" },
+		body = { h = 1.1, w = 0.96, d = 0.95, head = 0.94, type = 0.9, prop = 0.85 },
+		patrol = { { -90, -205 }, { 0, -205 }, { 90, -205 }, { 150, -66 } } },
 	{ name = "THE DOC", level = 15, skin = "F0C8A0", top = "F2EEE3", legs = "14161C", hat = "4FE3FF", scale = 1.1,
-		look = { hats = "3409612660", face = 7699174, faceTex = 7699086, shirt = 144076436, pants = 144076760, glasses = "376526673" } },
+		look = { hats = "3409612660", face = 7699174, faceTex = 7699086, shirt = 144076436, pants = 144076760, glasses = "376526673" },
+		body = { h = 1.05, w = 1.14, d = 1.1, head = 1, type = 0.75, prop = 0.45 },
+		-- (owner 2 Dec) THE DOC holds the GOLDEN BELT and patrols the basketball court where players spawn; he never
+		-- leaves it to fight (zone = x0, z0, x1, z1), only to greet a new player (GREET)
+		patrol = { { -18, 160 }, { 18, 168 }, { 18, 214 }, { -18, 220 }, { 0, 190 } }, zone = { -28, 148, 28, 232 } },
 })
 -- Bot personality (human-like, imperfect): each bot rolls an aggression in AGGRO (x on its attack rate), sometimes
 -- hesitates before a swing (HESITATE chance, HESITATE_TIME s), aims a little off at low levels (AIM_ERR degrees at
 -- L1, none at L15) and steps out after a combo (BACKOFF chance).
 T.BOT_AGGRO = { 0.75, 1.3 }
 T.BOT_HESITATE = 0.15
+-- (2 Dec) bodies: each bot's `body` sets the HumanoidDescription's height, width, depth, head, body-type and proportion
+-- scales (Roblox's own avatar scales), so the crew no longer shares one build; `patrol` = its own route across the
+-- city (x, z on sidewalks and the plaza; CITY V2), visited in a random order with pauses, so they spread out.
+-- GREET: the first time a new player spawns by the court, THE DOC walks up, stops ~5 studs away, faces them and says
+-- this in Roblox's own chat bubble (TextChatService), once per account.
+T.GREET_TEXT = "Hey you new here?"
+T.GREET_TIME = 20 -- s the walk-up may take before it is dropped
 -- PvP FIRST (2 Dec): once a real player's move reaches another real player, every bot leaves both alone while they
 -- fight (until BOT_PVP_HOLD s after their last exchange) and for BOT_PVP_COOLDOWN s more
 T.BOT_PVP_HOLD = 6

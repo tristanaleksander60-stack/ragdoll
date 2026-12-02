@@ -43,6 +43,16 @@ function ArenaBots.makeRig(def: any, at: CFrame): Model
 	desc.TorsoColor = if look then skin else hex(def.top)
 	desc.LeftLegColor = if look then skin else hex(def.legs)
 	desc.RightLegColor = if look then skin else hex(def.legs)
+	-- (2 Dec) each bot its own build: Roblox's avatar scales from ArenaTuning (body)
+	local body = def.body
+	if body then
+		desc.HeightScale = body.h or 1
+		desc.WidthScale = body.w or 1
+		desc.DepthScale = body.d or 1
+		desc.HeadScale = body.head or 1
+		desc.BodyTypeScale = body.type or 0
+		desc.ProportionScale = body.prop or 0
+	end
 	if look then
 		desc.Face = look.face or 0
 		desc.Shirt = look.shirt or 0
@@ -256,10 +266,16 @@ end
 
 function ArenaBots.spawnBot(def: any, at: CFrame?, extra: { [string]: any }?): Fighter?
 	local cf = at or spawns[rng:NextInteger(1, math.max(1, #spawns))] or CFrame.new(0, 5, 0)
+	-- (CITY V2, 2 Dec) a bot with a patrol starts (and respawns) on its own route, not in the plaza ring
+	local route = if T.CITY_V2 and not (extra and (extra.coach or extra.coachOf)) then def.patrol else nil
+	if route and #route > 0 then
+		local p = route[1]
+		cf = CFrame.new(p[1], cf.Position.Y, p[2])
+	end
 	local rig = ArenaBots.makeRig(def, cf)
 	local bot = { name = def.name, level = def.level, def = def, home = cf, state = "Idle", nextWander = 0, nextAttack = 0, circle = 1, aggro = nil, aggroAt = 0, assigned = nil, target = nil, retreatUntil = 0, blockUntil = 0,
 		-- personality: how hard this one presses (human-like, every bot a little different)
-		aggr = rng:NextNumber(T.BOT_AGGRO[1], T.BOT_AGGRO[2]), pauseUntil = 0 }
+		aggr = rng:NextNumber(T.BOT_AGGRO[1], T.BOT_AGGRO[2]), pauseUntil = 0, patrol = route, zone = if route then def.zone else nil, stop = 1 }
 	if extra then
 		for k, v in extra do
 			(bot :: any)[k] = v
@@ -299,6 +315,14 @@ local function validTarget(f: Fighter, t: Fighter?): boolean
 	-- (PvP FIRST: a player fighting a player is nobody's target until that fight is over and cooled down)
 	if t.player and ArenaCombat.pvpBusy(t) then
 		return false
+	end
+	-- (THE DOC never leaves the court to fight)
+	local zone = (f.bot :: any).zone
+	if zone then
+		local p = t.root.Position
+		if p.X < zone[1] - 3 or p.X > zone[3] + 3 or p.Z < zone[2] - 3 or p.Z > zone[4] + 3 then
+			return false
+		end
 	end
 	local reason = ArenaCombat.blockedBy(f, t, "Punch1")
 	return reason == "" or reason == "down"
@@ -358,6 +382,44 @@ local function think(f: Fighter)
 	local target = pickTarget(f)
 	b.target = target
 	local h = f.humanoid
+	-- GREET (2 Dec): walk up to the new player (out through the court's gate first), stop ~5 studs away, face them,
+	-- say T.GREET_TEXT in Roblox's chat bubble once, wait a moment, then back to the patrol
+	local g = b.greet
+	if g and not target then
+		local p = g.f :: Fighter
+		if not p.model.Parent or ArenaCombat.fighters[p.id] ~= p or t > g.untilT or (p.squared and not g.said) then
+			b.greet = nil
+		else
+			if f.squared then
+				ArenaCombat.setSquared(f, false)
+			end
+			local ppos = p.root.Position
+			local pos = f.root.Position
+			local to = Vector3.new(ppos.X - pos.X, 0, ppos.Z - pos.Z)
+			ArenaBots.face(f, ppos)
+			h.WalkSpeed = 10
+			if g.said then
+				h:MoveTo(pos)
+			elseif to.Magnitude > 6.5 then
+				local zone = b.zone
+				local inside = zone and pos.Z > 147 and pos.Z < zone[4] and math.abs(pos.X) <= zone[3]
+				if inside and ppos.Z < 146 and math.abs(pos.X) > 5 then
+					h:MoveTo(Vector3.new(0, pos.Y, 152)) -- (to the gate in the north fence)
+				else
+					h:MoveTo(ppos - to.Unit * 5)
+				end
+			else
+				h:MoveTo(pos)
+				g.said = true
+				g.untilT = t + 3.5
+				ArenaCombat.broadcast("Say", { a = f.model, t = T.GREET_TEXT })
+				if g.done then
+					g.done()
+				end
+			end
+			return
+		end
+	end
 	if not target and b.assigned then
 		-- FIGHT ME: walk up relaxed to ~8 studs and wait; the player starts the fight (squares up or hits)
 		local a = b.assigned :: Fighter
@@ -380,9 +442,23 @@ local function think(f: Fighter)
 		end
 		h.WalkSpeed = 8
 		if t >= b.nextWander then
-			b.nextWander = t + rng:NextNumber(4, 8)
 			local home = (b.home :: CFrame).Position
-			h:MoveTo(home + Vector3.new(rng:NextNumber(-18, 18), 0, rng:NextNumber(-18, 18)))
+			local route = b.patrol
+			if route and #route > 0 then
+				-- (2 Dec) its own route: the next stop is any other one on it, a little off the exact spot
+				local i = rng:NextInteger(1, #route)
+				if i == b.stop and #route > 1 then
+					i = (i % #route) + 1
+				end
+				b.stop = i
+				local goal = Vector3.new(route[i][1] + rng:NextNumber(-3, 3), home.Y, route[i][2] + rng:NextNumber(-3, 3))
+				h:MoveTo(goal)
+				local d = (Vector3.new(goal.X, 0, goal.Z) - Vector3.new(f.root.Position.X, 0, f.root.Position.Z)).Magnitude
+				b.nextWander = t + d / 8 + rng:NextNumber(1.5, 6)
+			else
+				b.nextWander = t + rng:NextNumber(4, 8)
+				h:MoveTo(home + Vector3.new(rng:NextNumber(-18, 18), 0, rng:NextNumber(-18, 18)))
+			end
 		end
 		return
 	end
@@ -549,6 +625,20 @@ function ArenaBots.onLanded(att: Fighter, vic: Fighter)
 	end
 end
 
+-- GREET (2 Dec): THE DOC (the court's bot) walks up to a new player who just spawned by the court. False when he
+-- cannot (not there, busy fighting, already greeting someone): the caller tries again on a later spawn.
+function ArenaBots.greet(p: Fighter, done: () -> ()): boolean
+	for _, f in ArenaCombat.fighters do
+		local b = f.bot :: any
+		if b and b.zone and not f.coachOf and f.state == "Ready" and not b.target and not b.greet then
+			b.greet = { f = p, untilT = now() + T.GREET_TIME, said = false, done = done }
+			b.nextWander = now() + T.GREET_TIME
+			return true
+		end
+	end
+	return false
+end
+
 -- FIGHT ME (spec 5.2): RICO walks up to a player who just left the lesson and waits, relaxed; only that player
 -- sees his small speech bubble (ArenaClient builds it on his head, ~180x55 px, fading as they come close or square up).
 function ArenaBots.fightMe(target: Fighter)
@@ -582,7 +672,7 @@ local function fillTick()
 					local best, bestD = nil, math.huge
 					for _, f in ArenaCombat.fighters do
 						local b = f.bot :: any
-						if b and not f.coachOf and not b.coach and f.state == "Ready" and not b.target and not b.assigned then
+						if b and not f.coachOf and not b.coach and not b.zone and f.state == "Ready" and not b.target and not b.assigned then
 							if p.rookieUntil > t and f.level > T.ROOKIE_BOT_MAX then
 								continue
 							end

@@ -79,6 +79,10 @@ local ghostHp = T.HP
 local level = 1
 local rank = "ROOKIE"
 local lastTargetModel: Model? = nil
+local lastPvpModel: Model? = nil -- (the last real player you traded with: first in line for AIM.pvpSticky s)
+local lastPvpAt = -1e9
+local trackTarget: Model? = nil -- (first-person tracking keeps one target until it is no longer valid)
+local boostUntil = 0
 local lastTargetAt = 0
 local inLesson = false
 -- the lesson (patch 1): the step the server told us, its one allowed intent, the coach, first person
@@ -303,9 +307,10 @@ local function autoTarget(): Model?
 	local cosArc = math.cos(math.rad(arc))
 	-- (a phone has no camera aim while fighting: its body's facing counts)
 	local look = if device() == "phone" then Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit else flatLook()
-	-- PAYBACK's target, then the SQUARE UP rival, then the one you were just trading with
+	-- your PvP opponent, PAYBACK's target, the SQUARE UP rival, then the one you were just trading with
 	local recent = if lastTargetModel and os.clock() - lastTargetAt < (T.AIM :: any).sticky then lastTargetModel else nil
-	for _, pref in { ArenaHud.prefer, ArenaHud.rival, recent } do
+	local pvp = if lastPvpModel and os.clock() - lastPvpAt < (T.AIM :: any).pvpSticky then lastPvpModel else nil
+	for _, pref in { pvp, ArenaHud.prefer, ArenaHud.rival, recent } do
 		if pref and aimable(pref, root, look, range, cosArc) then
 			return pref
 		end
@@ -409,6 +414,101 @@ local function moveFor(kind: string): string
 end
 
 local dash: (dir: Vector3, speed: number, seconds: number, up: number?) -> ()
+------------------------------------------------------------------------------------------------
+-- COOLDOWNS ON THE BUTTONS (2 Dec): each combat button gets a dark veil that drains from the bottom up over that
+-- move's own lockout (ArenaTuning: a move's cd, or its startup + active + recovery; DODGE_COOLDOWN for DODGE), no
+-- numbers. It starts on the press the screen accepts (the same checks the server makes), is moved by half the ping
+-- to the server's clock, and is dropped if the server never confirms the move (no "Swing"/"Dodge" back in 0.6 s).
+local cdVeils: { [string]: { Frame } } = {}
+local cooling: { [string]: { a: number, b: number, sent: number, ok: boolean } } = {}
+
+local function cdFor(kind: string, move: string?): number
+	if kind == "Dodge" then
+		return T.DODGE_COOLDOWN
+	end
+	local m = (T.MOVES :: any)[move or kind] or (T.MOVES :: any)[kind]
+	if not m then
+		return 0
+	end
+	return math.max(m.cd or 0, m.startup + m.active + m.recovery)
+end
+
+local function cdVeil(b: GuiObject, kind: string)
+	local v = Instance.new("Frame")
+	v.Name = "Cooldown"
+	v.Size = UDim2.fromScale(1, 1)
+	v.BackgroundColor3 = Color3.new(0, 0, 0)
+	v.BackgroundTransparency = 0
+	v.BorderSizePixel = 0
+	v.ZIndex = b.ZIndex + 3
+	v.Visible = false
+	v.Active = false
+	v.Parent = b
+	corner(v, 1)
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90 -- (top to bottom)
+	g.Parent = v
+	cdVeils[kind] = cdVeils[kind] or {}
+	table.insert(cdVeils[kind], v)
+end
+
+local function cdStart(kind: string, move: string?)
+	local dur = cdFor(kind, move)
+	if dur <= 0.05 or not next(cdVeils) then
+		return
+	end
+	local ping = 0
+	pcall(function()
+		ping = (Players.LocalPlayer :: any):GetNetworkPing()
+	end)
+	local t = os.clock()
+	cooling[kind] = { a = t, b = t + dur + math.clamp(ping, 0, 0.3) * 0.5, sent = t, ok = false }
+end
+
+-- the server's word (ArenaClient's Swing/Dodge for your own body)
+function ArenaHud.moveConfirmed(move: string)
+	local kind = if string.sub(move, 1, 5) == "Punch" or move == "Stomp" then "Punch" else move
+	local c = cooling[kind]
+	if c then
+		c.ok = true
+	end
+end
+
+local function cdTick()
+	local t = os.clock()
+	for kind, veils in cdVeils do
+		local c = cooling[kind]
+		local rem = 0
+		if c then
+			if not c.ok and t - c.sent > 0.6 then
+				cooling[kind] = nil -- (refused by the server: the button was never really locked)
+			elseif t < c.b then
+				rem = (c.b - t) / math.max(0.01, c.b - c.a)
+			else
+				cooling[kind] = nil
+			end
+		end
+		for _, v in veils do
+			if rem <= 0.001 then
+				v.Visible = false
+			else
+				v.Visible = true
+				local g = v:FindFirstChildOfClass("UIGradient")
+				if g then
+					-- dark (0.45) over the top `rem` of the button, clear under it: the veil sinks as it cools
+					local e = math.clamp(rem, 0.002, 0.998)
+					g.Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 0.45),
+						NumberSequenceKeypoint.new(e - 0.001, 0.45),
+						NumberSequenceKeypoint.new(e, 1),
+						NumberSequenceKeypoint.new(1, 1),
+					})
+				end
+			end
+		end
+	end
+end
+
 local moveCds: { [string]: number } = {}
 
 local function doAttack(kind: string)
@@ -447,6 +547,8 @@ local function doAttack(kind: string)
 	local move = moveFor(kind)
 	local m = T.MOVES[move]
 	busyUntil = t + m.startup + m.active + m.recovery
+	cdStart(kind, move)
+	boostUntil = os.clock() + (T.AIM :: any).boostTime
 	if kind == "Punch" and move ~= "Stomp" then
 		lastPunchEnd = busyUntil
 	end
@@ -538,6 +640,7 @@ local function doDodge()
 		return
 	end
 	lastDodge = t
+	cdStart("Dodge")
 	stamina -= T.DODGE_COST
 	spentAt = os.clock()
 	if not squared then
@@ -853,12 +956,17 @@ local function buildFightPad()
 	end
 	local punch = button(fightPad, "PUNCH", if math.min(vp.X, vp.Y) > 700 then 124 else 116, T.RED)
 	punch.Position = UDim2.fromOffset(cx, cy)
+	cdVeil(punch, "Punch")
 	punch.MouseButton1Down:Connect(function()
 		doAttack("Punch")
 	end)
+	local KIND = { DODGE = "Dodge", SLAM = "Slam", ELBOW = "Elbow", KICK = "Kick" }
 	local function small(label: string, deg: number, color: Color3): TextButton
 		local b = button(fightPad, label, 68, color)
 		place(b, deg)
+		if KIND[label] then
+			cdVeil(b, KIND[label])
+		end
 		return b
 	end
 	small("DODGE", 55, Color3.fromRGB(40, 150, 140)).MouseButton1Down:Connect(function()
@@ -895,6 +1003,7 @@ local function buildFightPad()
 	for i, mv in { { "HEAVY", "Heavy", Color3.fromRGB(160, 60, 60) }, { "GRAB", "Grab", Color3.fromRGB(150, 90, 30) }, { "DROP KICK", "DropKick", Color3.fromRGB(70, 74, 86) }, { "TAUNT", "Taunt", Color3.fromRGB(110, 90, 30) } } do
 		local b = button(more, mv[1] :: string, 56, mv[3] :: Color3)
 		b.Position = UDim2.fromOffset(((i - 1) % 2) * 62 + 31, math.floor((i - 1) / 2) * 62 + 31)
+		cdVeil(b, mv[2] :: string)
 		b.MouseButton1Down:Connect(function()
 			doAttack(mv[2] :: string)
 		end)
@@ -1530,8 +1639,65 @@ function ArenaHud.traded(model: Model?)
 	if model then
 		lastTargetModel = model
 		lastTargetAt = os.clock()
+		if Players:GetPlayerFromCharacter(model) then
+			lastPvpModel = model
+			lastPvpAt = os.clock()
+		end
 	end
 end
+
+------------------------------------------------------------------------------------------------
+-- FIRST-PERSON AIM TRACKING (2 Dec, phones first). While you are squared up and in first person, the view drifts
+-- onto one target (the PvP opponent first, see autoTarget): a fraction of the gap each frame (AIM.track), never
+-- faster than AIM.trackMax, nothing inside AIM.deadzone, stronger for a moment after a press. The target is kept
+-- while it stays valid (a little more range and arc than picking it), so it never flicks between two fighters; a
+-- wall between you drops it (aimable's line check). Your own camera input still turns freely on top.
+local function aimTrack(dt: number)
+	local cam = workspace.CurrentCamera
+	local c = character()
+	local root = rootPart()
+	if not cam or not c or not root or not squared or isOut() or ArenaHud.camRecording then
+		trackTarget = nil
+		return
+	end
+	local head = c:FindFirstChild("Head")
+	if not head or not head:IsA("BasePart") or (cam.CFrame.Position - head.Position).Magnitude > 1.6 then
+		trackTarget = nil -- (first person only; third person keeps the per-press assist)
+		return
+	end
+	local range, arc = aimTune()
+	local look = flatLook()
+	if trackTarget then
+		local keepCos = math.cos(math.rad(math.min(arc * 1.3, 89)))
+		if not aimable(trackTarget, root, look, range * 1.25, keepCos) then
+			trackTarget = nil
+		end
+	end
+	if not trackTarget then
+		trackTarget = autoTarget()
+	end
+	local tr = trackTarget and trackTarget:FindFirstChild("HumanoidRootPart")
+	if not tr or not tr:IsA("BasePart") then
+		return
+	end
+	local to = tr.Position - cam.CFrame.Position
+	local flatTo = Vector3.new(to.X, 0, to.Z)
+	if flatTo.Magnitude < 0.5 then
+		return
+	end
+	flatTo = flatTo.Unit
+	local err = math.atan2(look:Cross(flatTo).Y, look:Dot(flatTo))
+	if math.abs(err) < math.rad((T.AIM :: any).deadzone) then
+		return
+	end
+	local d = device()
+	local rate = ((T.AIM :: any).track[d] or (T.AIM :: any).track.pc) * (if os.clock() < boostUntil then (T.AIM :: any).boost else 1)
+	local maxStep = ((T.AIM :: any).trackMax[d] or (T.AIM :: any).trackMax.pc) * dt
+	local turn = math.clamp(err * (1 - math.exp(-dt * rate)), -maxStep, maxStep)
+	local cf = cam.CFrame
+	cam.CFrame = CFrame.new(cf.Position) * CFrame.Angles(0, turn, 0) * (cf - cf.Position)
+end
+
 
 ------------------------------------------------------------------------------------------------
 -- every frame: the body, the camera, the bars
@@ -1662,6 +1828,14 @@ end
 
 function ArenaHud.start()
 	bind()
+	-- (first-person tracking after the camera, before the viewmodel reads it at Camera + 5; the cooldown veils)
+	RunService:BindToRenderStep("ArenaAimTrack", Enum.RenderPriority.Camera.Value + 2, function(dt)
+		local ok, err = pcall(aimTrack, dt)
+		if not ok then
+			warn("[ArenaHud] aim " .. tostring(err))
+		end
+		cdTick()
+	end)
 	RunService:BindToRenderStep("ArenaBody", Enum.RenderPriority.Camera.Value + 1, function(dt)
 		local ok, err = pcall(frame, dt)
 		if not ok then

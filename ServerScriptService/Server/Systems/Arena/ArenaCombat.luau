@@ -86,6 +86,7 @@ ArenaCombat.onSquared = nil :: ((f: Fighter) -> ())?
 ArenaCombat.onAttack = nil :: ((f: Fighter, move: string) -> ())?
 ArenaCombat.botGone = nil :: ((f: Fighter) -> ())?
 ArenaCombat.placeSpawn = nil :: ((player: Player, character: Model) -> boolean)?
+ArenaCombat.onCourtSpawn = nil :: ((player: Player, f: Fighter) -> ())? -- (2 Dec: the new-player greeting)
 ArenaCombat.cashMult = nil :: ((player: Player) -> number)?
 ArenaCombat.fxOf = nil :: ((player: Player) -> string?)?
 ArenaCombat.onSpawn = nil :: ((player: Player, character: Model) -> ())?
@@ -1528,6 +1529,9 @@ local function onCharacter(player: Player, character: Model)
 				end
 			end
 			character:PivotTo(best)
+			if ArenaCombat.onCourtSpawn then
+				task.delay(1.5, ArenaCombat.onCourtSpawn :: any, player, f)
+			end
 		elseif pts then
 			local off = Vector3.new(rng:NextNumber(-8, 8), 0, rng:NextNumber(-3, 3))
 			character:PivotTo(pts.spawn + off)

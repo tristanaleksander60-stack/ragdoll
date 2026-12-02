@@ -106,6 +106,17 @@ local function wire()
 	end
 	ArenaCombat.onAttack = ArenaBots.onAttack
 	ArenaCombat.onPvp = ArenaBots.dropPvp
+	-- (2 Dec) a new player's first spawn by the court: THE DOC comes over and says hello, once per account
+	ArenaCombat.onCourtSpawn = function(player: Player, f: any)
+		local r = ArenaData.get(player)
+		if r and not r.greeted and player.Parent == Players then
+			ArenaBots.greet(f, function()
+				ArenaData.edit(player, function(rec)
+					rec.greeted = true
+				end)
+			end)
+		end
+	end
 	ArenaCombat.placeSpawn = ArenaLesson.placeSpawn
 end
 

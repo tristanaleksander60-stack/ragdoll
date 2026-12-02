@@ -282,6 +282,9 @@ function ArenaClient.start()
 		end
 	end
 	h.Swing = function(a)
+		if a.a == player.Character then
+			ArenaHud.moveConfirmed(tostring(a.m))
+		end
 		if a.a ~= player.Character then
 			ArenaAnim.play(a.a, tostring(a.m))
 			local r = rootOf(a.a)
@@ -299,6 +302,9 @@ function ArenaClient.start()
 		end
 	end
 	h.Dodge = function(a)
+		if a.a == player.Character then
+			ArenaHud.moveConfirmed("Dodge")
+		end
 		if a.a ~= player.Character then
 			ArenaAnim.play(a.a, "Dodge")
 		end
@@ -409,6 +415,25 @@ function ArenaClient.start()
 		h[k] = function(a)
 			ArenaPit.handle(k, a)
 		end
+	end
+	-- (2 Dec) an NPC line in Roblox's own bubble chat (TextChatService), over the NPC's head, as any player's chat
+	h.Say = function(a)
+		local m = a.a
+		if typeof(m) ~= "Instance" or not (m :: Instance):IsA("Model") or type(a.t) ~= "string" then
+			return
+		end
+		local head = (m :: Model):FindFirstChild("Head")
+		if not head then
+			return
+		end
+		pcall(function()
+			local tcs = game:GetService("TextChatService")
+			local cfg = tcs:FindFirstChildOfClass("BubbleChatConfiguration")
+			if cfg and not cfg.Enabled then
+				cfg.Enabled = true
+			end
+			tcs:DisplayBubble(head, a.t)
+		end)
 	end
 	h.FightMe = function(a)
 		if typeof(a.a) == "Instance" and (a.a :: Instance):IsA("Model") then

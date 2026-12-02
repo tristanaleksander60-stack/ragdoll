@@ -77,6 +77,7 @@ local phoneCopy: Instance? = nil
 -- and the camera's directional impact on a confirmed hit (a damped spring, a few degrees, never a long shake)
 local swayYaw, swayPitch = 0, 0
 local kick, kickV = Vector3.zero, Vector3.zero
+local kickShown = Vector3.zero
 local lastT = os.clock()
 
 local function clear()
@@ -270,7 +271,13 @@ local function step()
 	if cam and (kick.Magnitude > 0.01 or kickV.Magnitude > 0.01) then
 		kickV += (-kick * 220 - kickV * 24) * dt
 		kick += kickV * dt
-		cam.CFrame *= CFrame.Angles(math.rad(kick.X), math.rad(kick.Y), math.rad(kick.Z))
+		-- (the camera keeps a turn it is given, so pitch and yaw go on as the change since last frame, never adding
+		-- up to a drift; the roll is not kept, so it goes on whole)
+		local d = kick - kickShown
+		kickShown = Vector3.new(kick.X, kick.Y, 0)
+		cam.CFrame *= CFrame.Angles(math.rad(d.X), math.rad(d.Y), math.rad(kick.Z))
+	elseif kickShown.Magnitude > 0 then
+		kickShown = Vector3.zero
 	end
 	if not c or not cam or c:GetAttribute("Out") == true or not firstPerson(c) then
 		if vpGui then
