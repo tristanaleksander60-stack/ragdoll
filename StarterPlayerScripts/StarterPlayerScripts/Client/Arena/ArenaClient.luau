@@ -439,6 +439,7 @@ function ArenaClient.start()
 	h.KO = function(a)
 		if a.v ~= nil and a.v == Players.LocalPlayer.Character then
 			pcall(ArenaEyes.knockedOut) -- (your eyes shut and open again on the ground)
+			ArenaFx.setKnocked(true)
 		end
 		ArenaFx.ko(a)
 		ArenaFoe.ko(a.v)
@@ -546,6 +547,9 @@ function ArenaClient.start()
 		if a == nil then
 			ArenaHud.getUp()
 			return
+		end
+		if a.v ~= nil and a.v == Players.LocalPlayer.Character then
+			ArenaFx.setKnocked(false)
 		end
 		if typeof(a.v) == "Instance" then
 			ArenaFx.blink(a.v, tonumber(a.t) or 1.5)

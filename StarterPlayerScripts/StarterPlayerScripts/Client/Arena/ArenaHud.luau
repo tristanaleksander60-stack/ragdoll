@@ -1768,8 +1768,8 @@ function ArenaHud.phoneMode(on: boolean)
 end
 
 function ArenaHud.toast(textValue: string, color: string?)
-	if inLesson then
-		return -- (the lesson shows only its own instruction)
+	if inLesson or ArenaFx.quietKO() then
+		return -- (the lesson shows only its own instruction; a phone stays quiet while you are knocked out)
 	end
 	local l = text(toastList, textValue, UDim2.fromOffset(360, 34), UDim2.new(), if color then Color3.fromHex(color) else Color3.new(1, 1, 1))
 	l.BackgroundColor3 = T.INK

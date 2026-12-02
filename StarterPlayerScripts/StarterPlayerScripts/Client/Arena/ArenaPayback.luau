@@ -238,7 +238,16 @@ function ArenaPayback.open(a: { [string]: any })
 	targetId = tonumber(a.id) or 0
 	untilT = os.clock() + (tonumber(a.t) or T.PAYBACK_TIME)
 	clearMarker()
-	banner("RUN IT BACK", "FINISH " .. string.upper(tostring(a.name or "")) .. " FOR +$" .. tostring(a.cash or T.PAYBACK_CASH), 8, targetId)
+	local id = targetId
+	task.spawn(function()
+		-- (a phone shows it once you are up: nothing in the middle of the screen while knocked out)
+		while ArenaFx.quietKO() do
+			task.wait(0.25)
+		end
+		if targetId == id and id ~= 0 then
+			banner("RUN IT BACK", "FINISH " .. string.upper(tostring(a.name or "")) .. " FOR +$" .. tostring(a.cash or T.PAYBACK_CASH), 8, id)
+		end
+	end)
 	ArenaFx.sound("crowd", nil, 0.35)
 end
 

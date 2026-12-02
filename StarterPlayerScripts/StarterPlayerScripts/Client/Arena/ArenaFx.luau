@@ -197,8 +197,26 @@ function ArenaFx.pop(pos: Vector3, text: string, color: Color3?, size: number?)
 	Debris:AddItem(a, 0.9)
 end
 
+-- QUIET WHILE KNOCKED OUT ON A PHONE (2 Dec, owner: "remove the notifications in the middle of the screen on mobile
+-- when you are knocked out; you cannot see what comes because they all come at once"). From your own KO until you
+-- get up, respawn or 8 s pass, a phone shows only the eyes and the KO card: no big banners, no toasts; the RUN IT
+-- BACK banner waits until you are up (ArenaPayback).
+local myKoChar: Model? = nil
+local myKoAt = -100
+function ArenaFx.setKnocked(on: boolean)
+	myKoChar = if on then player.Character else nil
+	myKoAt = os.clock()
+end
+function ArenaFx.quietKO(): boolean
+	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	return phone and myKoChar ~= nil and myKoChar == player.Character and os.clock() - myKoAt < 8
+end
+
 -- A big word in the middle of the screen ("SLAM!", "FINISHED").
 function ArenaFx.banner(text: string, color: Color3, seconds: number?)
+	if ArenaFx.quietKO() then
+		return
+	end
 	local l = Instance.new("TextLabel")
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
 	l.Position = UDim2.fromScale(0.5, 0.32)
