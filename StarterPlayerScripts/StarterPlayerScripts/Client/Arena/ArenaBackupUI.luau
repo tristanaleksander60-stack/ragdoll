@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 
@@ -164,6 +165,23 @@ function ArenaBackupUI.show(a: any)
 	local xl = label(x, "X", UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.15, 0.15), Color3.new(1, 1, 1))
 	xl.TextXAlignment = Enum.TextXAlignment.Center
 	x.Activated:Connect(ArenaBackupUI.close)
+	-- (2 Dec, owner: "keybinds to close GET BACKUP") C or Backspace on a computer, SELECT on a pad; the key shows on
+	-- a small cap under the X (no cap on a phone: tap the X)
+	local pad = UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled
+	if UserInputService.KeyboardEnabled or pad then
+		local cap = Instance.new("TextLabel")
+		cap.AnchorPoint = Vector2.new(0.5, 0)
+		cap.Size = UDim2.fromScale(0.5, 0.42)
+		cap.Position = UDim2.fromScale(0.5, 0.86)
+		cap.BackgroundColor3 = Color3.fromRGB(240, 234, 220)
+		cap.TextColor3 = INK
+		cap.Font = Enum.Font.FredokaOne
+		cap.TextScaled = true
+		cap.Text = if pad then "\u{29C9}" else "C"
+		cap.Parent = x
+		corner(cap, 0.25)
+		stroke(cap, INK, 2)
+	end
 	g.Parent = player:WaitForChild("PlayerGui")
 	current = g
 	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.97, 0, 0.47, 0) }):Play()
@@ -174,5 +192,21 @@ function ArenaBackupUI.show(a: any)
 		end
 	end)
 end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed or not current then
+		return
+	end
+	local k = input.KeyCode
+	if k == Enum.KeyCode.C or k == Enum.KeyCode.Backspace then
+		ArenaBackupUI.close()
+	elseif k == Enum.KeyCode.ButtonSelect then
+		-- (SELECT is REMATCH while that button shows: it wins)
+		local pg = player:FindFirstChildOfClass("PlayerGui")
+		if not (pg and pg:FindFirstChild("Rematch", true)) then
+			ArenaBackupUI.close()
+		end
+	end
+end)
 
 return ArenaBackupUI
