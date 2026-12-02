@@ -566,12 +566,60 @@ local function shop()
 	end
 end
 
--- BAG: the cash shop by kind, and MINE (everything you own); tap BUY / EQUIP (a perk: ON/OFF), the picture previews
+-- BAG: the cash shop by kind, ROBUX (2 Dec, owner: "you can see your purchases in your bag": every Robux buy you own,
+-- in the shop's gold-and-red card) and MINE (those first, then everything you own); tap BUY / EQUIP (a perk: ON/OFF),
+-- the picture previews. Diamond Gloves show under HANDS once owned.
 local bagTab = "STYLES"
+local function boughtCard(body: GuiObject, order: number, icon: string, title: string, line: string, status: string, live: boolean?)
+	local f = Instance.new("Frame")
+	f.LayoutOrder = order
+	f.BackgroundColor3 = Color3.fromRGB(84, 20, 24)
+	f.Parent = body
+	corner(f, 12)
+	stroke(f, T.GOLD, 3)
+	label(f, icon, UDim2.fromOffset(60, 60), UDim2.new(0.5, -30, 0, 12))
+	label(f, title, UDim2.new(1, -12, 0, 24), UDim2.fromOffset(6, 78), Color3.new(1, 1, 1))
+	local l = label(f, line, UDim2.new(1, -12, 0, 34), UDim2.fromOffset(6, 104), Color3.fromRGB(235, 215, 200), Enum.Font.GothamBold)
+	l.TextWrapped = true
+	local tag = label(f, status, UDim2.new(1, -20, 0, 32), UDim2.new(0, 10, 1, -42), Color3.new(1, 1, 1))
+	tag.BackgroundTransparency = 0
+	tag.BackgroundColor3 = if live then Color3.fromRGB(46, 178, 72) else Color3.fromRGB(60, 62, 72)
+	corner(tag, 8)
+end
+
+-- the Robux buys you own (returns how many it drew)
+local function boughtCards(body: GuiObject, base: number): number
+	local n = 0
+	local function add(icon: string, title: string, line: string, status: string, live: boolean?)
+		n += 1
+		boughtCard(body, base + n, icon, title, line, status, live)
+	end
+	local char = player.Character
+	local life = char and char:GetAttribute("OneLife")
+	for _, it in T.ONE_LIFE do
+		if life == it.key then
+			add(it.icon, it.name, it.line, "ON \u{00B7} THIS LIFE", true)
+		end
+	end
+	if daily.vip == true then
+		add("\u{2B50}", "VIP", "x1.5 CASH on everything", "OWNED", true)
+	end
+	local mine = if type(daily.passes) == "table" then daily.passes else {}
+	for _, pass in T.PASSES do
+		if mine[pass.key] == true then
+			add(pass.icon, pass.name, pass.line, "OWNED", true)
+		end
+	end
+	if daily.starter == true then
+		add("\u{1F381}", "STARTER PACK", "$" .. T.STARTER.cash .. " + BOXER + RED GLOVES", "BOUGHT")
+	end
+	return n
+end
+
 local function bag()
 	local _, body, nav = frame("BAG", 112)
 	openName = "BAG"
-	for i, t in { "STYLES", "HANDS", "KO FX", "TRAITS", "MINE" } do
+	for i, t in { "STYLES", "HANDS", "KO FX", "TRAITS", "ROBUX", "MINE" } do
 		local b = btn(nav :: ScrollingFrame, t, UDim2.new(1, -8, 0, 40), UDim2.new(), if bagTab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
 			bagTab = t
 			bag()
@@ -579,7 +627,15 @@ local function bag()
 		b.LayoutOrder = i
 	end
 	grid(body)
+	if bagTab == "ROBUX" then
+		if boughtCards(body, 0) == 0 then
+			local e = label(body, "Nothing bought yet. Look in the SHOP!", UDim2.new(1, -10, 0, 40), UDim2.new(), Color3.fromRGB(200, 200, 210))
+			e.LayoutOrder = 1
+		end
+		return
+	end
 	if bagTab == "MINE" then
+		boughtCards(body, -100)
 		for i, item in T.SHOP do
 			local mine = ownedOf(item.kind)
 			if (type(mine) == "table" and mine[item.id]) or (item.kind == "style" and item.price == 0) then
@@ -590,7 +646,8 @@ local function bag()
 	end
 	local kind = if bagTab == "HANDS" then "glove" elseif bagTab == "STYLES" then "style" elseif bagTab == "TRAITS" then "perk" else "fx"
 	for i, item in T.SHOP do
-		if item.kind == kind and item.price >= 0 then
+		local mine = ownedOf(item.kind)
+		if item.kind == kind and (item.price >= 0 or (type(mine) == "table" and mine[item.id] == true)) then
 			card(body, item, i)
 		end
 	end
