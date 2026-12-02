@@ -71,6 +71,7 @@ export type Fighter = {
 	tag: BillboardGui?,
 	moving: boolean,
 	lastMove: string?,
+	recent: { { k: string, t: number } }, -- (LESS SPAM) this fighter's recent landed strikes
 }
 
 ArenaCombat.fighters = {} :: { [string]: Fighter }
@@ -641,6 +642,7 @@ local function newFighter(model: Model, humanoid: Humanoid, root: BasePart, play
 		lastHitBy = nil, lastHitAt = -10, hitTimes = {}, streak = 0, rookieUntil = 0, shieldUntil = 0,
 		cds = {}, mods = {}, recording = false, pit = nil, survived = false,
 		coachOf = nil, student = false, limp = false, sockets = {}, motors = {}, collide = {}, tag = nil, moving = false, lastMove = nil,
+		recent = {},
 	}
 	humanoid.BreakJointsOnDeath = false
 	humanoid.RequiresNeck = false
@@ -1367,6 +1369,29 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 		dmg *= T.COUNTER_MULT
 		stun = math.max(stun, 0.2) * T.COUNTER_STUN
 		pop(vic.root.Position + Vector3.new(0, 3.6, 0), "COUNTER!", "FFC83D")
+	end
+	-- LESS SPAM: the same strike over and over does less (T.STALE_*)
+	if T.STALE_ON then
+		local kind = if isPunch then "Punch" else move
+		local same = 0
+		local keep = {}
+		for _, r in att.recent do
+			if t - r.t <= T.STALE_TIME then
+				table.insert(keep, r)
+				if r.k == kind then
+					same += 1
+				end
+			end
+		end
+		table.insert(keep, { k = kind, t = t })
+		att.recent = keep
+		local over = math.max(0, same - ((T.STALE_FREE[kind] or 1) - 1))
+		if over > 0 then
+			dmg *= math.max(T.STALE_MIN, 1 - T.STALE_STEP * over)
+			if over == 1 and att.player then
+				pop(att.root.Position + Vector3.new(0, 4, 0), "MIX IT UP!", "B8B8C8", att.player)
+			end
+		end
 	end
 	dmg *= botTake(att, vic)
 	if ArenaCombat.filter then

@@ -121,6 +121,16 @@ T.PERFECT_WINDOW = 0.22
 T.PERFECT_STUN = 0.45
 T.PERFECT_BUFF = 1.5
 T.PERFECT_MULT = 1.4
+-- LESS SPAM (2 Dec, fight polish 5): the same strike landed again and again does less. Over the striker's last
+-- STALE_TIME s, each earlier landing of the same kind (the three jabs are one kind, "Punch") past its free ones
+-- (STALE_FREE: a full 1-2-3 jab combo is free, every other move gets one) takes STALE_STEP off, down to STALE_MIN.
+-- Mixing moves keeps full damage. The first stale hit tells the striker "MIX IT UP!" (only on their screen).
+-- STALE_ON = false turns it off. Works for bots too.
+T.STALE_ON = true
+T.STALE_TIME = 4
+T.STALE_STEP = 0.15
+T.STALE_MIN = 0.4
+T.STALE_FREE = table.freeze({ Punch = 3 })
 -- ROCKED (2 Dec, fight polish 4): under ROCKED_AT of the life a fighter is rocked (fully at ROCKED_FULL): their own
 -- screen pulses red at the edges with a heartbeat, loses colour and sways (Client/Arena/ArenaRocked); everyone sees
 -- their guard sag and their body wobble (ArenaAnim). Looks only: no change to damage or speed.
