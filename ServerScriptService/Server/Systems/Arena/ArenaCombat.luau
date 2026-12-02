@@ -207,7 +207,7 @@ function ArenaCombat.profile(player: Player)
 	local nextXp = 25 * level ^ 2
 	ArenaCombat.send(player, "Profile", {
 		cash = r.cash, xp = r.xp, level = level, rank = T.rank(level), kos = r.kos, finishers = r.finishers,
-		bestStreak = r.bestStreak, belts = r.belts, lesson = r.lesson,
+		bestStreak = r.bestStreak, belts = r.belts, lesson = r.lesson, firstKo = r.firstKo,
 		progress = (r.xp - thisLevelXp) / math.max(1, nextXp - thisLevelXp),
 		gloves = r.gloves, glove = r.glove, kofx = r.kofx, fx = r.fx, group = r.group, advent = r.advent,
 		styles = r.styles, style = r.style, perks = r.perks, perkOn = r.perkOn, views = r.views, playtime = r.playtime,
@@ -1104,6 +1104,16 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
 		if not vic.coachOf then
 			ArenaCombat.badge(p, "OUT_COLD")
 			ArenaCombat.step(p, "FirstKO")
+			-- (2 Dec, first two minutes) the FIRST FIGHT goal: the first real KO after the lesson pays a bonus that,
+			-- with the lesson's cash, buys the first gloves; the client's guide marker goes away
+			local rec = ArenaData.get(p)
+			if rec and rec.lesson and not rec.firstKo then
+				ArenaData.edit(p, function(r)
+					r.firstKo = true
+				end)
+				ArenaCombat.reward(p, T.FIRST_KO_CASH, 0, "FIRST KO!")
+				ArenaCombat.send(p, "Toast", { text = "FIRST KO! NEW GLOVES IN THE SHOP \u{1F94A}", color = "FFC83D", big = true })
+			end
 		end
 		if att.streak == T.FIRE_AT then
 			setFire(att, true)

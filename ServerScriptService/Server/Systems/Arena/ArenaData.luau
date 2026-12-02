@@ -29,7 +29,7 @@ export type Record = {
 	v: number,
 	cash: number, xp: number, kos: number, finishers: number, outs: number, bestStreak: number, belts: number, views: number,
 	lesson: boolean,
-	greeted: boolean, -- (2 Dec: THE DOC's hello at the court has been said)
+	firstKo: boolean, -- (2 Dec: the FIRST FIGHT goal after the lesson is done; replaces the retired `greeted`)
 	gloves: { [string]: boolean }, glove: string,
 	kofx: { [string]: boolean }, fx: string,
 	group: boolean,
@@ -60,7 +60,7 @@ local function blank(): Record
 	return {
 		v = 1, cash = 0, xp = 0, kos = 0, finishers = 0, outs = 0, bestStreak = 0, belts = 0, views = 0,
 		lesson = false,
-		greeted = false,
+		firstKo = false,
 		backup = false, invited = {}, -- (2 Dec) GET BACKUP shown once; the friends this player was paid for (ArenaBackup)
 		gloves = { Tape = true }, glove = "Tape",
 		kofx = { Stars = true }, fx = "Stars",
@@ -99,8 +99,8 @@ function ArenaData.migrate(old: any): Record
 		(r :: any)[k] = num(old[k], 1e12)
 	end
 	r.lesson = old.lesson == true
-	-- (an account from before the hello existed and past the lesson counts as greeted; a saved value wins)
-	r.greeted = if old.greeted == nil then r.lesson else old.greeted == true
+	-- (an account from before the FIRST FIGHT goal with real KOs already counts as done; a saved value wins)
+	r.firstKo = if old.firstKo == nil then r.kos >= 2 else old.firstKo == true
 	;(r :: any).backup = old.backup == true
 	;(r :: any).invited = set(old.invited)
 	for k in set(old.gloves) do

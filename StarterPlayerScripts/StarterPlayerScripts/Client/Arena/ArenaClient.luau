@@ -19,6 +19,7 @@ local ArenaPayback = require(script.Parent:WaitForChild("ArenaPayback"))
 local ArenaBoneCam = require(script.Parent:WaitForChild("ArenaBoneCam"))
 local ArenaSocial = require(script.Parent:WaitForChild("ArenaSocial"))
 local ArenaPit = require(script.Parent:WaitForChild("ArenaPit"))
+local ArenaGuide = require(script.Parent:WaitForChild("ArenaGuide"))
 local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
 
 local ArenaClient = {}
@@ -342,6 +343,7 @@ function ArenaClient.start()
 	ArenaPit.ask = ArenaHud.ask
 	ArenaSocial.start(gui)
 	ArenaPit.start(gui)
+	ArenaGuide.start(gui)
 	ArenaHud.onMenu = ArenaMenus.open
 	ArenaAnim.start()
 	ArenaViewmodel.start()
@@ -350,6 +352,7 @@ function ArenaClient.start()
 	h.Profile = function(a)
 		ArenaHud.setProfile(a)
 		ArenaMenus.setProfile(a)
+		ArenaGuide.setProfile(a)
 	end
 	h.Cash = function(a)
 		ArenaHud.cash(tonumber(a.n) or 0, a.why)

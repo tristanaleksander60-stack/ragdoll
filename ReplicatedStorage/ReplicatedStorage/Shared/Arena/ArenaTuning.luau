@@ -172,6 +172,10 @@ T.XP_KO = 20
 T.XP_FINISH = 10
 T.XP_HIT = 1
 T.LESSON_CASH = 50
+-- (2 Dec, first two minutes) after the lesson a new player gets one clear goal, FIRST FIGHT: knock out a fighter (a
+-- marker shows the nearest easy bot, ArenaGuide); the first KO pays FIRST_KO_CASH (lesson 50 + this = Street gloves)
+T.FIRST_KO_CASH = 100
+T.GUIDE_BOT_MAX = 3 -- the marker picks bots up to this level
 T.ROOKIE_TIME = 3600 -- (2 Dec, owner) a cap only: the shield really ends on the rookie's first hit on a real player
 T.ROOKIE_MAX_LEVEL = 2
 T.LEAVE_CREDIT = 5 -- s: a leaver's last hitter within this gets the KO (cash x0.5, no streak)
