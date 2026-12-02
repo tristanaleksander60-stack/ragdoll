@@ -217,6 +217,14 @@ T.SLAM_IFRAMES = 0.8
 -- Finish (spec 4.4)
 T.FINISH_BOUNCE = 20
 T.FINISH_RESPAWN = 1.5
+-- STOMP x3 (2 Dec, owner): stomps on one down before it is a FINISH; each earlier stomp holds the body down this much more
+T.STOMPS_TO_FINISH = 3
+T.STOMP_HOLD = 0.5
+-- first-person BLOCK (2 Dec): how far the arm copy slides down and forward while blocking, so the raised fists show
+T.FP_GUARD_DROP = 0.5
+T.FP_GUARD_FWD = 0.6
+-- LONG ARMS (2 Dec, owner): every fighter's upper and lower arms are this many times their length (1 = off)
+T.ARM_LENGTH = 1.3
 T.SPAWN_SHIELD = 3
 -- SPREAD SPAWNS (owner 2 Dec: "spawn on the basketball court and the other court, spread over them"): every spawn
 -- and respawn uses spots spread over the basketball court and the plaza court; a spot with no fighter within

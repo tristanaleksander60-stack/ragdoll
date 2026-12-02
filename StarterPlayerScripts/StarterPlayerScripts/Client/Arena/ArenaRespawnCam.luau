@@ -3,7 +3,7 @@
 -- cuts down in flashes to where you stand, so you can see where PAYBACK is"). After a real death (the old body went
 -- while it was still OUT) the camera starts high over your spawn looking straight down, then
 -- cuts closer in three hard steps with a white flash and a whoosh, drifting slowly while it holds, and hands the
--- camera back. The PAYBACK marker draws on top (AlwaysOnTop), so it shows from up there. Cheap: one render bind.
+-- camera back. Every join plays it once too (after the loading screen). The PAYBACK marker draws on top (AlwaysOnTop), so it shows from up there. Cheap: one render bind.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -99,12 +99,35 @@ function ArenaRespawnCam.start(gui: ScreenGui)
 	player.CharacterRemoving:Connect(function(old)
 		died = old:GetAttribute("Out") == true
 	end)
+	-- (2 Dec, owner: "you spawn with the GTA intro when you join, the 2nd time too, etc.") every join plays it once
+	-- on your first body, after the loading screen (ReplicatedFirst/FirstCover sets "Loaded") has faded
+	local joined = false
+	local function join(char: Model)
+		if joined then
+			return
+		end
+		joined = true
+		task.spawn(function()
+			local t0 = os.clock()
+			while player:GetAttribute("Loaded") ~= true and os.clock() - t0 < 15 do
+				task.wait(0.1)
+			end
+			if char.Parent then
+				play(char)
+			end
+		end)
+	end
 	player.CharacterAdded:Connect(function(char)
-		if died then
+		if not joined then
+			join(char)
+		elseif died then
 			died = false
 			task.spawn(play, char)
 		end
 	end)
+	if player.Character then
+		join(player.Character)
+	end
 end
 
 return ArenaRespawnCam

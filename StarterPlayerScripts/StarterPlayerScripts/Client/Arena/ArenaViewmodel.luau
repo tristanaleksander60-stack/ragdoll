@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
+local ArenaAnim = require(script.Parent:WaitForChild("ArenaAnim"))
 
 local ArenaViewmodel = {}
 
@@ -80,6 +81,7 @@ local phoneCopy: Instance? = nil
 -- (2 Dec combat pass) the arms' life: they trail the camera a little on a turn (sway), breathe, bob with the steps;
 -- and the camera's directional impact on a confirmed hit (a damped spring, a few degrees, never a long shake)
 local swayYaw, swayPitch = 0, 0
+local guard = 0 -- (BLOCK in first person) 0..1, smoothed
 local kick, kickV = Vector3.zero, Vector3.zero
 local kickShown = Vector3.zero
 local lastT = os.clock()
@@ -408,7 +410,13 @@ local function step()
 	local bobX = math.sin(tNow * speed * 0.55) * 0.025 * moving
 	local bobY = math.abs(math.cos(tNow * speed * 0.55)) * 0.03 * moving
 	local rot = CFrame.fromEulerAnglesYXZ((pitch + lagP) * PITCH_FOLLOW, yaw + lagY * 0.6, lagY * 0.5)
-	r.CFrame = CFrame.new(cam.CFrame.Position) * rot * CFrame.new(bobX, -eyeY + breathe - bobY, BACK)
+	-- (2 Dec, owner: "you cannot see the fists in front of you when you block in first person") the BLOCK pose
+	-- raises both forearms straight up in front of the face, which puts the hands at and above the eye, out of the
+	-- view; while blocking the copy slides down and forward so the two raised fists stand in the lower middle
+	local blocking = ArenaAnim.localBlocking or c:GetAttribute("Blocking") == true
+	guard += ((if blocking then 1 else 0) - guard) * (1 - math.exp(-dt * 18))
+	local gy, gz = -T.FP_GUARD_DROP * guard, -T.FP_GUARD_FWD * guard
+	r.CFrame = CFrame.new(cam.CFrame.Position) * rot * CFrame.new(bobX, -eyeY + breathe - bobY + gy, BACK + gz)
 	-- the viewport's camera is your camera (after the impact spring), so the copy sits where it always did on screen
 	vc.CFrame = cam.CFrame
 	vc.FieldOfView = cam.FieldOfView

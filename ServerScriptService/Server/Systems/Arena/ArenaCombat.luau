@@ -74,6 +74,7 @@ export type Fighter = {
 	recent: { { k: string, t: number } }, -- (LESS SPAM) this fighter's recent landed strikes
 	downs: number, -- (KNOCKDOWNS) times down this life
 	outAt: number, -- (GET UP) when this down began
+	stomps: number, -- (STOMP x3) stomps taken this down
 	mashable: boolean, -- (GET UP) the GET UP button works for this down
 	lastMash: number,
 }
@@ -491,7 +492,47 @@ end
 ------------------------------------------------------------------------------------------------
 -- ragdoll (server-owned while limp)
 
+-- LONG ARMS (2 Dec, owner: "make the arms longer so you really see an arm land on someone's face"): every fighter's
+-- upper and lower arms are stretched along their length by T.ARM_LENGTH (the hands stay their size). The joints and
+-- attachments in those parts move with them (Motor6D C0/C1, the rig attachments an AnimationConstraint rig uses), so
+-- the shoulder stays put and the hand ends further out. Done once per body, before the ragdoll sockets are made.
+local LONG_ARM = { LeftUpperArm = true, LeftLowerArm = true, RightUpperArm = true, RightLowerArm = true }
+local function longArms(model: Model)
+	local k = T.ARM_LENGTH
+	if k == 1 or model:GetAttribute("LongArms") ~= nil then
+		return
+	end
+	model:SetAttribute("LongArms", k)
+	local function stretch(cf: CFrame): CFrame
+		local p = cf.Position
+		return CFrame.new(p.X, p.Y * k, p.Z) * cf.Rotation
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") then
+			if d.Part0 and LONG_ARM[d.Part0.Name] and d.Part0.Parent == model then
+				d.C0 = stretch(d.C0)
+			end
+			if d.Part1 and LONG_ARM[d.Part1.Name] and d.Part1.Parent == model then
+				d.C1 = stretch(d.C1)
+			end
+		end
+	end
+	for name in LONG_ARM do
+		local part = model:FindFirstChild(name)
+		if part and part:IsA("BasePart") then
+			local sz = part.Size
+			part.Size = Vector3.new(sz.X, sz.Y * k, sz.Z)
+			for _, a in part:GetChildren() do
+				if a:IsA("Attachment") then
+					a.CFrame = stretch(a.CFrame)
+				end
+			end
+		end
+	end
+end
+
 local function prepRig(f: Fighter)
+	pcall(longArms, f.model)
 	f.motors = {}
 	f.sockets = {}
 	f.collide = {}
@@ -649,6 +690,7 @@ local function newFighter(model: Model, humanoid: Humanoid, root: BasePart, play
 		recent = {},
 		downs = 0,
 		outAt = 0,
+		stomps = 0,
 		mashable = false,
 		lastMash = 0,
 	}
@@ -1193,6 +1235,7 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3,
 	local upHp = if knockdown then math.max(1, math.floor(hpBefore)) else math.max(1, math.floor(T.HP * T.SECOND_WIND_HP))
 	-- GET UP: the one down sees only the button (ArenaGetUp) and mashing it pulls vic.outUntil in (ArenaCombat.mash)
 	vic.outAt = now()
+	vic.stomps = 0
 	vic.mashable = wakes and vic.player ~= nil
 	if vic.player then
 		ArenaCombat.send(vic.player :: Player, "Downed", { wake = wakes, t = outTime })
@@ -1262,6 +1305,17 @@ ArenaCombat.respawn = respawn
 
 local function finish(att: Fighter, vic: Fighter)
 	if vic.state ~= "Out" then
+		return
+	end
+	-- (2 Dec, owner: "you have to stomp 3 times before he dies, and it is dramatic every time for the one lying down")
+	-- every stomp but the last is a hit of its own: the body bounces, everyone sees "STOMP 1/3", the one down gets
+	-- the big shake and still has the GET UP button (each stomp holds them down STOMP_HOLD s more, never past the cap)
+	vic.stomps += 1
+	local need = if vic.coachOf then 1 else T.STOMPS_TO_FINISH
+	if vic.stomps < need then
+		pushAll(vic, Vector3.new(0, -T.FINISH_BOUNCE * 0.6, 0), nil)
+		vic.outUntil = math.max(vic.outUntil, math.min(vic.outAt + T.OUT_TIME + T.STOMP_HOLD * need, vic.outUntil + T.STOMP_HOLD))
+		ArenaCombat.broadcast("Stomp", { a = att.model, v = vic.model, an = att.name, n = vic.stomps, need = need })
 		return
 	end
 	vic.token += 1

@@ -520,6 +520,24 @@ function ArenaClient.start()
 			ArenaFx.banner("FINISHED BY " .. string.upper(tostring(a.an or "")), T.RED, 1.4)
 		end
 	end
+	-- STOMP x3 (2 Dec, owner): a stomp that did not finish yet: a thud, dust and "STOMP 1/3" over the body for
+	-- everyone; the one stomping gets a jolt; the one on the ground gets the big moment (ArenaGetUp.stomped)
+	h.Stomp = function(a)
+		local r = rootOf(a.v)
+		local n, need = tonumber(a.n) or 1, tonumber(a.need) or T.STOMPS_TO_FINISH
+		if r then
+			ArenaFx.sound("heavy", r, 0.8, 0.75)
+			ArenaFx.dustRing(r.Position)
+			ArenaFx.pop(r.Position + Vector3.new(0, 4, 0), "STOMP " .. n .. "/" .. need, T.RED, 1.1 + 0.15 * n)
+		end
+		local me = player.Character
+		if a.a == me then
+			ArenaFx.shake(0.25, 0.15)
+			ArenaFx.haptic(0.5, 60)
+		elseif a.v == me then
+			pcall(ArenaGetUp.stomped, n, need, a.an, T.STOMP_HOLD)
+		end
+	end
 	-- SECOND WIND coming (the server rolled it at the KO): "GETTING UP!" over the body for everyone (finish him
 	-- now), and for the one on the ground their eyes blink back open
 	-- PERFECT DUCK: the striker hangs in their whiffed strike for a beat (everyone sees it); the one who ducked gets

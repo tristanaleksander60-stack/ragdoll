@@ -3,7 +3,9 @@
 -- spam to get up before you are stomped"). The server's "Downed" turns the whole HUD off; when this down can still
 -- be got up from, one big GET UP button sits low in the middle with a bar of the time left. Every press (tap, click,
 -- SPACE, or A on a pad) sends "Mash" (the server takes ArenaTuning.MASH_STEP off the time down) and pops the button.
--- The last down of a life shows nothing: you stay down. Back up or a new body: the HUD comes back.
+-- The last down of a life shows no button: you stay down. Back up or a new body: the HUD comes back.
+-- STOMP x3 (2 Dec, owner): every stomp you take before the third is a moment of its own on your screen: a red
+-- flash, a hard shake, a heavy thud, a buzz, the big "STOMPED 1/3" over the button and the button jolting.
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
@@ -28,6 +30,8 @@ local pop: UIScale? = nil
 local outAt = 0
 local outUntil = 0
 local lastPress = 0
+local flash: Frame? = nil
+local word: TextLabel? = nil
 
 local function press()
 	local t = os.clock()
@@ -69,7 +73,13 @@ function ArenaGetUp.down(a: { [string]: any })
 	outUntil = outAt + (tonumber(a.t) or T.OUT_TIME)
 	local wake = a.wake == true
 	if own then
-		(own :: ScreenGui).Enabled = wake
+		(own :: ScreenGui).Enabled = true -- (the stomp moments show on the last down too)
+	end
+	if btn then
+		(btn :: TextButton).Visible = wake
+	end
+	if word then
+		(word :: TextLabel).TextTransparency = 1
 	end
 	if wake then
 		ContextActionService:BindActionAtPriority("ArenaGetUp", function(_n, state)
@@ -79,6 +89,50 @@ function ArenaGetUp.down(a: { [string]: any })
 			return Enum.ContextActionResult.Sink
 		end, false, Enum.ContextActionPriority.High.Value + 50, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
 	end
+end
+
+-- a stomp on you that did not finish you yet (n of need; by = who); hold = the seconds it added to your time down
+function ArenaGetUp.stomped(n: number, need: number, by: string?, hold: number)
+	if not down then
+		return
+	end
+	outUntil = math.min(outAt + T.OUT_TIME + hold * need, outUntil + hold)
+	local f = flash
+	if f then
+		f.BackgroundTransparency = 0.25
+		TweenService:Create(f, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+	end
+	local w = word
+	if w then
+		w.Text = "STOMPED " .. n .. "/" .. need .. "!"
+		w.TextTransparency = 0
+		local sc = w:FindFirstChildOfClass("UIScale")
+		if sc then
+			sc.Scale = 1.8
+			TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
+		local stamp = n
+		task.delay(1.2, function()
+			if word == w and w.Text == "STOMPED " .. stamp .. "/" .. need .. "!" then
+				TweenService:Create(w, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
+			end
+		end)
+	end
+	local b = btn
+	if b and b.Visible then
+		local home = b.Position
+		task.spawn(function()
+			for i = 1, 6 do
+				b.Position = home + UDim2.fromOffset(if i % 2 == 0 then -10 else 10, if i % 3 == 0 then 6 else -4)
+				task.wait(0.03)
+			end
+			b.Position = home
+		end)
+	end
+	ArenaFx.shake(0.55 + 0.15 * n, 0.35)
+	ArenaFx.haptic(1, 220)
+	ArenaFx.sound("heavy", nil, 1, 0.55 - 0.05 * n)
+	task.delay(0.06, ArenaFx.sound, "body", nil, 0.8, 0.5)
 end
 
 -- back up, or a new body
@@ -106,6 +160,33 @@ function ArenaGetUp.start(gui: ScreenGui)
 	g.Enabled = false
 	g.Parent = gui.Parent
 	own = g
+	-- the stomp moments: a red flash over the whole screen and the big word over the button
+	local fl = Instance.new("Frame")
+	fl.Size = UDim2.fromScale(1, 1)
+	fl.BackgroundColor3 = Color3.fromRGB(200, 0, 20)
+	fl.BackgroundTransparency = 1
+	fl.BorderSizePixel = 0
+	fl.Active = false
+	fl.Parent = g
+	flash = fl
+	local sw = Instance.new("TextLabel")
+	sw.AnchorPoint = Vector2.new(0.5, 1)
+	sw.Position = UDim2.new(0.5, 0, 0.62, 0)
+	sw.Size = UDim2.new(0.8, 0, 0.12, 0)
+	sw.BackgroundTransparency = 1
+	sw.Font = Enum.Font.LuckiestGuy
+	sw.TextScaled = true
+	sw.TextColor3 = Color3.fromRGB(255, 60, 60)
+	sw.TextTransparency = 1
+	sw.Text = ""
+	sw.Parent = g
+	local sws = Instance.new("UIStroke")
+	sws.Color = Color3.new(0, 0, 0)
+	sws.Thickness = 4
+	sws.Parent = sw
+	local swc = Instance.new("UIScale")
+	swc.Parent = sw
+	word = sw
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local padOnly = UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled
 	local b = Instance.new("TextButton")
