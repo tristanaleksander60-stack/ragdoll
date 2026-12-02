@@ -1,3 +1,30 @@
+# RAGDOLL FIGHTS store text v2 (2 Dec 2026; every line is true for the current build)
+
+## Description (under 1000 characters)
+🥊 Square up and knock them OUT!
+
+👊 Punch, block, dodge, kick, elbow and SLAM. Real ragdoll bodies fly with every hit.
+🦴 X-RAY KO: see every bone you broke.
+🦶 STOMP x3 to finish them before they GET UP.
+⚔️ THE PIT: ranked 1v1, 2v2 and 3v3. A fight in seconds, every time.
+🥋 5 fighting styles, each with its own special: UPPERCUT, SPIN KICK, HEADBUTT and more.
+🧤 Gloves, KO effects and traits to unlock as you climb.
+👑 Take the BELT: only one per server.
+📱 BONE CAM: film your best knockouts.
+🎁 Daily gifts and a login streak.
+🎓 New? COACH BONES teaches you in seconds.
+
+🎟️ CODES: RAGDOLLFIGHTS · BONES
+
+🎮 PC · Phone · Tablet · Console
+PC: LMB punch · RMB block · SPACE dodge · E kick · R elbow · Q slam · G special · 1 fists up · V view · TAB players
+
+## Promotional text (short)
+Knock them OUT! 🦴 Real ragdoll fights, X-ray KOs and ranked PIT fights in seconds 🥊
+(alternative) Punch, SLAM, STOMP! 🥊 The ragdoll fight game where every bone breaks 🦴
+
+---
+
 # RAGDOLL FIGHTS (1 Dec 2026, Config.ARENA; paste after the owner's T3 test passes)
 
 ## Title
