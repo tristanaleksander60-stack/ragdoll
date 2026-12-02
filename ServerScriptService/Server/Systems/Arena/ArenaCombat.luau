@@ -1462,6 +1462,37 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 	limp(vic, true)
 	setAttr(vic)
 	ArenaCombat.broadcast("Slam", { a = att.model, v = vic.model })
+	-- (2 Dec, owner: "the one being slammed flails their arms") the server takes every limb (each one its own body
+	-- while limp) and whips the arms round, alternating, through the lift and the fall; the get-up hands the body
+	-- back to its player (limp off)
+	for _, d in vic.model:GetDescendants() do
+		if d:IsA("BasePart") and not d.Anchored then
+			pcall(function()
+				d:SetNetworkOwner(nil)
+			end)
+		end
+	end
+	task.spawn(function()
+		local token = vic.token
+		local arms = {}
+		for _, n in { "LeftUpperArm", "LeftLowerArm", "RightUpperArm", "RightLowerArm", "Left Arm", "Right Arm" } do
+			local p = vic.model:FindFirstChild(n)
+			if p and p:IsA("BasePart") then
+				table.insert(arms, p)
+			end
+		end
+		local sign = 1
+		local tEnd = now() + 0.95
+		while now() < tEnd and vic.token == token and vic.state == "Grabbed" and vic.model.Parent do
+			sign = -sign
+			for i, p in arms do
+				local s = if i % 2 == 0 then sign else -sign
+				local base = vic.root.AssemblyAngularVelocity
+				p.AssemblyAngularVelocity = base + Vector3.new(rng:NextNumber(14, 22) * s, rng:NextNumber(-8, 8), rng:NextNumber(10, 18) * -s)
+			end
+			task.wait(0.09)
+		end
+	end)
 	local a0 = Instance.new("Attachment")
 	a0.Name = "SlamGrip"
 	a0.Parent = vic.root

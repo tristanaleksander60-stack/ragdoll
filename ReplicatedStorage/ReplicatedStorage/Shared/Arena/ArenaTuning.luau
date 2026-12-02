@@ -29,7 +29,7 @@ T.MOVES = table.freeze({
 	Elbow = { startup = 0.14, active = 0.08, recovery = 0.35, range = 4, damage = 14, stamina = 1, hitstun = 0.40, kb = 10, up = 0, out = 22, outUp = 8, spin = 2, bones = { 2, 3 }, label = "ELBOW", cd = 1.5 },
 	Kick = { startup = 0.30, active = 0.10, recovery = 0.40, range = 7, damage = 16, stamina = 2, hitstun = 0.45, kb = 22, up = 4, out = 34, outUp = 12, spin = 3, bones = { 3, 5 }, label = "KICK", cd = 2.5 },
 	Slam = { startup = 0.20, active = 0.15, recovery = 0.55, range = 4.5, damage = 22, stamina = 3, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 4, 7 }, label = "SLAM", cd = 6 },
-	Stomp = { startup = 0.25, active = 0.10, recovery = 0.35, range = 4.5, damage = 0, stamina = 0, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 0, 0 }, label = "FINISH" },
+	Stomp = { startup = 0.25, active = 0.10, recovery = 0.35, range = 6.5, damage = 0, stamina = 0, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 0, 0 }, label = "FINISH" },
 	-- phase 2 moves (`cd` = own cooldown in s; `lunge` = the attacker flies forward at this speed)
 	Heavy = { startup = 0.34, active = 0.10, recovery = 0.45, range = 6, damage = 18, stamina = 2, hitstun = 0.5, kb = 26, up = 6, out = 30, outUp = 10, spin = 3, bones = { 3, 5 }, label = "HEAVY", cd = 4 },
 	DropKick = { startup = 0.30, active = 0.12, recovery = 0.75, range = 7.5, damage = 20, stamina = 3, hitstun = 0.5, kb = 34, up = 10, out = 40, outUp = 14, spin = 4, bones = { 3, 6 }, label = "DROP KICK", cd = 8, lunge = 26 },

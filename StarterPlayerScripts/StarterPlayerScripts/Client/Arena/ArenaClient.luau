@@ -405,6 +405,11 @@ function ArenaClient.start()
 				local big = a.m == "Kick" or a.m == "Heavy" or a.m == "DropKick" or a.m == "Grab"
 				ArenaFx.sound("whoosh", r, 0.25, if big then 0.8 else 1.1)
 			end
+			-- (2 Dec, fight polish 3) the heavy moves glow while they wind up, so you see them coming and can duck
+			local mv = (T.MOVES :: any)[tostring(a.m)]
+			if mv and (a.m == "Heavy" or a.m == "Kick" or a.m == "DropKick" or a.m == "Slam" or a.m == "Grab") and typeof(a.a) == "Instance" then
+				ArenaFx.telegraph(a.a :: Model, mv.startup)
+			end
 		end
 	end
 	h.Windup = function(a)
@@ -498,6 +503,7 @@ function ArenaClient.start()
 		if r then
 			ArenaFx.sound("heavy", r, 0.9, 0.7)
 			ArenaFx.dustRing(r.Position)
+			pcall(ArenaFx.groundCrack, r.Position, a.v)
 			ArenaFx.pop(r.Position + Vector3.new(0, 4, 0), "FINISHED", T.GOLD, 1.4)
 		end
 		local me = player.Character

@@ -264,6 +264,127 @@ function ArenaFx.stars(model: Model)
 	end)
 end
 
+-- HEAVY MOVE TELEGRAPH (2 Dec, fight polish 3): a hot orange glow builds over the striker's body during the move's
+-- startup and snaps off at the strike. One Highlight per striker, reused.
+local glows: { [Model]: Highlight } = setmetatable({}, { __mode = "k" }) :: any
+function ArenaFx.telegraph(model: Model, startup: number)
+	local hl = glows[model]
+	if not hl or not hl.Parent then
+		hl = Instance.new("Highlight")
+		hl.Name = "Telegraph"
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.FillColor = Color3.fromRGB(255, 120, 30)
+		hl.OutlineColor = Color3.fromRGB(255, 200, 60)
+		hl.Adornee = model
+		hl.Parent = model
+		glows[model] = hl
+	end
+	local h = hl :: Highlight
+	h.Enabled = true
+	h.FillTransparency = 1
+	h.OutlineTransparency = 0.6
+	TweenService:Create(h, TweenInfo.new(math.max(0.05, startup), Enum.EasingStyle.Quad, Enum.EasingDirection.In), { FillTransparency = 0.45, OutlineTransparency = 0 }):Play()
+	task.delay(startup + 0.06, function()
+		TweenService:Create(h, TweenInfo.new(0.15), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+		task.delay(0.16, function()
+			if h.FillTransparency >= 0.99 then
+				h.Enabled = false
+			end
+		end)
+	end)
+end
+
+-- THE STOMP'S GROUND SHATTER (2 Dec, owner: "small earthquakes and the ground smashing under"): dark cracks run out
+-- from under the body, chunks of the floor jump up and drop back tilted, and the camera quakes for everyone near
+-- (harder the closer). All anchored and tweened (no physics); gone after 4 s.
+function ArenaFx.groundCrack(pos: Vector3, body: Instance?)
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	local ex: { Instance } = {}
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(ex, p.Character)
+		end
+	end
+	local bots = workspace:FindFirstChild("ArenaBots")
+	if bots then
+		table.insert(ex, bots)
+	end
+	if body then
+		table.insert(ex, body)
+	end
+	rp.FilterDescendantsInstances = ex
+	local hit = workspace:Raycast(pos + Vector3.new(0, 3, 0), Vector3.new(0, -12, 0), rp)
+	local floor = if hit then hit.Position else pos - Vector3.new(0, 2.5, 0)
+	local base = if hit and hit.Instance:IsA("BasePart") then hit.Instance.Color else Color3.fromRGB(150, 150, 155)
+	local holder = Instance.new("Folder")
+	holder.Name = "GroundCrack"
+	holder.Parent = workspace
+	local rng = Random.new()
+	local parts: { BasePart } = {}
+	local function piece(size: Vector3, cf: CFrame, color: Color3): Part
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Size = size
+		p.CFrame = cf
+		p.Color = color
+		p.Material = Enum.Material.Slate
+		p.Parent = holder
+		table.insert(parts, p)
+		return p
+	end
+	-- the cracks: jagged dark lines in two bent pieces each
+	for i = 1, 7 do
+		local a = (i / 7) * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
+		local len1, len2 = rng:NextNumber(1.2, 2.2), rng:NextNumber(0.8, 1.8)
+		local d1 = Vector3.new(math.cos(a), 0, math.sin(a))
+		local a2 = a + rng:NextNumber(-0.5, 0.5)
+		local d2 = Vector3.new(math.cos(a2), 0, math.sin(a2))
+		local p0 = floor + d1 * 0.5
+		local p1 = p0 + d1 * len1
+		local p2 = p1 + d2 * len2
+		for _, seg in { { p0, p1, 0.22 }, { p1, p2, 0.14 } } do
+			local m = (seg[1] + seg[2]) / 2 + Vector3.new(0, 0.03, 0)
+			piece(Vector3.new(seg[3], 0.05, (seg[2] - seg[1]).Magnitude), CFrame.lookAt(m, m + (seg[2] - seg[1])), Color3.fromRGB(28, 26, 26))
+		end
+	end
+	-- the chunks: jump up, drop back tilted
+	for _ = 1, 9 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = rng:NextNumber(0.6, 2.4)
+		local at = floor + Vector3.new(math.cos(a) * r, 0.1, math.sin(a) * r)
+		local s = rng:NextNumber(0.35, 0.8)
+		local c = piece(Vector3.new(s, s * 0.45, s * rng:NextNumber(0.7, 1.2)), CFrame.new(at), base:Lerp(Color3.new(0, 0, 0), rng:NextNumber(0.1, 0.35)))
+		local rest = CFrame.new(at + Vector3.new(0, s * 0.15, 0)) * CFrame.Angles(rng:NextNumber(-0.6, 0.6), rng:NextNumber(0, 6.28), rng:NextNumber(-0.6, 0.6))
+		local up = CFrame.new(at + Vector3.new(0, rng:NextNumber(0.6, 1.4), 0)) * CFrame.Angles(rng:NextNumber(-1, 1), rng:NextNumber(0, 6.28), rng:NextNumber(-1, 1))
+		TweenService:Create(c, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = up }):Play()
+		task.delay(0.14, function()
+			TweenService:Create(c, TweenInfo.new(0.22, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), { CFrame = rest }):Play()
+		end)
+	end
+	-- the quake
+	local me = Players.LocalPlayer.Character
+	local root = me and me:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		local d = (root.Position - floor).Magnitude
+		if d < 45 then
+			ArenaFx.shake(0.55 * (1 - d / 45) + 0.1, 0.35)
+		end
+	end
+	task.delay(3, function()
+		for _, p in parts do
+			TweenService:Create(p, TweenInfo.new(1), { Transparency = 1 }):Play()
+		end
+		task.delay(1.05, function()
+			holder:Destroy()
+		end)
+	end)
+end
+
 function ArenaFx.dustRing(pos: Vector3)
 	local p = Instance.new("Part")
 	p.Anchored = true
