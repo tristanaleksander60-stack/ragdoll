@@ -224,16 +224,32 @@ local function scroller(parent: Instance, name: string): ScrollingFrame
 	return sf
 end
 
+-- (2 Dec, owner: "the menus on phone/tablet much smaller so they do not fill the whole screen") on a touch screen
+-- the window is drawn at WIN_SCALE (everything in it smaller) and takes only part of the screen; the content keeps
+-- the room it had (the frame is sized up by 1 / scale before the UIScale shrinks it)
+local winScale = 1
 local function frame(title: string, navWidth: number?): (Frame, ScrollingFrame, ScrollingFrame?)
 	close()
 	local cam = workspace.CurrentCamera
 	local vp = if cam then cam.ViewportSize else Vector2.new(1280, 720)
-	local small = vp.Y < 560 -- (a phone on its side: the window takes nearly the whole safe screen)
+	local small = vp.Y < 560 -- (a phone on its side)
+	local UIS = game:GetService("UserInputService")
+	local touch = UIS.TouchEnabled and not UIS.KeyboardEnabled
 	local w = Instance.new("Frame")
 	w.Name = "ArenaWindow"
 	w.AnchorPoint = Vector2.new(0.5, 0.5)
 	w.Position = UDim2.fromScale(0.5, if small then 0.54 else 0.52)
-	w.Size = UDim2.fromScale(if small then 0.9 else 0.7, if small then 0.84 else 0.74)
+	if touch then
+		winScale = if small then 0.72 else 0.8
+		local sw, sh = if small then 0.6 else 0.56, if small then 0.74 else 0.62 -- (what it covers on screen)
+		w.Size = UDim2.fromScale(sw / winScale, sh / winScale)
+		local sc = Instance.new("UIScale")
+		sc.Scale = winScale
+		sc.Parent = w
+	else
+		winScale = 1
+		w.Size = UDim2.fromScale(if small then 0.9 else 0.7, if small then 0.84 else 0.74)
+	end
 	w.BackgroundTransparency = 1
 	w.ZIndex = 40
 	w.Parent = gui
@@ -358,7 +374,7 @@ local function grid(body: GuiObject)
 	g.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	g.Parent = body
 	local function fit()
-		local wd = body.AbsoluteSize.X - 20 -- (the padding and the scroll bar)
+		local wd = body.AbsoluteSize.X / winScale - 20 -- (the padding and the scroll bar; in the window's own units)
 		if wd <= 0 then
 			g.CellSize = UDim2.fromOffset(150, 190)
 			return
