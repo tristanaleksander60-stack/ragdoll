@@ -867,7 +867,9 @@ local function buildCity(m: Model)
 		local holder = Instance.new("Folder")
 		holder.Name = "PlazaLights"
 		holder.Parent = m
-		for si, x in { -56, 0, 56 } do
+		-- (2 Dec, owner: "remove the light string through the basketball hoop and the lamp post") the middle string
+		-- (x 0) ran through the plaza hoop at (-3, 15, -46) and a street lamp: gone, the two outer ones stay
+		for si, x in { -56, 56 } do
 			local a0 = Vector3.new(x, hiY, -66)
 			local a1 = Vector3.new(x, hiY, 66)
 			local anchor = part(holder, "LightWireEnd", Vector3.new(0.2, 0.2, 0.2), CFrame.new(a0), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic, false)

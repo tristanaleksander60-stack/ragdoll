@@ -80,7 +80,10 @@ local function rematchButton(parent: Frame, uid: number)
 	b.Name = "Rematch"
 	b.AnchorPoint = Vector2.new(0.5, 0)
 	b.Position = UDim2.fromScale(0.5, 1.06)
-	b.Size = UDim2.fromScale(0.36, 0.3)
+	b.Size = UDim2.fromScale(0.5, 0.5) -- (the banner is small now: the button keeps a size you can tap)
+	local minB = Instance.new("UISizeConstraint")
+	minB.MinSize = Vector2.new(130, 34)
+	minB.Parent = b
 	b.BackgroundColor3 = T.INK
 	b.BackgroundTransparency = 0.15
 	b.Text = ""
@@ -131,8 +134,9 @@ local function banner(head: string, sub: string, seconds: number, rematchUid: nu
 	local f = Instance.new("Frame")
 	f.Name = "PaybackBanner"
 	f.AnchorPoint = Vector2.new(0.5, 0)
-	f.Position = UDim2.fromScale(0.5, 0.1)
-	f.Size = UDim2.fromScale(0.6, 0.17)
+	-- (2 Dec, owner: "make RUN IT BACK much smaller") half the old width, under the cash and the goal bar
+	f.Position = UDim2.fromScale(0.5, 0.14)
+	f.Size = UDim2.fromScale(0.3, 0.085)
 	f.BackgroundTransparency = 1
 	f.ZIndex = 22
 	local ar = Instance.new("UIAspectRatioConstraint")
