@@ -391,7 +391,7 @@ T.BADGES = table.freeze({
 	ON_FIRE = 4431527816956136,
 	BELT_HOLDER = 3630238195801798,
 })
-T.GROUP_ID = 0 -- the owner sends it; 0 hides the group card
+T.GROUP_ID = 154569897 -- (2 Dec, owner) the community; joining it gives the Candy gloves + $500 once (0 hides the card)
 
 -- Sounds (art/arena/assets.md; 0 = silent)
 T.SOUNDS = table.freeze({

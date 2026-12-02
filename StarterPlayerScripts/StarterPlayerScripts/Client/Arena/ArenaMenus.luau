@@ -580,6 +580,7 @@ local function dailyWindow()
 		stroke(c, Color3.fromRGB(60, 170, 90), 2)
 		label(c, "JOIN THE GROUP \u{00B7} FREE CANDY GLOVES + $500", UDim2.new(1, -190, 0, 34), UDim2.fromOffset(16, 28)).TextXAlignment = Enum.TextXAlignment.Left
 		btn(c, "JOIN", UDim2.fromOffset(140, 46), UDim2.new(1, -156, 0.5, -23), Color3.fromRGB(60, 170, 90), function()
+			-- (the prompt yields until it closes; the server then checks the membership and pays once)
 			pcall(function()
 				game:GetService("GroupService"):PromptJoinAsync(T.GROUP_ID)
 			end)

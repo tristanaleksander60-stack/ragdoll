@@ -9,6 +9,7 @@
 -- Likes and favourites are never rewarded.
 
 local MarketplaceService = game:GetService("MarketplaceService")
+local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -227,8 +228,20 @@ local function checkGroup(player: Player): boolean
 	local ok, yes = pcall(function()
 		return player:IsInGroupAsync(T.GROUP_ID)
 	end)
-	inGroup[player] = ok and yes == true
-	return inGroup[player] == true
+	local member = ok and yes == true
+	if not member then
+		-- (2 Dec: the membership check can be cached from the join, so a player who joins the community mid-visit
+		-- would still read "no"; the group list is asked fresh)
+		pcall(function()
+			for _, g in GroupService:GetGroupsAsync(player.UserId) do
+				if g.Id == T.GROUP_ID then
+					member = true
+				end
+			end
+		end)
+	end
+	inGroup[player] = member
+	return member
 end
 
 -- The daily login streak (phase 9): one claim per UTC day; a missed day starts again at day 1; day 7 is the
@@ -289,12 +302,25 @@ function ArenaShop.setting(player: Player, word: any)
 	end)
 end
 
-function ArenaShop.group(player: Player)
+local groupAskedAt: { [Player]: number } = {}
+function ArenaShop.group(player: Player, asked: boolean?)
 	local r = ArenaData.get(player)
 	if T.GROUP_ID == 0 or not r or r.group then
 		return
 	end
-	if checkGroup(player) then
+	-- (one web check per player per 3 s at most: the JOIN button may be tapped again and again)
+	local t = os.clock()
+	if t - (groupAskedAt[player] or -math.huge) < 3 then
+		return
+	end
+	groupAskedAt[player] = t
+	if not checkGroup(player) then
+		if asked then
+			ArenaCombat.send(player, "Toast", { text = "JOIN THE COMMUNITY, THEN TAP JOIN AGAIN", color = "9AA0AA" })
+		end
+		return
+	end
+	do
 		ArenaData.edit(player, function(rec)
 			rec.group = true
 			rec.gloves.Candy = true
@@ -342,7 +368,23 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 		ArenaShop.claim(p)
 	end
 	extra.Group = function(p)
-		ArenaShop.group(p)
+		ArenaShop.group(p, true)
+	end
+	-- (2 Dec) a player already in the community (joined on the website) gets the reward on joining the game too
+	local function groupOnJoin(p: Player)
+		local t0 = os.clock()
+		while p.Parent == Players and not ArenaData.get(p) and os.clock() - t0 < 30 do
+			task.wait(1)
+		end
+		if p.Parent == Players then
+			ArenaShop.group(p)
+		end
+	end
+	Players.PlayerAdded:Connect(function(p)
+		task.spawn(groupOnJoin, p)
+	end)
+	for _, p in Players:GetPlayers() do
+		task.spawn(groupOnJoin, p)
 	end
 	extra.Code = ArenaShop.code
 	extra.Advent = function(p)
@@ -389,6 +431,7 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 		joinedAt[p] = nil
 		claimed[p] = nil
 		inGroup[p] = nil
+		groupAskedAt[p] = nil
 	end)
 	-- the gift timer: a nudge when the next gift is ready
 	task.spawn(function()
