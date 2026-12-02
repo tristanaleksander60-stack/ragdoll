@@ -363,7 +363,7 @@ local function step()
 		end
 		push, pushV, pushShown, fov, fovV, fovShown = 0, 0, 0, 0, 0, 0
 	end
-	if not c or not cam or c:GetAttribute("Out") == true or not firstPerson(c) then
+	if not c or not cam or c:GetAttribute("Out") == true or player:GetAttribute("IntroCam") == true or not firstPerson(c) then
 		if vpGui then
 			vpGui.Enabled = false
 		end

@@ -445,7 +445,7 @@ function preview(item: any)
 	end
 	local name = label(p, string.upper(item.name), UDim2.new(1, -20, 0, 30), UDim2.new(0, 10, 0.57, 0), T.BONE)
 	name.ZIndex = 46
-	local what = if item.kind == "style" then ("SPECIAL (G): " .. tostring(item.special)) elseif item.kind == "perk" then "PERK \u{00B7} up to " .. T.PERK_SLOTS .. " on at once" elseif item.kind == "glove" then "GLOVES" else "KO EFFECT"
+	local what = if item.kind == "style" then ("SPECIAL (G): " .. tostring(item.special)) elseif item.kind == "perk" then "PERK \u{00B7} up to " .. tostring(daily.slots or T.PERK_SLOTS) .. " on at once" elseif item.kind == "glove" then "GLOVES" else "KO EFFECT"
 	local l1 = label(p, what, UDim2.new(1, -20, 0, 22), UDim2.new(0, 10, 0.57, 34), T.CYAN, Enum.Font.GothamBold)
 	l1.ZIndex = 46
 	local l2 = label(p, item.line, UDim2.new(1, -20, 0, 20), UDim2.new(0, 10, 0.57, 60), Color3.fromRGB(190, 195, 205), Enum.Font.Gotham)
@@ -464,6 +464,37 @@ end
 -- (2 Dec, owner: "make the shop a Robux shop, and the bag is where you buy things for in-game cash") SHOP = Robux
 -- only (passes; cash packs once the owner sends their product ids: T.CASH_PACKS), BAG = the cash shop by kind (the
 -- same cards: buy, equip, preview) plus MINE, everything you own.
+-- THE ROBUX SHOP (2 Dec): PASSES (the STARTER PACK first until it is bought, VIP, 2x CASH, DIAMOND GLOVES, +1 TRAIT
+-- SLOT) and CASH (four packs, the best ones tagged). A card whose id is still 0 shows SOON and cannot be pressed.
+local function robuxCard(body: GuiObject, order: number, icon: string, title: string, line: string, robux: number, id: number, owned: boolean, buy: () -> (), tag: string?, hot: boolean?)
+	local f = Instance.new("Frame")
+	f.LayoutOrder = order
+	f.BackgroundColor3 = if hot then Color3.fromRGB(46, 36, 20) else Color3.fromRGB(28, 31, 40)
+	f.Parent = body
+	corner(f, 14)
+	stroke(f, T.GOLD, if hot then 4 else 3)
+	label(f, icon, UDim2.fromOffset(60, 60), UDim2.new(0.5, -30, 0, 10))
+	label(f, title, UDim2.new(1, -12, 0, 24), UDim2.fromOffset(6, 74), T.GOLD)
+	local l = label(f, line, UDim2.new(1, -12, 0, 34), UDim2.fromOffset(6, 100), Color3.fromRGB(190, 195, 205), Enum.Font.Gotham)
+	l.TextWrapped = true
+	if tag then
+		local t = label(f, tag, UDim2.new(0.8, 0, 0, 20), UDim2.new(0.1, 0, 0, -10), T.INK)
+		t.BackgroundTransparency = 0
+		t.BackgroundColor3 = T.RED
+		t.TextColor3 = Color3.new(1, 1, 1)
+		t.ZIndex = 3
+		corner(t, 8)
+	end
+	local soon = id == 0
+	local text = if owned then "OWNED" elseif soon then "SOON" else ("R$ " .. robux)
+	local color = if owned or soon then Color3.fromRGB(90, 94, 104) else Color3.fromRGB(40, 160, 80)
+	btn(f, text, UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -46), color, function()
+		if not owned and not soon then
+			buy()
+		end
+	end)
+end
+
 local function shop()
 	local _, body, nav = frame("SHOP", 112)
 	openName = "SHOP"
@@ -478,42 +509,28 @@ local function shop()
 		b.LayoutOrder = i
 	end
 	grid(body)
+	local mine = if type(daily.passes) == "table" then daily.passes else {}
 	if tab == "PASSES" then
-		local f = Instance.new("Frame")
-		f.Size = UDim2.fromOffset(150, 190)
-		f.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
-		f.Parent = body
-		corner(f, 14)
-		stroke(f, T.GOLD, 3)
-		label(f, "\u{2B50}", UDim2.fromOffset(70, 70), UDim2.new(0.5, -35, 0, 12))
-		label(f, "VIP", UDim2.new(1, -12, 0, 28), UDim2.fromOffset(6, 90), T.GOLD)
-		label(f, "x1.5 CASH on everything", UDim2.new(1, -12, 0, 18), UDim2.fromOffset(6, 120), Color3.fromRGB(190, 195, 205), Enum.Font.Gotham)
-		btn(f, if daily.vip then "OWNED" else "R$ VIP", UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -46), if daily.vip then Color3.fromRGB(90, 94, 104) else Color3.fromRGB(40, 160, 80), function()
-			if not daily.vip then
-				MarketplaceService:PromptGamePassPurchase(player, T.VIP_PASS)
-			end
+		local st = T.STARTER
+		if not daily.starter then
+			robuxCard(body, 0, "\u{1F381}", "STARTER PACK", "$" .. st.cash .. " + BOXER STYLE + RED GLOVES. Once only!", st.robux, st.id, false, function()
+				MarketplaceService:PromptProductPurchase(player, st.id)
+			end, "BEST DEAL", true)
+		end
+		robuxCard(body, 1, "\u{2B50}", "VIP", "x1.5 CASH on everything", 149, T.VIP_PASS, daily.vip == true, function()
+			MarketplaceService:PromptGamePassPurchase(player, T.VIP_PASS)
 		end)
+		for i, pass in T.PASSES do
+			robuxCard(body, 1 + i, pass.icon, pass.name, pass.line, pass.robux, pass.id, mine[pass.key] == true, function()
+				MarketplaceService:PromptGamePassPurchase(player, pass.id)
+			end, if pass.key == "DoubleCash" then "MOST POPULAR" else nil)
+		end
 		return
 	end
-	-- CASH: Robux cash packs (none until their product ids are in T.CASH_PACKS)
-	local packs = (T :: any).CASH_PACKS or {}
-	if #packs == 0 then
-		local l = label(body, "CASH PACKS COMING SOON", UDim2.fromOffset(300, 40), UDim2.new(), T.GOLD)
-		l.TextXAlignment = Enum.TextXAlignment.Left
-		return
-	end
-	for i, pk in packs do
-		local f = Instance.new("Frame")
-		f.LayoutOrder = i
-		f.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
-		f.Parent = body
-		corner(f, 14)
-		stroke(f, T.GOLD, 3)
-		label(f, "\u{1F4B5}", UDim2.fromOffset(70, 70), UDim2.new(0.5, -35, 0, 12))
-		label(f, "$" .. tostring(pk.cash), UDim2.new(1, -12, 0, 28), UDim2.fromOffset(6, 90), T.GOLD)
-		btn(f, "R$ " .. tostring(pk.robux), UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -46), Color3.fromRGB(40, 160, 80), function()
+	for i, pk in T.CASH_PACKS do
+		robuxCard(body, i, "\u{1F4B5}", "$" .. pk.cash, "Spend it in the BAG", pk.robux, pk.id, false, function()
 			MarketplaceService:PromptProductPurchase(player, pk.id)
-		end)
+		end, pk.tag, pk.tag == "BEST VALUE")
 	end
 end
 

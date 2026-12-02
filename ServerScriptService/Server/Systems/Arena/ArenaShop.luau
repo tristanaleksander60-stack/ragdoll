@@ -7,6 +7,9 @@
 --   the group card (hidden while ArenaTuning.GROUP_ID is 0: JOIN THE GROUP, FREE CANDY GLOVES + $500, once);
 --   CODES: RAGDOLLFIGHTS $500, BONES $250, GROUPFIGHT $1,000 for group members (each once per account).
 -- Likes and favourites are never rewarded.
+-- THE ROBUX SHOP (2 Dec): CASH PACKS and the STARTER PACK are developer products through Purchases (the game's one
+-- ProcessReceipt: an order is saved, then delivered here once the buyer's record is loaded, then completed); 2x CASH,
+-- DIAMOND GLOVES and +1 TRAIT SLOT are game passes (checked on join and on a purchase). Ids live in ArenaTuning.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local GroupService = game:GetService("GroupService")
@@ -17,10 +20,22 @@ local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena")
 local GloveBuilder = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("GloveBuilder"))
 local ArenaData = require(script.Parent:WaitForChild("ArenaData"))
 local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
+local Purchases = require(script.Parent.Parent:WaitForChild("Purchases"))
 
 local ArenaShop = {}
 
 local vip: { [Player]: boolean } = {}
+local passes: { [Player]: { [string]: boolean } } = {} -- (ROBUX SHOP) the T.PASSES this player owns
+
+local function hasPass(player: Player, key: string): boolean
+	local p = passes[player]
+	return p ~= nil and p[key] == true
+end
+
+-- traits on at once: PERK_SLOTS, one more with the +1 TRAIT SLOT pass
+local function slots(player: Player): number
+	return T.PERK_SLOTS + (if hasPass(player, "ExtraTrait") then 1 else 0)
+end
 local joinedAt: { [Player]: number } = {}
 local claimed: { [Player]: number } = {}
 local inGroup: { [Player]: boolean } = {}
@@ -111,7 +126,7 @@ function ArenaShop.buy(player: Player, id: any)
 		elseif item.kind == "style" then
 			rec.style = item.id
 		elseif item.kind == "perk" then
-			if perkCount(rec) < T.PERK_SLOTS then
+			if perkCount(rec) < slots(player) then
 				rec.perkOn[item.id] = true
 			end
 		else
@@ -143,10 +158,10 @@ function ArenaShop.equip(player: Player, id: any)
 			-- a perk toggles (at most PERK_SLOTS on)
 			if rec.perkOn[item.id] then
 				rec.perkOn[item.id] = nil
-			elseif perkCount(rec) < T.PERK_SLOTS then
+			elseif perkCount(rec) < slots(player) then
 				rec.perkOn[item.id] = true
 			else
-				ArenaCombat.send(player, "Toast", { text = "ONLY " .. T.PERK_SLOTS .. " PERKS AT ONCE", color = "9AA0AA" })
+				ArenaCombat.send(player, "Toast", { text = "ONLY " .. slots(player) .. " PERKS AT ONCE", color = "9AA0AA" })
 			end
 		else
 			rec.fx = item.id
@@ -186,6 +201,7 @@ local function giftState(player: Player): { [string]: any }
 		group = T.GROUP_ID ~= 0,
 		groupDone = (ArenaData.get(player) or {} :: any).group == true,
 		vip = vip[player] == true,
+		passes = table.clone(passes[player] or {}), starter = rec ~= nil and rec.starter == true, slots = slots(player),
 		loginReady = ready, loginStreak = if ready then nextStreak else login.streak, loginRewards = T.LOGIN_REWARDS,
 		adventDay = door, adventDone = door > 0 and rec ~= nil and rec.advent[tostring(door)] == true,
 		adventCash = if door == T.ADVENT_LAST then T.ADVENT_BIG else T.ADVENT_CASH + 20 * door,
@@ -395,7 +411,88 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 	end
 	extra.Setting = ArenaShop.setting
 	ArenaCombat.cashMult = function(player: Player): number
-		return if vip[player] then T.VIP_CASH else 1
+		return (if vip[player] then T.VIP_CASH else 1) * (if hasPass(player, "DoubleCash") then T.DOUBLE_CASH else 1)
+	end
+	-- ROBUX SHOP: a pass's own goods (DIAMOND GLOVES: the glove is added to the record once it is loaded)
+	local function grantPass(player: Player, pass: any)
+		passes[player] = passes[player] or {}
+		;(passes[player] :: any)[pass.key] = true
+		if pass.glove then
+			task.spawn(function()
+				local t0 = os.clock()
+				while player.Parent == Players and not ArenaData.isLoaded(player) and os.clock() - t0 < 60 do
+					task.wait(1)
+				end
+				local r = ArenaData.get(player)
+				if r and not r.gloves[pass.glove] then
+					ArenaData.edit(player, function(rec)
+						rec.gloves[pass.glove] = true
+					end)
+					push(player)
+				end
+			end)
+		end
+	end
+	local function checkPasses(player: Player)
+		for _, pass in T.PASSES do
+			if pass.id ~= 0 then
+				local ok, has = pcall(function()
+					return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.id)
+				end)
+				if ok and has then
+					grantPass(player, pass)
+				end
+			end
+		end
+	end
+	-- ROBUX SHOP: the developer products. A delivery waits (at most 30 s) for the buyer's record; without it the
+	-- order is handed back and the buyer's next server delivers it.
+	local function deliver(player: Player, key: string, purchaseId: string)
+		local t0 = os.clock()
+		while player.Parent == Players and not ArenaData.isLoaded(player) and os.clock() - t0 < 30 do
+			task.wait(1)
+		end
+		if player.Parent ~= Players or not ArenaData.isLoaded(player) then
+			Purchases.release(player.UserId, { purchaseId })
+			return
+		end
+		local cash, gotText = 0, ""
+		if key == T.STARTER.key then
+			cash = T.STARTER.cash
+			ArenaData.edit(player, function(rec)
+				rec.cash += cash
+				rec.starter = true
+				rec.styles[T.STARTER.style] = true
+				rec.gloves[T.STARTER.glove] = true
+			end)
+			gotText = "STARTER PACK: +$" .. cash .. ", BOXER STYLE, RED GLOVES"
+		else
+			for _, pk in T.CASH_PACKS do
+				if pk.key == key then
+					cash = pk.cash
+				end
+			end
+			ArenaData.edit(player, function(rec)
+				rec.cash += cash
+			end)
+			gotText = "+$" .. cash .. " CASH \u{2014} THANK YOU!"
+		end
+		ArenaCombat.send(player, "Cash", { n = cash, why = "ROBUX" })
+		ArenaCombat.send(player, "Toast", { text = gotText, color = "FFC83D", big = true })
+		ArenaCombat.profile(player)
+		push(player)
+		sendDaily(player)
+		Purchases.complete(player.UserId, purchaseId)
+	end
+	local products = { T.STARTER }
+	for _, pk in T.CASH_PACKS do
+		table.insert(products, pk)
+	end
+	for _, pk in products do
+		local key = pk.key
+		Purchases.register("Arena:" .. key, pk.id, function(player: Player, order: any)
+			task.spawn(deliver, player, key, order.p) -- (onOrder must not yield)
+		end)
 	end
 	ArenaCombat.fxOf = function(player: Player): string?
 		local r = ArenaData.get(player)
@@ -411,6 +508,7 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, T.VIP_PASS)
 			end)
 			vip[player] = ok and has == true
+			checkPasses(player)
 			checkGroup(player)
 			sendDaily(player)
 		end)
@@ -425,9 +523,18 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 			ArenaCombat.send(player, "Toast", { text = "VIP: x1.5 CASH \u{2B50}", color = "FFC83D" })
 			sendDaily(player)
 		end
+		for _, pass in T.PASSES do
+			if bought and pass.id ~= 0 and passId == pass.id then
+				grantPass(player, pass)
+				ArenaCombat.send(player, "Toast", { text = pass.name .. " UNLOCKED!", color = "FFC83D", big = true })
+				sendDaily(player)
+				push(player)
+			end
+		end
 	end)
 	Players.PlayerRemoving:Connect(function(p)
 		vip[p] = nil
+		passes[p] = nil
 		joinedAt[p] = nil
 		claimed[p] = nil
 		inGroup[p] = nil

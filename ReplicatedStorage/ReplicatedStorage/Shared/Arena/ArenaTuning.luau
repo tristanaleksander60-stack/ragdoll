@@ -607,6 +607,8 @@ T.SHOP = table.freeze({
 	{ id = "XRay", kind = "glove", name = "X-Ray", price = 20000, rarity = "legendary", color = Color3.fromHex("10303A"), cuff = Color3.fromHex("0A1A20"), trim = Color3.fromHex("4FE3FF"), trimMat = Enum.Material.Neon, material = Enum.Material.Glass, glow = true, bones = true, fx = "sparkle", line = "Glowing cyan bones" },
 	{ id = "Galaxy", kind = "glove", name = "Galaxy", price = 35000, rarity = "legendary", color = Color3.fromHex("2A145C"), cuff = Color3.fromHex("120A2E"), trim = Color3.fromHex("C08BFF"), trimMat = Enum.Material.Neon, material = Enum.Material.Glass, glow = true, fx = "stars", line = "A night sky in each fist" },
 	{ id = "BoneKing", kind = "glove", name = "Bone King", price = 60000, rarity = "legendary", color = Color3.fromHex("F2EEE3"), cuff = Color3.fromHex("FFC83D"), trim = Color3.fromHex("FFC83D"), material = Enum.Material.Marble, trimMat = Enum.Material.Metal, bones = true, glow = true, fx = "gold", line = "Rule the street. Top glove" },
+	-- (2 Dec, ROBUX SHOP) price -2 = only with its game pass (T.PASSES Diamond); never sold for cash
+	{ id = "Diamond", kind = "glove", name = "Diamond", price = -2, rarity = "legendary", color = Color3.fromHex("BFF4FF"), cuff = Color3.fromHex("FFFFFF"), trim = Color3.fromHex("6FE7FF"), material = Enum.Material.Glass, fx = "sparkle", line = "Robux exclusive. Pure shine" },
 	{ id = "Candy", kind = "glove", name = "Candy Cane", price = -1, rarity = "epic", color = Color3.fromHex("FF5C7A"), cuff = Color3.fromHex("FFFFFF"), trim = Color3.fromHex("FFFFFF"), material = Enum.Material.SmoothPlastic, fx = "sparkle", line = "Group reward" },
 	{ id = "Stars", kind = "fx", name = "Stars", price = 0, rarity = "common", line = "Seeing stars" },
 	{ id = "BoneBurst", kind = "fx", name = "Bone Burst", price = 900, rarity = "rare", line = "Bones fly out" },
@@ -638,9 +640,25 @@ for _, item in T.SHOP do
 end
 T.RARITY = table.freeze({ common = Color3.fromRGB(150, 155, 165), rare = Color3.fromRGB(70, 140, 255), epic = Color3.fromRGB(170, 90, 255), legendary = Color3.fromHex("FFC83D") })
 T.VIP_PASS = 2075632736 -- the existing VIP game pass (Shared/Shop)
--- (2 Dec) Robux cash packs for the SHOP's CASH tab: { id = <developer product id>, robux = n, cash = n } each; empty until
--- the owner makes them on the Creator Hub (the server also needs their receipt handler then)
-T.CASH_PACKS = table.freeze({})
+-- THE ROBUX SHOP (2 Dec, owner: "add the best products, judge what sells best and at what price"). Each `id` is 0
+-- until the owner makes it on the Creator Hub and sends the id: a card with id 0 shows SOON and cannot be bought.
+-- CASH PACKS (developer products, any number of times; the cash is never multiplied by VIP or 2x CASH)
+T.CASH_PACKS = table.freeze({
+	{ key = "Cash1", id = 0, robux = 39, cash = 1500, tag = nil },
+	{ key = "Cash2", id = 0, robux = 99, cash = 5000, tag = "POPULAR" },
+	{ key = "Cash3", id = 0, robux = 249, cash = 15000, tag = "BEST VALUE" },
+	{ key = "Cash4", id = 0, robux = 599, cash = 40000, tag = "+33% CASH" },
+})
+-- STARTER PACK (a developer product, offered once: the card goes once it is bought): cash, the Boxer style and the
+-- Red gloves, about 4x the value of the 39 pack
+T.STARTER = table.freeze({ key = "Starter", id = 0, robux = 49, cash = 1500, style = "Boxer", glove = "Red" })
+-- GAME PASSES (VIP is the existing T.VIP_PASS)
+T.PASSES = table.freeze({
+	{ key = "DoubleCash", id = 0, robux = 199, name = "2x CASH", line = "Double cash from every fight, for good (x3 with VIP)", icon = "\u{1F4B0}" },
+	{ key = "Diamond", id = 0, robux = 149, name = "DIAMOND GLOVES", line = "Robux-only gloves that sparkle", icon = "\u{1F48E}", glove = "Diamond" },
+	{ key = "ExtraTrait", id = 0, robux = 99, name = "+1 TRAIT SLOT", line = "3 traits on at once instead of 2", icon = "\u{2728}" },
+})
+T.DOUBLE_CASH = 2
 T.VIP_CASH = 1.5
 
 -- DAILY (spec 13): playtime gifts this visit (minutes), codes

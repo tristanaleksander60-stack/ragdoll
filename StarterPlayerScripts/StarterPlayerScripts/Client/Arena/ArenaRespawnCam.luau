@@ -39,6 +39,16 @@ local function play(char: Model)
 	end
 	task.wait(0.1) -- (the body is placed at its spawn first)
 	cam.CameraType = Enum.CameraType.Scriptable
+	-- (2 Dec, owner: "you first see your arms and skin once you have landed from the GTA intro") your own body (and
+	-- the first-person arms, ArenaViewmodel reads "IntroCam") stays hidden on this screen until the last cut
+	player:SetAttribute("IntroCam", true)
+	local function hideBody(on: boolean)
+		for _, d in char:GetDescendants() do
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				(d :: any).LocalTransparencyModifier = if on then 1 else 0
+			end
+		end
+	end
 	local t0 = os.clock()
 	local step = 1
 	local stepAt = t0
@@ -46,8 +56,10 @@ local function play(char: Model)
 	RunService:BindToRenderStep("ArenaRespawnCam", Enum.RenderPriority.Camera.Value + 1, function()
 		if me ~= running or not root.Parent then
 			RunService:UnbindFromRenderStep("ArenaRespawnCam")
+			player:SetAttribute("IntroCam", nil)
 			return
 		end
+		hideBody(step < #STEPS)
 		local s = STEPS[step]
 		local held = os.clock() - stepAt
 		if held >= s.hold then
@@ -55,6 +67,8 @@ local function play(char: Model)
 			stepAt = os.clock()
 			if step > #STEPS then
 				RunService:UnbindFromRenderStep("ArenaRespawnCam")
+				hideBody(false)
+				player:SetAttribute("IntroCam", nil)
 				cam.CameraType = Enum.CameraType.Custom
 				if hum then
 					cam.CameraSubject = hum
