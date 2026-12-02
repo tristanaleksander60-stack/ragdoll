@@ -1110,9 +1110,16 @@ local function buildMenu()
 					end
 				end
 			end
-			ReplicatedStorage:GetAttributeChangedSignal("PitWaiting"):Connect(refresh)
-			ArenaPit.onInfo = refresh
-			refresh()
+			-- (a badge must never break the HUD: a failure here once stopped every key and click from binding)
+			local function safeRefresh()
+				local ok, err = pcall(refresh)
+				if not ok then
+					warn("[ArenaHud] pit badge " .. tostring(err))
+				end
+			end
+			ReplicatedStorage:GetAttributeChangedSignal("PitWaiting"):Connect(safeRefresh)
+			ArenaPit.onInfo = safeRefresh
+			safeRefresh()
 		end
 	end
 end

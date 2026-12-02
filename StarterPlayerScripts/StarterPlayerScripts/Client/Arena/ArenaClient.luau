@@ -345,8 +345,13 @@ function ArenaClient.start()
 	ArenaPit.ask = ArenaHud.ask
 	ArenaSocial.start(gui)
 	ArenaPit.start(gui)
-	ArenaGuide.start(gui)
-	ArenaFoe.start(gui)
+	-- (the extras must never stop the fight's own input from binding below: each starts on its own)
+	for name, start in { ArenaGuide = ArenaGuide.start, ArenaFoe = ArenaFoe.start } :: { [string]: (ScreenGui) -> () } do
+		local ok, err = pcall(start, gui)
+		if not ok then
+			warn("[ArenaClient] " .. name .. " " .. tostring(err))
+		end
+	end
 	ArenaHud.onMenu = ArenaMenus.open
 	ArenaAnim.start()
 	ArenaViewmodel.start()
