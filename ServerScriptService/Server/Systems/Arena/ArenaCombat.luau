@@ -779,7 +779,9 @@ local function blockedBy(att: Fighter, vic: Fighter, move: string): string
 		return "SHIELD"
 	end
 	-- (an accepted SQUARE UP: the two agreed to fight, so the rookie shield does not stand between them)
-	if isRookie(vic) and not isRookie(att) and not (ArenaCombat.isRival and (ArenaCombat.isRival :: any)(att, vic)) then
+	-- (2 Dec playtest: a ROOKIE's PIT challenger stood still: the shield blocked it) a THE PIT match is a fight both
+	-- sides asked for, so the shield is off between the two in it
+	if isRookie(vic) and not isRookie(att) and not (ArenaCombat.isRival and (ArenaCombat.isRival :: any)(att, vic)) and not (att.pit ~= nil and att.pit == vic.pit) then
 		local lowBot = att.bot ~= nil and att.level <= T.ROOKIE_BOT_MAX
 		-- (2 Dec, owner) a bot you hit fights back, ROOKIE or not (its 10 s aggro memory, ArenaBots.onLanded)
 		local ab = att.bot :: any
@@ -1574,7 +1576,7 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 	local moveName = if throw then "Grab" else "Slam"
 	local t = now()
 	markPvp(att, vic)
-	if vic.iframesUntil > t or (vic.blocking and vic.squared) then
+	if vic.iframesUntil > t or (vic.blocking and vic.squared and not (T :: any).GRAB_BEATS_BLOCK) then
 		att.busyUntil = math.max(att.busyUntil, t + T.WHIFF_RECOVERY)
 		pop(att.root.Position + Vector3.new(0, 3, 0), "WHIFF", "AAAAAA")
 		if ArenaCombat.onAvoided then

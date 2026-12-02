@@ -28,7 +28,7 @@ T.MOVES = table.freeze({
 	Punch3 = { startup = 0.16, active = 0.10, recovery = 0.30, range = 6, damage = 11, stamina = 0, hitstun = 0.35, kb = 14, up = 6, out = 26, outUp = 10, spin = 4, bones = { 2, 3 }, label = "HOOK", cd = 0.8 },
 	Elbow = { startup = 0.14, active = 0.08, recovery = 0.35, range = 4, damage = 14, stamina = 1, hitstun = 0.40, kb = 10, up = 0, out = 22, outUp = 8, spin = 2, bones = { 2, 3 }, label = "ELBOW", cd = 1.5 },
 	Kick = { startup = 0.30, active = 0.10, recovery = 0.40, range = 7, damage = 16, stamina = 2, hitstun = 0.45, kb = 22, up = 4, out = 34, outUp = 12, spin = 3, bones = { 3, 5 }, label = "KICK", cd = 2.5 },
-	Slam = { startup = 0.20, active = 0.15, recovery = 0.55, range = 4.5, damage = 22, stamina = 3, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 4, 7 }, label = "SLAM", cd = 6 },
+	Slam = { startup = 0.12, active = 0.2, recovery = 0.55, range = 5.5, damage = 22, stamina = 3, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 4, 7 }, label = "SLAM", cd = 4 }, -- (2 Dec, owner: "make slams much easier": was startup 0.2, active 0.15, range 4.5, cd 6)
 	Stomp = { startup = 0.25, active = 0.10, recovery = 0.35, range = 6.5, damage = 0, stamina = 0, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 0, 0 }, label = "FINISH" },
 	-- phase 2 moves (`cd` = own cooldown in s; `lunge` = the attacker flies forward at this speed)
 	Heavy = { startup = 0.34, active = 0.10, recovery = 0.45, range = 6, damage = 18, stamina = 2, hitstun = 0.5, kb = 26, up = 6, out = 30, outUp = 10, spin = 3, bones = { 3, 5 }, label = "HEAVY", cd = 4 },
@@ -51,12 +51,15 @@ T.HALF_ANGLE = 40 -- degrees of the hit cone
 -- fighter in front within the move's range + GRAB_SEEK studs and GRAB_ARC degrees each side, turn you fully to them
 -- and, when they stand past the move's own reach, lunge you in (GRAB_LUNGE studs/s for GRAB_LUNGE_TIME s). The server
 -- gives grabs GRAB_REACH more studs and a GRAB_HALF_ANGLE cone. Strikes keep the plain close-range AIM above.
-T.GRAB_SEEK = 3.5
-T.GRAB_ARC = 70
+-- (2 Dec, owner: "make slams much easier") was SEEK 3.5, ARC 70, LUNGE_TIME 0.12, REACH 1.5, HALF_ANGLE 70; and a SLAM
+-- now goes through a block (a grab beats a block; GRAB_BEATS_BLOCK, ArenaCombat.slam)
+T.GRAB_SEEK = 5
+T.GRAB_ARC = 90
 T.GRAB_LUNGE = 30
-T.GRAB_LUNGE_TIME = 0.12
-T.GRAB_REACH = 1.5
-T.GRAB_HALF_ANGLE = 70
+T.GRAB_LUNGE_TIME = 0.18
+T.GRAB_REACH = 2.5
+T.GRAB_HALF_ANGLE = 90
+T.GRAB_BEATS_BLOCK = true
 T.HEIGHT = 4 -- studs of height difference allowed
 T.SLACK = 1.5 -- studs added to the range for a moving target (v1: no rewind)
 T.AUTO_FACE = 12 -- studs
@@ -748,7 +751,7 @@ T.PIT_WIN_CASH = 150
 -- THE PIT GRIND (2 Dec, owner: "make THE PIT much better in every way, something people grind")
 -- CHALLENGERS: nobody else in the 1v1 queue after PIT_BOT_WAIT s = a challenger bot near your RP (its level follows
 -- the RP); a win or loss against it moves PIT_BOT_RP x the RP and pays PIT_BOT_CASH
-T.PIT_BOT_WAIT = 6
+T.PIT_BOT_WAIT = 0 -- (2 Dec, owner: "the fight starts at once with a bot"; 0 = a CHALLENGER the moment you queue 1v1 alone, no vote)
 T.PIT_BOT_RP = 0.5
 T.PIT_BOT_CASH = 60
 T.PIT_BOT_SPREAD = 40 -- the challenger's RP = yours +- this

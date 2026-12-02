@@ -226,6 +226,9 @@ local function vote(a: { [string]: any })
 	myTeam = tonumber(a.team) or 1
 	lastMode = tonumber(a.mode) or lastMode
 	clearResult()
+	if (tonumber(a.t) or 1) <= 0 then
+		return -- (a CHALLENGER match: no vote, straight to the round)
+	end
 	local ui = ArenaMenus.ui
 	local f = Instance.new("Frame")
 	f.Name = "PitVote"

@@ -845,8 +845,8 @@ end
 
 -- (2 Dec playtest, owner: "low CCU, fix the biggest holes") the lesson starts with the fists already up, so a new
 -- player never learns the FISTS button, and on the street a phone shows no PUNCH and no bot comes until it is pressed.
--- The FIRST FIGHT raises them by itself when you walk up to the marked fighter (ArenaGuide), and the fists button
--- pulses "FIGHT!" whenever a fighter stands close while the fists are down (ArenaHud.build).
+-- The FIRST FIGHT raises them by itself when you walk up to the marked fighter (ArenaGuide). (The "FIGHT!" tip on the
+-- fists button near a fighter is gone again: owner 2 Dec, "remove the FIGHT that comes up when you walk past one".)
 function ArenaHud.fistsUp()
 	if not squared then
 		toggleFists()
@@ -1601,48 +1601,6 @@ function ArenaHud.build(): ScreenGui
 	fistsBtn = button(gui, "\u{270B} DOWN", if TOUCH then 110 else 88, Color3.fromRGB(60, 64, 74))
 	fistsBtn.Position = UDim2.fromScale(0.5, 0.9)
 	fistsBtn.Activated:Connect(toggleFists)
-	do
-		local tip = Instance.new("TextLabel")
-		tip.Name = "FightTip"
-		tip.AnchorPoint = Vector2.new(0.5, 1)
-		tip.Position = UDim2.new(0.5, 0, 0, -4)
-		tip.Size = UDim2.new(1.6, 0, 0.42, 0)
-		tip.BackgroundColor3 = T.GOLD
-		tip.TextColor3 = T.INK
-		tip.Font = Enum.Font.LuckiestGuy
-		tip.TextScaled = true
-		tip.Text = "FIGHT!"
-		tip.Visible = false
-		tip.ZIndex = 5
-		tip.Parent = fistsBtn
-		local tc = Instance.new("UICorner")
-		tc.CornerRadius = UDim.new(0.3, 0)
-		tc.Parent = tip
-		local tsc = Instance.new("UIScale")
-		tsc.Parent = tip
-		task.spawn(function()
-			while fistsBtn.Parent do
-				task.wait(0.25)
-				local show = false
-				local me = Players.LocalPlayer.Character
-				local root = me and me:FindFirstChild("HumanoidRootPart")
-				local bots = workspace:FindFirstChild("ArenaBots")
-				if not squared and not inLesson and root and root:IsA("BasePart") and bots and not isOut() then
-					for _, m in bots:GetChildren() do
-						local h = m:FindFirstChild("HumanoidRootPart")
-						if h and h:IsA("BasePart") and m:GetAttribute("Out") ~= true and (h.Position - root.Position).Magnitude < 14 then
-							show = true
-							break
-						end
-					end
-				end
-				tip.Visible = show
-				if show then
-					tsc.Scale = 1 + 0.12 * math.sin(os.clock() * 8)
-				end
-			end
-		end)
-	end
 	-- the owner's fist (fightui 28) above the word
 	if fistArt then
 		local icon = Instance.new("ImageLabel")
@@ -2167,8 +2125,9 @@ local function lessonLook()
 		phoneLayout() -- (phones: VIEW, RUN and the phone button follow the fists again)
 	end
 	pcall(function()
-		-- (never Roblox's own list in this mode: ArenaSocial's FIGHTERS list replaces it)
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+		-- (2 Dec, owner: "TAB on a computer shows the leaderboard") Roblox's own list (Level, Cash) on PC and pad; never on a
+		-- phone (the FIGHTERS list stays hidden, ArenaSocial)
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, not TOUCH)
 	end)
 end
 

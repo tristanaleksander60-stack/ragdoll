@@ -62,7 +62,7 @@ local function sendRematch()
 		l.Text = "SENT \u{2713}"
 	end
 	ArenaFx.sound("click", nil, 0.5)
-	ArenaHud.ask("Rematch", rematchFor)
+	ArenaHud.ask("Rematch", tostring(rematchFor)) -- (2 Dec fix: a bare number never reached the server: ArenaMain.cleanArg takes words only, so it said PLAYER NOT FOUND)
 end
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then

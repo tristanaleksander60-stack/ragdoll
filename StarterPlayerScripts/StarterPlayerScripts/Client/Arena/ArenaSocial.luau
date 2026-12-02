@@ -118,9 +118,7 @@ local function buildList()
 	l.Parent = list
 	local head = ArenaMenus.ui.label(list, "FIGHTERS", UDim2.new(1, 0, 0, 18), UDim2.new(), T.BONE)
 	head.LayoutOrder = -1
-	pcall(function()
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
-	end)
+	-- (2 Dec, owner) Roblox's own list stays on for TAB on a computer (ArenaHud decides it)
 end
 
 ------------------------------------------------------------------------------------------------

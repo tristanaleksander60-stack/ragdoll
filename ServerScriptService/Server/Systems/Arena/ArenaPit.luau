@@ -353,6 +353,12 @@ local function fighterOf(p: Player): Fighter?
 	return ArenaCombat.ofPlayer(p)
 end
 
+-- (2 Dec playtest fix: botIn sat below place and placeBot, so both called nil and every CHALLENGER match died)
+local function botIn(m: Match): boolean
+	local b = m.bot
+	return b ~= nil and ArenaCombat.fighters[b.id] == b
+end
+
 local function place(m: Match, p: Player, slot: number)
 	local f = fighterOf(p)
 	local a = arenas[m.arena]
@@ -373,8 +379,10 @@ local function place(m: Match, p: Player, slot: number)
 	f.shieldUntil = 0
 	f.rookieUntil = 0
 	ArenaCombat.setSquared(f, true)
-	if botIn(m) then
-		((m.bot :: Fighter).bot :: any).pitFor = f -- (a new body of yours after a fall)
+	-- (2 Dec playtest fix: botIn is declared further down, so this called nil and every CHALLENGER match died here)
+	local b = m.bot
+	if b and b.model.Parent and b.bot then
+		(b.bot :: any).pitFor = f -- (a new body of yours after a fall)
 	end
 end
 
@@ -431,11 +439,6 @@ local function placeAll(m: Match)
 			end
 		end
 	end
-end
-
-local function botIn(m: Match): boolean
-	local b = m.bot
-	return b ~= nil and ArenaCombat.fighters[b.id] == b
 end
 
 local function sideAlive(m: Match, side: number): number
@@ -501,8 +504,9 @@ local function nextRound(m: Match)
 	m.botOut = false
 	placeAll(m)
 	placeBot(m)
-	tell(m, "PitRound", { round = m.round, score = m.score, arena = T.PIT_ARENAS[m.arena], t = 3 })
-	task.delay(3, function()
+	local pause = if m.botDef and m.round == 1 then 1.5 else 3 -- (a challenger: the first bell comes sooner)
+	tell(m, "PitRound", { round = m.round, score = m.score, arena = T.PIT_ARENAS[m.arena], t = pause })
+	task.delay(pause, function()
 		if m.done then
 			return
 		end
@@ -625,9 +629,10 @@ local function startMatch(mode: number, players: { Player }, challenger: boolean
 		table.insert(roster[2], { name = tostring(m.botDef.tag or m.botDef.name), rp = m.botRp, tier = T.tier(m.botRp), level = m.botDef.level, bot = true })
 	end
 	for _, p in players do
-		ArenaCombat.send(p, "PitVote", { arenas = T.PIT_ARENAS, t = T.PIT_VOTE, roster = roster, team = m.team[p], mode = mode, vsBot = m.botDef ~= nil })
+		ArenaCombat.send(p, "PitVote", { arenas = T.PIT_ARENAS, t = if m.botDef then 0 else T.PIT_VOTE, roster = roster, team = m.team[p], mode = mode, vsBot = m.botDef ~= nil })
 	end
-	task.delay(T.PIT_VOTE, function()
+	-- (2 Dec, owner: "the fight starts at once with a bot in THE PIT") a challenger match has no vote: a random arena
+	task.delay(if m.botDef then 0 else T.PIT_VOTE, function()
 		if m.done then
 			return
 		end
@@ -805,8 +810,17 @@ function ArenaPit.queue(p: Player, word: any)
 	unqueue(p)
 	table.insert(queues[mode], p)
 	queuedAt[p] = now()
-	toast(p, if mode == 1 then "SEARCHING 1v1 - A CHALLENGER IN " .. T.PIT_BOT_WAIT .. "s" else "IN THE QUEUE: " .. mode .. "v" .. mode, "4FE3FF")
 	tryMatch(mode)
+	-- (2 Dec, owner: "the fight starts at once with a bot") nobody to fight in the 1v1 queue: a CHALLENGER right now
+	local i = if mode == 1 and T.PIT_BOT_WAIT <= 0 then table.find(queues[1], p) else nil
+	if i then
+		table.remove(queues[1], i)
+		queuedAt[p] = nil
+		toast(p, "A CHALLENGER STEPS IN!", "4FE3FF")
+		startMatch(1, { p }, true)
+	else
+		toast(p, if mode == 1 then "SEARCHING 1v1 - A CHALLENGER IN " .. T.PIT_BOT_WAIT .. "s" else "IN THE QUEUE: " .. mode .. "v" .. mode, "4FE3FF")
+	end
 	info(p)
 end
 
