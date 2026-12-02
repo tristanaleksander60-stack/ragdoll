@@ -18,7 +18,7 @@ local ArenaBoard = {}
 
 local since: { [Player]: number } = {}
 local written: { [Player]: number } = {}
-local top: { { name: string, kos: number } } = {}
+local top: { { name: string, kos: number, userId: number? } } = {}
 local store: OrderedDataStore? = nil
 
 local function addTime(p: Player)
@@ -40,24 +40,37 @@ function ArenaBoard.send(p: Player)
 	ArenaCombat.send(p, "Board", { top = top })
 end
 
--- THE PHYSICAL BOARD (2 Dec, owner: "a real leaderboard in the world"): a big sign by the spawn gate, the same look as
--- the menus (a gold banner, a dark board, heavy type): TOP FIGHTERS, the all-time top 10 by KOs; while that list is
--- empty (Studio, a new game) this server's fighters by KOs this visit. Redrawn every BOARD_PAINT s.
+-- THE PODIUM (2 Dec, owner: "the leaderboard is a podium with the top 3 and their Roblox characters; remove the
+-- old one"): three steps by the basketball court's gate (where the old sign stood), facing the court where everyone
+-- spawns: #1 in the middle and highest (gold), #2 on its left (silver), #3 on its right (bronze), each with the
+-- fighter's own Roblox avatar standing on it (Players:CreateHumanoidModelFromUserId; a street bot = a copy of its
+-- body), idling, its name and KOs over its head, and a gold TOP FIGHTERS banner behind. The all-time top by KOs;
+-- while that list is empty (Studio, a new game) this server's fighters. A figure is only rebuilt when its fighter
+-- changes. Redrawn every BOARD_PAINT s.
 local BOARD_PAINT = 15
-local BOARD_AT = Vector3.new(-44, 0, 138)
-local BOARD_FACE = Vector3.new(0, 0, 190) -- (it faces the court, where everyone spawns)
-local rows: { TextLabel } = {}
+local PODIUM_AT = Vector3.new(-44, 0, 138)
+local PODIUM_FACE = Vector3.new(0, 0, 190)
+local IDLE = "rbxassetid://507766388" -- (Roblox's own R15 idle)
+local STEPS = {
+	{ x = 0, h = 4.2, color = Color3.fromRGB(255, 196, 46) },
+	{ x = 6, h = 3, color = Color3.fromRGB(200, 206, 216) }, -- (+X of a frame facing you is on your left)
+	{ x = -6, h = 2, color = Color3.fromRGB(205, 127, 70) },
+}
+local podium: Model? = nil
+local podiumBase = CFrame.identity
+local standing: { { key: string, model: Model?, label: TextLabel? } } = { { key = "" }, { key = "" }, { key = "" } }
 
-local function buildBoard()
+local function buildPodium()
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	local world = workspace:FindFirstChild("ArenaWorld")
 	params.FilterDescendantsInstances = if world then { world } else {}
-	local hit = workspace:Raycast(BOARD_AT + Vector3.new(0, 60, 0), Vector3.new(0, -120, 0), params)
+	local hit = workspace:Raycast(PODIUM_AT + Vector3.new(0, 60, 0), Vector3.new(0, -120, 0), params)
 	local gy = if hit then hit.Position.Y else 1
 	local m = Instance.new("Model")
-	m.Name = "TopFightersBoard"
-	local base = CFrame.lookAt(Vector3.new(BOARD_AT.X, gy, BOARD_AT.Z), Vector3.new(BOARD_FACE.X, gy, BOARD_FACE.Z))
+	m.Name = "TopFightersPodium"
+	local base = CFrame.lookAt(Vector3.new(PODIUM_AT.X, gy, PODIUM_AT.Z), Vector3.new(PODIUM_FACE.X, gy, PODIUM_FACE.Z))
+	podiumBase = base
 	local function block(name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material): Part
 		local p = Instance.new("Part")
 		p.Name = name
@@ -66,74 +79,179 @@ local function buildBoard()
 		p.CFrame = cf
 		p.Color = color
 		p.Material = mat
-		p.CastShadow = false
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.Parent = m
 		return p
 	end
-	for _, x in { -8.5, 8.5 } do
-		block("Post", Vector3.new(0.8, 17, 0.8), base * CFrame.new(x, 8.5, 0), Color3.fromRGB(40, 42, 48), Enum.Material.Metal)
+	-- the plinth all three stand on
+	block("Plinth", Vector3.new(19, 0.6, 7.5), base * CFrame.new(0, 0.3, 0), Color3.fromRGB(44, 46, 54), Enum.Material.Concrete)
+	for i, s in STEPS do
+		local body = block("Step" .. i, Vector3.new(5.6, s.h, 5.6), base * CFrame.new(s.x, 0.6 + s.h / 2, 0), Color3.fromRGB(30, 31, 36), Enum.Material.SmoothPlastic)
+		block("Trim" .. i, Vector3.new(5.9, 0.35, 5.9), base * CFrame.new(s.x, 0.6 + s.h - 0.17, 0), s.color, if i == 1 then Enum.Material.Foil else Enum.Material.Metal)
+		local g = Instance.new("SurfaceGui")
+		g.Face = Enum.NormalId.Front
+		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g.PixelsPerStud = 40
+		g.LightInfluence = 0
+		g.Parent = body
+		local n = Instance.new("TextLabel")
+		n.Size = UDim2.fromScale(0.7, 0.75)
+		n.Position = UDim2.fromScale(0.15, 0.12)
+		n.BackgroundTransparency = 1
+		n.Font = Enum.Font.LuckiestGuy
+		n.TextScaled = true
+		n.TextColor3 = s.color
+		n.TextStrokeTransparency = 0
+		n.Text = tostring(i)
+		n.Parent = g
 	end
-	local board = block("Board", Vector3.new(19, 12, 0.6), base * CFrame.new(0, 11, 0), Color3.fromRGB(30, 31, 36), Enum.Material.SmoothPlastic)
-	local cap = block("Cap", Vector3.new(19.6, 0.6, 1.2), base * CFrame.new(0, 17.2, 0), Color3.fromRGB(255, 196, 46), Enum.Material.SmoothPlastic)
-	local _ = cap
+	-- the banner behind, on two posts
+	for _, x in { -9, 9 } do
+		block("Post", Vector3.new(0.6, 12, 0.6), base * CFrame.new(x, 6, 3.2), Color3.fromRGB(40, 42, 48), Enum.Material.Metal)
+	end
+	local banner = block("Banner", Vector3.new(18.6, 2.6, 0.4), base * CFrame.new(0, 11, 3.2), Color3.fromRGB(255, 196, 46), Enum.Material.SmoothPlastic)
 	local g = Instance.new("SurfaceGui")
 	g.Face = Enum.NormalId.Front
-	g.PixelsPerStud = 40
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	g.PixelsPerStud = 40
 	g.LightInfluence = 0
-	g.Brightness = 1.4
-	g.Parent = board
-	local banner = Instance.new("Frame")
-	banner.Size = UDim2.new(1, 0, 0.18, 0)
-	banner.BackgroundColor3 = Color3.fromRGB(255, 196, 46)
-	banner.BorderSizePixel = 0
-	banner.Parent = g
-	local title = Instance.new("TextLabel")
-	title.Size = UDim2.fromScale(0.94, 0.8)
-	title.Position = UDim2.fromScale(0.03, 0.1)
-	title.BackgroundTransparency = 1
-	title.Font = Enum.Font.LuckiestGuy
-	title.TextScaled = true
-	title.TextColor3 = Color3.fromRGB(10, 10, 12)
-	title.Text = "TOP FIGHTERS \u{00B7} KOS"
-	title.Parent = banner
-	local tape = Instance.new("Frame")
-	tape.Size = UDim2.new(1, 0, 0.02, 0)
-	tape.Position = UDim2.fromScale(0, 0.18)
-	tape.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
-	tape.BorderSizePixel = 0
-	tape.Parent = g
-	rows = {}
-	for i = 1, 10 do
-		local col = (i - 1) // 5
-		local row = (i - 1) % 5
+	g.Parent = banner
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(0.94, 0.8)
+	t.Position = UDim2.fromScale(0.03, 0.1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.LuckiestGuy
+	t.TextScaled = true
+	t.TextColor3 = Color3.fromRGB(10, 10, 12)
+	t.Text = "\u{1F451} TOP FIGHTERS \u{00B7} KOS"
+	t.Parent = g
+	m.Parent = workspace
+	podium = m
+end
+
+-- a fighter's figure: the avatar from its user id, else a copy of a bot's body; anchored at the root, idling
+local function figureFor(e: { [string]: any }): Model?
+	local fig: Model? = nil
+	if typeof(e.userId) == "number" and e.userId > 0 then
+		pcall(function()
+			fig = Players:CreateHumanoidModelFromUserId(e.userId)
+		end)
+	elseif typeof(e.model) == "Instance" and (e.model :: Instance):IsA("Model") and (e.model :: Model).Parent then
+		local src = e.model :: Model
+		local was = src.Archivable
+		src.Archivable = true
+		fig = src:Clone()
+		src.Archivable = was
+	end
+	if not fig then
+		return nil
+	end
+	local model = fig :: Model
+	for _, d in model:GetDescendants() do
+		if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("BillboardGui") or d:IsA("Highlight") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.Anchored = false
+			d.Massless = true
+		elseif d:IsA("Constraint") and not d:IsA("Motor6D") then
+			d:Destroy()
+		elseif d:IsA("Motor6D") then
+			d.Enabled = true
+		end
+	end
+	for _, name in { "GloveLeftHand", "GloveRightHand" } do
+		local gl = model:FindFirstChild(name)
+		if gl then
+			gl:Destroy()
+		end
+	end
+	local h = model:FindFirstChildOfClass("Humanoid")
+	if h then
+		h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		h.PlatformStand = false
+		h.EvaluateStateMachine = false
+	end
+	model:SetAttribute("Podium", true)
+	return model
+end
+
+local function stand(i: number, e: { [string]: any }?)
+	local slot = standing[i]
+	local key = if e then tostring(e.userId or e.name) else ""
+	local s = STEPS[i]
+	if slot.label then
+		(slot.label :: TextLabel).Text = if e then string.upper(tostring(e.name)) .. "\n" .. tostring(tonumber(e.kos) or 0) .. " KOS" else "\u{2014}"
+	end
+	if slot.key == key then
+		return
+	end
+	slot.key = key
+	if slot.model then
+		(slot.model :: Model):Destroy()
+		slot.model = nil
+	end
+	local fig = if e then figureFor(e) else nil
+	local top = podiumBase * CFrame.new(s.x, 0.6 + s.h, 0)
+	local anchor = if fig then fig.PrimaryPart or fig:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+	if fig and anchor then
+		local h = fig:FindFirstChildOfClass("Humanoid")
+		local hip = if h then h.HipHeight + anchor.Size.Y / 2 else 3
+		if h and h.RigType == Enum.HumanoidRigType.R6 then
+			hip = 3
+		end
+		fig:PivotTo(top * CFrame.new(0, hip, 0)) -- (the podium's front faces the court, and so do they)
+		anchor.Anchored = true
+		fig.Parent = podium
+		if h then
+			local animator = h:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+			animator.Parent = h
+			pcall(function()
+				local a = Instance.new("Animation")
+				a.AnimationId = IDLE
+				local track = (animator :: Animator):LoadAnimation(a)
+				track.Looped = true
+				track:Play()
+			end)
+		end
+		slot.model = fig
+	elseif fig then
+		fig:Destroy()
+	end
+	-- the name and KOs over the head (built once per slot)
+	if not slot.label and podium then
+		local at = Instance.new("Part")
+		at.Name = "NameAt" .. i
+		at.Anchored = true
+		at.CanCollide = false
+		at.CanQuery = false
+		at.Transparency = 1
+		at.Size = Vector3.new(1, 1, 1)
+		at.CFrame = top * CFrame.new(0, 7, 0)
+		at.Parent = podium
+		local g = Instance.new("BillboardGui")
+		g.Size = UDim2.fromOffset(200, 56)
+		g.MaxDistance = 140
+		g.LightInfluence = 0
+		g.Parent = at
 		local l = Instance.new("TextLabel")
-		l.Size = UDim2.new(0.46, 0, 0.14, 0)
-		l.Position = UDim2.new(0.03 + col * 0.49, 0, 0.23 + row * 0.152, 0)
-		l.BackgroundColor3 = if i <= 3 then Color3.fromRGB(58, 50, 26) else Color3.fromRGB(42, 44, 52)
-		l.BorderSizePixel = 0
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundTransparency = 1
 		l.Font = Enum.Font.FredokaOne
 		l.TextScaled = true
-		l.TextXAlignment = Enum.TextXAlignment.Left
-		l.TextColor3 = if i == 1 then Color3.fromRGB(255, 214, 64) elseif i <= 3 then Color3.fromRGB(235, 225, 200) else Color3.new(1, 1, 1)
-		l.Text = ""
+		l.TextColor3 = s.color
+		l.TextStrokeTransparency = 0
+		l.Text = if e then string.upper(tostring(e.name)) .. "\n" .. tostring(tonumber(e.kos) or 0) .. " KOS" else "\u{2014}"
 		l.Parent = g
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0.2, 0)
-		c.Parent = l
-		local pad = Instance.new("UIPadding")
-		pad.PaddingLeft = UDim.new(0.04, 0)
-		pad.PaddingRight = UDim.new(0.04, 0)
-		pad.PaddingTop = UDim.new(0.12, 0)
-		pad.PaddingBottom = UDim.new(0.12, 0)
-		pad.Parent = l
-		rows[i] = l
+		slot.label = l
 	end
-	m.Parent = workspace
 end
 
 local function paintBoard()
-	local list = top
+	local list: { any } = top
 	if #list == 0 then
 		-- (no all-time list yet: this server's fighters by KOs this visit, players and the street crew)
 		local live = {}
@@ -146,17 +264,19 @@ local function paintBoard()
 				else
 					kos = (f :: any).streak or 0
 				end
-				table.insert(live, { name = f.name, kos = kos })
+				table.insert(live, { name = f.name, kos = kos, userId = if f.player then (f.player :: Player).UserId else nil, model = if f.player then nil else f.model })
 			end
 		end
 		table.sort(live, function(a, b)
-			return a.kos > b.kos
+			if a.kos ~= b.kos then
+				return a.kos > b.kos
+			end
+			return tostring(a.name) < tostring(b.name) -- (a steady order, so the figures do not swap on ties)
 		end)
 		list = live
 	end
-	for i, l in rows do
-		local e = list[i]
-		l.Text = if e then string.format("#%d  %s  \u{00B7}  %d", i, string.upper(tostring(e.name)), tonumber(e.kos) or 0) else string.format("#%d  \u{2014}", i)
+	for i = 1, 3 do
+		stand(i, list[i])
 	end
 end
 
@@ -165,9 +285,12 @@ function ArenaBoard.start()
 		store = DataStoreService:GetOrderedDataStore(T.BOARD_STORE)
 	end)
 	task.delay(4, function()
-		pcall(buildBoard)
+		pcall(buildPodium)
 		while true do
-			pcall(paintBoard)
+			local ok, err = pcall(paintBoard)
+			if not ok then
+				warn("[ArenaBoard] podium " .. tostring(err))
+			end
 			task.wait(BOARD_PAINT)
 		end
 	end)
@@ -228,7 +351,7 @@ function ArenaBoard.start()
 						pcall(function()
 							name = Players:GetNameFromUserIdAsync(tonumber(e.key) :: number)
 						end)
-						table.insert(list, { name = name, kos = e.value })
+						table.insert(list, { name = name, kos = e.value, userId = tonumber(e.key) })
 					end
 					top = list
 				end)

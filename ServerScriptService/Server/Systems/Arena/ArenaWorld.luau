@@ -689,11 +689,8 @@ local function buildCity(m: Model)
 			prefab(kit("PropsPack/Traffic_Light_02"), m, Vector3.new(x - 23, CURB, z - 23), Vector3.new(1, 0, 0), "-Z", 1)
 		end
 	end
-	-- the plaza's own crosswalks to the four sides, so the plaza reads as part of the street
-	for _, s in { -1, 1 } do
-		crosswalk(m, Vector3.new(0, 0, s * 92), Vector3.new(0, 0, 1), 40)
-		crosswalk(m, Vector3.new(s * 92, 0, 0), Vector3.new(1, 0, 0), 40)
-	end
+	-- (2 Dec, owner: "remove the white stripes over the yellow ones") the plaza's own crosswalks lay along the street,
+	-- on top of the yellow centre lines; gone. The intersections keep theirs.
 	-- parking spaces on the outer lanes of the N and S streets
 	for _, z in { -110.5, 110.5 } do
 		for x = -380, 380, 16 do
