@@ -75,6 +75,7 @@ export type Fighter = {
 	downs: number, -- (KNOCKDOWNS) times down this life
 	outAt: number, -- (GET UP) when this down began
 	stomps: number, -- (STOMP x3) stomps taken this down
+	oneLife: any?, -- (ONE LIFE item) the T.ONE_LIFE entry this body has, street only
 	mashable: boolean, -- (GET UP) the GET UP button works for this down
 	lastMash: number,
 }
@@ -691,6 +692,7 @@ local function newFighter(model: Model, humanoid: Humanoid, root: BasePart, play
 		downs = 0,
 		outAt = 0,
 		stomps = 0,
+		oneLife = nil,
 		mashable = false,
 		lastMash = 0,
 	}
@@ -815,6 +817,7 @@ local function findTarget(att: Fighter, move: string, aim: Vector3): (Fighter?, 
 	local grab = move == "Slam" or move == "Grab"
 	local cosHalf = math.cos(math.rad(if grab then (T :: any).GRAB_HALF_ANGLE else T.HALF_ANGLE))
 	local reach = m.range + (if grab then (T :: any).GRAB_REACH else 0)
+		+ (if att.oneLife and not att.pit and not grab and move ~= "Stomp" then (att.oneLife.reach or 0) else 0) -- (THE BAT)
 	for _, vic in fighters do
 		if vic ~= att and vic.model.Parent then
 			local vpos = vic.root.Position
@@ -1439,6 +1442,9 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 	-- the fighting style and perks (phase 8): damage per move group, a CRIT, a KNOCKDOWN
 	local group = if isPunch then "punch" elseif move == "Kick" or move == "DropKick" then "kick" else "heavy"
 	dmg *= (att.mods[group] or 1)
+	if att.oneLife and not att.pit and group == "punch" then
+		dmg *= att.oneLife.punch or 1 -- (ONE LIFE: BRASS KNUCKLES, THE BAT; never in THE PIT)
+	end
 	local knockMult = 1
 	if not blocked then
 		if att.mods.crit and rng:NextNumber() < att.mods.crit then

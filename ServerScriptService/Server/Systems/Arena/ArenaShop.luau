@@ -484,6 +484,82 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 		sendDaily(player)
 		Purchases.complete(player.UserId, purchaseId)
 	end
+	-- ONE LIFE: the item goes on the body you have now (or your next one if you have none); a prop on the hands
+	-- so everyone sees it; it ends with that body
+	local pendingLife: { [Player]: any } = {}
+	local function prop(c: Model, name: string, size: Vector3, color: Color3, mat: Enum.Material, handName: string, off: CFrame, shape: Enum.PartType?)
+		local hand = c:FindFirstChild(handName)
+		if not hand or not hand:IsA("BasePart") then
+			return
+		end
+		local p = Instance.new("Part")
+		p.Name = "OneLife_" .. name
+		p.Size = size
+		p.Color = color
+		p.Material = mat
+		if shape then
+			p.Shape = shape
+		end
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.CFrame = hand.CFrame * off
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = hand
+		w.Part1 = p
+		w.Parent = p
+		p.Parent = c
+	end
+	local function applyLife(player: Player, item: any): boolean
+		local f = ArenaCombat.ofPlayer(player)
+		if not f or not f.model.Parent then
+			return false
+		end
+		f.oneLife = item
+		f.model:SetAttribute("OneLife", item.key)
+		local c = f.model
+		if item.key == "Knuckles" then
+			for _, h in { "RightHand", "LeftHand" } do
+				prop(c, "Knuckles", Vector3.new(1.05, 0.32, 0.3), Color3.fromHex("FFC83D"), Enum.Material.Metal, h, CFrame.new(0, -0.25, -0.5))
+			end
+		elseif item.key == "Bat" then
+			prop(c, "Bat", Vector3.new(3.8, 0.5, 0.5), Color3.fromHex("B5793F"), Enum.Material.Wood, "RightHand", CFrame.new(0, -1.9, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+			prop(c, "BatGrip", Vector3.new(0.9, 0.42, 0.42), Color3.fromHex("C0392B"), Enum.Material.Fabric, "RightHand", CFrame.new(0, -0.35, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+		end
+		ArenaCombat.send(player, "Toast", { text = item.name .. " ON \u{00B7} THIS LIFE" .. (if f.pit then " (NOT IN THE PIT)" else ""), color = "FFC83D", big = true })
+		return true
+	end
+	local prevSpawn = ArenaCombat.onSpawn
+	ArenaCombat.onSpawn = function(player: Player, character: Model)
+		if prevSpawn then
+			prevSpawn(player, character)
+		end
+		local item = pendingLife[player]
+		if item then
+			task.delay(0.5, function()
+				if pendingLife[player] == item and applyLife(player, item) then
+					pendingLife[player] = nil
+				end
+			end)
+		end
+	end
+	for _, item in T.ONE_LIFE do
+		local it = item
+		Purchases.register("Arena:Life_" .. it.key, it.id, function(player: Player, order: any)
+			task.spawn(function()
+				local f = ArenaCombat.ofPlayer(player)
+				if not (f and f.state ~= "Down" and applyLife(player, it)) then
+					pendingLife[player] = it -- (no body now: the next one gets it)
+					ArenaCombat.send(player, "Toast", { text = it.name .. " READY FOR YOUR NEXT LIFE", color = "FFC83D" })
+				end
+				Purchases.complete(player.UserId, order.p)
+			end)
+		end)
+	end
+	Players.PlayerRemoving:Connect(function(p)
+		pendingLife[p] = nil
+	end)
 	local products = { T.STARTER }
 	for _, pk in T.CASH_PACKS do
 		table.insert(products, pk)

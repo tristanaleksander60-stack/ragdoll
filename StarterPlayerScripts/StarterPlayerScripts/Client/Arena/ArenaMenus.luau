@@ -464,44 +464,68 @@ end
 -- (2 Dec, owner: "make the shop a Robux shop, and the bag is where you buy things for in-game cash") SHOP = Robux
 -- only (passes; cash packs once the owner sends their product ids: T.CASH_PACKS), BAG = the cash shop by kind (the
 -- same cards: buy, equip, preview) plus MINE, everything you own.
--- THE ROBUX SHOP (2 Dec): PASSES (the STARTER PACK first until it is bought, VIP, 2x CASH, DIAMOND GLOVES, +1 TRAIT
--- SLOT) and CASH (four packs, the best ones tagged). A card whose id is still 0 shows SOON and cannot be pressed.
+-- THE ROBUX SHOP (2 Dec; restyled after the owner's reference: "we grow on people using Robux"): ONE LIFE (power for
+-- this life, street only), PASSES (the STARTER PACK first until it is bought, VIP, 2x CASH, DIAMOND GLOVES, +1 TRAIT
+-- SLOT) and CASH (four packs). Each card: a deep red panel in a gold frame, a gold ribbon on top (ONE LIFE, BEST DEAL,
+-- MOST POPULAR), the big icon, the name and what it does, and a fat green price button with the Robux sign. A card
+-- whose id is still 0 shows SOON and cannot be pressed.
+local ROBUX = "\u{E002}"
 local function robuxCard(body: GuiObject, order: number, icon: string, title: string, line: string, robux: number, id: number, owned: boolean, buy: () -> (), tag: string?, hot: boolean?)
 	local f = Instance.new("Frame")
 	f.LayoutOrder = order
-	f.BackgroundColor3 = if hot then Color3.fromRGB(46, 36, 20) else Color3.fromRGB(28, 31, 40)
+	f.BackgroundColor3 = if hot then Color3.fromRGB(120, 28, 30) else Color3.fromRGB(84, 20, 24)
 	f.Parent = body
-	corner(f, 14)
-	stroke(f, T.GOLD, if hot then 4 else 3)
-	label(f, icon, UDim2.fromOffset(60, 60), UDim2.new(0.5, -30, 0, 10))
-	label(f, title, UDim2.new(1, -12, 0, 24), UDim2.fromOffset(6, 74), T.GOLD)
-	local l = label(f, line, UDim2.new(1, -12, 0, 34), UDim2.fromOffset(6, 100), Color3.fromRGB(190, 195, 205), Enum.Font.Gotham)
+	corner(f, 12)
+	stroke(f, T.GOLD, 4)
+	local gr = Instance.new("UIGradient")
+	gr.Rotation = 90
+	gr.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(120, 120, 120))
+	gr.Parent = f
+	-- the inner black line of the frame
+	local inner = Instance.new("Frame")
+	inner.Size = UDim2.new(1, -10, 1, -10)
+	inner.Position = UDim2.fromOffset(5, 5)
+	inner.BackgroundTransparency = 1
+	inner.Parent = f
+	corner(inner, 9)
+	stroke(inner, Color3.fromRGB(20, 8, 8), 2)
+	label(f, icon, UDim2.fromOffset(64, 64), UDim2.new(0.5, -32, 0, 16))
+	local t = label(f, title, UDim2.new(1, -14, 0, 24), UDim2.fromOffset(7, 82), Color3.new(1, 1, 1))
+	local ts = Instance.new("UIStroke")
+	ts.Color = Color3.new(0, 0, 0)
+	ts.Thickness = 2
+	ts.Parent = t
+	local l = label(f, line, UDim2.new(1, -14, 0, 30), UDim2.fromOffset(7, 106), Color3.fromRGB(235, 215, 200), Enum.Font.GothamBold)
 	l.TextWrapped = true
 	if tag then
-		local t = label(f, tag, UDim2.new(0.8, 0, 0, 20), UDim2.new(0.1, 0, 0, -10), T.INK)
-		t.BackgroundTransparency = 0
-		t.BackgroundColor3 = T.RED
-		t.TextColor3 = Color3.new(1, 1, 1)
-		t.ZIndex = 3
-		corner(t, 8)
+		local rb = label(f, tag, UDim2.new(0.72, 0, 0, 22), UDim2.new(0.14, 0, 0, -11), T.INK)
+		rb.BackgroundTransparency = 0
+		rb.BackgroundColor3 = T.GOLD
+		rb.ZIndex = 3
+		corner(rb, 6)
+		stroke(rb, Color3.fromRGB(110, 70, 10), 2)
 	end
 	local soon = id == 0
-	local text = if owned then "OWNED" elseif soon then "SOON" else ("R$ " .. robux)
-	local color = if owned or soon then Color3.fromRGB(90, 94, 104) else Color3.fromRGB(40, 160, 80)
-	btn(f, text, UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -46), color, function()
+	local text = if owned then "OWNED" elseif soon then "SOON" else (ROBUX .. " " .. robux)
+	local color = if owned or soon then Color3.fromRGB(90, 94, 104) else Color3.fromRGB(46, 178, 72)
+	local b = btn(f, text, UDim2.new(1, -20, 0, 40), UDim2.new(0, 10, 1, -50), color, function()
 		if not owned and not soon then
 			buy()
 		end
 	end)
+	stroke(b, T.GOLD, 3)
 end
 
 local function shop()
 	local _, body, nav = frame("SHOP", 112)
 	openName = "SHOP"
-	if tab ~= "PASSES" and tab ~= "CASH" then
-		tab = "PASSES"
+	if tab ~= "ONE LIFE" and tab ~= "PASSES" and tab ~= "CASH" then
+		tab = "ONE LIFE"
 	end
-	for i, t in { "PASSES", "CASH" } do
+	-- your cash over the tabs
+	local cashL = label(nav :: ScrollingFrame, "\u{1F4B5} $" .. tostring(profile.cash or 0), UDim2.new(1, -8, 0, 30), UDim2.new(), T.GOLD)
+	cashL.LayoutOrder = 0
+	for i, t in { "ONE LIFE", "PASSES", "CASH" } do
 		local b = btn(nav :: ScrollingFrame, t, UDim2.new(1, -8, 0, 40), UDim2.new(), if tab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
 			tab = t
 			shop()
@@ -510,10 +534,18 @@ local function shop()
 	end
 	grid(body)
 	local mine = if type(daily.passes) == "table" then daily.passes else {}
+	if tab == "ONE LIFE" then
+		for i, it in T.ONE_LIFE do
+			robuxCard(body, i, it.icon, it.name, it.line, it.robux, it.id, false, function()
+				MarketplaceService:PromptProductPurchase(player, it.id)
+			end, "ONE LIFE", it.key == "Knuckles")
+		end
+		return
+	end
 	if tab == "PASSES" then
 		local st = T.STARTER
 		if not daily.starter then
-			robuxCard(body, 0, "\u{1F381}", "STARTER PACK", "$" .. st.cash .. " + BOXER STYLE + RED GLOVES. Once only!", st.robux, st.id, false, function()
+			robuxCard(body, 0, "\u{1F381}", "STARTER PACK", "$" .. st.cash .. " + BOXER + RED GLOVES. Once!", st.robux, st.id, false, function()
 				MarketplaceService:PromptProductPurchase(player, st.id)
 			end, "BEST DEAL", true)
 		end
@@ -523,7 +555,7 @@ local function shop()
 		for i, pass in T.PASSES do
 			robuxCard(body, 1 + i, pass.icon, pass.name, pass.line, pass.robux, pass.id, mine[pass.key] == true, function()
 				MarketplaceService:PromptGamePassPurchase(player, pass.id)
-			end, if pass.key == "DoubleCash" then "MOST POPULAR" else nil)
+			end, if pass.key == "DoubleCash" then "MOST POPULAR" elseif pass.key == "Diamond" then "EXCLUSIVE" else nil, pass.key == "DoubleCash")
 		end
 		return
 	end

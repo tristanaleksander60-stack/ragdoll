@@ -659,6 +659,13 @@ T.PASSES = table.freeze({
 	{ key = "ExtraTrait", id = 0, robux = 99, name = "+1 TRAIT SLOT", line = "3 traits on at once instead of 2", icon = "\u{2728}" },
 })
 T.DOUBLE_CASH = 2
+-- ONE LIFE ITEMS (2 Dec, owner's reference shop: "we grow on people using Robux"): developer products that last until
+-- your next death (a KO you wake from keeps them). STREET ONLY: THE PIT ignores them (ranked stays fair). `punch` x
+-- the punch damage, `reach` studs more for every strike.
+T.ONE_LIFE = table.freeze({
+	{ key = "Knuckles", id = 0, robux = 149, name = "BRASS KNUCKLES", line = "+60% punch. Street only.", icon = "\u{1F94A}", punch = 1.6, reach = 0 },
+	{ key = "Bat", id = 0, robux = 75, name = "THE BAT", line = "+1.5 reach, +25% punch.", icon = "\u{1F3CF}", punch = 1.25, reach = 1.5 },
+})
 T.VIP_CASH = 1.5
 
 -- DAILY (spec 13): playtime gifts this visit (minutes), codes
