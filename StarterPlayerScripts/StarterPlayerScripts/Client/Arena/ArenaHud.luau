@@ -1845,8 +1845,9 @@ function ArenaHud.build(): ScreenGui
 			end
 			local bone = gui:FindFirstChild("BoneCamButton") :: GuiObject?
 			if squared then
-				sq(viewChip, 0.570, 0.865, 0.12, H)
-				sq(fistsBtn, 0.633, 0.865, 0.12, H)
+				-- (2 Dec, owner: "make the fist bigger and 3RD smaller")
+				sq(viewChip, 0.555, 0.885, 0.085, H)
+				sq(fistsBtn, 0.627, 0.86, 0.165, H) -- (clear of BLOCK on its right)
 				if runBtn then
 					sq(runBtn, 0.570, 0.715, 0.11, H) -- (2 Dec: above VIEW, off the HP / stamina bars)
 				end
