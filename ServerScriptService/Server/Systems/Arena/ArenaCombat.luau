@@ -100,7 +100,8 @@ local byModel = ArenaCombat.byModel
 local rng = Random.new()
 local beltHolder: Fighter? = nil
 local awarded: { [Player]: { [string]: boolean } } = {}
-local funnel: { [Player]: number } = {}
+local funnel: { [Player]: { [string]: number } } = {}
+local funnelSession: { [Player]: string } = {}
 local blockEntered: { [Player]: boolean } = {}
 
 local function now(): number
@@ -110,20 +111,38 @@ end
 ------------------------------------------------------------------------------------------------
 -- profile, rewards, badges, analytics
 
-ArenaCombat.STEPS = { "Joined", "LessonStart", "LessonDone", "FirstKO", "FirstFinish", "Min3", "Min5", "Min10" }
+-- (2 Dec, owner: honest funnels while the ads run) two funnels in Creator Hub Analytics, each step logged only when
+-- it really happens, and only right after the step before it in the same funnel (never filled in for the player):
+--   RagdollFightsStart (new players only, one run per account): Joined -> LessonStart -> LessonDone -> FirstKO ->
+--     FirstFinish. "Joined" is logged only when the saved record says the lesson is not done yet, so returning
+--     players never enter it.
+--   RagdollFightsTime (every visit, its own run per visit): Min1 -> Min3 -> Min5 -> Min10.
+-- (replaces the one "RagdollFights" funnel, which back-filled every earlier step: Min3 also counted FirstKO)
+ArenaCombat.FUNNELS = {
+	RagdollFightsStart = { "Joined", "LessonStart", "LessonDone", "FirstKO", "FirstFinish" },
+	RagdollFightsTime = { "Min1", "Min3", "Min5", "Min10" },
+}
 
 function ArenaCombat.step(player: Player, name: string)
-	local i = table.find(ArenaCombat.STEPS, name)
-	local at = funnel[player] or 0
-	if not i or i <= at then
-		return
-	end
-	funnel[player] = i
-	if not RunService:IsStudio() then
-		for k = at + 1, i do
-			pcall(function()
-				AnalyticsService:LogFunnelStepEvent(player, "RagdollFights", tostring(player.UserId), k, ArenaCombat.STEPS[k])
-			end)
+	for fname, steps in ArenaCombat.FUNNELS do
+		local i = table.find(steps, name)
+		if i then
+			local done = funnel[player]
+			if not done then
+				done = {}
+				funnel[player] = done
+			end
+			if (done[fname] or 0) ~= i - 1 then
+				return -- (not the next step of this run: never skip ahead, never log twice)
+			end
+			done[fname] = i
+			if not RunService:IsStudio() then
+				local session = if fname == "RagdollFightsTime" then funnelSession[player] or tostring(player.UserId) else tostring(player.UserId)
+				pcall(function()
+					AnalyticsService:LogFunnelStepEvent(player, fname, session, i, name)
+				end)
+			end
+			return
 		end
 	end
 end
@@ -1848,7 +1867,18 @@ function ArenaCombat.start(points: any)
 	end
 	local function joined(player: Player)
 		leaderstats(player)
-		ArenaCombat.step(player, "Joined")
+		funnelSession[player] = tostring(player.UserId) .. ":" .. tostring(os.time())
+		-- (the start funnel only for a new player: wait for the saved record, then log Joined if the lesson is ahead)
+		task.spawn(function()
+			local t0 = os.clock()
+			while player.Parent == Players and not ArenaData.get(player) and os.clock() - t0 < 15 do
+				task.wait(0.5)
+			end
+			local r = ArenaData.get(player)
+			if r and not r.lesson and player.Parent == Players then
+				ArenaCombat.step(player, "Joined")
+			end
+		end)
 		player.CharacterAdded:Connect(function(c)
 			onCharacter(player, c)
 		end)
@@ -1857,7 +1887,7 @@ function ArenaCombat.start(points: any)
 		end
 		local joinedAt = os.clock()
 		task.spawn(function()
-			for _, m in { { 180, "Min3" }, { 300, "Min5" }, { 600, "Min10" } } do
+			for _, m in { { 60, "Min1" }, { 180, "Min3" }, { 300, "Min5" }, { 600, "Min10" } } do
 				task.wait(math.max(0, joinedAt + m[1] - os.clock()))
 				if player.Parent ~= Players then
 					return
@@ -1883,6 +1913,7 @@ function ArenaCombat.start(points: any)
 		end
 		awarded[player] = nil
 		funnel[player] = nil
+		funnelSession[player] = nil
 		blockEntered[player] = nil
 	end)
 	local acc = 0

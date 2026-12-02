@@ -288,6 +288,7 @@ function ArenaLesson.placeSpawn(player: Player, character: Model): boolean
 	if not l then
 		l = { player = player, slot = freeSlot(), step = 1, count = 0, stepAt = now(), coach = nil, nextMove = 0, koDone = false, ended = false, kickFrom = 0, kickTo = 0 }
 		lessons[player] = l
+		ArenaCombat.step(player, "Joined") -- (a new player: logs Joined first if the join-time check has not yet)
 		ArenaCombat.step(player, "LessonStart")
 	end
 	local lesson = l :: Lesson
