@@ -20,6 +20,7 @@ local ArenaBoneCam = require(script.Parent:WaitForChild("ArenaBoneCam"))
 local ArenaSocial = require(script.Parent:WaitForChild("ArenaSocial"))
 local ArenaPit = require(script.Parent:WaitForChild("ArenaPit"))
 local ArenaGuide = require(script.Parent:WaitForChild("ArenaGuide"))
+local ArenaFoe = require(script.Parent:WaitForChild("ArenaFoe"))
 local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
 
 local ArenaClient = {}
@@ -314,6 +315,7 @@ local function onHit(d: { [string]: any })
 	-- (2 Dec combat pass) the directional camera impact, only on this confirmed hit (never on a swing that missed);
 	-- light hits small, heavy hits bigger, a blocked hit half
 	if (att == me or vic == me) and not d.parry then
+		ArenaFoe.hit(att, vic, d.b == true) -- (the foe bar and the hit counter)
 		ArenaViewmodel.impact(dir, (if d.b then 0.5 else 1) * math.max(heavy, 0.3), att == me)
 	end
 	if att == me then
@@ -344,6 +346,7 @@ function ArenaClient.start()
 	ArenaSocial.start(gui)
 	ArenaPit.start(gui)
 	ArenaGuide.start(gui)
+	ArenaFoe.start(gui)
 	ArenaHud.onMenu = ArenaMenus.open
 	ArenaAnim.start()
 	ArenaViewmodel.start()
@@ -405,6 +408,7 @@ function ArenaClient.start()
 	end
 	h.KO = function(a)
 		ArenaFx.ko(a)
+		ArenaFoe.ko(a.v)
 		if type(a.fx) == "string" and a.fx ~= "Stars" then
 			ArenaMenus.koFx(a.fx, a.v)
 		end

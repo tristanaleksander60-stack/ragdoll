@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
+local ArenaFoe = require(script.Parent:WaitForChild("ArenaFoe"))
 
 local ArenaGuide = {}
 
@@ -52,7 +53,7 @@ end
 local function tick()
 	local on = active
 	if chip then
-		chip.Visible = on
+		chip.Visible = on and not ArenaFoe.isShowing() -- (in a fight the foe bar takes this place)
 	end
 	if not on then
 		clearMarker()
@@ -113,8 +114,13 @@ function ArenaGuide.start(gui: ScreenGui)
 	local f = Instance.new("Frame")
 	f.Name = "FirstFight"
 	f.AnchorPoint = Vector2.new(0.5, 0)
-	f.Position = UDim2.new(0.5, 0, 0, 58)
+	-- (under the cash and the NEXT GLOVE bar; the foe bar uses the same place during a fight)
+	f.Position = UDim2.fromScale(0.5, 0.15)
 	f.Size = UDim2.fromOffset(380, 44)
+	local cam = workspace.CurrentCamera
+	local sc = Instance.new("UIScale")
+	sc.Scale = math.clamp((if cam then cam.ViewportSize.Y else 720) / 640, 0.7, 1)
+	sc.Parent = f
 	f.BackgroundColor3 = T.INK
 	f.BackgroundTransparency = 0.1
 	f.Visible = false
