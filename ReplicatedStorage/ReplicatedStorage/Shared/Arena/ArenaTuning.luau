@@ -186,6 +186,10 @@ T.BOTS = table.freeze({
 -- L1, none at L15) and steps out after a combo (BACKOFF chance).
 T.BOT_AGGRO = { 0.75, 1.3 }
 T.BOT_HESITATE = 0.15
+-- PvP FIRST (2 Dec): once a real player's move reaches another real player, every bot leaves both alone while they
+-- fight (until BOT_PVP_HOLD s after their last exchange) and for BOT_PVP_COOLDOWN s more
+T.BOT_PVP_HOLD = 6
+T.BOT_PVP_COOLDOWN = 2
 T.BOT_HESITATE_TIME = { 0.25, 0.8 }
 T.BOT_AIM_ERR = 18
 T.BOT_BACKOFF = 0.3

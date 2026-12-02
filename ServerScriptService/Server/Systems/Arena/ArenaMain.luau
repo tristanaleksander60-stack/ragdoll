@@ -105,6 +105,7 @@ local function wire()
 		return why
 	end
 	ArenaCombat.onAttack = ArenaBots.onAttack
+	ArenaCombat.onPvp = ArenaBots.dropPvp
 	ArenaCombat.placeSpawn = ArenaLesson.placeSpawn
 end
 

@@ -1044,9 +1044,31 @@ end
 ------------------------------------------------------------------------------------------------
 -- hits
 
+-- PvP FIRST (2 Dec): the last time each player traded a move with another real player (the move reached them:
+-- landed, blocked, parried or dodged). Bots read pvpBusy and drop both fighters (ArenaBots.dropPvp).
+local pvpAt: { [Fighter]: number } = setmetatable({}, { __mode = "k" }) :: any
+ArenaCombat.onPvp = nil :: ((a: Fighter, b: Fighter) -> ())?
+local function markPvp(att: Fighter, vic: Fighter)
+	if not att.player or not vic.player or att == vic then
+		return
+	end
+	local t = now()
+	local fresh = t - (pvpAt[att] or -1e9) > 0.5 or t - (pvpAt[vic] or -1e9) > 0.5
+	pvpAt[att], pvpAt[vic] = t, t
+	if fresh and ArenaCombat.onPvp then
+		(ArenaCombat.onPvp :: any)(att, vic)
+	end
+end
+-- true while a player is in a PvP exchange, and for the cool-down after it
+function ArenaCombat.pvpBusy(f: Fighter): boolean
+	local at = pvpAt[f]
+	return at ~= nil and now() - at < T.BOT_PVP_HOLD + T.BOT_PVP_COOLDOWN
+end
+
 local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 	local m = T.MOVES[move]
 	local t = now()
+	markPvp(att, vic)
 	-- dodge i-frames
 	if vic.iframesUntil > t then
 		if ArenaCombat.onAvoided then
@@ -1168,6 +1190,7 @@ end
 local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 	local moveName = if throw then "Grab" else "Slam"
 	local t = now()
+	markPvp(att, vic)
 	if vic.iframesUntil > t or (vic.blocking and vic.squared) then
 		att.busyUntil = math.max(att.busyUntil, t + T.WHIFF_RECOVERY)
 		pop(att.root.Position + Vector3.new(0, 3, 0), "WHIFF", "AAAAAA")
@@ -1355,6 +1378,10 @@ function ArenaCombat.attack(f: Fighter, kind: string, aim: Vector3?): boolean
 			return
 		end
 		local vic, why = findTarget(f, move, dir)
+		-- (PvP FIRST: a bot's swing that was already on its way never lands on a player who is fighting a player)
+		if vic and f.bot and vic.player and ArenaCombat.pvpBusy(vic) then
+			return
+		end
 		if vic then
 			if move == "Slam" or move == "Grab" then
 				slam(f, vic, dir, move == "Grab")

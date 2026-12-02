@@ -296,6 +296,10 @@ local function validTarget(f: Fighter, t: Fighter?): boolean
 	if t.student or t.coachOf then
 		return false
 	end
+	-- (PvP FIRST: a player fighting a player is nobody's target until that fight is over and cooled down)
+	if t.player and ArenaCombat.pvpBusy(t) then
+		return false
+	end
 	local reason = ArenaCombat.blockedBy(f, t, "Punch1")
 	return reason == "" or reason == "down"
 end
@@ -465,10 +469,11 @@ local function think(f: Fighter)
 		if pick == "Punch" then
 			local count = if f.level >= 4 then rng:NextInteger(2, 3) else T.BOT_COMBO_L1
 			ArenaCombat.attack(f, "Punch", aimAt())
+			local gen = b.gen or 0
 			for i = 2, count do
-				-- (the gaps vary a little, like a thumb on a button)
+				-- (the gaps vary a little, like a thumb on a button; dropPvp bumps `gen`, which cancels the rest)
 				task.delay((i - 1) * 0.3 + rng:NextNumber(0, 0.08), function()
-					if f.state == "Ready" and b.target == target then
+					if f.state == "Ready" and b.target == target and (b.gen or 0) == gen and validTarget(f, target) then
 						ArenaCombat.attack(f, "Punch", aimAt())
 					end
 				end)
@@ -477,7 +482,7 @@ local function think(f: Fighter)
 			-- step out after the combo sometimes
 			if rng:NextNumber() < T.BOT_BACKOFF then
 				task.delay(count * 0.3 + 0.2, function()
-					if f.state == "Ready" and b.target == target then
+					if f.state == "Ready" and b.target == target and (b.gen or 0) == gen then
 						b.retreatUntil = now() + 0.6
 					end
 				end)
@@ -507,6 +512,30 @@ function ArenaBots.onAttack(att: Fighter, move: string)
 						b.blockUntil = now() + 0.55
 					end
 				end)
+			end
+		end
+	end
+end
+
+-- PvP FIRST (2 Dec): two real players just traded a move. Every bot that was on either of them lets go at once:
+-- the target, its memory of being hit and a FIGHT ME walk-up are cleared, queued combo punches are cancelled (gen),
+-- its guard drops, it stops where it is and waits a moment before it picks anyone (pickTarget skips both players
+-- until ArenaCombat.pvpBusy is over). A swing already in the air is stopped in ArenaCombat.attack.
+function ArenaBots.dropPvp(a: Fighter, c: Fighter)
+	for _, f in ArenaCombat.fighters do
+		local b = f.bot :: any
+		if b and not f.coachOf and not b.coach and (b.target == a or b.target == c or b.aggro == a or b.aggro == c or b.assigned == a or b.assigned == c) then
+			b.target, b.aggro, b.assigned = nil, nil, nil
+			b.gen = (b.gen or 0) + 1
+			b.nextAttack = math.max(b.nextAttack, now() + 1)
+			b.pauseUntil = 0
+			if f.blocking then
+				ArenaCombat.setBlock(f, false)
+			end
+			b.blockUntil = 0
+			unface(f)
+			if f.root.Parent then
+				f.humanoid:MoveTo(f.root.Position)
 			end
 		end
 	end

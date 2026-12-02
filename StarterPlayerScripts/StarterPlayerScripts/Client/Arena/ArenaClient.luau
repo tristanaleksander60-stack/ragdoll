@@ -215,6 +215,11 @@ local function onHit(d: { [string]: any })
 	if heavy > 1 and not d.b then
 		ArenaFx.dustRing(pos - Vector3.new(0, 2.5, 0))
 	end
+	-- (2 Dec combat pass) the directional camera impact, only on this confirmed hit (never on a swing that missed);
+	-- light hits small, heavy hits bigger, a blocked hit half
+	if (att == me or vic == me) and not d.parry then
+		ArenaViewmodel.impact(dir, (if d.b then 0.5 else 1) * math.max(heavy, 0.3), att == me)
+	end
 	if att == me then
 		task.delay(if heavy >= 1 then 0.08 else 0.05, ArenaFx.shake, if heavy > 1 then 0.45 elseif heavy >= 1 then 0.3 else 0.12, 0.15)
 		ArenaHud.traded(vic)

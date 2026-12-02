@@ -33,6 +33,11 @@ local eyeY = 1.5
 local builtFor: Model? = nil
 local handColour: Color3? = nil
 local phoneCopy: Instance? = nil
+-- (2 Dec combat pass) the arms' life: they trail the camera a little on a turn (sway), breathe, bob with the steps;
+-- and the camera's directional impact on a confirmed hit (a damped spring, a few degrees, never a long shake)
+local swayYaw, swayPitch = 0, 0
+local kick, kickV = Vector3.zero, Vector3.zero
+local lastT = os.clock()
 
 local function clear()
 	if vm then
@@ -198,9 +203,34 @@ local function syncPhone(c: Model)
 	end
 end
 
+-- A confirmed hit (ArenaClient's onHit, from the server's "Hit"): `dir` is the hit's travel in the world. Your own
+-- hit: the view gives a little back and up off the target; a hit on you: the view is knocked along the blow.
+function ArenaViewmodel.impact(dir: Vector3, heavy: number, mine: boolean)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local l = cam.CFrame:VectorToObjectSpace(dir)
+	local amt = (if mine then 1.4 else 3) * (0.6 + 0.6 * math.clamp(heavy, 0, 1.5))
+	if mine then
+		kickV += Vector3.new(amt * 28, -l.X * amt * 10, 0)
+	else
+		kickV += Vector3.new(l.Z * amt * 30, 0, -l.X * amt * 34)
+	end
+end
+
 local function step()
 	local c = player.Character
 	local cam = workspace.CurrentCamera
+	local tNow = os.clock()
+	local dt = math.clamp(tNow - lastT, 0, 0.05)
+	lastT = tNow
+	-- the camera impact spring (runs in every view, after the camera has moved this frame)
+	if cam and (kick.Magnitude > 0.01 or kickV.Magnitude > 0.01) then
+		kickV += (-kick * 220 - kickV * 24) * dt
+		kick += kickV * dt
+		cam.CFrame *= CFrame.Angles(math.rad(kick.X), math.rad(kick.Y), math.rad(kick.Z))
+	end
 	if not c or not cam or c:GetAttribute("Out") == true or not firstPerson(c) then
 		if vm then
 			vm.Parent = nil
@@ -224,8 +254,24 @@ local function step()
 	local look = cam.CFrame.LookVector
 	local yaw = math.atan2(-look.X, -look.Z)
 	local pitch = math.asin(math.clamp(look.Y, -1, 1))
-	local rot = CFrame.fromEulerAnglesYXZ(pitch * PITCH_FOLLOW, yaw, 0)
-	r.CFrame = CFrame.new(cam.CFrame.Position) * rot * CFrame.new(0, -eyeY, BACK)
+	-- sway: the arms follow the view a beat late (at most ~5 degrees), so a fast turn has weight
+	local function wrap(a: number): number
+		return (a + math.pi) % (2 * math.pi) - math.pi
+	end
+	local follow = 1 - math.exp(-dt * 14)
+	swayYaw = swayYaw + wrap(yaw - swayYaw) * follow
+	swayPitch = swayPitch + (pitch - swayPitch) * follow
+	local lagY = math.clamp(wrap(swayYaw - yaw), -0.09, 0.09)
+	local lagP = math.clamp(swayPitch - pitch, -0.07, 0.07)
+	-- breathing (slow, small) and the step bob while walking
+	local hum = c:FindFirstChildOfClass("Humanoid")
+	local moving = if hum then math.clamp(hum.MoveDirection.Magnitude, 0, 1) else 0
+	local speed = if hum then math.max(hum.WalkSpeed, 8) else 12
+	local breathe = math.sin(tNow * 1.8) * 0.012
+	local bobX = math.sin(tNow * speed * 0.55) * 0.025 * moving
+	local bobY = math.abs(math.cos(tNow * speed * 0.55)) * 0.03 * moving
+	local rot = CFrame.fromEulerAnglesYXZ((pitch + lagP) * PITCH_FOLLOW, yaw + lagY * 0.6, lagY * 0.5)
+	r.CFrame = CFrame.new(cam.CFrame.Position) * rot * CFrame.new(bobX, -eyeY + breathe - bobY, BACK)
 	-- every joint as the real body has it this frame
 	for _, p in pairs_ do
 		local real = p.real
