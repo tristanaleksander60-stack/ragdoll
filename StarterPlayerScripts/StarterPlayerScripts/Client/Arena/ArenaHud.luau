@@ -488,7 +488,7 @@ local function setSquaredLocal(on: boolean)
 	local fistIcon = fistsBtn:FindFirstChild("Fist") :: ImageLabel?
 	if fistIcon then
 		fistIcon.ImageColor3 = if on then Color3.fromRGB(255, 150, 150) else Color3.new(1, 1, 1)
-		fistIcon.Size = UDim2.fromScale(if on then 1.12 else 1, if on then 1.12 else 1)
+		fistIcon.Size = UDim2.fromScale(if on then 1.4 else 1.25, if on then 1.4 else 1.25)
 	end
 	renderControls()
 	pcall(paintChip) -- (the next-goal bar hides with the fists up)
@@ -1666,11 +1666,18 @@ function ArenaHud.build(): ScreenGui
 			end
 		end
 	end
+	-- (2 Dec, owner: "the fist in the right place, not off to the side") the fist art has a wide empty margin, so
+	-- it is drawn larger to fill the button, and the [1] cap sits on its lower right like J's and V's
 	local fistIcon = fistsBtn:FindFirstChild("Fist") :: ImageLabel?
 	if fistIcon then
 		fistIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 		fistIcon.Position = UDim2.fromScale(0.5, 0.5)
-		fistIcon.Size = UDim2.fromScale(1, 1)
+		fistIcon.Size = UDim2.fromScale(1.25, 1.25)
+	end
+	local fistCap = fistsBtn:FindFirstChild("KeyCap") :: TextLabel?
+	if fistCap then
+		fistCap.Position = UDim2.new(0.78, -12, 0.78, -12)
+		fistCap.ZIndex = 4
 	end
 	local viewLabel = viewChip:FindFirstChild("Label") :: TextLabel?
 	if viewLabel then
