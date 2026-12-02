@@ -19,36 +19,75 @@ local ArenaPayback = require(script.Parent:WaitForChild("ArenaPayback"))
 local ArenaBoneCam = require(script.Parent:WaitForChild("ArenaBoneCam"))
 local ArenaSocial = require(script.Parent:WaitForChild("ArenaSocial"))
 local ArenaPit = require(script.Parent:WaitForChild("ArenaPit"))
+local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
 
 local ArenaClient = {}
 
 local player = Players.LocalPlayer
 ArenaClient.handlers = {} :: { [string]: (any) -> () } -- shop, daily (blocks 5-6) add theirs
 
+-- Snowfall (owner 2 Dec): three particle layers that follow the camera, no Parts per flake. Far: many tiny, slow,
+-- faint flakes over a wide box; mid: the main fall with a sideways drift; near: a few big soft flakes just in front.
+-- Phones get about 40 % of the particles.
+local SNOW_LAYERS = {
+	{ name = "SnowFar", box = Vector3.new(260, 1, 260), up = 60, rate = 110, life = { 8, 11 }, speed = { 4, 6 }, size = { 0.12, 0.2 }, alpha = 0.35, drift = 2.5 },
+	{ name = "SnowMid", box = Vector3.new(110, 1, 110), up = 34, rate = 70, life = { 5, 7 }, speed = { 5, 8 }, size = { 0.25, 0.4 }, alpha = 0.15, drift = 4 },
+	{ name = "SnowNear", box = Vector3.new(26, 1, 26), up = 14, rate = 6, life = { 2.5, 3.5 }, speed = { 3, 5 }, size = { 0.6, 0.9 }, alpha = 0.25, drift = 1.5, ahead = 9 },
+}
+
 local function snow()
-	local part = Instance.new("Part")
-	part.Name = "SnowFall"
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.Transparency = 1
-	part.Size = Vector3.new(120, 1, 120)
-	local e = Instance.new("ParticleEmitter")
-	e.Rate = if UserInputService.TouchEnabled then 30 else 80
-	e.Lifetime = NumberRange.new(5, 7)
-	e.Speed = NumberRange.new(6, 10)
-	e.EmissionDirection = Enum.NormalId.Bottom
-	e.SpreadAngle = Vector2.new(15, 15)
-	e.Size = NumberSequence.new(0.3)
-	e.Color = ColorSequence.new(Color3.new(1, 1, 1))
-	e.LightEmission = 0.3
-	e.Parent = part
-	part.Parent = workspace.CurrentCamera
+	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local parts = {}
+	for _, L in SNOW_LAYERS do
+		local part = Instance.new("Part")
+		part.Name = L.name
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.Transparency = 1
+		part.Size = L.box
+		local e = Instance.new("ParticleEmitter")
+		e.Rate = math.floor(L.rate * (if phone then 0.4 else 1) + 0.5)
+		e.Lifetime = NumberRange.new(L.life[1], L.life[2])
+		e.Speed = NumberRange.new(L.speed[1], L.speed[2])
+		e.EmissionDirection = Enum.NormalId.Bottom
+		e.SpreadAngle = Vector2.new(12, 12)
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, L.size[1]), NumberSequenceKeypoint.new(1, L.size[2]) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.1, L.alpha), NumberSequenceKeypoint.new(0.85, L.alpha), NumberSequenceKeypoint.new(1, 1) })
+		e.Color = ColorSequence.new(Color3.fromRGB(250, 252, 255))
+		e.LightEmission = 0.15
+		e.LightInfluence = 0.6
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-40, 40)
+		-- a sideways drift that changes slowly (the wind)
+		e.Acceleration = Vector3.new(L.drift, 0, L.drift * 0.4)
+		e.Drag = 0.6
+		e.Parent = part
+		part.Parent = workspace.CurrentCamera
+		table.insert(parts, { part = part, L = L, e = e })
+	end
+	local t0 = os.clock()
 	RunService.RenderStepped:Connect(function()
 		local cam = workspace.CurrentCamera
-		if cam then
-			part.CFrame = CFrame.new(cam.CFrame.Position + Vector3.new(0, 35, 0))
+		if not cam then
+			return
+		end
+		local pos = cam.CFrame.Position
+		local look = cam.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		flat = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zero
+		local w = os.clock() - t0
+		for _, p in parts do
+			local ahead = (p.L :: any).ahead or 0
+			p.part.CFrame = CFrame.new(pos + flat * ahead + Vector3.new(0, p.L.up, 0))
+		end
+		-- the wind turns slowly
+		if math.floor(w * 4) % 8 == 0 then
+			local gust = math.sin(w * 0.23) * 1.6
+			for _, p in parts do
+				p.e.Acceleration = Vector3.new(p.L.drift + gust, 0, p.L.drift * 0.4 - gust * 0.5)
+			end
 		end
 	end)
 end
@@ -205,6 +244,7 @@ function ArenaClient.start()
 	ArenaPit.start(gui)
 	ArenaHud.onMenu = ArenaMenus.open
 	ArenaAnim.start()
+	ArenaViewmodel.start()
 	ArenaHud.start()
 	local h = ArenaClient.handlers
 	h.Profile = function(a)
@@ -340,7 +380,7 @@ function ArenaClient.start()
 	h.PaybackEnd = function(_a)
 		ArenaPayback.stop()
 	end
-	for _, k in { "CamOn", "CamDenied", "CamScore", "CamPosted" } do
+	for _, k in { "CamOn", "CamDenied", "CamScore", "CamPosted", "PhoneOn", "PhoneOff" } do
 		h[k] = function(a)
 			ArenaBoneCam.handle(k, a)
 		end

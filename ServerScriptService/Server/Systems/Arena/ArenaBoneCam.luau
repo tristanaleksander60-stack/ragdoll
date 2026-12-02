@@ -230,6 +230,8 @@ function ArenaBoneCam.blocks(att: Fighter, vic: Fighter): string
 	return ""
 end
 
+local stop: (p: Player) -> ()
+
 local function setRecording(p: Player, on: boolean)
 	local f = ArenaCombat.ofPlayer(p)
 	if f then
@@ -239,13 +241,152 @@ local function setRecording(p: Player, on: boolean)
 			f.running = false
 		end
 		f.model:SetAttribute("Recording", on)
+		-- (2 Dec) the phone's screen shows REC and a red "REC" sits over the nameplate, for everyone, only while
+		-- recording; never just because the phone is out
+		local phone = f.model:FindFirstChild("ArenaPhone")
+		local screen = phone and phone:FindFirstChild("Screen", true)
+		local recUi = screen and screen:FindFirstChild("Rec", true)
+		if recUi and recUi:IsA("GuiObject") then
+			recUi.Visible = on
+		end
+		local head = f.model:FindFirstChild("Head")
+		local old = head and head:FindFirstChild("RecTag")
+		if old then
+			old:Destroy()
+		end
+		if on and head then
+			local g = Instance.new("BillboardGui")
+			g.Name = "RecTag"
+			g.Size = UDim2.fromScale(2.4, 0.7)
+			g.StudsOffset = Vector3.new(0, 4.25, 0)
+			g.MaxDistance = 120
+			g.LightInfluence = 0
+			g.AlwaysOnTop = false
+			local l = Instance.new("TextLabel")
+			l.Size = UDim2.fromScale(1, 1)
+			l.BackgroundColor3 = Color3.fromRGB(205, 28, 40)
+			l.TextColor3 = Color3.new(1, 1, 1)
+			l.Font = Enum.Font.FredokaOne
+			l.TextScaled = true
+			l.Text = "\u{25CF} REC"
+			l.Parent = g
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(0.4, 0)
+			c.Parent = l
+			g.Parent = head
+		end
+	end
+end
+
+------------------------------------------------------------------------------------------------
+-- the phone in the world (2 Dec): PHONE STORED -> PHONE EQUIPPED (the avatar holds a smartphone up; everyone sees it,
+-- the "PhoneOut" attribute poses the arm on every screen) -> RECORDING (REC on its screen and over the nameplate).
+
+local function phonePart(m: Instance, name: string, size: Vector3, color: Color3, mat: Enum.Material): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = mat
+	p.Massless = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Parent = m
+	return p
+end
+
+local GRIP = CFrame.new(0, -0.35, -0.12) * CFrame.Angles(math.rad(-90), 0, 0) -- upright in the palm, screen to the face
+
+local function makePhone(f: Fighter): Model?
+	local hand = f.model:FindFirstChild("RightHand") or f.model:FindFirstChild("Right Arm")
+	if not hand or not hand:IsA("BasePart") then
+		return nil
+	end
+	local m = Instance.new("Model")
+	m.Name = "ArenaPhone"
+	local body = phonePart(m, "Body", Vector3.new(0.62, 1.22, 0.1), Color3.fromRGB(26, 28, 34), Enum.Material.SmoothPlastic)
+	body.CFrame = hand.CFrame * GRIP
+	local screen = phonePart(m, "Screen", Vector3.new(0.54, 1.1, 0.02), Color3.fromRGB(40, 60, 80), Enum.Material.Glass)
+	screen.CFrame = body.CFrame * CFrame.new(0, 0, 0.06)
+	local lens = phonePart(m, "Lens", Vector3.new(0.04, 0.16, 0.16), Color3.fromRGB(10, 10, 12), Enum.Material.Glass)
+	lens.Shape = Enum.PartType.Cylinder
+	lens.CFrame = body.CFrame * CFrame.new(-0.16, 0.44, -0.06) * CFrame.Angles(0, math.rad(90), 0)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back
+	gui.PixelsPerStud = 120
+	gui.LightInfluence = 0
+	gui.Parent = screen
+	local bg = Instance.new("Frame")
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.BackgroundColor3 = Color3.fromRGB(28, 44, 62)
+	bg.Parent = gui
+	local rec = Instance.new("TextLabel")
+	rec.Name = "Rec"
+	rec.AnchorPoint = Vector2.new(0.5, 0)
+	rec.Position = UDim2.fromScale(0.5, 0.06)
+	rec.Size = UDim2.fromScale(0.8, 0.16)
+	rec.BackgroundColor3 = Color3.fromRGB(205, 28, 40)
+	rec.TextColor3 = Color3.new(1, 1, 1)
+	rec.Font = Enum.Font.FredokaOne
+	rec.TextScaled = true
+	rec.Text = "\u{25CF} REC"
+	rec.Visible = false
+	rec.Parent = bg
+	for _, p in { screen, lens } do
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = body
+		w.Part1 = p
+		w.Parent = p
+	end
+	local grip = Instance.new("Weld")
+	grip.Name = "Grip"
+	grip.Part0 = hand
+	grip.Part1 = body
+	grip.C0 = GRIP
+	grip.Parent = body
+	m.PrimaryPart = body
+	m.Parent = f.model
+	return m
+end
+
+local function phoneOut(p: Player, on: boolean)
+	local f = ArenaCombat.ofPlayer(p)
+	if not f then
+		return
+	end
+	local old = f.model:FindFirstChild("ArenaPhone")
+	if on then
+		if f.state ~= "Ready" or f.pit or f.student then
+			ArenaCombat.send(p, "Toast", { text = "NOT NOW", color = "9AA0AA" })
+			ArenaCombat.send(p, "PhoneOff", {})
+			return
+		end
+		if f.squared then
+			ArenaCombat.setSquared(f, false) -- (the fists go down to hold the phone)
+		end
+		if not old then
+			makePhone(f)
+		end
+		f.model:SetAttribute("PhoneOut", true)
+		ArenaCombat.send(p, "PhoneOn", { cooldown = math.max(0, math.ceil(T.CAM_COOLDOWN - (now() - (lastPost[p] or -1e9)))) })
+	else
+		if recs[p] then
+			stop(p)
+		end
+		if old then
+			old:Destroy()
+		end
+		f.model:SetAttribute("PhoneOut", nil)
+		ArenaCombat.send(p, "PhoneOff", {})
 	end
 end
 
 ------------------------------------------------------------------------------------------------
 -- the recorder's intents
 
-local function stop(p: Player)
+function stop(p: Player)
 	local r = recs[p]
 	if not r then
 		return
@@ -298,6 +439,10 @@ local function start(p: Player)
 		ArenaCombat.send(p, "CamDenied", { why = why })
 		return
 	end
+	-- (the phone comes out first if it is still in the pocket)
+	if not (f :: Fighter).model:FindFirstChild("ArenaPhone") then
+		phoneOut(p, true)
+	end
 	local head = headOf(p)
 	recs[p] = {
 		start = now(), views = 0, look = if head then head.CFrame.LookVector else nil,
@@ -313,6 +458,9 @@ function ArenaBoneCam.start(extra: { [string]: (Player, any) -> () })
 	end
 	extra.CamStop = function(p)
 		stop(p)
+	end
+	extra.Phone = function(p, on)
+		phoneOut(p, on == true)
 	end
 	extra.CamView = function(p, look)
 		local r = recs[p]
@@ -341,6 +489,13 @@ function ArenaBoneCam.start(extra: { [string]: (Player, any) -> () })
 				local f = ArenaCombat.ofPlayer(p)
 				if t - r.start >= T.CAM_MAX or not f or not f.recording or f.state ~= "Ready" then
 					stop(p)
+				end
+			end
+			-- the phone goes away on a KO, a fight (fists up), THE PIT or a lost body
+			for _, q in Players:GetPlayers() do
+				local f = ArenaCombat.ofPlayer(q)
+				if f and f.model:GetAttribute("PhoneOut") and (f.state ~= "Ready" or f.squared or f.pit) and not recs[q] then
+					phoneOut(q, false)
 				end
 			end
 		end

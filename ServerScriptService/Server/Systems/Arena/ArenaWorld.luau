@@ -14,6 +14,7 @@ local Systems = script.Parent.Parent
 local OutdoorMaps = require(Systems:WaitForChild("OutdoorMaps")) :: any
 local V3Assets = require(Systems:WaitForChild("V3Assets")) :: any
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places")) :: any
+local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning")) :: any
 
 local ArenaWorld = {}
 
@@ -67,33 +68,69 @@ local function moveOldWorld()
 	end)
 end
 
+-- The winter light (owner 2 Dec, the SQUARE UP reference: bright, cinematic, cool; distant blocks fade blue-grey,
+-- the fight stays sharp). One Atmosphere, a soft colour grade, a little bloom, no blur or depth of field, no sun rays.
 local function winterLight()
-	Lighting.ClockTime = 15.2
-	Lighting.Brightness = 2.6
-	Lighting.Ambient = Color3.fromRGB(110, 118, 135)
-	Lighting.OutdoorAmbient = Color3.fromRGB(150, 160, 180)
-	Lighting.EnvironmentDiffuseScale = 0.5
-	Lighting.EnvironmentSpecularScale = 0.5
+	pcall(function()
+		(Lighting :: any).LightingStyle = Enum.LightingStyle.Realistic
+	end)
+	Lighting.ClockTime = 13.3
+	Lighting.Brightness = 2
+	Lighting.ExposureCompensation = 0
 	Lighting.GlobalShadows = true
+	pcall(function()
+		Lighting.ShadowSoftness = 0.7
+	end)
+	Lighting.Ambient = Color3.fromRGB(140, 153, 172)
+	Lighting.OutdoorAmbient = Color3.fromRGB(158, 174, 193)
+	Lighting.EnvironmentDiffuseScale = 0.8
+	Lighting.EnvironmentSpecularScale = 0.15
 	for _, child in Lighting:GetChildren() do
-		if child:IsA("Atmosphere") or child:IsA("ColorCorrectionEffect") or child:IsA("DepthOfFieldEffect") then
+		if child:IsA("Atmosphere") or child:IsA("ColorCorrectionEffect") or child:IsA("DepthOfFieldEffect") or child:IsA("BlurEffect") or child:IsA("BloomEffect") or child:IsA("SunRaysEffect") then
 			child:Destroy()
 		end
 	end
 	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Density = 0.3
-	atmosphere.Offset = 0.15
-	atmosphere.Color = Color3.fromRGB(205, 215, 235)
-	atmosphere.Decay = Color3.fromRGB(140, 150, 180)
+	atmosphere.Density = 0.2
+	atmosphere.Offset = 0.22
+	atmosphere.Color = Color3.fromRGB(202, 219, 239)
+	atmosphere.Decay = Color3.fromRGB(150, 170, 195)
 	atmosphere.Glare = 0.1
-	atmosphere.Haze = 1.2
+	atmosphere.Haze = 1.4
 	atmosphere.Parent = Lighting
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "ArenaColor"
-	cc.Saturation = 0.12
-	cc.Contrast = 0.08
-	cc.TintColor = Color3.fromRGB(248, 250, 255)
+	cc.Brightness = 0.02
+	cc.Contrast = -0.02
+	cc.Saturation = -0.06
+	cc.TintColor = Color3.fromRGB(242, 247, 255)
 	cc.Parent = Lighting
+	local bloom = Instance.new("BloomEffect")
+	bloom.Name = "ArenaBloom"
+	bloom.Intensity = 0.12
+	bloom.Size = 18
+	bloom.Threshold = 1.2
+	bloom.Parent = Lighting
+	-- a bright winter sky (Roblox's own clear sky, a pale sun) and a light cloud cover
+	local sky = Lighting:FindFirstChildOfClass("Sky")
+	if not sky then
+		local s = Instance.new("Sky")
+		s.Name = "ArenaSky"
+		s.Parent = Lighting
+		sky = s
+	end
+	local sk = sky :: Sky
+	sk.SunAngularSize = 14
+	sk.MoonAngularSize = 8
+	sk.StarCount = 0
+	sk.CelestialBodiesShown = true
+	pcall(function()
+		local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+		clouds.Cover = 0.5
+		clouds.Density = 0.55
+		clouds.Color = Color3.fromRGB(240, 244, 250)
+		clouds.Parent = workspace.Terrain
+	end)
 end
 
 local function groundAt(x: number, z: number, folder: Instance): number
@@ -107,10 +144,12 @@ end
 -- The court ring (spec 9): a red band, a white line inside it, yellow dashes pointing in.
 local function ring(m: Instance, c: Vector3)
 	local disc = CFrame.new(c) * CFrame.Angles(0, 0, math.rad(90))
-	part(m, "RingRed", Vector3.new(0.12, 40, 40), disc + Vector3.new(0, 0.06, 0), Color3.fromHex("E23B3B"), Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
-	part(m, "RingWhite", Vector3.new(0.14, 35.2, 35.2), disc + Vector3.new(0, 0.07, 0), Color3.fromHex("F2EEE3"), Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
-	part(m, "RingFloor", Vector3.new(0.16, 34, 34), disc + Vector3.new(0, 0.08, 0), Color3.fromRGB(58, 62, 70), Enum.Material.Asphalt, false, Enum.PartType.Cylinder)
-	part(m, "RingLogo", Vector3.new(0.18, 6, 6), disc + Vector3.new(0, 0.09, 0), Color3.fromHex("4FE3FF"), Enum.Material.Neon, false, Enum.PartType.Cylinder).Transparency = 0.55
+	-- (owner 2 Dec: refined borders, a thin dark edge round the red band; the cyan centre mark small and quiet)
+	part(m, "RingEdge", Vector3.new(0.1, 40.8, 40.8), disc + Vector3.new(0, 0.05, 0), Color3.fromRGB(32, 34, 40), Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
+	part(m, "RingRed", Vector3.new(0.12, 40, 40), disc + Vector3.new(0, 0.06, 0), Color3.fromHex("D8353A"), Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
+	part(m, "RingWhite", Vector3.new(0.14, 35.6, 35.6), disc + Vector3.new(0, 0.07, 0), Color3.fromHex("F2EEE3"), Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
+	part(m, "RingFloor", Vector3.new(0.16, 34.6, 34.6), disc + Vector3.new(0, 0.08, 0), Color3.fromRGB(58, 62, 70), Enum.Material.Asphalt, false, Enum.PartType.Cylinder)
+	part(m, "RingLogo", Vector3.new(0.18, 3, 3), disc + Vector3.new(0, 0.09, 0), Color3.fromHex("4FE3FF"), Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder).Transparency = 0.7
 	for i = 0, 7 do
 		local a = math.rad(i * 45)
 		local dir = Vector3.new(math.sin(a), 0, math.cos(a))
@@ -287,6 +326,414 @@ local function lessonYard(m: Instance, c: Vector3): ({ { player: CFrame, coach: 
 	return slots, CFrame.new(c + Vector3.new(0, 3, D / 2 + 10))
 end
 
+------------------------------------------------------------------------------------------------
+-- CITY V2 (owner 2 Dec: "a real Brooklyn neighbourhood, not a parking lot"; ArenaTuning.CITY_V2). A street grid round
+-- the fighting plaza, built from the owner-picked Creator Store kits in ServerStorage.ArenaAssets (CityKit prefab
+-- buildings, the brick School, the NYC Brownstone, PropsPack street furniture, ForestPack trees) plus our own anchored
+-- roads, curbs, lines and crosswalks. Layout (studs from the plaza centre):
+--   plaza +-60 (the court +-50 inside) · sidewalk +-60..72 · streets +-72..112 (N/S streets run x -400..400, the
+--   avenues x +-92 run z -250..330) · outer sidewalks 12 · building blocks beyond · the school street z -210..-250
+--   with the High School behind it (its front at z -262) · the lesson yard at z -170 between them · the park and
+--   basketball court south of the plaza · two rows of background towers fading into the Atmosphere.
+-- Every piece is anchored, scripts are removed from clones, small props do not collide with players' feet badly
+-- (benches/bins collide; lamps and signs are thin), nothing is placed inside the court.
+
+local ROAD_Y = 0 -- the asphalt top; sidewalks and the plaza sit CURB higher
+local CURB = 0.6
+local ASPHALT = Color3.fromRGB(46, 48, 54)
+local WALK = Color3.fromRGB(176, 178, 182)
+local SNOW = Color3.fromRGB(236, 241, 248)
+local YELLOW = Color3.fromRGB(236, 190, 60)
+local WHITE = Color3.fromRGB(235, 236, 238)
+
+local function slab(m: Instance, name: string, x0: number, z0: number, x1: number, z1: number, top: number, th: number, color: Color3, mat: Enum.Material, collide: boolean?): Part
+	local sx, sz = math.abs(x1 - x0), math.abs(z1 - z0)
+	return part(m, name, Vector3.new(sx, th, sz), CFrame.new((x0 + x1) / 2, top - th / 2, (z0 + z1) / 2), color, mat, collide)
+end
+
+-- A clone of an asset (an Instance), no scale, its front turned to `facing`, its bounding-box bottom on `pos`.
+-- front: "-Z" (CityKit prefabs), "-X" (the Brownstone), "+Z" (the School). Returns the model.
+local function prefab(src: Instance?, parent: Instance, pos: Vector3, facing: Vector3, front: string, scale: number?): Model?
+	if not src then
+		return nil
+	end
+	local mdl = Instance.new("Model")
+	mdl.Name = src.Name
+	for _, c in (if src:IsA("BasePart") then { src } else src:GetChildren()) do
+		c:Clone().Parent = mdl
+	end
+	for _, d in mdl:GetDescendants() do
+		if d:IsA("BaseScript") or d:IsA("ClickDetector") or d:IsA("ProximityPrompt") or d:IsA("Sound") or d:IsA("Seat") then
+			if d:IsA("Seat") then
+				d.Disabled = true
+			else
+				d:Destroy()
+			end
+		elseif d:IsA("BasePart") then
+			d.Anchored = true
+		end
+	end
+	if scale and scale ~= 1 then
+		pcall(function()
+			mdl:ScaleTo(scale)
+		end)
+	end
+	local f = Vector3.new(facing.X, 0, facing.Z).Unit
+	local look = if front == "-Z" then f elseif front == "+Z" then -f else (CFrame.Angles(0, -math.pi / 2, 0) * f)
+	mdl.Parent = parent
+	-- The fronts were found in the SOURCE model's own frame (its bounding box's orientation), so turn in that frame:
+	-- measure the clone's parts in it (after any scaling), then move the whole clone rigidly so that frame's -Z points
+	-- along `look`, the box's centre stands over pos and its bottom sits on pos.Y.
+	local srcRot = if src:IsA("Model") then (select(1, src:GetBoundingBox()) :: CFrame).Rotation else CFrame.identity
+	local mn, mx = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, d in mdl:GetDescendants() do
+		if d:IsA("BasePart") then
+			local half = d.Size / 2
+			for _, sx in { -1, 1 } do
+				for _, sy in { -1, 1 } do
+					for _, sz in { -1, 1 } do
+						local p = srcRot:PointToObjectSpace(d.CFrame:PointToWorldSpace(half * Vector3.new(sx, sy, sz)))
+						mn = mn:Min(p)
+						mx = mx:Max(p)
+					end
+				end
+			end
+		end
+	end
+	if mn.X == math.huge then
+		return mdl
+	end
+	local box = srcRot + srcRot:PointToWorldSpace((mn + mx) / 2) -- the box frame, centred
+	local size = mx - mn
+	local centre = pos + Vector3.new(0, size.Y / 2, 0)
+	local target = CFrame.lookAt(centre, centre + look)
+	mdl:PivotTo(target * box:ToObjectSpace(mdl:GetPivot()))
+	return mdl
+end
+
+-- matte snow on the top of a model's box (roofs, cars, benches): one thin non-colliding slab
+local function snowCap(m: Instance, mdl: Model?, inset: number?)
+	if not mdl then
+		return
+	end
+	local cf, size = mdl:GetBoundingBox()
+	local i = inset or 0.15
+	local p = part(m, "RoofSnow", Vector3.new(size.X * (1 - i), 0.5, size.Z * (1 - i)), cf * CFrame.new(0, size.Y / 2 + 0.2, 0), SNOW, Enum.Material.Snow, false)
+	p.CastShadow = false
+end
+
+local function kit(path: string): Instance?
+	local node: Instance? = ServerStorage:FindFirstChild("ArenaAssets")
+	for name in string.gmatch(path, "[^/]+") do
+		node = node and node:FindFirstChild(name)
+	end
+	return node
+end
+
+-- a street-name / traffic sign: a grey pole and a plate with text on both faces
+local function sign(m: Instance, at: Vector3, facing: Vector3, words: string, color: Color3)
+	part(m, "SignPole", Vector3.new(0.3, 10, 0.3), CFrame.new(at + Vector3.new(0, 5, 0)), Color3.fromRGB(120, 124, 130), Enum.Material.Metal, false)
+	local plate = part(m, "SignPlate", Vector3.new(4.6, 1, 0.15), CFrame.lookAt(at + Vector3.new(0, 9.6, 0), at + Vector3.new(0, 9.6, 0) + facing), color, Enum.Material.SmoothPlastic, false)
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local g = Instance.new("SurfaceGui")
+		g.Face = face
+		g.PixelsPerStud = 40
+		g.LightInfluence = 0.6
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundTransparency = 1
+		l.Font = Enum.Font.GothamBold
+		l.TextScaled = true
+		l.TextColor3 = Color3.new(1, 1, 1)
+		l.Text = words
+		l.Parent = g
+		g.Parent = plate
+	end
+end
+
+-- one straight street from a to b (centre line), `w` wide: asphalt, a double yellow centre, white edge lines,
+-- curbs and sidewalks either side (with snow along the building side)
+local function street(m: Instance, a: Vector3, b: Vector3, w: number, side: number)
+	local d = b - a
+	local len = d.Magnitude
+	local dir = d.Unit
+	local mid = (a + b) / 2
+	local cf = CFrame.lookAt(Vector3.new(mid.X, ROAD_Y, mid.Z), Vector3.new(mid.X, ROAD_Y, mid.Z) + dir)
+	part(m, "Street", Vector3.new(w, 1, len), cf * CFrame.new(0, -0.5, 0), ASPHALT, Enum.Material.Asphalt)
+	for _, x in { -0.35, 0.35 } do
+		part(m, "YellowLine", Vector3.new(0.3, 0.06, len), cf * CFrame.new(x, 0.03, 0), YELLOW, Enum.Material.SmoothPlastic, false)
+	end
+	for _, s in { -1, 1 } do
+		part(m, "EdgeLine", Vector3.new(0.3, 0.06, len), cf * CFrame.new(s * (w / 2 - 1.6), 0.03, 0), WHITE, Enum.Material.SmoothPlastic, false)
+		-- the curb and the sidewalk
+		part(m, "Curb", Vector3.new(0.6, CURB, len), cf * CFrame.new(s * (w / 2 + 0.3), CURB / 2, 0), Color3.fromRGB(150, 152, 156), Enum.Material.Concrete)
+		part(m, "Sidewalk", Vector3.new(side - 0.6, CURB, len), cf * CFrame.new(s * (w / 2 + 0.6 + (side - 0.6) / 2), CURB / 2, 0), WALK, Enum.Material.Pavement)
+		-- snow drifted against the building side
+		local drift = part(m, "SnowDrift", Vector3.new(2.2, 0.35, len), cf * CFrame.new(s * (w / 2 + side - 1.1), CURB + 0.17, 0), SNOW, Enum.Material.Snow, false)
+		drift.CastShadow = false
+	end
+end
+
+local function crosswalk(m: Instance, centre: Vector3, along: Vector3, width: number)
+	-- white stripes across a street, `along` = the street's direction
+	local across = Vector3.new(-along.Z, 0, along.X)
+	for i = -math.floor(width / 3), math.floor(width / 3) do
+		local at = centre + across * (i * 2.6)
+		part(m, "Crosswalk", Vector3.new(1.4, 0.07, 7), CFrame.lookAt(at + Vector3.new(0, ROAD_Y + 0.035, 0), at + Vector3.new(0, ROAD_Y + 0.035, 0) + along), WHITE, Enum.Material.SmoothPlastic, false)
+	end
+end
+
+-- street furniture every `step` studs along a sidewalk line (lamp, then a mix of hydrant/mailbox/news/bin/planter)
+local PROPS = { "FireHydrant_01_A", "Mailbox_01_A", "Newspaper_Stand_01_A", "Newspaper_Stand_01_C", "Planter_Round_01_A", "StreeBarrel_01_A", "FireHydrant_01_B", "MetalBench_01_A" }
+local function furnish(m: Instance, from: Vector3, to: Vector3, facing: Vector3, step: number, seed: number)
+	local rng = Random.new(seed)
+	local d = to - from
+	local n = math.max(1, math.floor(d.Magnitude / step))
+	for i = 0, n do
+		local at = from + d * (i / n)
+		if i % 2 == 0 then
+			local lamp = prefab(kit("PropsPack/StreetLightPole_01_A"), m, at + Vector3.new(0, CURB, 0), facing, "-Z", 0.7)
+			local _ = lamp
+		else
+			local name = PROPS[rng:NextInteger(1, #PROPS)]
+			prefab(kit("PropsPack/" .. name), m, at + Vector3.new(0, CURB, 0), facing, "-Z", 1)
+		end
+	end
+end
+
+-- a simple background tower (few parts: body, floor bands, a roof cap), coloured from a palette
+local TOWER = { Color3.fromRGB(150, 92, 72), Color3.fromRGB(176, 160, 140), Color3.fromRGB(120, 128, 140), Color3.fromRGB(196, 190, 178), Color3.fromRGB(110, 70, 60), Color3.fromRGB(160, 168, 176) }
+local function tower(m: Instance, at: Vector3, w: number, dpt: number, h: number, rng: Random)
+	local col = TOWER[rng:NextInteger(1, #TOWER)]
+	local body = part(m, "Tower", Vector3.new(w, h, dpt), CFrame.new(at + Vector3.new(0, h / 2, 0)), col, if rng:NextNumber() < 0.5 then Enum.Material.Brick else Enum.Material.Concrete)
+	body.CastShadow = false
+	-- window bands (dark glass strips round the body)
+	local floors = math.floor(h / 12)
+	for f = 1, floors - 1, 2 do
+		local band = part(m, "Windows", Vector3.new(w + 0.2, 3.2, dpt + 0.2), CFrame.new(at + Vector3.new(0, f * 12 + 2, 0)), Color3.fromRGB(70, 82, 98), Enum.Material.Glass, false)
+		band.Transparency = 0.15
+		band.CastShadow = false
+	end
+	local cap = part(m, "TowerSnow", Vector3.new(w - 1, 0.6, dpt - 1), CFrame.new(at + Vector3.new(0, h + 0.3, 0)), SNOW, Enum.Material.Snow, false)
+	cap.CastShadow = false
+	if rng:NextNumber() < 0.4 then
+		-- a water tank on the roof, as in New York
+		local t = part(m, "WaterTank", Vector3.new(6, 7, 6), CFrame.new(at + Vector3.new(rng:NextNumber(-w / 4, w / 4), h + 6.5, rng:NextNumber(-dpt / 4, dpt / 4))) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(120, 88, 60), Enum.Material.Wood, false, Enum.PartType.Cylinder)
+		t.CastShadow = false
+	end
+end
+
+local function buildCity(m: Model)
+	local rng = Random.new(2026)
+	-- the ground: snow everywhere off the paving, a paved plaza, the fighting court sits on it (made later)
+	local base = part(m, "Floor", Vector3.new(1600, 8, 1600), CFrame.new(0, ROAD_Y - 4, 0), SNOW, Enum.Material.Snow)
+	base:SetAttribute("Floor", true)
+	slab(m, "Plaza", -60, -60, 60, 60, ROAD_Y + CURB, CURB, Color3.fromRGB(168, 170, 176), Enum.Material.Pavement)
+	-- streets: N and S streets across the map, W and E avenues, the school street
+	street(m, Vector3.new(-420, 0, -92), Vector3.new(420, 0, -92), 40, 12)
+	street(m, Vector3.new(-420, 0, 92), Vector3.new(420, 0, 92), 40, 12)
+	street(m, Vector3.new(-92, 0, -250), Vector3.new(-92, 0, 340), 40, 12)
+	street(m, Vector3.new(92, 0, -250), Vector3.new(92, 0, 340), 40, 12)
+	street(m, Vector3.new(-420, 0, -230), Vector3.new(420, 0, -230), 40, 12)
+	-- the intersections: clean asphalt squares over the crossing curbs, crosswalks on all four sides
+	for _, x in { -92, 92 } do
+		for _, z in { -230, -92, 92 } do
+			part(m, "Intersection", Vector3.new(40, 1.02, 40), CFrame.new(x, ROAD_Y - 0.49, z), ASPHALT, Enum.Material.Asphalt)
+			crosswalk(m, Vector3.new(x, 0, z - 24), Vector3.new(1, 0, 0), 40)
+			crosswalk(m, Vector3.new(x, 0, z + 24), Vector3.new(1, 0, 0), 40)
+			crosswalk(m, Vector3.new(x - 24, 0, z), Vector3.new(0, 0, 1), 40)
+			crosswalk(m, Vector3.new(x + 24, 0, z), Vector3.new(0, 0, 1), 40)
+			-- traffic lights on two corners
+			prefab(kit("PropsPack/Traffic_Light_02"), m, Vector3.new(x + 23, CURB, z + 23), Vector3.new(-1, 0, 0), "-Z", 1)
+			prefab(kit("PropsPack/Traffic_Light_02"), m, Vector3.new(x - 23, CURB, z - 23), Vector3.new(1, 0, 0), "-Z", 1)
+		end
+	end
+	-- the plaza's own crosswalks to the four sides, so the plaza reads as part of the street
+	for _, s in { -1, 1 } do
+		crosswalk(m, Vector3.new(0, 0, s * 92), Vector3.new(0, 0, 1), 40)
+		crosswalk(m, Vector3.new(s * 92, 0, 0), Vector3.new(1, 0, 0), 40)
+	end
+	-- parking spaces on the outer lanes of the N and S streets
+	for _, z in { -110.5, 110.5 } do
+		for x = -380, 380, 16 do
+			if math.abs(x) > 130 then
+				part(m, "ParkingLine", Vector3.new(0.25, 0.06, 6), CFrame.new(x, ROAD_Y + 0.03, z + (if z < 0 then 3 else -3)), WHITE, Enum.Material.SmoothPlastic, false)
+			end
+		end
+	end
+	-- street names
+	sign(m, Vector3.new(-115, CURB, -115), Vector3.new(1, 0, 0), "BONE ST", Color3.fromRGB(30, 110, 60))
+	sign(m, Vector3.new(115, CURB, 115), Vector3.new(-1, 0, 0), "KNUCKLE AVE", Color3.fromRGB(30, 110, 60))
+	sign(m, Vector3.new(-115, CURB, -207), Vector3.new(1, 0, 0), "SCHOOL ST", Color3.fromRGB(30, 110, 60))
+	sign(m, Vector3.new(115, CURB, -115), Vector3.new(-1, 0, 0), "STOP", Color3.fromRGB(190, 30, 30))
+	sign(m, Vector3.new(-115, CURB, 115), Vector3.new(1, 0, 0), "ONE WAY", Color3.fromRGB(20, 20, 24))
+
+	------------------------------------------------------------------ buildings
+	local PB = "CityKit/PrefabBuildings/"
+	-- the High School: the long brick front on the far side of the school street, facing the plaza
+	local school = prefab(kit("School"), m, Vector3.new(0, CURB, -316), Vector3.new(0, 0, 1), "+Z", 1)
+	if school then
+		snowCap(m, school, 0.05)
+		-- the school's name over the street (our own sign; the model has none)
+		local s = part(m, "SchoolSign", Vector3.new(60, 6, 0.6), CFrame.new(0, 34, -261), Color3.fromRGB(30, 34, 46), Enum.Material.SmoothPlastic, false)
+		local g = Instance.new("SurfaceGui")
+		g.Face = Enum.NormalId.Front
+		g.PixelsPerStud = 20
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundTransparency = 1
+		l.Font = Enum.Font.Merriweather
+		l.TextScaled = true
+		l.TextColor3 = Color3.fromRGB(242, 230, 200)
+		l.Text = "RIVERSIDE BONES HIGH SCHOOL"
+		l.Parent = g
+		g.Parent = s
+		s.CFrame = CFrame.lookAt(s.Position, s.Position + Vector3.new(0, 0, 1))
+	end
+	-- block rows: { prefab path or "Brownstone", x, z, facing, front }
+	-- (each box centre is set so its front sits on the sidewalk's outer edge, +-126, and neighbours do not overlap:
+	-- the prefab footprints are width x depth E 64x64, C 55x70, A 34x49, G 39x44, F 50x58, Model 35x32, B 34x57,
+	-- I 109x84, H 88x61, J 53x119, K 87x57; the Brownstone at x1.25 is 59 wide, 36 deep)
+	local rows: { { any } } = {
+		-- north-west and north-east blocks (between the N street and the school street), facing the N street
+		{ PB .. "E", -160, -158, Vector3.new(0, 0, 1), "-Z" }, { "Brownstone", -222, -144, Vector3.new(0, 0, 1), "-X" },
+		{ PB .. "C", -279, -161, Vector3.new(0, 0, 1), "-Z" }, { PB .. "A", -325, -150.5, Vector3.new(0, 0, 1), "-Z" },
+		{ PB .. "G", 146, -148, Vector3.new(0, 0, 1), "-Z" }, { PB .. "F", 191, -155, Vector3.new(0, 0, 1), "-Z" },
+		{ "Brownstone", 246, -144, Vector3.new(0, 0, 1), "-X" }, { PB .. "Model", 294, -142, Vector3.new(0, 0, 1), "-Z" },
+		{ PB .. "B", 329, -154.5, Vector3.new(0, 0, 1), "-Z" },
+		-- west block (between the N and S streets), facing the west avenue; a tall one behind for the skyline
+		{ "Brownstone", -144, -30, Vector3.new(1, 0, 0), "-X" }, { "Brownstone", -144, 30, Vector3.new(1, 0, 0), "-X" },
+		{ PB .. "I", -270, 0, Vector3.new(1, 0, 0), "-Z" },
+		-- east block, facing the east avenue: the storefront with its sign, a second one behind
+		{ PB .. "H", 156.5, 0, Vector3.new(-1, 0, 0), "-Z" }, { PB .. "E", 250, 0, Vector3.new(-1, 0, 0), "-Z" },
+		-- south-west and south-east blocks: tall apartments facing the S street
+		{ PB .. "J", -152.5, 185.5, Vector3.new(0, 0, -1), "-Z" }, { PB .. "K", -223, 154.5, Vector3.new(0, 0, -1), "-Z" },
+		{ "Brownstone", -297, 144, Vector3.new(0, 0, -1), "-X" },
+		{ PB .. "I", 180.5, 168, Vector3.new(0, 0, -1), "-Z" }, { PB .. "C", 263, 161, Vector3.new(0, 0, -1), "-Z" },
+		{ "Brownstone", 321, 144, Vector3.new(0, 0, -1), "-X" },
+	}
+	for _, r in rows do
+		local src = if r[1] == "Brownstone" then kit("Brownstone") else kit(r[1])
+		local mdl = prefab(src, m, Vector3.new(r[2], CURB, r[3]), r[4], r[5], if r[1] == "Brownstone" then 1.25 else 1)
+		snowCap(m, mdl)
+	end
+
+	------------------------------------------------------------------ the park and basketball court (south block)
+	local pc = Vector3.new(0, CURB, 190)
+	slab(m, "ParkGround", -62, 124, 62, 262, CURB + 0.02, 0.4, Color3.fromRGB(222, 228, 236), Enum.Material.Snow)
+	slab(m, "BallCourt", -26, 150, 26, 230, CURB + 0.08, 0.2, Color3.fromRGB(70, 104, 150), Enum.Material.Concrete)
+	slab(m, "BallKey", -8, 150, 8, 168, CURB + 0.1, 0.05, Color3.fromRGB(180, 64, 52), Enum.Material.SmoothPlastic, false)
+	slab(m, "BallKey", -8, 212, 8, 230, CURB + 0.1, 0.05, Color3.fromRGB(180, 64, 52), Enum.Material.SmoothPlastic, false)
+	slab(m, "HalfLine", -26, 189.8, 26, 190.2, CURB + 0.11, 0.05, WHITE, Enum.Material.SmoothPlastic, false)
+	for _, z0 in { 150, 229.6 } do
+		slab(m, "BaseLine", -26, z0, 26, z0 + 0.4, CURB + 0.11, 0.05, WHITE, Enum.Material.SmoothPlastic, false)
+	end
+	for _, x0 in { -26, 25.6 } do
+		slab(m, "SideLine", x0, 150, x0 + 0.4, 230, CURB + 0.11, 0.05, WHITE, Enum.Material.SmoothPlastic, false)
+	end
+	local cc = part(m, "CentreCircle", Vector3.new(0.06, 12, 12), CFrame.new(0, CURB + 0.12, 190) * CFrame.Angles(0, 0, math.rad(90)), WHITE, Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
+	cc.Transparency = 0.2
+	ArenaWorld.asset("Hoop", m, CFrame.lookAt(Vector3.new(0, CURB, 147), Vector3.new(0, CURB, 190)), 14, true)
+	ArenaWorld.asset("Hoop", m, CFrame.lookAt(Vector3.new(0, CURB, 233), Vector3.new(0, CURB, 190)), 14, true)
+	-- the chain-link fence round the court (V3Assets Fence, the same as the plaza's)
+	fenceRun(m, Vector3.new(-30, CURB, 146), Vector3.new(30, CURB, 146))
+	fenceRun(m, Vector3.new(-30, CURB, 234), Vector3.new(30, CURB, 234))
+	fenceRun(m, Vector3.new(-30, CURB, 146), Vector3.new(-30, CURB, 182))
+	fenceRun(m, Vector3.new(-30, CURB, 198), Vector3.new(-30, CURB, 234))
+	fenceRun(m, Vector3.new(30, CURB, 146), Vector3.new(30, CURB, 234))
+	-- benches, lamps, trees and bushes round it
+	for _, z in { 160, 200, 220 } do
+		ArenaWorld.asset("Bench", m, CFrame.lookAt(Vector3.new(-40, CURB, z), Vector3.new(-30, CURB, z)), 8)
+		ArenaWorld.asset("Bench", m, CFrame.lookAt(Vector3.new(40, CURB, z), Vector3.new(30, CURB, z)), 8)
+	end
+	for _, at in { Vector3.new(-50, CURB, 135), Vector3.new(50, CURB, 135), Vector3.new(-50, CURB, 250), Vector3.new(50, CURB, 250) } do
+		prefab(kit("PropsPack/StreetLightPole_01_A"), m, at, Vector3.new(0, 0, 1), "-Z", 0.7)
+	end
+	local TREES = { "ForestPack/BroadLeafTree_Var01", "ForestPack/DogwoodTree_Var01", "ForestPack/MapleLeafTreeVar01" }
+	local BUSHES = { "ForestPack/MountainLaurelBush_Var01", "ForestPack/RhododendronVar01", "ForestPack/RhododendronVar02" }
+	for i, at in { Vector3.new(-52, CURB, 160), Vector3.new(52, CURB, 175), Vector3.new(-50, CURB, 215), Vector3.new(54, CURB, 230), Vector3.new(-20, CURB, 252), Vector3.new(22, CURB, 254) } do
+		local t = prefab(kit(TREES[(i % #TREES) + 1]), m, at, Vector3.new(0, 0, 1), "-Z", 0.55)
+		if t then
+			-- winter: the leaves frosted pale
+			for _, d in t:GetDescendants() do
+				if d:IsA("BasePart") and d.Color.G > d.Color.R then
+					d.Color = d.Color:Lerp(Color3.fromRGB(226, 234, 238), 0.6)
+				end
+			end
+		end
+		prefab(kit(BUSHES[(i % #BUSHES) + 1]), m, at + Vector3.new(6, 0, 4), Vector3.new(0, 0, 1), "-Z", 0.8)
+	end
+
+	------------------------------------------------------------------ street furniture along the sidewalks
+	-- (lamps every other stop; hydrants, mailboxes, news boxes, barrels, planters, benches between)
+	furnish(m, Vector3.new(-56, 0, -66), Vector3.new(56, 0, -66), Vector3.new(0, 0, -1), 28, 1)
+	furnish(m, Vector3.new(-56, 0, 66), Vector3.new(56, 0, 66), Vector3.new(0, 0, 1), 28, 2)
+	furnish(m, Vector3.new(-66, 0, -40), Vector3.new(-66, 0, 40), Vector3.new(-1, 0, 0), 40, 3)
+	furnish(m, Vector3.new(66, 0, -40), Vector3.new(66, 0, 40), Vector3.new(1, 0, 0), 40, 4)
+	furnish(m, Vector3.new(-380, 0, -118), Vector3.new(-130, 0, -118), Vector3.new(0, 0, -1), 34, 5)
+	furnish(m, Vector3.new(130, 0, -118), Vector3.new(380, 0, -118), Vector3.new(0, 0, -1), 34, 6)
+	furnish(m, Vector3.new(-380, 0, 118), Vector3.new(-130, 0, 118), Vector3.new(0, 0, 1), 34, 7)
+	furnish(m, Vector3.new(130, 0, 118), Vector3.new(380, 0, 118), Vector3.new(0, 0, 1), 34, 8)
+	furnish(m, Vector3.new(-118, 0, -60), Vector3.new(-118, 0, 60), Vector3.new(-1, 0, 0), 30, 9)
+	furnish(m, Vector3.new(118, 0, -60), Vector3.new(118, 0, 60), Vector3.new(1, 0, 0), 30, 10)
+	furnish(m, Vector3.new(-200, 0, -204), Vector3.new(200, 0, -204), Vector3.new(0, 0, -1), 40, 11)
+	-- telephone poles and utility boxes along the S street's far side
+	for x = -360, 360, 90 do
+		if math.abs(x) > 130 then
+			prefab(kit("PropsPack/Telephone_Pole_01_A"), m, Vector3.new(x, CURB, 122), Vector3.new(0, 0, -1), "-Z", 0.8)
+			part(m, "UtilityBox", Vector3.new(2.4, 3.6, 1.6), CFrame.new(x + 6, CURB + 1.8, 122), Color3.fromRGB(96, 112, 100), Enum.Material.Metal)
+		end
+	end
+	-- the corner kiosk and a second bus stop
+	prefab(kit("PropsPack/Kiosk_01_A"), m, Vector3.new(-66, CURB, 62), Vector3.new(0, 0, 1), "-Z", 1)
+	prefab(kit("PropsPack/Bus_Stop_01_A"), m, Vector3.new(-160, CURB, 118), Vector3.new(0, 0, -1), "-Z", 1)
+	-- parked cars on the N street's parking lane (the court's own three are on the S street)
+	local cars = kit("Cars")
+	local pack = cars and (cars:FindFirstChildWhichIsA("Model") or cars)
+	if pack then
+		local list = {}
+		for _, v in pack:GetChildren() do
+			if v:IsA("BasePart") and v.Size.X < 20 then
+				table.insert(list, v)
+			end
+		end
+		for i, x in { -330, -250, -170, 170, 250, 330 } do
+			local v = list[(i % math.max(1, #list)) + 1]
+			if v then
+				local car = v:Clone()
+				car.Anchored = true
+				car.CFrame = CFrame.new(x, ROAD_Y + car.Size.Y / 2, -108)
+				car.Parent = m
+				local cm = Instance.new("Model")
+				cm.Parent = m
+				car.Parent = cm
+				snowCap(m, cm, 0.3)
+			end
+		end
+	end
+
+	------------------------------------------------------------------ the background city (two rows, fading out)
+	for ringNo, dist in { 470, 620 } do
+		for i = 0, 27 do
+			local a = i / 28 * math.pi * 2 + ringNo * 0.11
+			local at = Vector3.new(math.cos(a) * dist, ROAD_Y, math.sin(a) * dist * 0.8)
+			if at.Z > 700 then
+				continue
+			end
+			local h = rng:NextNumber(70, 150) + ringNo * 40
+			tower(m, at, rng:NextNumber(40, 80), rng:NextNumber(40, 70), h, rng)
+		end
+	end
+	-- the edge of the playable city: invisible walls beyond the last sidewalks
+	for _, w in { { Vector3.new(2, 60, 760), Vector3.new(-400, 30, 40) }, { Vector3.new(2, 60, 760), Vector3.new(400, 30, 40) }, { Vector3.new(800, 60, 2), Vector3.new(0, 30, -262) }, { Vector3.new(800, 60, 2), Vector3.new(0, 30, 340) } } do
+		local wall = part(m, "CityEdge", w[1], CFrame.new(w[2]), Color3.new(1, 1, 1))
+		wall.Transparency = 1
+		wall.CanQuery = false
+	end
+end
+
+ArenaWorld.buildCity = buildCity -- (also for a static check in Edit: builds into a model that is never parented)
+
 function ArenaWorld.build(): Points
 	moveOldWorld()
 	winterLight()
@@ -294,7 +741,9 @@ function ArenaWorld.build(): Points
 	local m = Instance.new("Model")
 	m.Name = "ArenaWorld"
 	local c = Vector3.zero
-	if place then
+	if T.CITY_V2 then
+		buildCity(m)
+	elseif place then
 		local ok, err = pcall(OutdoorMaps.build, m, place, c)
 		if not ok then
 			warn("[ArenaWorld] City did not build: " .. tostring(err))
@@ -313,7 +762,7 @@ function ArenaWorld.build(): Points
 	end
 	-- the City's cars, cones and barriers out of the court and the lesson yard (the ground pieces stay)
 	local GROUND = { Floor = true, Street = true, Sidewalk = true, Curb = true, YellowLine = true, LaneDash = true, Road_Intersection_01_A = true, WallN = true, WallS = true, WallE = true, WallW = true }
-	for _, d in m:GetChildren() do
+	for _, d in (if T.CITY_V2 then {} else m:GetChildren()) do -- (CITY V2 places nothing there: no clean-up)
 		if not GROUND[d.Name] then
 			local pos = if d:IsA("Model") then d:GetPivot().Position elseif d:IsA("BasePart") then d.Position else nil
 			if pos and ((math.abs(pos.X) < 56 and math.abs(pos.Z) < 56) or (math.abs(pos.X) < 42 and pos.Z < -118 and pos.Z > -182)) then
@@ -374,7 +823,8 @@ function ArenaWorld.build(): Points
 			local c2 = v:Clone()
 			c2.Anchored = true
 			local x = -40 + (i - 1) * 24
-			c2.CFrame = CFrame.new(centre + Vector3.new(x, c2.Size.Y / 2, H + 22)) * CFrame.Angles(0, 0, 0)
+			-- (on the S street's kerb lane; CITY V2: the lane is at z 78, below the curb)
+			c2.CFrame = if T.CITY_V2 then CFrame.new(x, ROAD_Y + c2.Size.Y / 2, 78) else CFrame.new(centre + Vector3.new(x, c2.Size.Y / 2, H + 22))
 			c2.Parent = m
 		end
 	end
@@ -391,7 +841,9 @@ function ArenaWorld.build(): Points
 		end
 	end
 	-- the lesson yard up the north street
-	local yc = Vector3.new(0, groundAt(0, -150, m), -150)
+	-- (CITY V2: the yard sits between the N street and the school street)
+	local yardZ = if T.CITY_V2 then -170 else -150
+	local yc = Vector3.new(0, groundAt(0, yardZ, m), yardZ)
 	local yard = Instance.new("Model")
 	yard.Name = "LessonYard"
 	yard.Parent = m

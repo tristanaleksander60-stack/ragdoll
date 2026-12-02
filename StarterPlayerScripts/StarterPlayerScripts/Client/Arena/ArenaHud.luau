@@ -1283,7 +1283,8 @@ local function lessonLook()
 		fs.Thickness = if on and lessonAllow == "Fists" then 6 else 3
 	end
 	pcall(function()
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, not on)
+		-- (never Roblox's own list in this mode: ArenaSocial's FIGHTERS list replaces it)
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	end)
 end
 
@@ -1559,13 +1560,7 @@ local function frame(dt: number)
 		if player.CameraMode ~= Enum.CameraMode.LockFirstPerson then
 			lessonCamera(true)
 		end
-		-- own forearms and fists (first person hides the whole body; this runs after the camera)
-		for _, name in ARM_PARTS do
-			local p = c:FindFirstChild(name)
-			if p and p:IsA("BasePart") then
-				p.LocalTransparencyModifier = 0
-			end
-		end
+		-- (own arms and fists: ArenaViewmodel draws them now, so the real forearms stay hidden: no doubled arms)
 		-- each lesson (and each new body in it) starts looking straight at COACH BONES
 		local cam = workspace.CurrentCamera
 		local coach = lessonCoach

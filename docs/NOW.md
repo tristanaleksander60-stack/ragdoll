@@ -1,3 +1,5 @@
+# RAGDOLL FIGHTS presentation overhaul (2 Dec): the city, the light, snow, first-person viewmodel, the BONE CAM phone (ARENA_PLAN "## State"). In Studio, checksums equal; NOT play-tested. Left: the owner saves the place, then tests.
+
 # RAGDOLL FIGHTS master continuation (1 Dec late): phases 2-12 built and in Studio (checksums equal, all compile), NOT play-tested (ARENA_PLAN "## State"). Left: the owner saves the place (ServerStorage.ArenaAssets), then the owner's Play test.
 
 # RAGDOLL FIGHTS patch 1 (1 Dec): first-person lesson, strict step gate, relaxed end state, small RICO bubble (ARENA_PLAN "## State"). Left: the owner's Play test of it.

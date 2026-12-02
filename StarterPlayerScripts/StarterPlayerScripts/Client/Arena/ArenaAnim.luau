@@ -68,6 +68,18 @@ ArenaAnim.KEYS = {
 	Taunt = { { t = 0, p = STANCE }, { t = 0.2, p = { RightShoulder = { 30, 0, -80 }, RightElbow = { 90, 0, 0 }, LeftShoulder = { 30, 0, 80 }, LeftElbow = { 90, 0, 0 }, Waist = { -12, 0, 0 }, Neck = { 15, 0, 0 } } }, { t = 0.45, p = { RightShoulder = { 35, 0, -85 }, RightElbow = { 95, 0, 0 }, LeftShoulder = { 35, 0, 85 }, LeftElbow = { 95, 0, 0 }, Waist = { -14, 0, 0 }, Neck = { -15, 0, 0 } } }, { t = 0.7, p = { RightShoulder = { 30, 0, -80 }, RightElbow = { 90, 0, 0 }, LeftShoulder = { 30, 0, 80 }, LeftElbow = { 90, 0, 0 }, Waist = { -12, 0, 0 }, Neck = { 15, 0, 0 } } }, { t = 1.1, p = STANCE } },
 } :: { [string]: { Key } }
 
+-- BONE CAM (2 Dec): the phone held up in front of the face (right arm forward, elbow bent up, the left hand low),
+-- drawn from the pocket in PhoneDraw (0.4 s) when the body's "PhoneOut" attribute turns on, on every screen
+local PHONE: Pose = {
+	RightShoulder = { 78, 0, -28 }, RightElbow = { 75, 0, 0 }, RightWrist = { -10, 0, 0 },
+	LeftShoulder = { 10, 0, 8 }, LeftElbow = { 20, 0, 0 }, Neck = { -6, 0, 0 },
+}
+ArenaAnim.KEYS.PhoneDraw = {
+	{ t = 0, p = { RightShoulder = { -10, 0, -8 }, RightElbow = { 30, 0, 0 } } },
+	{ t = 0.18, p = { RightShoulder = { 30, 0, -20 }, RightElbow = { 110, 0, 0 } } },
+	{ t = 0.4, p = PHONE },
+}
+
 -- FIGHTING STYLES (phase 8): each style's squared-up stance, laid over STANCE (Street = the plain STANCE)
 ArenaAnim.STYLE_STANCE = {
 	Boxer = { RightShoulder = { 70, 0, -12 }, RightElbow = { 125, 0, 0 }, LeftShoulder = { 78, 0, 12 }, LeftElbow = { 118, 0, 0 }, Neck = { -18, 0, 0 }, Waist = { 8, -14, 0 } },
@@ -243,6 +255,14 @@ local function step(dt: number)
 			r.frozen += dt
 		end
 		local pose: Pose? = nil
+		-- the phone comes out: play the draw once, then hold it (below) while it is out and the fists are down
+		local phoneOut = model:GetAttribute("PhoneOut") == true and not squared
+		if phoneOut and not (r :: any).phone then
+			r.move = "PhoneDraw"
+			r.moveAt = t
+			r.frozen = 0
+		end
+		(r :: any).phone = phoneOut
 		if r.move then
 			local keys = ArenaAnim.KEYS[r.move :: string]
 			local mt = t - r.moveAt - r.frozen
@@ -253,7 +273,9 @@ local function step(dt: number)
 			end
 		end
 		if not pose then
-			if blocking then
+			if phoneOut then
+				pose = PHONE
+			elseif blocking then
 				pose = GUARD
 			elseif r.windupUntil > t then
 				pose = WINDUP

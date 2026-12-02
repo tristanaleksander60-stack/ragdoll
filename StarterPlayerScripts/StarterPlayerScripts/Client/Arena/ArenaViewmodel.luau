@@ -1,0 +1,240 @@
+--!strict
+-- RAGDOLL FIGHTS' first-person viewmodel (owner 2 Dec: "the combat moves must be visible in first person").
+-- In first person Roblox hides your own body; this draws a local copy of your avatar's arms, hands (with the equipped
+-- gloves' colour), shirt sleeves and legs in front of the camera instead, and every frame copies each joint's
+-- Transform from your real character, which ArenaAnim and the Animator pose. So every move (punch combos, HEAVY,
+-- KICK, ELBOW, BLOCK, PARRY, DODGE, GRAB, SLAM, STOMP, DROP KICK, TAUNT, hit reactions and hit-stop) shows with
+-- exactly the timing the world body has: no second animation, nothing replayed, no server involvement. The real
+-- body stays as it is for everyone else. The copy has no head or torso to see, no collision, no shadow, and is only
+-- in the camera while the camera is in first person; the BONE CAM phone in your hand is copied in too.
+-- Rebuilt on a new body and when the hands' colour (gloves) changes.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local ArenaViewmodel = {}
+
+local player = Players.LocalPlayer
+local SHOW = {
+	LeftUpperArm = true, LeftLowerArm = true, LeftHand = true, RightUpperArm = true, RightLowerArm = true, RightHand = true,
+	LeftUpperLeg = true, LeftLowerLeg = true, LeftFoot = true, RightUpperLeg = true, RightLowerLeg = true, RightFoot = true,
+}
+-- how far behind and below the eye the copy's body sits (studs), and how much of the camera's pitch the arms follow
+local BACK = 0.45
+local PITCH_FOLLOW = 0.55
+
+local vm: Model? = nil
+local vmRoot: BasePart? = nil
+local pairs_: { { real: any, copy: Motor6D } } = {}
+local eyeY = 1.5
+local builtFor: Model? = nil
+local handColour: Color3? = nil
+local phoneCopy: Instance? = nil
+
+local function clear()
+	if vm then
+		vm:Destroy()
+	end
+	vm, vmRoot, builtFor, phoneCopy = nil, nil, nil, nil
+	table.clear(pairs_)
+end
+
+local function jointsOf(model: Model): { [string]: any }
+	local out = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") or d:IsA("AnimationConstraint") then
+			out[d.Name] = d
+		end
+	end
+	return out
+end
+
+local function build(c: Model)
+	clear()
+	local root = c:FindFirstChild("HumanoidRootPart")
+	local head = c:FindFirstChild("Head")
+	if not root or not root:IsA("BasePart") or not head or not head:IsA("BasePart") then
+		return
+	end
+	local was = c.Archivable
+	c.Archivable = true
+	local ok, copy = pcall(function()
+		return c:Clone()
+	end)
+	c.Archivable = was
+	if not ok or not copy then
+		return
+	end
+	local m = copy :: Model
+	m.Name = "ArenaViewmodel"
+	-- strip everything that is not the visible limbs, the clothing and the joints
+	for _, d in m:GetDescendants() do
+		if d:IsA("BaseScript") or d:IsA("Accessory") or d:IsA("BillboardGui") or d:IsA("ParticleEmitter") or d:IsA("Sound")
+			or d:IsA("BallSocketConstraint") or d:IsA("NoCollisionConstraint") or d:IsA("Animator") or d:IsA("AlignOrientation")
+			or d:IsA("LinearVelocity") or d:IsA("WeldConstraint") and d.Parent and d.Parent.Name == "ArenaBelt" then
+			d:Destroy()
+		end
+	end
+	local phone = m:FindFirstChild("ArenaPhone")
+	if phone then
+		phone:Destroy() -- (added per frame below, so it follows the real phone's state)
+	end
+	local belt = m:FindFirstChild("ArenaBelt")
+	if belt then
+		belt:Destroy()
+	end
+	-- physics joints become Motor6Ds (a model in the camera is not simulated; Motor6Ds still pose it)
+	for _, d in m:GetDescendants() do
+		if d:IsA("AnimationConstraint") then
+			local a0, a1 = d.Attachment0, d.Attachment1
+			if a0 and a1 and a0.Parent and a1.Parent and a0.Parent:IsA("BasePart") and a1.Parent:IsA("BasePart") then
+				local mot = Instance.new("Motor6D")
+				mot.Name = d.Name
+				mot.Part0 = a0.Parent :: BasePart
+				mot.Part1 = a1.Parent :: BasePart
+				mot.C0 = a0.CFrame
+				mot.C1 = a1.CFrame
+				mot.Parent = a1.Parent
+			end
+			d:Destroy()
+		end
+	end
+	local hum = m:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		for _, st in Enum.HumanoidStateType:GetEnumItems() do
+			if st ~= Enum.HumanoidStateType.None then
+				pcall(function()
+					(hum :: Humanoid):SetStateEnabled(st, false)
+				end)
+			end
+		end
+	end
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CastShadow = false
+			d.Massless = true
+			d.Anchored = d.Name == "HumanoidRootPart"
+			if not SHOW[d.Name] then
+				d.Transparency = 1
+				for _, x in d:GetChildren() do
+					if x:IsA("Decal") then
+						x.Transparency = 1
+					end
+				end
+			end
+		end
+	end
+	local real = jointsOf(c)
+	for name, j in jointsOf(m) do
+		if j:IsA("Motor6D") and real[name] then
+			table.insert(pairs_, { real = real[name], copy = j })
+		end
+	end
+	eyeY = (head.Position.Y + head.Size.Y * 0.15) - root.Position.Y
+	vm = m
+	vmRoot = m:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; step() checks it)
+	builtFor = c
+	local rh = c:FindFirstChild("RightHand")
+	handColour = if rh and rh:IsA("BasePart") then rh.Color else nil
+end
+
+-- Is the local camera in first person (inside or right at the head)?
+local function firstPerson(c: Model): boolean
+	local cam = workspace.CurrentCamera
+	local head = c:FindFirstChild("Head")
+	if not cam or not head or not head:IsA("BasePart") then
+		return false
+	end
+	return (cam.CFrame.Position - head.Position).Magnitude < 1.6 or player.CameraMode == Enum.CameraMode.LockFirstPerson
+end
+
+-- the BONE CAM phone: a local copy on the copy's right hand while the real one is out
+local function syncPhone(c: Model)
+	local realPhone = c:FindFirstChild("ArenaPhone")
+	local hand = vm and vm:FindFirstChild("RightHand")
+	if realPhone and hand and hand:IsA("BasePart") and not phoneCopy then
+		local was = realPhone.Archivable
+		realPhone.Archivable = true
+		local ok, p = pcall(function()
+			return realPhone:Clone()
+		end)
+		realPhone.Archivable = was
+		if ok and p then
+			for _, d in p:GetDescendants() do
+				if d:IsA("Weld") or d:IsA("WeldConstraint") or d:IsA("Motor6D") then
+					local w = d :: any
+					if w.Part0 and w.Part0.Name == "RightHand" then
+						w.Part0 = hand
+					end
+					if w.Part1 and w.Part1.Name == "RightHand" then
+						w.Part1 = hand
+					end
+				elseif d:IsA("BasePart") then
+					d.CanCollide = false
+					d.CanQuery = false
+					d.CastShadow = false
+					d.Massless = true
+					d.Anchored = false
+				end
+			end
+			p.Parent = vm
+			phoneCopy = p
+		end
+	elseif not realPhone and phoneCopy then
+		phoneCopy:Destroy()
+		phoneCopy = nil
+	end
+end
+
+local function step()
+	local c = player.Character
+	local cam = workspace.CurrentCamera
+	if not c or not cam or c:GetAttribute("Out") == true or not firstPerson(c) then
+		if vm then
+			vm.Parent = nil
+		end
+		return
+	end
+	if builtFor ~= c or not vm then
+		build(c)
+	else
+		local rh = c:FindFirstChild("RightHand")
+		if rh and rh:IsA("BasePart") and rh.Color ~= handColour then
+			build(c) -- (new gloves)
+		end
+	end
+	local m, r = vm, vmRoot
+	if not m or not r then
+		return
+	end
+	m.Parent = cam
+	-- the body under the eye: the camera's yaw, part of its pitch, a little back so the hands come into view forward
+	local look = cam.CFrame.LookVector
+	local yaw = math.atan2(-look.X, -look.Z)
+	local pitch = math.asin(math.clamp(look.Y, -1, 1))
+	local rot = CFrame.fromEulerAnglesYXZ(pitch * PITCH_FOLLOW, yaw, 0)
+	r.CFrame = CFrame.new(cam.CFrame.Position) * rot * CFrame.new(0, -eyeY, BACK)
+	-- every joint as the real body has it this frame
+	for _, p in pairs_ do
+		local real = p.real
+		if real.Parent then
+			p.copy.Transform = real.Transform
+		end
+	end
+	syncPhone(c)
+end
+
+function ArenaViewmodel.start()
+	-- after the camera has moved this frame (and after ArenaAnim's Stepped poses)
+	RunService:BindToRenderStep("ArenaViewmodel", Enum.RenderPriority.Camera.Value + 5, step)
+	player.CharacterAdded:Connect(function()
+		clear()
+	end)
+end
+
+return ArenaViewmodel

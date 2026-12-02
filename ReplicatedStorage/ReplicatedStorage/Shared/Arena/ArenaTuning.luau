@@ -282,7 +282,7 @@ T.INTENTS = table.freeze({
 	CamStart = true, CamStop = true, CamView = true, CamZoom = true,
 	Heavy = true, Grab = true, DropKick = true, Taunt = true,
 	Invite = true, Answer = true, Party = true, PartyAnswer = true, PartyLeave = true, PartyKick = true,
-	PitQueue = true, PitLeave = true, PitVote = true, Login = true, Setting = true, Who = true, Board = true,
+	PitQueue = true, PitLeave = true, PitVote = true, Login = true, Setting = true, Who = true, Board = true, Phone = true,
 })
 
 -- SLAM spectacle (V2 spec 2): the local emphasis and who sees/hears it
@@ -465,6 +465,10 @@ T.ART = {
 	Candy = 114483014669667, Stars = 73324361727517, BoneBurst = 87773681212732, Flatline = 114388273979921, Bell = 91450790228290,
 } :: { [string]: number }
 
+-- CITY V2 (owner 2 Dec: the Brooklyn neighbourhood round the plaza, ArenaWorld.buildCity; false = the old lab City)
+T.CITY_V2 = true
+-- (2 Dec: also in ServerStorage.ArenaAssets: CityKit 13168370735, School 76558120171446, RoadPack 6432233485,
+-- PropsPack 6370681139, ForestPack 6432306802; their unused animals/billboards/boulders were removed from storage)
 -- WORLD (phase 12): the owner-approved Creator Store models, kept in ServerStorage.ArenaAssets (named by key)
 T.WORLD_ASSETS = table.freeze({
 	ChainLink = 13980331095, Bench = 5708639035, Hoop = 10050968063, XmasTree = 67187806, Brownstone = 1278960416,
