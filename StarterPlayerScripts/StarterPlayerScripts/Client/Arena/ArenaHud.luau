@@ -851,6 +851,12 @@ end
 -- The FIRST FIGHT raises them by itself when you walk up to the marked fighter (ArenaGuide). (The "FIGHT!" tip on the
 -- fists button near a fighter is gone again: owner 2 Dec, "remove the FIGHT that comes up when you walk past one".)
 function ArenaHud.fistsUp()
+	-- (2 Dec, owner's screenshot: "when you come near someone while recording, the controls come up") never while
+	-- BONE CAM's phone is out or recording
+	local c = player.Character
+	if c and (c:GetAttribute("Recording") == true or c:FindFirstChild("ArenaPhone") ~= nil) then
+		return
+	end
 	if not squared then
 		toggleFists()
 	end
