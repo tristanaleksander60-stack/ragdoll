@@ -74,6 +74,8 @@ export type Fighter = {
 ArenaCombat.fighters = {} :: { [string]: Fighter }
 ArenaCombat.byModel = {} :: { [Model]: Fighter }
 ArenaCombat.points = nil :: any
+ArenaCombat.needsGreet = nil :: ((Player) -> boolean)?
+local lastSpawn: { [Player]: CFrame } = {} -- (spread spawns) never the same spot twice in a row
 ArenaCombat.send = function(_p: Player, _k: string, _a: any) end
 ArenaCombat.broadcast = function(_k: string, _a: any) end
 -- hooks for the lesson and the bots
@@ -1669,27 +1671,36 @@ local function onCharacter(player: Player, character: Model)
 	character:SetAttribute("Level", f.level)
 	if not placed then
 		local pts = ArenaCombat.points
-		if pts and pts.spawnPoints and #pts.spawnPoints > 0 then
-			-- (CITY V2: the basketball court) a free spot: none of the other fighters within 4 studs, else the
-			-- emptiest of a few random tries
-			local best, bestD = pts.spawnPoints[1], -1
-			for _ = 1, 8 do
-				local cf = pts.spawnPoints[rng:NextInteger(1, #pts.spawnPoints)]
-				local nearest = math.huge
-				for _, o in fighters do
-					if o.model ~= character and o.model.Parent then
-						nearest = math.min(nearest, (o.root.Position - cf.Position).Magnitude)
+		-- (owner 2 Dec night) SPREAD SPAWNS: a brand-new player starts by the court (THE DOC greets them there);
+		-- every other spawn and respawn takes a spot round the whole map, away from the other fighters
+		local court = ArenaCombat.needsGreet ~= nil and (ArenaCombat.needsGreet :: any)(player) == true
+		local list = if pts and pts.spreadPoints and #pts.spreadPoints > 0 and not court then pts.spreadPoints elseif pts then pts.spawnPoints else nil
+		if list and #list > 0 then
+			local last = lastSpawn[player]
+			local clear: { CFrame } = {}
+			local best, bestD = list[1], -1
+			for _, cf in list do
+				if cf ~= last then
+					local nearest = math.huge
+					for _, o in fighters do
+						if o.model ~= character and o.model.Parent then
+							nearest = math.min(nearest, (o.root.Position - cf.Position).Magnitude)
+						end
+					end
+					if nearest >= T.SPAWN_CLEAR then
+						table.insert(clear, cf)
+					end
+					if nearest > bestD then
+						best, bestD = cf, nearest
 					end
 				end
-				if nearest > bestD then
-					best, bestD = cf, nearest
-				end
-				if nearest > 4 then
-					break
-				end
 			end
+			if #clear > 0 then
+				best = clear[rng:NextInteger(1, #clear)]
+			end
+			lastSpawn[player] = best
 			character:PivotTo(best)
-			if ArenaCombat.onCourtSpawn then
+			if court and ArenaCombat.onCourtSpawn then
 				task.delay(1.5, ArenaCombat.onCourtSpawn :: any, player, f)
 			end
 		elseif pts then
@@ -1848,6 +1859,7 @@ function ArenaCombat.start(points: any)
 		task.spawn(joined, p)
 	end
 	Players.PlayerRemoving:Connect(function(player)
+		lastSpawn[player] = nil
 		local f = ArenaCombat.ofPlayer(player)
 		if f then
 			-- leaving during a fight (19.5): the last hitter within 5 s gets the KO at half cash, no streak

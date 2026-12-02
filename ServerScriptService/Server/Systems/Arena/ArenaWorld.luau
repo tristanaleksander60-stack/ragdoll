@@ -23,6 +23,7 @@ export type Points = {
 	ground: number,
 	spawn: CFrame,
 	spawnPoints: { CFrame }, -- (CITY V2) the basketball court's spawn spots; empty = `spawn` plus a random offset
+	spreadPoints: { CFrame }, -- (2 Dec night) spawn spots spread over the streets round the plaza; empty = spawnPoints
 	botSpawns: { CFrame },
 	lessonSlots: { { player: CFrame, coach: CFrame } },
 	lessonExit: CFrame,
@@ -104,8 +105,8 @@ local function winterLight()
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "ArenaColor"
 	cc.Brightness = 0.02
-	cc.Contrast = 0.06
-	cc.Saturation = 0.02
+	cc.Contrast = 0.1 -- (2 Dec night polish: a little more punch and colour on phone screens)
+	cc.Saturation = 0.08
 	cc.TintColor = Color3.fromRGB(242, 247, 255)
 	cc.Parent = Lighting
 	local bloom = Instance.new("BloomEffect")
@@ -497,7 +498,51 @@ local function street(m: Instance, a: Vector3, b: Vector3, w: number, side: numb
 		run("YellowLine", 0.3, 0.06, x, 0.03, YELLOW, Enum.Material.SmoothPlastic, false)
 	end
 	local rng = Random.new(math.floor(len + mid.X * 3 + mid.Z * 7))
+	-- (owner 2 Dec night: "make what we have prettier") ROAD DETAIL, only where players fight and look (within
+	-- DETAIL_R of the plaza; the far road melts into the haze anyway). White dashed lane lines, a granite band on the
+	-- sidewalk's curb edge, worn asphalt patches, manhole covers and gutter drains. Flat, no collision, no shadows.
+	local DETAIL_R = 230
+	local function near(along: number): boolean
+		local p = mid + dir * along
+		-- (and off the plaza's own crosswalks on the x = 0 / z = 0 lines)
+		return math.abs(p.X) < DETAIL_R and math.abs(p.Z) < DETAIL_R and math.min(math.abs(p.X), math.abs(p.Z)) > 8
+	end
+	local function flat(name: string, size: Vector3, x: number, y: number, along: number, color: Color3, mat: Enum.Material, shape: Enum.PartType?): Part
+		local p = part(m, name, size, cf * CFrame.new(x, y, -along), color, mat, false, shape)
+		p.CastShadow = false
+		return p
+	end
+	for _, sp in spans do
+		local at = sp[1] + 4
+		while at < sp[2] - 6 do
+			if near(at) then
+				for _, s in { -1, 1 } do
+					flat("LaneDash", Vector3.new(0.3, 0.06, 6), s * w / 4, 0.03, at + 3, WHITE, Enum.Material.SmoothPlastic)
+				end
+			end
+			at += 14
+		end
+		-- worn patches and the street's metal: a few per span, never on a crosswalk end
+		local n = math.floor((sp[2] - sp[1]) / 45)
+		for i = 1, n do
+			local a = sp[1] + (sp[2] - sp[1]) * (i - 0.5) / n + rng:NextNumber(-8, 8)
+			if near(a) then
+				local x = rng:NextNumber(-w / 2 + 4, w / 2 - 4)
+				local tone = rng:NextNumber(-8, 10)
+				flat("AsphaltPatch", Vector3.new(rng:NextNumber(4, 9), 0.04, rng:NextNumber(5, 12)), x, 0.02, a, Color3.fromRGB(46 + tone, 48 + tone, 54 + tone), Enum.Material.Asphalt)
+				if i % 2 == 1 then
+					-- a cylinder lies on its X axis: turned 90 degrees about Z it lies flat as a disc
+					local mh = flat("Manhole", Vector3.new(0.08, 3.2, 3.2), rng:NextNumber(-w / 4, w / 4), 0.04, a + 9, Color3.fromRGB(70, 66, 62), Enum.Material.DiamondPlate, Enum.PartType.Cylinder)
+					mh.CFrame = CFrame.new(mh.Position) * CFrame.Angles(0, 0, math.rad(90))
+				end
+				for _, s in { -1, 1 } do
+					flat("Drain", Vector3.new(1.1, 0.05, 3), s * (w / 2 - 0.55), 0.1, a - 6, Color3.fromRGB(34, 34, 38), Enum.Material.DiamondPlate)
+				end
+			end
+		end
+	end
 	for _, s in { -1, 1 } do
+		run("GraniteEdge", 1.4, 0.04, s * (w / 2 + 1.3), CURB + 0.02, Color3.fromRGB(198, 196, 190), Enum.Material.Granite, false)
 		run("EdgeLine", 0.3, 0.06, s * (w / 2 - 1.6), 0.03, WHITE, Enum.Material.SmoothPlastic, false)
 		-- the curb and the sidewalk
 		run("Curb", 0.6, CURB + DEEP, s * (w / 2 + 0.3), (CURB - DEEP) / 2, Color3.fromRGB(150, 152, 156), Enum.Material.Concrete)
@@ -605,6 +650,21 @@ local function buildCity(m: Model)
 	end
 	base:SetAttribute("Floor", true)
 	slab(m, "Plaza", -60, -60, 60, 60, ROAD_Y + CURB, CURB + DEEP, Color3.fromRGB(168, 170, 176), Enum.Material.Pavement)
+	-- (2 Dec night polish) the plaza's frame round the court: warm granite slabs with dark joints every 10 studs and a
+	-- dark stone kerb on the outer edge, so the fighting square reads as a designed city plaza, not a grey plate
+	do
+		local top = ROAD_Y + CURB
+		for _, s in { -1, 1 } do
+			slab(m, "PlazaFrame", -60, s * 50, 60, s * 60, top + 0.03, 0.06, Color3.fromRGB(190, 182, 168), Enum.Material.Granite, false).CastShadow = false
+			slab(m, "PlazaFrame", s * 50, -50, s * 60, 50, top + 0.03, 0.06, Color3.fromRGB(190, 182, 168), Enum.Material.Granite, false).CastShadow = false
+			slab(m, "PlazaKerb", -60, s * 59, 60, s * 60, top + 0.05, 0.1, Color3.fromRGB(92, 92, 98), Enum.Material.Slate, false).CastShadow = false
+			slab(m, "PlazaKerb", s * 59, -59, s * 60, 59, top + 0.05, 0.1, Color3.fromRGB(92, 92, 98), Enum.Material.Slate, false).CastShadow = false
+			for k = -50, 50, 10 do
+				slab(m, "PlazaJoint", k - 0.1, s * 50, k + 0.1, s * 59, top + 0.04, 0.02, Color3.fromRGB(120, 116, 110), Enum.Material.SmoothPlastic, false).CastShadow = false
+				slab(m, "PlazaJoint", s * 50, k - 0.1, s * 59, k + 0.1, top + 0.04, 0.02, Color3.fromRGB(120, 116, 110), Enum.Material.SmoothPlastic, false).CastShadow = false
+			end
+		end
+	end
 	-- streets: N and S streets across the map, W and E avenues, the school street
 	-- (the E-W streets keep their sidewalks through the corners; the avenues' stop at the E-W sidewalks' outer edge)
 	local function xs(z: number): { Vector3 }
@@ -923,6 +983,11 @@ function ArenaWorld.build(): Points
 		part(court, "Paint" .. i, Vector3.new(14, 0.22, 14), CFrame.new(centre + Vector3.new(cfg[1], 0.12, cfg[2])), Color3.fromHex(cfg[3]), Enum.Material.SmoothPlastic, false).Transparency = 0.25
 	end
 	ring(court, centre + Vector3.new(0, 0.2, 0))
+	-- (2 Dec night polish) a crisp white boundary line 2 studs in from the court's edge, and a faint centre cross
+	for _, s in { -1, 1 } do
+		part(court, "CourtLine", Vector3.new(96, 0.04, 0.5), CFrame.new(centre + Vector3.new(0, 0.22, s * 48)), WHITE, Enum.Material.SmoothPlastic, false).CastShadow = false
+		part(court, "CourtLine", Vector3.new(0.5, 0.04, 96), CFrame.new(centre + Vector3.new(s * 48, 0.22, 0)), WHITE, Enum.Material.SmoothPlastic, false).CastShadow = false
+	end
 	local H = 50
 	local GAP = 14
 	for _, side in { { Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1) }, { Vector3.new(1, 0, 0), Vector3.new(0, 0, 1) }, { Vector3.new(0, 0, -1), Vector3.new(1, 0, 0) }, { Vector3.new(0, 0, 1), Vector3.new(1, 0, 0) } } do
@@ -1013,6 +1078,54 @@ function ArenaWorld.build(): Points
 			end
 		end
 	end
+	-- (owner 2 Dec night) SPREAD SPAWNS: a grid of candidate spots on the four streets and the plaza's sidewalks; a spot
+	-- is kept only on paving (never snow), on low ground (never a car roof or a pile) and with 5 studs of clear air
+	-- above it. Each faces the plaza. ArenaCombat picks one far from the other fighters.
+	local spreadPoints: { CFrame } = {}
+	if T.CITY_V2 then
+		local cand: { Vector2 } = {}
+		for x = -150, 150, 25 do
+			for _, z in { -104, -80, 80, 104, -66, 66 } do
+				table.insert(cand, Vector2.new(x, z))
+			end
+		end
+		for z = -150, 150, 25 do
+			for _, x in { -104, -80, 80, 104, -66, 66 } do
+				table.insert(cand, Vector2.new(x, z))
+			end
+		end
+		local down = RaycastParams.new()
+		down.FilterType = Enum.RaycastFilterType.Include
+		down.FilterDescendantsInstances = { m }
+		local air = OverlapParams.new()
+		air.FilterType = Enum.RaycastFilterType.Include
+		air.FilterDescendantsInstances = { m }
+		local seen: { [string]: boolean } = {}
+		for _, c in cand do
+			local key = c.X .. "," .. c.Y
+			if not seen[key] and (math.abs(c.X) > 61 or math.abs(c.Y) > 61) then
+				seen[key] = true
+				local hit = workspace:Raycast(Vector3.new(c.X, 80, c.Y), Vector3.new(0, -200, 0), down)
+				if hit and hit.Material ~= Enum.Material.Snow and hit.Position.Y <= CURB + 0.6 and hit.Position.Y > -2 then
+					local g = hit.Position.Y
+					local busy = false
+					for _, p in workspace:GetPartBoundsInBox(CFrame.new(c.X, g + 3, c.Y), Vector3.new(4, 5, 4), air) do
+						if p.CanCollide and p.Transparency < 1 then
+							busy = true
+							break
+						end
+					end
+					if not busy then
+						local at = Vector3.new(c.X, g + 3, c.Y)
+						table.insert(spreadPoints, CFrame.lookAt(at, Vector3.new(centre.X, g + 3, centre.Z)))
+					end
+				end
+			end
+			if #spreadPoints % 20 == 0 then
+				task.wait()
+			end
+		end
+	end
 	local sp = Instance.new("SpawnLocation")
 	sp.Name = "ArenaSpawn"
 	sp.Anchored = true
@@ -1043,6 +1156,7 @@ function ArenaWorld.build(): Points
 		ground = g,
 		spawn = CFrame.lookAt(spawnAt, if T.CITY_V2 then Vector3.new(spawnAt.X, spawnAt.Y, courtC.Z) else Vector3.new(centre.X, spawnAt.Y, centre.Z)),
 		spawnPoints = spawnPoints,
+		spreadPoints = spreadPoints,
 		botSpawns = bots,
 		lessonSlots = slots,
 		lessonExit = CFrame.lookAt(exit.Position + Vector3.new(0, 0, 150 - 40), centre + Vector3.new(0, 3, 0)),

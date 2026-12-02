@@ -238,6 +238,36 @@ local function onHit(d: { [string]: any })
 	local move = tostring(d.m)
 	local heavy = (HEAVY :: any)[move] or 0
 	local pos = typeof(d.p) == "Vector3" and d.p or (rootOf(vic) and (rootOf(vic) :: BasePart).Position) or Vector3.zero
+	-- (owner 2 Dec night: "you must see that you hit where you aim") your own landed hit: the spark, ring and dust go
+	-- where your view's centre meets the victim's body (head, chest, belly), not the middle of their root; if your
+	-- view misses the body, the body point nearest your aim line
+	if att == me and vic and vic:IsA("Model") then
+		local cam = workspace.CurrentCamera
+		if cam then
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Include
+			params.FilterDescendantsInstances = { vic }
+			local o, look = cam.CFrame.Position, cam.CFrame.LookVector
+			local hit = workspace:Raycast(o, look * 14, params)
+			if hit then
+				pos = hit.Position
+			else
+				local best, bestD = nil :: Vector3?, math.huge
+				for _, bp in vic:GetChildren() do
+					if bp:IsA("BasePart") and bp.Transparency < 1 then
+						local t = math.clamp((bp.Position - o):Dot(look), 0, 14)
+						local dd = ((o + look * t) - bp.Position).Magnitude
+						if dd < bestD then
+							best, bestD = bp.Position, dd
+						end
+					end
+				end
+				if best and bestD < 3 then
+					pos = best
+				end
+			end
+		end
+	end
 	local dir = if typeof(d.d) == "Vector3" then d.d else Vector3.new(0, 0, -1)
 	local vroot = rootOf(vic)
 	if d.parry then
@@ -258,11 +288,19 @@ local function onHit(d: { [string]: any })
 	-- (2 Dec sound pass, the game's own sounds only) each strike its own pitch (jab bright, cross, hook and kick
 	-- lower, heavies deepest), a low body thud under every clean heavy, a dull muffled knock on a block
 	local pitch = (PITCH :: any)[move] or 1
-	ArenaFx.sound(if heavy >= 1 then "heavy" else "punch", vroot, if d.b then 0.35 elseif heavy > 1 then 0.95 else 0.7, if d.b then 1.3 * pitch elseif heavy > 1 then 0.75 * pitch else pitch)
+	-- (owner 2 Dec night: "hits sound like shots") your own hits and hits on you play 2D (close and crisp, no
+	-- 3D echo), everyone else's at the victim; the crack is shaped down (ArenaTuning.SOUND_SHAPE) and a licensed body
+	-- thud sits under every clean hit, so a punch reads as a fist into a body
+	local near = att == me or vic == me
+	local at: Instance? = if near then nil else vroot
+	ArenaFx.sound(if heavy >= 1 then "heavy" else "punch", at, if d.b then 0.3 elseif heavy > 1 then 0.8 else 0.55, if d.b then 1.2 * pitch elseif heavy > 1 then 0.75 * pitch else 0.92 * pitch)
+	if not d.b and (T :: any).HIT_BODY_LAYER then
+		ArenaFx.sound("body", at, if heavy >= 1 then 0.8 else 0.6, if heavy >= 1 then 0.85 else 1)
+	end
 	if not d.b and heavy >= 1 then
-		ArenaFx.sound("slam", vroot, if heavy > 1 then 0.45 else 0.3, 1.35)
+		ArenaFx.sound("slam", at, if heavy > 1 then 0.45 else 0.3, 1.35)
 	elseif d.b then
-		ArenaFx.sound("punch", vroot, 0.22, 0.7)
+		ArenaFx.sound("punch", at, 0.22, 0.7)
 	end
 	ArenaFx.spark(pos, heavy >= 1, if d.b then T.CYAN else nil)
 	if heavy > 1 and not d.b then

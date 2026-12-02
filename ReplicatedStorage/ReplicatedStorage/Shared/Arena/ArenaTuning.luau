@@ -58,20 +58,20 @@ T.AUTO_FACE = 12 -- studs
 -- target: `track` = how fast it closes the gap (per s), `trackMax` = the most it turns (rad/s, so your own thumb always
 -- wins), `deadzone` = degrees left alone (no jitter on a centred target), x`boost` for `boostTime` s after a press;
 -- `pvpSticky` = s the last real player you traded with stays first.
+-- (owner 2 Dec night: "too much, only when close") the reach is now just past a punch/kick's own range, the arc and
+-- turn are narrow, and the first-person drift is a light nudge, so it only helps a fighter right in front of you.
 T.AIM = table.freeze({
-	-- (2 Dec, owner: "even stronger") about 1.5x on every device
-	range = table.freeze({ pc = 12, pad = 15, phone = 18 }),
-	arc = table.freeze({ pc = 60, pad = 85, phone = 110 }),
-	turn = table.freeze({ pc = 45, pad = 70, phone = 130 }),
-	smooth = 0.06,
-	sticky = 4.5,
-	-- (2 Dec, owner: first person + fists up = always assisted, punching or not) a firm, steady pull
-	track = table.freeze({ pc = 8, pad = 12, phone = 18 }),
-	trackMax = table.freeze({ pc = 6, pad = 8, phone = 12 }),
-	deadzone = 1,
-	boost = 2.8,
-	boostTime = 0.4,
-	pvpSticky = 8,
+	range = table.freeze({ pc = 6.5, pad = 7, phone = 7.5 }),
+	arc = table.freeze({ pc = 25, pad = 32, phone = 40 }),
+	turn = table.freeze({ pc = 15, pad = 22, phone = 30 }),
+	smooth = 0.08,
+	sticky = 2,
+	track = table.freeze({ pc = 1.5, pad = 2.5, phone = 3.5 }),
+	trackMax = table.freeze({ pc = 1, pad = 1.6, phone = 2.2 }),
+	deadzone = 3,
+	boost = 1.6,
+	boostTime = 0.2,
+	pvpSticky = 3,
 })
 T.INTENT_RATE = 15 -- per second
 T.INPUT_BUFFER = 0.15 -- s (client)
@@ -140,6 +140,11 @@ T.SLAM_IFRAMES = 0.8
 T.FINISH_BOUNCE = 20
 T.FINISH_RESPAWN = 1.5
 T.SPAWN_SHIELD = 3
+-- SPREAD SPAWNS (owner 2 Dec night: "not everyone in one clump"): spawns and respawns use spots on the streets and
+-- sidewalks all round the plaza; a spot with no fighter within SPAWN_CLEAR studs wins (random among those), else the
+-- emptiest; never the same spot twice in a row for one player. A brand-new player's first spawn stays by the court
+-- (THE DOC's greeting).
+T.SPAWN_CLEAR = 30
 T.BOT_RESPAWN = 10
 
 -- Cash, XP, level (spec 5.3)
@@ -380,17 +385,41 @@ T.GROUP_ID = 0 -- the owner sends it; 0 hides the group card
 
 -- Sounds (art/arena/assets.md; 0 = silent)
 T.SOUNDS = table.freeze({
-	punch = { 110024396934410, 132504023010884, 83401611475510 },
-	heavy = { 137499859855978 },
+	-- (owner 2 Dec night: "hits sound like shots"; community uploads OK if better) real fist-into-body thuds from the
+	-- Creator Store, picked 2 Dec 2026: Hollywoodedge Punch_Body_Hit_2_Thud 136898766169823, "victim impact punch hit"
+	-- 96359585058783, "Punch Hit 2" 75771399170221, "doc_CC_Punch_Torso_Soft1_2" 100836459621915; heavy: "heavy Punch"
+	-- 127429272097426, "sfx_hit_body_lrg04" 119562056043000. (old: 110024396934410, 132504023010884, 83401611475510 /
+	-- 137499859855978)
+	punch = { 136898766169823, 96359585058783, 75771399170221, 100836459621915 },
+	heavy = { 127429272097426, 119562056043000 },
 	slam = { 9119060148 },
-	whoosh = { 137081214744553 },
+	-- punch swings, 3 takes ("Punch Swing 2/3/4", Creator Store); old: 137081214744553
+	whoosh = { 106465952871873, 93854325647161, 70999983727267 },
 	crack = { 91341802902079 },
 	bell = { 6810760581 },
 	crowd = { 7755719721, 9114015257 },
 	parry = { 74202692221570 },
 	cash = { 6787582810 },
 	click = { 113397864512278, 6042053626 },
+	-- a low body layer under every clean hit ("sfx_hit_body_lrg01/02", Creator Store); HIT_BODY_LAYER = false drops it
+	body = { 95388408952667, 113561307768083 },
 })
+-- HIT SOUND SHAPE (owner 2 Dec night): a punch must thud, not crack like a gun. Each kind listed here is played
+-- through an EqualizerEffect (dB: low/mid/high) and faded out after `cut` s so no long bright tail rings on. Your own
+-- hits and hits on you play 2D (crisp, close); everyone else's are 3D with a short melee roll-off (min/max studs).
+T.HIT_BODY_LAYER = true
+T.SOUND_SHAPE = table.freeze({
+	punch = table.freeze({ low = 3, mid = 0, high = -5, cut = 0.35 }),
+	heavy = table.freeze({ low = 4, mid = 0, high = -4, cut = 0.5 }),
+	body = table.freeze({ low = 2, mid = 0, high = -6, cut = 0.4 }),
+	slam = table.freeze({ low = 4, mid = 0, high = -6, cut = 0.7 }),
+	whoosh = table.freeze({ low = 0, mid = 0, high = -4, cut = 0.35 }),
+})
+T.SOUND_ROLLOFF = table.freeze({ min = 8, max = 100 })
+-- FIRST-PERSON STRIKE CAMERA (owner 2 Dec night, SQUARE UP-level intensity "without too much"): scales the per-move
+-- view throw in ArenaViewmodel.MOVE_CAM (wind-up, lean, push forward, short zoom) and the recoil on a landed hit.
+-- 0 = off; the player's own SHAKE setting scales it too.
+T.FP_SWING_CAM = 1
 
 -- Animations: Roblox's own R15 walk/idle/run (allowed in any experience) for the bots.
 T.ANIM_IDLE = "rbxassetid://507766388"

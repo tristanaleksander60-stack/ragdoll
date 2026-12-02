@@ -124,6 +124,10 @@ local function wire()
 			end)
 		end
 	end
+	ArenaCombat.needsGreet = function(player: Player): boolean
+		local r = ArenaData.get(player)
+		return r ~= nil and not r.greeted
+	end
 	ArenaCombat.placeSpawn = ArenaLesson.placeSpawn
 end
 

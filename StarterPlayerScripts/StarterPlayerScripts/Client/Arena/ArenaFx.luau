@@ -40,9 +40,26 @@ function ArenaFx.sound(kind: string, at: Instance?, volume: number?, pitch: numb
 	end
 	local s = Instance.new("Sound")
 	s.SoundId = "rbxassetid://" .. id
-	s.Volume = (volume or 0.6) * ArenaFx.settings.master * ArenaFx.settings.sfx
+	local vol = (volume or 0.6) * ArenaFx.settings.master * ArenaFx.settings.sfx
+	s.Volume = vol
 	s.PlaybackSpeed = (pitch or 1) * rng:NextNumber(0.95, 1.05)
-	s.RollOffMaxDistance = 140
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMinDistance = (T :: any).SOUND_ROLLOFF.min
+	s.RollOffMaxDistance = (T :: any).SOUND_ROLLOFF.max
+	-- HIT SOUND SHAPE (ArenaTuning.SOUND_SHAPE): less bright crack, more body, the tail cut short with a fade
+	local shape = ((T :: any).SOUND_SHAPE :: any)[kind]
+	if shape then
+		local eq = Instance.new("EqualizerSoundEffect")
+		eq.LowGain = shape.low
+		eq.MidGain = shape.mid
+		eq.HighGain = shape.high
+		eq.Parent = s
+		task.delay(shape.cut, function()
+			if s.Parent then
+				TweenService:Create(s, TweenInfo.new(0.08), { Volume = 0 }):Play()
+			end
+		end)
+	end
 	s.Parent = if at then at else SoundService
 	s:Play()
 	Debris:AddItem(s, 4)

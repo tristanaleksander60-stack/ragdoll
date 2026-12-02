@@ -21,6 +21,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local T = require(Shared:WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaAnim = require(script.Parent:WaitForChild("ArenaAnim"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
+local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
 
 local ArenaHud = {}
 
@@ -637,6 +638,7 @@ local function doAttack(kind: string)
 		end
 	end
 	ArenaAnim.play(c, move)
+	ArenaViewmodel.swing(move, m.startup) -- (2 Dec night) the first-person view throws itself with the strike
 	local big = kind == "Kick" or kind == "Slam" or kind == "Heavy" or kind == "DropKick" or kind == "Grab"
 	if kind ~= "Taunt" then
 		ArenaFx.sound("whoosh", root, 0.35, if big then 0.8 else 1.1)

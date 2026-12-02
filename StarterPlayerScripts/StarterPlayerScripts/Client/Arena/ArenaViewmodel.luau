@@ -12,6 +12,9 @@
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
+local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 
 local ArenaViewmodel = {}
 
@@ -247,6 +250,16 @@ end
 
 -- A confirmed hit (ArenaClient's onHit, from the server's "Hit"): `dir` is the hit's travel in the world. Your own
 -- hit: the view gives a little back and up off the target; a hit on you: the view is knocked along the blow.
+-- (owner 2 Dec night, "intense like SQUARE UP, without too much") two more springs on the same feel as the impact
+-- spring: `push` = studs the eye moves forward along the look (you throw your weight into the punch), `fov` = degrees
+-- the field of view narrows (a short zoom into the strike) or pops wide (a landed hit). Both are applied as the
+-- change since last frame, so they never fight other code that sets the camera.
+local push, pushV, pushShown = 0, 0, 0
+local fov, fovV, fovShown = 0, 0, 0
+local function scale(): number
+	return ((T :: any).FP_SWING_CAM or 1) * ArenaFx.settings.shake
+end
+
 function ArenaViewmodel.impact(dir: Vector3, heavy: number, mine: boolean)
 	local cam = workspace.CurrentCamera
 	if not cam then
@@ -254,11 +267,58 @@ function ArenaViewmodel.impact(dir: Vector3, heavy: number, mine: boolean)
 	end
 	local l = cam.CFrame:VectorToObjectSpace(dir)
 	local amt = (if mine then 1.4 else 3) * (0.6 + 0.6 * math.clamp(heavy, 0, 1.5))
+	local s = scale()
 	if mine then
 		kickV += Vector3.new(amt * 28, -l.X * amt * 10, 0)
+		-- the fist stops in the body: the eye snaps back a touch and the view pops wide for a beat
+		pushV += -amt * 6 * s
+		fovV += amt * 60 * s
 	else
 		kickV += Vector3.new(l.Z * amt * 30, 0, -l.X * amt * 34)
+		pushV += -amt * 9 * s
+		fovV += amt * 40 * s
 	end
+end
+
+-- Per-move camera motion while YOU throw a strike in first person (degrees; push in studs). yaw + = to the left,
+-- roll + = counter-clockwise. A jab (left hand) leans a little left, a cross (right) right, a hook sweeps, a kick
+-- dips the view, an elbow rolls hard, a slam drives down, a drop kick dives. `wind` = a small pull-back first (s).
+local MOVE_CAM: { [string]: { yaw: number, pitch: number, roll: number, push: number, fov: number, wind: number } } = {
+	Punch1 = { yaw = 2, pitch = -0.6, roll = 2.5, push = 0.35, fov = -2.5, wind = 0 },
+	Punch2 = { yaw = -2.5, pitch = -0.6, roll = -3.5, push = 0.45, fov = -3, wind = 0 },
+	Punch3 = { yaw = -6, pitch = -1, roll = -7, push = 0.5, fov = -3.5, wind = 0.05 },
+	Elbow = { yaw = -4, pitch = -2, roll = -9, push = 0.3, fov = -3, wind = 0 },
+	Kick = { yaw = 0, pitch = -5, roll = 2, push = 0.4, fov = -3.5, wind = 0.06 },
+	Heavy = { yaw = -3.5, pitch = -2.5, roll = -5, push = 0.8, fov = -5, wind = 0.12 },
+	DropKick = { yaw = 0, pitch = -7, roll = 0, push = 1.2, fov = -7, wind = 0.08 },
+	Grab = { yaw = 0, pitch = -3, roll = 0, push = 0.6, fov = -3.5, wind = 0 },
+	Slam = { yaw = 0, pitch = -9, roll = 3, push = 0.4, fov = -4, wind = 0.1 },
+	Stomp = { yaw = 0, pitch = -11, roll = 0, push = 0.2, fov = -2.5, wind = 0 },
+}
+-- The spring is near critically damped (k 220, d 24): a kick of v deg/s peaks at about v / 40 deg.
+local PEAK = 40
+
+-- Your own strike starts (ArenaHud, the same frame as ArenaAnim.play): a small wind-up, then the throw timed to land
+-- with the move's active frames. First person only; nothing on screen in third person changes.
+function ArenaViewmodel.swing(move: string, startup: number)
+	local c = player.Character
+	local p = MOVE_CAM[move]
+	if not p or not c or not firstPerson(c) then
+		return
+	end
+	local s = scale()
+	if s <= 0 then
+		return
+	end
+	local function throw(k: number)
+		kickV += Vector3.new(p.pitch, p.yaw, p.roll) * PEAK * k * s
+		pushV += p.push * PEAK * 0.55 * k * s
+		fovV += p.fov * PEAK * k * s
+	end
+	if p.wind > 0 then
+		throw(-0.3) -- (the pull-back)
+	end
+	task.delay(math.max(p.wind, startup * 0.6), throw, 1)
 end
 
 local function step()
@@ -278,6 +338,24 @@ local function step()
 		cam.CFrame *= CFrame.Angles(math.rad(d.X), math.rad(d.Y), math.rad(kick.Z))
 	elseif kickShown.Magnitude > 0 then
 		kickShown = Vector3.zero
+	end
+	-- the throw/recoil springs: the eye along the look, and the field of view
+	if cam and (math.abs(push) > 0.002 or math.abs(pushV) > 0.002 or math.abs(fov) > 0.01 or math.abs(fovV) > 0.01) then
+		pushV += (-push * 220 - pushV * 24) * dt
+		push += pushV * dt
+		fovV += (-fov * 220 - fovV * 24) * dt
+		fov += fovV * dt
+		local dp = math.clamp(push, -0.8, 1.4) - pushShown
+		pushShown += dp
+		cam.CFrame += cam.CFrame.LookVector * math.clamp(push, -0.8, 1.4)
+		local df = math.clamp(fov, -9, 6) - fovShown
+		fovShown += df
+		cam.FieldOfView = math.clamp(cam.FieldOfView + df, 40, 110)
+	elseif fovShown ~= 0 or pushShown ~= 0 then
+		if cam then
+			cam.FieldOfView = math.clamp(cam.FieldOfView - fovShown, 40, 110)
+		end
+		push, pushV, pushShown, fov, fovV, fovShown = 0, 0, 0, 0, 0, 0
 	end
 	if not c or not cam or c:GetAttribute("Out") == true or not firstPerson(c) then
 		if vpGui then
