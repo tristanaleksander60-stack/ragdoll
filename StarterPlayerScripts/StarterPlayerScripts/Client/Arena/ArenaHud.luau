@@ -71,6 +71,7 @@ local blocking = false
 local blockPressedAt = 0
 local running = false
 local firstPerson = false
+local phoneUp = false -- (BONE CAM's phone is out: the cash and the next goal stay hidden, ArenaHud.phoneMode)
 -- (2 Dec, STYLE SPECIALS) the HEAVY button and key list say your style's special
 local heavyBtn: TextButton? = nil
 local specialName = "HAYMAKER"
@@ -1919,6 +1920,7 @@ end
 -- and stamina bars (and the rank) stay. Each element gets back exactly the visibility it had.
 local phoneHidden: { [GuiObject]: boolean } = {}
 function ArenaHud.phoneMode(on: boolean)
+	phoneUp = on
 	local list: { GuiObject? } = { cashLabel, goalChip, fistsBtn, viewChip, runBtn, menu, fightPad, toastList, hints, controlsPanel, gear }
 	local social = gui and gui:FindFirstChild("Fighters")
 	if social and social:IsA("GuiObject") then
@@ -2012,7 +2014,8 @@ paintChip = function()
 	end
 	-- (2 Dec, owner: "only the tutorial text in the tutorial, not the next goal") hidden for the whole lesson
 	-- (2 Dec, owner: "the next goal only shows when your fists are not up")
-	chip.Visible = text ~= nil and not inLesson and not squared
+	-- (2 Dec, owner: "your cash and next goal must hide too when the phone is out")
+	chip.Visible = text ~= nil and not inLesson and not squared and not phoneUp
 	if text then
 		if label.Text ~= text then
 			label.Text = text
@@ -2115,7 +2118,7 @@ local function lessonLook()
 	hints.Visible = not on and not TOUCH and not UserInputService.KeyboardEnabled
 	renderControls()
 	viewChip.Visible = not on
-	cashLabel.Visible = not on
+	cashLabel.Visible = not on and not phoneUp
 	rankPill.Visible = not on
 	toastList.Visible = not on
 	-- the FISTS button is the phone's step-1 input; otherwise hidden in the lesson
