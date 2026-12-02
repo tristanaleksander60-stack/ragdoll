@@ -644,27 +644,27 @@ T.VIP_PASS = 2075632736 -- the existing VIP game pass (Shared/Shop)
 -- until the owner makes it on the Creator Hub and sends the id: a card with id 0 shows SOON and cannot be bought.
 -- CASH PACKS (developer products, any number of times; the cash is never multiplied by VIP or 2x CASH)
 T.CASH_PACKS = table.freeze({
-	{ key = "Cash1", id = 0, robux = 39, cash = 1500, tag = nil },
-	{ key = "Cash2", id = 0, robux = 99, cash = 5000, tag = "POPULAR" },
-	{ key = "Cash3", id = 0, robux = 249, cash = 15000, tag = "BEST VALUE" },
-	{ key = "Cash4", id = 0, robux = 599, cash = 40000, tag = "+33% CASH" },
+	{ key = "Cash1", id = 3738717037, robux = 39, cash = 1500, tag = nil },
+	{ key = "Cash2", id = 3738717491, robux = 99, cash = 5000, tag = "POPULAR" },
+	{ key = "Cash3", id = 3738717593, robux = 249, cash = 15000, tag = "BEST VALUE" },
+	{ key = "Cash4", id = 3738717661, robux = 599, cash = 40000, tag = "+33% CASH" },
 })
 -- STARTER PACK (a developer product, offered once: the card goes once it is bought): cash, the Boxer style and the
 -- Red gloves, about 4x the value of the 39 pack
-T.STARTER = table.freeze({ key = "Starter", id = 0, robux = 49, cash = 1500, style = "Boxer", glove = "Red" })
+T.STARTER = table.freeze({ key = "Starter", id = 3738716895, robux = 49, cash = 1500, style = "Boxer", glove = "Red" })
 -- GAME PASSES (VIP is the existing T.VIP_PASS)
 T.PASSES = table.freeze({
-	{ key = "DoubleCash", id = 0, robux = 199, name = "2x CASH", line = "Double cash from every fight, for good (x3 with VIP)", icon = "\u{1F4B0}" },
-	{ key = "Diamond", id = 0, robux = 149, name = "DIAMOND GLOVES", line = "Robux-only gloves that sparkle", icon = "\u{1F48E}", glove = "Diamond" },
-	{ key = "ExtraTrait", id = 0, robux = 99, name = "+1 TRAIT SLOT", line = "3 traits on at once instead of 2", icon = "\u{2728}" },
+	{ key = "DoubleCash", id = 2104817810, robux = 199, name = "2x CASH", line = "Double cash from every fight, for good (x3 with VIP)", icon = "\u{1F4B0}" },
+	{ key = "Diamond", id = 2108938458, robux = 149, name = "DIAMOND GLOVES", line = "Robux-only gloves that sparkle", icon = "\u{1F48E}", glove = "Diamond" },
+	{ key = "ExtraTrait", id = 2107205734, robux = 99, name = "+1 TRAIT SLOT", line = "3 traits on at once instead of 2", icon = "\u{2728}" },
 })
 T.DOUBLE_CASH = 2
 -- ONE LIFE ITEMS (2 Dec, owner's reference shop: "we grow on people using Robux"): developer products that last until
 -- your next death (a KO you wake from keeps them). STREET ONLY: THE PIT ignores them (ranked stays fair). `punch` x
 -- the punch damage, `reach` studs more for every strike.
 T.ONE_LIFE = table.freeze({
-	{ key = "Knuckles", id = 0, robux = 149, name = "BRASS KNUCKLES", line = "+60% punch. Street only.", icon = "\u{1F94A}", punch = 1.6, reach = 0 },
-	{ key = "Bat", id = 0, robux = 75, name = "THE BAT", line = "+1.5 reach, +25% punch.", icon = "\u{1F3CF}", punch = 1.25, reach = 1.5 },
+	{ key = "Knuckles", id = 3738717745, robux = 149, name = "BRASS KNUCKLES", line = "+60% punch. Street only.", icon = "\u{1F94A}", punch = 1.6, reach = 0 },
+	{ key = "Bat", id = 3738717807, robux = 75, name = "THE BAT", line = "+1.5 reach, +25% punch.", icon = "\u{1F3CF}", punch = 1.25, reach = 1.5 },
 })
 T.VIP_CASH = 1.5
 
