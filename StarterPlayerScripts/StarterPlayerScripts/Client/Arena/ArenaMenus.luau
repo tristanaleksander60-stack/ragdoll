@@ -184,13 +184,46 @@ local function card(parent: Instance, item: any, order: number)
 	end)
 end
 
-local function frame(title: string): (Frame, Frame)
+-- THE SHARED WINDOW (2 Dec UI repair). The owner's film art (fightui 17) is 9-sliced 12 px outside the window and its
+-- border reaches about 46 px in at the top, 38 at the sides and 44 at the bottom; every region sits inside that:
+--   HEADER: the title left, the X right, one cyan rule under it (never scrolls);
+--   NAV (optional, the SHOP's categories): a fixed column left of the body, scrolls on its own if it must;
+--   BODY: the only part that scrolls (a ScrollingFrame with the canvas sized to its content).
+-- No cash in the header: the HUD's own cash at the top stays the one cash on screen.
+local EDGE = if art("film") then { top = 46, side = 38, bottom = 44 } else { top = 12, side = 16, bottom = 12 }
+local HEAD_H = 44
+
+local function scroller(parent: Instance, name: string): ScrollingFrame
+	local sf = Instance.new("ScrollingFrame")
+	sf.Name = name
+	sf.BackgroundTransparency = 1
+	sf.BorderSizePixel = 0
+	sf.ScrollBarThickness = 6
+	sf.ScrollBarImageColor3 = T.CYAN
+	sf.ScrollingDirection = Enum.ScrollingDirection.Y
+	sf.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
+	sf.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	sf.CanvasSize = UDim2.new()
+	sf.Parent = parent
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 4)
+	pad.PaddingBottom = UDim.new(0, 10)
+	pad.PaddingLeft = UDim.new(0, 4)
+	pad.PaddingRight = UDim.new(0, 4)
+	pad.Parent = sf
+	return sf
+end
+
+local function frame(title: string, navWidth: number?): (Frame, ScrollingFrame, ScrollingFrame?)
 	close()
+	local cam = workspace.CurrentCamera
+	local vp = if cam then cam.ViewportSize else Vector2.new(1280, 720)
+	local small = vp.Y < 560 -- (a phone on its side: the window takes nearly the whole safe screen)
 	local w = Instance.new("Frame")
 	w.Name = "ArenaWindow"
 	w.AnchorPoint = Vector2.new(0.5, 0.5)
-	w.Position = UDim2.fromScale(0.5, 0.5)
-	w.Size = UDim2.fromScale(0.7, 0.72)
+	w.Position = UDim2.fromScale(0.5, if small then 0.54 else 0.52)
+	w.Size = UDim2.fromScale(if small then 0.9 else 0.7, if small then 0.84 else 0.74)
 	w.BackgroundColor3 = T.INK
 	w.BackgroundTransparency = 0.04
 	w.ZIndex = 40
@@ -215,36 +248,70 @@ local function frame(title: string): (Frame, Frame)
 		stroke(w, T.BONE, 3)
 	end
 	local sc = Instance.new("UISizeConstraint")
-	sc.MaxSize = Vector2.new(900, 560)
+	sc.MaxSize = Vector2.new(920, 600)
+	sc.MinSize = Vector2.new(360, 240)
 	sc.Parent = w
+	-- HEADER
+	local head = Instance.new("Frame")
+	head.Name = "Header"
+	head.BackgroundTransparency = 1
+	head.Position = UDim2.fromOffset(EDGE.side, EDGE.top)
+	head.Size = UDim2.new(1, -2 * EDGE.side, 0, HEAD_H)
+	head.Parent = w
+	local t = label(head, title, UDim2.new(1, -60, 0, 34), UDim2.fromOffset(4, 5), T.BONE)
+	t.Name = "Title"
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	local x = btn(head, "X", UDim2.fromOffset(40, 40), UDim2.new(1, 0, 0, 2), Color3.fromHex("C8323A"), close)
+	x.AnchorPoint = Vector2.new(1, 0)
 	local glow = Instance.new("Frame")
-	glow.Size = UDim2.new(1, -36, 0, 2)
-	glow.Position = UDim2.fromOffset(18, 58)
+	glow.Name = "Rule"
+	glow.Size = UDim2.new(1, -2 * EDGE.side, 0, 2)
+	glow.Position = UDim2.fromOffset(EDGE.side, EDGE.top + HEAD_H + 4)
 	glow.BackgroundColor3 = T.CYAN
 	glow.BorderSizePixel = 0
 	glow.Parent = w
-	label(w, title, UDim2.new(0.5, 0, 0, 40), UDim2.fromOffset(20, 10), T.BONE).TextXAlignment = Enum.TextXAlignment.Left
-	label(w, "\u{1F4B5} $" .. tostring(profile.cash or 0), UDim2.new(0.3, 0, 0, 32), UDim2.new(0.55, 0, 0, 14), Color3.fromRGB(110, 255, 120))
-	btn(w, "X", UDim2.fromOffset(44, 44), UDim2.new(1, -54, 0, 8), Color3.fromHex("C8323A"), close)
-	local body = Instance.new("ScrollingFrame")
-	body.Size = UDim2.new(1, -150, 1, -80)
-	body.Position = UDim2.fromOffset(140, 70)
-	body.BackgroundTransparency = 1
-	body.BorderSizePixel = 0
-	body.ScrollBarThickness = 6
-	body.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	body.CanvasSize = UDim2.new()
-	body.Parent = w
+	-- BODY (and the optional NAV column)
+	local top = EDGE.top + HEAD_H + 12
+	local h = -(top + EDGE.bottom)
+	local nav: ScrollingFrame? = nil
+	local left = EDGE.side
+	if navWidth then
+		local n = scroller(w, "Nav")
+		n.Position = UDim2.fromOffset(EDGE.side, top)
+		n.Size = UDim2.new(0, navWidth, 1, h)
+		n.ScrollBarThickness = 3
+		local l = Instance.new("UIListLayout")
+		l.Padding = UDim.new(0, 8)
+		l.SortOrder = Enum.SortOrder.LayoutOrder
+		l.Parent = n
+		nav = n
+		left = EDGE.side + navWidth + 10
+	end
+	local body = scroller(w, "Body")
+	body.Position = UDim2.fromOffset(left, top)
+	body.Size = UDim2.new(1, -(left + EDGE.side), 1, h)
 	window = w
-	return w, body
+	return w, body, nav
 end
 
-local function grid(body: Instance)
+-- a card grid that fits the body's width: as many 150+ px columns as fit, the cards share the width evenly
+local function grid(body: GuiObject)
 	local g = Instance.new("UIGridLayout")
-	g.CellSize = UDim2.fromOffset(150, 190)
 	g.CellPadding = UDim2.fromOffset(12, 12)
 	g.SortOrder = Enum.SortOrder.LayoutOrder
+	g.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	g.Parent = body
+	local function fit()
+		local wd = body.AbsoluteSize.X - 20 -- (the padding and the scroll bar)
+		if wd <= 0 then
+			g.CellSize = UDim2.fromOffset(150, 190)
+			return
+		end
+		local n = math.max(1, math.floor((wd + 12) / 162))
+		g.CellSize = UDim2.fromOffset(math.min(220, math.floor((wd - 12 * (n - 1)) / n)), 190)
+	end
+	fit()
+	body:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 end
 
 -- The preview (phase 8): your own avatar in a ViewportFrame (gloves in the item's colour), the item's name, what it
@@ -260,8 +327,8 @@ function preview(item: any)
 	end
 	local p = Instance.new("Frame")
 	p.Name = "Preview"
-	p.Size = UDim2.new(0.42, 0, 1, -80)
-	p.Position = UDim2.new(0.56, 0, 0, 70)
+	p.Size = UDim2.new(0.44, -EDGE.side, 1, -(EDGE.top + HEAD_H + 12 + EDGE.bottom))
+	p.Position = UDim2.new(0.56, 0, 0, EDGE.top + HEAD_H + 12)
 	p.BackgroundColor3 = Color3.fromRGB(20, 22, 30)
 	p.ZIndex = 45
 	p.Parent = w
@@ -328,13 +395,14 @@ function preview(item: any)
 end
 
 local function shop()
-	local w, body = frame("SHOP")
+	local _, body, nav = frame("SHOP", 112)
 	openName = "SHOP"
 	for i, t in { "GLOVES", "KO FX", "STYLES", "PERKS", "PASSES" } do
-		btn(w, t, UDim2.fromOffset(116, 44), UDim2.fromOffset(14, 70 + (i - 1) * 54), if tab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
+		local b = btn(nav :: ScrollingFrame, t, UDim2.new(1, -8, 0, 40), UDim2.new(), if tab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
 			tab = t
 			shop()
 		end)
+		b.LayoutOrder = i
 	end
 	grid(body)
 	if tab == "PASSES" then
@@ -378,8 +446,6 @@ end
 local function dailyWindow()
 	local w, body = frame("DAILY")
 	openName = "DAILY"
-	body.Position = UDim2.fromOffset(20, 70)
-	body.Size = UDim2.new(1, -40, 1, -80)
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 12)
 	list.Parent = body
@@ -393,7 +459,7 @@ local function dailyWindow()
 	local left = math.max(0, (tonumber(daily.left) or 0) - (os.clock() - dailyAt))
 	local done = (tonumber(daily.left) or 0) < 0
 	label(g, "\u{1F381}", UDim2.fromOffset(80, 80), UDim2.fromOffset(14, 15))
-	label(g, if done then "ALL GIFTS OPENED TODAY" else ("GIFT " .. tostring(daily.index) .. "/" .. tostring(daily.total) .. ": " .. tostring(daily.label)), UDim2.new(0.6, 0, 0, 36), UDim2.fromOffset(104, 16), Color3.new(1, 1, 1)).TextXAlignment = Enum.TextXAlignment.Left
+	label(g, if done then "ALL GIFTS OPENED TODAY" else ("GIFT " .. tostring(daily.index) .. "/" .. tostring(daily.total) .. ": " .. tostring(daily.label)), UDim2.new(1, -290, 0, 36), UDim2.fromOffset(104, 16), Color3.new(1, 1, 1)).TextXAlignment = Enum.TextXAlignment.Left
 	if not done then
 		if left <= 0 then
 			btn(g, "CLAIM", UDim2.fromOffset(160, 48), UDim2.new(1, -176, 0.5, -24), Color3.fromRGB(60, 170, 90), function()
@@ -413,7 +479,8 @@ local function dailyWindow()
 	ls.Parent = body
 	corner(ls, 14)
 	stroke(ls, if daily.loginReady then Color3.fromRGB(110, 255, 120) else T.GOLD, 2)
-	label(ls, if daily.loginReady then ("DAILY STREAK \u{00B7} DAY " .. streak .. " READY") else ("DAILY STREAK \u{00B7} DAY " .. streak .. " CLAIMED \u{00B7} COME BACK TOMORROW"), UDim2.new(0.75, 0, 0, 28), UDim2.fromOffset(16, 8), Color3.new(1, 1, 1)).TextXAlignment = Enum.TextXAlignment.Left
+	label(ls, if daily.loginReady then ("DAILY STREAK \u{00B7} DAY " .. streak .. " READY") else ("DAILY STREAK \u{00B7} DAY " .. streak .. " CLAIMED \u{00B7} COME BACK TOMORROW"), UDim2.new(1, -160, 0, 28), UDim2.fromOffset(16, 8), Color3.new(1, 1, 1)).TextXAlignment = Enum.TextXAlignment.Left
+	-- (2 Dec: CLAIMED green with a tick, TODAY gold, LOCKED dark with grey text)
 	for d = 1, #rewards do
 		local cell = Instance.new("Frame")
 		cell.Size = UDim2.new(1 / 7, -8, 0, 70)
@@ -423,8 +490,9 @@ local function dailyWindow()
 		cell.BackgroundColor3 = if got then Color3.fromRGB(50, 110, 70) elseif now then T.GOLD else Color3.fromRGB(40, 44, 56)
 		cell.Parent = ls
 		corner(cell, 10)
-		label(cell, (if d == #rewards then "\u{1F451} " else "") .. "DAY " .. d, UDim2.new(1, -6, 0.4, 0), UDim2.fromOffset(3, 4), if now then T.INK else Color3.new(1, 1, 1))
-		label(cell, "$" .. tostring(rewards[d]), UDim2.new(1, -6, 0.4, 0), UDim2.new(0, 3, 0.5, 0), if now then T.INK else T.GOLD)
+		local locked = not got and not now
+		label(cell, (if got then "\u{2714} " elseif d == #rewards then "\u{1F451} " else "") .. "DAY " .. d, UDim2.new(1, -6, 0.4, 0), UDim2.fromOffset(3, 4), if now then T.INK elseif locked then Color3.fromRGB(150, 155, 165) else Color3.new(1, 1, 1))
+		label(cell, "$" .. tostring(rewards[d]), UDim2.new(1, -6, 0.4, 0), UDim2.new(0, 3, 0.5, 0), if now then T.INK elseif locked then Color3.fromRGB(150, 155, 165) else T.GOLD)
 	end
 	if daily.loginReady then
 		btn(ls, "CLAIM", UDim2.fromOffset(120, 32), UDim2.new(1, -132, 0, 6), Color3.fromRGB(60, 170, 90), function()
@@ -442,7 +510,7 @@ local function dailyWindow()
 		corner(ad, 14)
 		stroke(ad, T.RED, 2)
 		label(ad, "\u{1F384}", UDim2.fromOffset(60, 60), UDim2.fromOffset(12, 10))
-		label(ad, "ADVENT DOOR " .. door .. " \u{00B7} $" .. tostring(daily.adventCash or 0), UDim2.new(0.6, 0, 0, 34), UDim2.fromOffset(84, 22)).TextXAlignment = Enum.TextXAlignment.Left
+		label(ad, "ADVENT DOOR " .. door .. " \u{00B7} $" .. tostring(daily.adventCash or 0), UDim2.new(1, -250, 0, 34), UDim2.fromOffset(84, 22)).TextXAlignment = Enum.TextXAlignment.Left
 		if daily.adventDone then
 			label(ad, "OPENED", UDim2.fromOffset(140, 30), UDim2.new(1, -156, 0.5, -15), Color3.fromRGB(150, 155, 165))
 		else
@@ -459,7 +527,7 @@ local function dailyWindow()
 		c.Parent = body
 		corner(c, 14)
 		stroke(c, Color3.fromRGB(60, 170, 90), 2)
-		label(c, "JOIN THE GROUP \u{00B7} FREE CANDY GLOVES + $500", UDim2.new(0.65, 0, 0, 34), UDim2.fromOffset(16, 28)).TextXAlignment = Enum.TextXAlignment.Left
+		label(c, "JOIN THE GROUP \u{00B7} FREE CANDY GLOVES + $500", UDim2.new(1, -190, 0, 34), UDim2.fromOffset(16, 28)).TextXAlignment = Enum.TextXAlignment.Left
 		btn(c, "JOIN", UDim2.fromOffset(140, 46), UDim2.new(1, -156, 0.5, -23), Color3.fromRGB(60, 170, 90), function()
 			pcall(function()
 				game:GetService("GroupService"):PromptJoinAsync(T.GROUP_ID)
@@ -475,7 +543,7 @@ local function dailyWindow()
 	corner(k, 14)
 	stroke(k, T.CYAN, 2)
 	local box = Instance.new("TextBox")
-	box.Size = UDim2.new(0.6, 0, 0, 46)
+	box.Size = UDim2.new(1, -190, 0, 46)
 	box.Position = UDim2.fromOffset(16, 17)
 	box.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
 	box.TextColor3 = Color3.new(1, 1, 1)
@@ -533,11 +601,17 @@ local SETTING_ROWS = {
 	{ "uiscale", "UI SCALE" }, { "flashes", "SCREEN FLASHES" },
 }
 
-local function settingsWindow()
+local function settingsWindow(scrollY: number?)
 	local _, body = frame("SETTINGS")
+	if scrollY and scrollY > 0 then
+		-- (after the rows are laid out and the canvas has its size, so a step keeps the list where it was)
+		task.delay(0.03, function()
+			if body.Parent then
+				body.CanvasPosition = Vector2.new(0, scrollY)
+			end
+		end)
+	end
 	openName = "SETTINGS"
-	body.Position = UDim2.fromOffset(20, 70)
-	body.Size = UDim2.new(1, -40, 1, -80)
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 10)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -554,11 +628,12 @@ local function settingsWindow()
 		r.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
 		r.Parent = body
 		corner(r, 12)
-		label(r, name, UDim2.new(0.4, 0, 0, 30), UDim2.fromOffset(16, 12)).TextXAlignment = Enum.TextXAlignment.Left
+		-- (2 Dec: four columns that never meet: the name, the track, the value, then - and +, all 40 px)
+		label(r, name, UDim2.new(0.36, -16, 0, 28), UDim2.fromOffset(14, 13)).TextXAlignment = Enum.TextXAlignment.Left
 		local v = settingValue(key)
 		local track = Instance.new("Frame")
-		track.Size = UDim2.new(0.3, 0, 0, 12)
-		track.Position = UDim2.new(0.42, 0, 0.5, -6)
+		track.Size = UDim2.new(0.64, -196, 0, 12)
+		track.Position = UDim2.new(0.36, 4, 0.5, -6)
 		track.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
 		track.Parent = r
 		corner(track, 6)
@@ -567,7 +642,7 @@ local function settingsWindow()
 		fill.BackgroundColor3 = T.CYAN
 		fill.Parent = track
 		corner(fill, 6)
-		label(r, v .. "%", UDim2.fromOffset(70, 30), UDim2.new(0.73, 0, 0, 12), T.GOLD)
+		label(r, v .. "%", UDim2.fromOffset(66, 28), UDim2.new(1, -168, 0, 13), T.GOLD)
 		local function step(d: number)
 			local nv = math.clamp(v + d, s.min, s.max)
 			if nv == v then
@@ -577,24 +652,22 @@ local function settingsWindow()
 			profile.settings[key] = nv
 			applySettings()
 			ArenaMenus.ask("Setting", key .. "_" .. nv)
-			settingsWindow()
+			settingsWindow(body.CanvasPosition.Y)
 		end
-		btn(r, "-", UDim2.fromOffset(44, 40), UDim2.new(1, -104, 0, 7), Color3.fromRGB(60, 64, 76), function()
+		btn(r, "-", UDim2.fromOffset(40, 40), UDim2.new(1, -94, 0, 7), Color3.fromRGB(60, 64, 76), function()
 			step(-10)
 		end)
-		btn(r, "+", UDim2.fromOffset(44, 40), UDim2.new(1, -54, 0, 7), Color3.fromRGB(60, 64, 76), function()
+		btn(r, "+", UDim2.fromOffset(40, 40), UDim2.new(1, -48, 0, 7), Color3.fromRGB(60, 64, 76), function()
 			step(10)
 		end)
 	end
-	label(body, "No background music in RAGDOLL FIGHTS \u{00B7} Roblox's own menu (Esc) has graphics and camera mode", UDim2.new(1, -10, 0, 20), UDim2.new(), Color3.fromRGB(150, 155, 165), Enum.Font.Gotham).LayoutOrder = 99
+	label(body, "No background music in RAGDOLL FIGHTS \u{00B7} Roblox's own menu (Esc) has graphics and camera mode", UDim2.new(1, -10, 0, 18), UDim2.new(), Color3.fromRGB(150, 155, 165), Enum.Font.Gotham).LayoutOrder = 99
 end
 
 -- CONTROLS (H / Select): every action on this device
 local function controlsWindow()
 	local _, body = frame("CONTROLS")
 	openName = "CONTROLS"
-	body.Position = UDim2.fromOffset(20, 70)
-	body.Size = UDim2.new(1, -40, 1, -80)
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 4)
 	list.Parent = body
@@ -692,9 +765,12 @@ local function chipTick()
 	end
 	local chip = b:FindFirstChild("Chip") :: TextLabel?
 	if not chip then
-		-- (2 Dec: inside the DAILY button's top edge; it used to stick out over the button above, BAG)
-		local c = label(b, "", UDim2.new(0.86, 0, 0, 16), UDim2.new(0.07, 0, 0, 2), T.INK)
+		-- (2 Dec UI repair: a small badge in the gap above the DAILY button (the menu grid leaves room), never over the
+		-- gift icon or the label)
+		local c = label(b, "", UDim2.new(0.86, 0, 0, 15), UDim2.new(0.5, 0, 0, -2), Color3.new(1, 1, 1))
 		c.Name = "Chip"
+		c.AnchorPoint = Vector2.new(0.5, 1)
+		c.ZIndex = 3
 		c.BackgroundTransparency = 0
 		c.BackgroundColor3 = T.GOLD
 		corner(c, 8)
@@ -705,16 +781,19 @@ local function chipTick()
 	if daily.loginReady or (tonumber(daily.adventDay) or 0) > 0 and not daily.adventDone then
 		c.Visible = true
 		c.Text = "READY"
-		c.BackgroundColor3 = Color3.fromRGB(110, 255, 120)
+		c.TextColor3 = Color3.new(1, 1, 1)
+		c.BackgroundColor3 = Color3.fromRGB(46, 160, 80)
 	elseif (tonumber(daily.left) or 0) < 0 then
 		c.Visible = false
 	elseif left <= 0 then
 		c.Visible = true
 		c.Text = "READY"
-		c.BackgroundColor3 = Color3.fromRGB(110, 255, 120)
+		c.TextColor3 = Color3.new(1, 1, 1)
+		c.BackgroundColor3 = Color3.fromRGB(46, 160, 80)
 	else
 		c.Visible = true
 		c.Text = string.format("%d:%02d", math.floor(left / 60), math.floor(left % 60))
+		c.TextColor3 = T.INK
 		c.BackgroundColor3 = T.GOLD
 	end
 end

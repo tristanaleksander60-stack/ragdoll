@@ -367,7 +367,7 @@ end
 local fistArt = type((T.ART :: any).fist) == "number" and (T.ART :: any).fist > 0 -- fightui 28 on the FISTS button
 -- the left menu's place shown and hidden (squared up); the phone layout moves it (ArenaHud.build)
 local MENU_IN = UDim2.new(0.02, 0, 0.3, 0)
-local MENU_OUT = UDim2.new(0, -120, 0.3, 0)
+local MENU_OUT = UDim2.new(0, -170, 0.3, 0)
 -- the inline key list (H CONTROLS); set in ArenaHud.build, redrawn when the fists or the view change
 local renderControls: () -> () = function() end
 
@@ -383,7 +383,7 @@ local function setSquaredLocal(on: boolean)
 	TweenService:Create(menu, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = if on then MENU_OUT else MENU_IN }):Play()
 	if fightPad then
 		fightPad.Visible = true
-		TweenService:Create(fightPad, TweenInfo.new(0.2, Enum.EasingStyle.Quad), { Position = if on then UDim2.new(1, 0, 1, 0) else UDim2.new(1, 320, 1, 0) }):Play()
+		TweenService:Create(fightPad, TweenInfo.new(0.2, Enum.EasingStyle.Quad), { Position = if on then UDim2.new(1, 0, 1, 0) else UDim2.new(1, 380, 1, 0) }):Play()
 	end
 	local l = fistsBtn:FindFirstChild("Label") :: TextLabel?
 	if l then
@@ -773,18 +773,23 @@ local function buildMenu()
 	menu = Instance.new("Frame")
 	menu.Name = "Menu"
 	menu.Position = UDim2.new(0.02, 0, 0.3, 0)
-	menu.Size = UDim2.new(0, 84, 0.5, 0)
+	-- (2 Dec UI repair) two columns, three rows, every button the same size, corner and outline; the rows leave a
+	-- 20 px gap so DAILY's READY badge sits above its button, never on it (ArenaMenus chipTick)
+	menu.Size = UDim2.fromOffset(2 * 68 + 8, 3 * 68 + 2 * 20)
 	menu.BackgroundTransparency = 1
 	menu.Parent = gui
-	local list = Instance.new("UIListLayout")
-	list.Padding = UDim.new(0, 10)
+	local list = Instance.new("UIGridLayout")
+	list.CellSize = UDim2.fromOffset(68, 68)
+	list.CellPadding = UDim2.fromOffset(8, 20)
+	list.FillDirectionMaxCells = 2
+	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = menu
 	-- (phase 12: the owner's fightui icons when uploaded (ArenaTuning.ART), the emoji otherwise; SETTINGS at the end)
 	for i, item in { { "SHOP", "\u{1F4B5}", "shop" }, { "BAG", "\u{1F392}", "bag" }, { "DAILY", "\u{1F381}", "daily" }, { "PARTY", "\u{1F465}", "party" }, { "THE PIT", "\u{1F94A}", "pit" }, { "SETTINGS", "\u{2699}", "settings" } } do
 		local b = Instance.new("TextButton")
 		b.Name = item[1]
 		b.LayoutOrder = i
-		b.Size = if i == 6 then UDim2.fromOffset(56, 56) else UDim2.fromOffset(76, 76)
+		b.Size = UDim2.fromOffset(68, 68)
 		b.BackgroundColor3 = T.INK
 		b.BackgroundTransparency = 0.15
 		b.AutoButtonColor = true
@@ -795,18 +800,17 @@ local function buildMenu()
 		local id = (T.ART :: any)[item[3]]
 		if type(id) == "number" and id > 0 then
 			local img = Instance.new("ImageLabel")
-			img.Size = UDim2.fromScale(0.62, 0.55)
-			img.Position = UDim2.fromScale(0.19, 0.06)
+			img.Size = UDim2.fromScale(0.56, 0.5)
+			img.Position = UDim2.fromScale(0.22, 0.1)
 			img.BackgroundTransparency = 1
 			img.ScaleType = Enum.ScaleType.Fit
 			img.Image = "rbxassetid://" .. id
 			img.Parent = b
 		else
-			text(b, item[2], UDim2.fromScale(0.6, 0.5), UDim2.fromScale(0.2, 0.08))
+			text(b, item[2], UDim2.fromScale(0.56, 0.5), UDim2.fromScale(0.22, 0.1))
 		end
-		if i < 6 then
-			text(b, item[1], UDim2.fromScale(0.9, 0.26), UDim2.fromScale(0.05, 0.66), T.BONE)
-		end
+		-- (every button has its label, SETTINGS too, in the same place)
+		text(b, item[1], UDim2.fromScale(0.86, 0.22), UDim2.fromScale(0.07, 0.68), T.BONE)
 		local press = Instance.new("UIScale")
 		press.Parent = b
 		b.MouseButton1Down:Connect(function()
@@ -829,39 +833,47 @@ local function buildFightPad()
 	fightPad = Instance.new("Frame")
 	fightPad.Name = "FightPad"
 	fightPad.AnchorPoint = Vector2.new(1, 1)
-	fightPad.Position = UDim2.new(1, 320, 1, 0)
-	fightPad.Size = UDim2.fromOffset(320, 320)
+	fightPad.Position = UDim2.new(1, 380, 1, 0)
+	-- (2 Dec UI repair: the buttons were spread over the corner and touched the screen's edges) one compact arc
+	-- round PUNCH for the right thumb, every button at least ~20 px inside the pad; MORE just above the arc and its
+	-- panel (HEAVY, GRAB, DROP KICK, TAUNT) in the pad's free top-left corner
+	fightPad.Size = UDim2.fromOffset(360, 336)
 	fightPad.BackgroundTransparency = 1
 	fightPad.Parent = gui
 	local scale = Instance.new("UIScale")
 	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(800, 400)
 	scale.Scale = if math.min(vp.X, vp.Y) > 700 then 1.15 else 1
 	scale.Parent = fightPad
-	-- PUNCH's centre 170 px from the right edge and 150 from the bottom (inside the 320 frame)
-	local cx, cy = 320 - 170, 320 - 150
-	local function place(b: TextButton, dx: number, dy: number)
-		b.Position = UDim2.fromOffset(cx + dx, cy + dy)
+	-- PUNCH's centre 120 px from the right edge and 122 from the bottom (inside the 360 x 336 pad)
+	local cx, cy = 240, 214
+	local R = 108
+	local function place(b: TextButton, deg: number, r: number?)
+		local a = math.rad(deg)
+		b.Position = UDim2.fromOffset(cx + math.cos(a) * (r or R), cy - math.sin(a) * (r or R))
 	end
-	local punch = button(fightPad, "PUNCH", if math.min(vp.X, vp.Y) > 700 then 130 else 120, T.RED)
-	place(punch, 0, 0)
+	local punch = button(fightPad, "PUNCH", if math.min(vp.X, vp.Y) > 700 then 124 else 116, T.RED)
+	punch.Position = UDim2.fromOffset(cx, cy)
 	punch.MouseButton1Down:Connect(function()
 		doAttack("Punch")
 	end)
-	local function small(label: string, dx: number, dy: number, color: Color3): TextButton
-		local b = button(fightPad, label, 84, color)
-		place(b, dx, dy)
+	local function small(label: string, deg: number, color: Color3): TextButton
+		local b = button(fightPad, label, 68, color)
+		place(b, deg)
 		return b
 	end
-	small("KICK", -110, -80, Color3.fromRGB(70, 74, 86)).MouseButton1Down:Connect(function()
-		doAttack("Kick")
+	small("DODGE", 55, Color3.fromRGB(40, 150, 140)).MouseButton1Down:Connect(function()
+		doDodge()
 	end)
-	small("ELBOW", -18, -128, Color3.fromRGB(70, 74, 86)).MouseButton1Down:Connect(function()
-		doAttack("Elbow")
-	end)
-	small("SLAM", 82, -100, Color3.fromRGB(150, 90, 30)).MouseButton1Down:Connect(function()
+	small("SLAM", 95, Color3.fromRGB(150, 90, 30)).MouseButton1Down:Connect(function()
 		doAttack("Slam")
 	end)
-	local blockB = small("BLOCK", -126, 22, Color3.fromRGB(40, 110, 170))
+	small("ELBOW", 135, Color3.fromRGB(70, 74, 86)).MouseButton1Down:Connect(function()
+		doAttack("Elbow")
+	end)
+	small("KICK", 175, Color3.fromRGB(70, 74, 86)).MouseButton1Down:Connect(function()
+		doAttack("Kick")
+	end)
+	local blockB = small("BLOCK", 215, Color3.fromRGB(40, 110, 170))
 	blockB.MouseButton1Down:Connect(function()
 		setBlock(true)
 	end)
@@ -873,28 +885,22 @@ local function buildFightPad()
 			setBlock(false)
 		end
 	end)
-	small("DODGE", 98, 28, Color3.fromRGB(40, 150, 140)).MouseButton1Down:Connect(function()
-		doDodge()
-	end)
-	-- the secondary panel (phase 2): MORE opens HEAVY, GRAB, DROP KICK and TAUNT in a column left of the pad, so the
-	-- six big buttons stay where the thumb knows them
 	local more = Instance.new("Frame")
 	more.Name = "More"
 	more.BackgroundTransparency = 1
-	more.Size = UDim2.fromOffset(76, 4 * 82)
-	more.AnchorPoint = Vector2.new(1, 1)
-	more.Position = UDim2.fromOffset(cx - 180, 320)
+	more.Size = UDim2.fromOffset(124, 124)
+	more.Position = UDim2.fromOffset(4, 4)
 	more.Visible = false
 	more.Parent = fightPad
 	for i, mv in { { "HEAVY", "Heavy", Color3.fromRGB(160, 60, 60) }, { "GRAB", "Grab", Color3.fromRGB(150, 90, 30) }, { "DROP KICK", "DropKick", Color3.fromRGB(70, 74, 86) }, { "TAUNT", "Taunt", Color3.fromRGB(110, 90, 30) } } do
-		local b = button(more, mv[1] :: string, 70, mv[3] :: Color3)
-		b.Position = UDim2.fromOffset(38, (i - 1) * 82 + 38)
+		local b = button(more, mv[1] :: string, 56, mv[3] :: Color3)
+		b.Position = UDim2.fromOffset(((i - 1) % 2) * 62 + 31, math.floor((i - 1) / 2) * 62 + 31)
 		b.MouseButton1Down:Connect(function()
 			doAttack(mv[2] :: string)
 		end)
 	end
-	local moreBtn = small("MORE", 0, 118, Color3.fromRGB(50, 54, 64))
-	moreBtn.Size = UDim2.fromOffset(62, 62)
+	local moreBtn = button(fightPad, "MORE", 56, Color3.fromRGB(50, 54, 64))
+	place(moreBtn, 75, 182)
 	moreBtn.Activated:Connect(function()
 		more.Visible = not more.Visible
 		local l = moreBtn:FindFirstChild("Label") :: TextLabel? -- lihfolk-ignore: findfirstchild-chain (a cast; l is checked next)
@@ -1196,17 +1202,12 @@ function ArenaHud.build(): ScreenGui
 		toastList.AnchorPoint = Vector2.new(0.5, 0)
 		toastList.Position = UDim2.new(0.5, 0, 0.11, 0)
 		toastList.Size = UDim2.fromOffset(300, 200)
-		local list = menu:FindFirstChildOfClass("UIListLayout")
-		if list then
-			list:Destroy()
+		local grid = menu:FindFirstChildOfClass("UIGridLayout")
+		if grid then
+			grid.CellSize = UDim2.fromOffset(56, 56)
+			grid.CellPadding = UDim2.fromOffset(6, 18)
 		end
-		local grid = Instance.new("UIGridLayout")
-		grid.CellSize = UDim2.fromOffset(54, 54)
-		grid.CellPadding = UDim2.fromOffset(6, 6)
-		grid.FillDirectionMaxCells = 2
-		grid.SortOrder = Enum.SortOrder.LayoutOrder
-		grid.Parent = menu
-		menu.Size = UDim2.fromOffset(114, 174)
+		menu.Size = UDim2.fromOffset(2 * 56 + 6, 3 * 56 + 2 * 18)
 		MENU_IN = UDim2.new(0.015, 0, 0.13, 0)
 		MENU_OUT = UDim2.new(0, -140, 0.13, 0)
 		menu.Position = MENU_IN
@@ -1222,20 +1223,7 @@ function ArenaHud.build(): ScreenGui
 		if cam then
 			cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 		end
-		local more = fightPad:FindFirstChild("More")
-		if more and more:IsA("Frame") then
-			more.AnchorPoint = Vector2.new(1, 0)
-			more.Position = UDim2.fromOffset(-6, 0)
-			more.Size = UDim2.fromOffset(124, 124)
-			local i = 0
-			for _, b in more:GetChildren() do
-				if b:IsA("TextButton") then
-					i += 1
-					b.Size = UDim2.fromOffset(56, 56)
-					b.Position = UDim2.fromOffset(((i - 1) % 2) * 62 + 31, math.floor((i - 1) / 2) * 62 + 31)
-				end
-			end
-		end
+		-- (the MORE panel sits inside the pad's free top-left corner: buildFightPad)
 	end
 	buildLesson()
 	setSquaredLocal(false)

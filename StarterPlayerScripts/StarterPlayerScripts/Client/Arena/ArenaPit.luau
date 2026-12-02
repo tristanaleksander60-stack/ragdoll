@@ -38,63 +38,80 @@ local function pitWindow()
 	local ui = ArenaMenus.ui
 	local w, body = ui.frame("THE PIT")
 	ArenaMenus.setOpen("THE PIT")
-	body.Position = UDim2.fromOffset(20, 70)
-	body.Size = UDim2.new(1, -40, 1, -80)
 	local l = Instance.new("UIListLayout")
 	l.Padding = UDim.new(0, 10)
 	l.SortOrder = Enum.SortOrder.LayoutOrder
 	l.Parent = body
 	local _ = w
-	-- you
+	local GREY = Color3.fromRGB(150, 155, 165)
+	-- YOU (2 Dec UI repair: one clear order): the tier big on the left, the RP and the peak under it; ranked and season
+	-- records on the right, right-aligned
 	local me = Instance.new("Frame")
 	me.LayoutOrder = 1
-	me.Size = UDim2.new(1, -10, 0, 90)
+	me.Size = UDim2.new(1, -10, 0, 104)
 	me.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
 	me.Parent = body
 	ui.corner(me, 14)
 	ui.stroke(me, tierColor(pitInfo.tier), 3)
-	ui.label(me, tostring(pitInfo.tier or "STREET"), UDim2.new(0.4, 0, 0, 40), UDim2.fromOffset(16, 8), tierColor(pitInfo.tier)).TextXAlignment = Enum.TextXAlignment.Left
-	ui.label(me, tostring(pitInfo.rp or T.PIT_START_RP) .. " RP  \u{00B7}  PEAK " .. tostring(pitInfo.peakTier or "STREET"), UDim2.new(0.5, 0, 0, 24), UDim2.fromOffset(16, 52), Color3.new(1, 1, 1), Enum.Font.GothamBold).TextXAlignment = Enum.TextXAlignment.Left
-	ui.label(me, "RANKED " .. tostring(pitInfo.wins or 0) .. "W " .. tostring(pitInfo.losses or 0) .. "L", UDim2.new(0.4, 0, 0, 24), UDim2.new(0.58, 0, 0, 14), T.CYAN, Enum.Font.GothamBold).TextXAlignment = Enum.TextXAlignment.Left
-	ui.label(me, "SEASON " .. tostring(pitInfo.seasonId or "") .. ": " .. tostring(pitInfo.sWins or 0) .. "W " .. tostring(pitInfo.sLosses or 0) .. "L", UDim2.new(0.4, 0, 0, 20), UDim2.new(0.58, 0, 0, 48), T.GOLD, Enum.Font.GothamBold).TextXAlignment = Enum.TextXAlignment.Left
-	-- the tiers
+	ui.label(me, tostring(pitInfo.tier or "STREET"), UDim2.new(0.55, -16, 0, 44), UDim2.fromOffset(16, 8), tierColor(pitInfo.tier)).TextXAlignment = Enum.TextXAlignment.Left
+	ui.label(me, tostring(pitInfo.rp or T.PIT_START_RP) .. " RP", UDim2.new(0.55, -16, 0, 26), UDim2.fromOffset(16, 54), Color3.new(1, 1, 1)).TextXAlignment = Enum.TextXAlignment.Left
+	ui.label(me, "PEAK " .. tostring(pitInfo.peakTier or "STREET"), UDim2.new(0.55, -16, 0, 16), UDim2.fromOffset(16, 82), GREY, Enum.Font.GothamBold).TextXAlignment = Enum.TextXAlignment.Left
+	ui.label(me, "RANKED", UDim2.new(0.42, -16, 0, 16), UDim2.new(0.58, 0, 0, 12), GREY, Enum.Font.GothamBold).TextXAlignment = Enum.TextXAlignment.Right
+	ui.label(me, tostring(pitInfo.wins or 0) .. "W  " .. tostring(pitInfo.losses or 0) .. "L", UDim2.new(0.42, -16, 0, 24), UDim2.new(0.58, 0, 0, 28), T.CYAN).TextXAlignment = Enum.TextXAlignment.Right
+	ui.label(me, "SEASON " .. tostring(pitInfo.seasonId or ""), UDim2.new(0.42, -16, 0, 16), UDim2.new(0.58, 0, 0, 56), GREY, Enum.Font.GothamBold).TextXAlignment = Enum.TextXAlignment.Right
+	ui.label(me, tostring(pitInfo.sWins or 0) .. "W  " .. tostring(pitInfo.sLosses or 0) .. "L", UDim2.new(0.42, -16, 0, 22), UDim2.new(0.58, 0, 0, 74), T.GOLD).TextXAlignment = Enum.TextXAlignment.Right
+	-- the tiers: five equal cells, the name on top and the RP it starts at under it
 	local tiers = Instance.new("Frame")
 	tiers.LayoutOrder = 2
-	tiers.Size = UDim2.new(1, -10, 0, 44)
+	tiers.Size = UDim2.new(1, -10, 0, 52)
 	tiers.BackgroundTransparency = 1
 	tiers.Parent = body
 	local list = if type(pitInfo.tiers) == "table" then pitInfo.tiers else T.PIT_TIERS
 	local n = #list
 	for i, t in list do
 		local x = n - i -- (STREET first)
+		local mine = pitInfo.tier == t.name
 		local c = Instance.new("Frame")
 		c.Size = UDim2.new(1 / n, -6, 1, 0)
 		c.Position = UDim2.new(x / n, 3, 0, 0)
-		c.BackgroundColor3 = if pitInfo.tier == t.name then tierColor(t.name) else Color3.fromRGB(40, 44, 56)
+		c.BackgroundColor3 = if mine then tierColor(t.name) else Color3.fromRGB(40, 44, 56)
 		c.Parent = tiers
 		ui.corner(c, 8)
-		ui.label(c, t.name .. " " .. t.min .. "+", UDim2.new(1, -6, 0.7, 0), UDim2.new(0, 3, 0.15, 0), if pitInfo.tier == t.name then T.INK else tierColor(t.name))
+		ui.label(c, t.name, UDim2.new(1, -8, 0, 22), UDim2.fromOffset(4, 5), if mine then T.INK else tierColor(t.name))
+		ui.label(c, t.min .. "+ RP", UDim2.new(1, -8, 0, 16), UDim2.fromOffset(4, 30), if mine then T.INK else GREY, Enum.Font.GothamBold)
 	end
-	-- the queue
+	-- the queue: three equal buttons; under them the state line and LEAVE (only live while queued or in a match)
 	local q = Instance.new("Frame")
 	q.LayoutOrder = 3
-	q.Size = UDim2.new(1, -10, 0, 60)
+	q.Size = UDim2.new(1, -10, 0, 104)
 	q.BackgroundTransparency = 1
 	q.Parent = body
 	local sizes = if type(pitInfo.sizes) == "table" then pitInfo.sizes else {}
+	local inQueue = typeof(pitInfo.queued) == "number" and (pitInfo.queued :: number) > 0
 	for mode = 1, 3 do
 		local queued = pitInfo.queued == mode
-		local label = mode .. "v" .. mode .. "  (" .. tostring(sizes[mode] or 0) .. "/" .. (mode * 2) .. ")"
-		local b = ui.btn(q, if queued then "IN QUEUE \u{00B7} " .. label else label, UDim2.new(0.25, -8, 1, 0), UDim2.new((mode - 1) * 0.25, 4, 0, 0), if queued then Color3.fromRGB(60, 170, 90) else T.RED, function()
-			if not queued then
+		local count = tostring(sizes[mode] or 0) .. "/" .. (mode * 2)
+		local text = if queued then ("SEARCHING " .. count) else (mode .. "v" .. mode .. "  " .. count)
+		local color = if queued then Color3.fromRGB(60, 170, 90) elseif inQueue or pitInfo.inMatch then Color3.fromRGB(110, 40, 44) else T.RED
+		local b = ui.btn(q, text, UDim2.new(1 / 3, -8, 0, 52), UDim2.new((mode - 1) / 3, 4, 0, 0), color, function()
+			if not queued and not pitInfo.inMatch then
 				ArenaPit.ask("PitQueue", tostring(mode))
 			end
 		end)
-		local _ = b
+		if queued then
+			ui.stroke(b, Color3.new(1, 1, 1), 3) -- (the one you picked)
+		end
 	end
-	ui.btn(q, if pitInfo.inMatch then "LEAVE MATCH" else "LEAVE QUEUE", UDim2.new(0.25, -8, 1, 0), UDim2.new(0.75, 4, 0, 0), Color3.fromRGB(70, 74, 86), function()
-		ArenaPit.ask("PitLeave", nil)
+	local state = if pitInfo.inMatch then "MATCH FOUND \u{00B7} IN THE PIT" elseif inQueue then ("IN QUEUE \u{00B7} " .. tostring(pitInfo.queued) .. "v" .. tostring(pitInfo.queued) .. " \u{00B7} WAITING FOR FIGHTERS") else "PICK A MODE TO QUEUE"
+	ui.label(q, state, UDim2.new(1, -176, 0, 22), UDim2.fromOffset(4, 70), if pitInfo.inMatch then T.GOLD elseif inQueue then Color3.fromRGB(110, 255, 120) else GREY, Enum.Font.GothamBold).TextXAlignment = Enum.TextXAlignment.Left
+	local live = inQueue or pitInfo.inMatch == true
+	local leave = ui.btn(q, if pitInfo.inMatch then "LEAVE MATCH" else "LEAVE QUEUE", UDim2.fromOffset(160, 40), UDim2.new(1, -164, 0, 62), if live then Color3.fromRGB(110, 114, 126) else Color3.fromRGB(44, 47, 56), function()
+		if live then
+			ArenaPit.ask("PitLeave", nil)
+		end
 	end)
+	leave.AutoButtonColor = live
+	leave.TextTransparency = if live then 0 else 0.55
 	-- the boards side by side
 	local boards = Instance.new("Frame")
 	boards.LayoutOrder = 4

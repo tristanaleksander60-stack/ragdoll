@@ -914,22 +914,26 @@ function ArenaWorld.build(): Points
 	yard.Name = "LessonYard"
 	yard.Parent = m
 	local slots, exit = lessonYard(yard, yc)
-	-- spawn and bot spawns. (owner 2 Dec, CITY V2) every player spawn is the park's basketball court: a grid of 20
-	-- spots on the court, each facing the plaza, one invisible anchored marker each (ArenaSpawnPoints); ArenaCombat
-	-- picks a free one. The bots stay on the plaza, 190 studs away.
+	-- spawn and bot spawns. (owner 2 Dec, CITY V2) every player spawns right beside the park's basketball court:
+	-- (2 Dec UI repair: the owner saw spawns on snow by the sidewalk) now on the flat asphalt of the S street in front
+	-- of the park, never on snow, a curb or a pile: 10 spots in two rows, each on the measured road height, facing the
+	-- court; one invisible anchored marker each (ArenaSpawnPoints); ArenaCombat picks a free one. The bots stay on the
+	-- plaza.
 	local courtC = Vector3.new(0, CURB + 0.2, 190)
-	local spawnAt = if T.CITY_V2 then courtC + Vector3.new(0, 3, 0) else centre + Vector3.new(0, 3, 40)
+	local roadC = Vector3.new(0, groundAt(0, 104, m), 104)
+	local spawnAt = if T.CITY_V2 then roadC + Vector3.new(0, 3, 0) else centre + Vector3.new(0, 3, 40)
 	local spawnPoints: { CFrame } = {}
 	if T.CITY_V2 then
 		local marks = Instance.new("Folder")
 		marks.Name = "ArenaSpawnPoints"
 		marks.Parent = m
 		for _, x in { -16, -8, 0, 8, 16 } do
-			for _, z in { 168, 180, 196, 208 } do
-				local at = Vector3.new(x, CURB + 3, z)
-				local cf = CFrame.lookAt(at, Vector3.new(0, CURB + 3, 0))
+			for _, z in { 100, 107 } do
+				local g = groundAt(x, z, m)
+				local at = Vector3.new(x, g + 3, z)
+				local cf = CFrame.lookAt(at, Vector3.new(x, g + 3, courtC.Z))
 				table.insert(spawnPoints, cf)
-				local mk = part(marks, "SpawnPoint", Vector3.new(2, 0.1, 2), CFrame.new(x, CURB + 0.25, z), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false)
+				local mk = part(marks, "SpawnPoint", Vector3.new(2, 0.1, 2), CFrame.new(x, g + 0.05, z), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false)
 				mk.Transparency = 1
 			end
 		end
@@ -940,10 +944,19 @@ function ArenaWorld.build(): Points
 	sp.Neutral = true
 	sp.Duration = 0
 	sp.Size = Vector3.new(6, 0.2, 6)
-	sp.CFrame = if T.CITY_V2 then CFrame.new(courtC + Vector3.new(0, 0.1, 0)) else CFrame.new(centre + Vector3.new(0, 0.3, 40))
+	sp.CFrame = if T.CITY_V2 then CFrame.lookAt(roadC + Vector3.new(0, 0.1, 0), Vector3.new(0, roadC.Y + 0.1, courtC.Z)) else CFrame.new(centre + Vector3.new(0, 0.3, 40))
 	sp.Transparency = 1
 	sp.CanCollide = false
 	sp.Parent = m
+	if T.CITY_V2 then
+		-- (2 Dec UI repair) the place's own default SpawnLocation (Workspace.SpawnLocation at the plaza's middle) would
+		-- win half the spawns; switched off while the arena runs, never deleted
+		for _, d in workspace:GetDescendants() do
+			if d:IsA("SpawnLocation") and d ~= sp then
+				d.Enabled = false
+			end
+		end
+	end
 	local bots = {}
 	for i = 0, 5 do
 		local a = math.rad(i * 60 + 30)
@@ -953,7 +966,7 @@ function ArenaWorld.build(): Points
 	return {
 		center = centre,
 		ground = g,
-		spawn = CFrame.lookAt(spawnAt, Vector3.new(centre.X, spawnAt.Y, centre.Z)),
+		spawn = CFrame.lookAt(spawnAt, if T.CITY_V2 then Vector3.new(spawnAt.X, spawnAt.Y, courtC.Z) else Vector3.new(centre.X, spawnAt.Y, centre.Z)),
 		spawnPoints = spawnPoints,
 		botSpawns = bots,
 		lessonSlots = slots,

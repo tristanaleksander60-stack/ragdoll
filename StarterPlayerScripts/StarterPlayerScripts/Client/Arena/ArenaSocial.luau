@@ -298,24 +298,61 @@ local function setRival(m: Model?, name: string?)
 end
 
 ------------------------------------------------------------------------------------------------
+-- FIND FIGHTERS (the empty PARTY window's action): the FIGHTERS list blinks gold a few times so the eye finds it
+function ArenaSocial.pointAtList()
+	local head = list and list:FindFirstChild("TextLabel")
+	if not head or not head:IsA("TextLabel") then
+		return
+	end
+	task.spawn(function()
+		for _ = 1, 4 do
+			head.TextColor3 = T.GOLD
+			task.wait(0.25)
+			head.TextColor3 = T.BONE
+			task.wait(0.2)
+		end
+	end)
+end
+
+------------------------------------------------------------------------------------------------
 -- the PARTY window
 
 local function partyWindow()
 	local ui = ArenaMenus.ui
 	local _, body = ui.frame("PARTY")
 	ArenaMenus.setOpen("PARTY")
-	body.Position = UDim2.fromOffset(20, 70)
-	body.Size = UDim2.new(1, -40, 1, -80)
 	local l = Instance.new("UIListLayout")
 	l.Padding = UDim.new(0, 10)
 	l.SortOrder = Enum.SortOrder.LayoutOrder
 	l.Parent = body
 	if #party.members == 0 then
-		local h = ui.label(body, "NO PARTY YET", UDim2.new(1, -10, 0, 34), UDim2.new(), T.BONE)
-		h.LayoutOrder = 1
-		local t = ui.label(body, "Tap a name in FIGHTERS (top right) \u{203A} INVITE TO PARTY. Up to " .. T.PARTY_MAX .. " fighters; party members cannot hit each other.", UDim2.new(1, -10, 0, 44), UDim2.new(), Color3.fromRGB(190, 195, 205), Enum.Font.Gotham)
+		-- (2 Dec UI repair) the empty state fills the body, centred: the icon, the heading, the two steps in large
+		-- type, and one clear action (FIND FIGHTERS: closes this and points at the FIGHTERS list)
+		local box = Instance.new("Frame")
+		box.Name = "Empty"
+		box.BackgroundTransparency = 1
+		box.LayoutOrder = 1
+		box.Size = UDim2.new(1, -10, 0, math.max(230, body.AbsoluteSize.Y - 16))
+		box.Parent = body
+		local bl = Instance.new("UIListLayout")
+		bl.Padding = UDim.new(0, 8)
+		bl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		bl.VerticalAlignment = Enum.VerticalAlignment.Center
+		bl.SortOrder = Enum.SortOrder.LayoutOrder
+		bl.Parent = box
+		ui.label(box, "\u{1F465}", UDim2.fromOffset(56, 56), UDim2.new()).LayoutOrder = 1
+		ui.label(box, "NO PARTY YET", UDim2.new(0.8, 0, 0, 36), UDim2.new(), T.BONE).LayoutOrder = 2
+		local t = ui.label(box, "1. Tap a name in FIGHTERS (top right)\n2. Tap INVITE TO PARTY", UDim2.new(0.8, 0, 0, 52), UDim2.new(), T.CYAN, Enum.Font.GothamBold)
 		t.TextWrapped = true
-		t.LayoutOrder = 2
+		t.LayoutOrder = 3
+		local sub = ui.label(box, "Up to " .. T.PARTY_MAX .. " fighters \u{00B7} party members cannot hit each other", UDim2.new(0.8, 0, 0, 20), UDim2.new(), Color3.fromRGB(190, 195, 205), Enum.Font.GothamBold)
+		sub.LayoutOrder = 4
+		local go = ui.btn(box, "FIND FIGHTERS", UDim2.fromOffset(220, 48), UDim2.new(), Color3.fromRGB(40, 110, 170), function()
+			ui.close()
+			ArenaMenus.setOpen(nil)
+			ArenaSocial.pointAtList()
+		end)
+		go.LayoutOrder = 5
 		return
 	end
 	local iLead = party.leader == player.UserId
