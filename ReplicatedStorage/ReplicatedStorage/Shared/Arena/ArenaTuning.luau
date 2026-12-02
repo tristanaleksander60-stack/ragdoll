@@ -108,6 +108,11 @@ T.DODGE_IFRAMES = 0.4
 T.DODGE_COST = 3
 T.DODGE_COOLDOWN = 1.2
 T.WHIFF_RECOVERY = 0.5
+-- COUNTER! (2 Dec, fight polish 1): a clean hit on someone in the wind-up of their own move (its startup, before it
+-- lands) does COUNTER_MULT damage and COUNTER_STUN times the hitstun, cancels their move, and shows "COUNTER!" with
+-- a bigger hit; rewards timing over spam. Works both ways (bots can counter you too). Not on a block or a dodge.
+T.COUNTER_MULT = 1.5
+T.COUNTER_STUN = 1.3
 T.MAX_STUN = 0.6 -- hitstun never stacks beyond this
 T.BREAKER_HITS = 3 -- this many hits in 1 s gives i-frames
 T.BREAKER_IFRAMES = 0.4

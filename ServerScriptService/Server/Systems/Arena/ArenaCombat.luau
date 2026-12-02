@@ -42,6 +42,7 @@ export type Fighter = {
 	lastDodge: number,
 	combo: number,
 	lastPunchEnd: number,
+	windUntil: number, -- (COUNTER!) the end of the startup of the move being thrown
 	token: number,
 	state: string, -- "Ready" | "Out" | "Grabbed" | "Down"
 	outUntil: number,
@@ -634,7 +635,7 @@ local function newFighter(model: Model, humanoid: Humanoid, root: BasePart, play
 		name = if player then player.DisplayName else tostring(bot and (bot.def and bot.def.tag or bot.name) or "BOT"), -- (a bot shows its player-style tag)
 		level = if bot then (bot.level or 1) else 1,
 		hp = T.HP, stamina = T.STAMINA, squared = false, blocking = false, blockAt = 0, blockUntil = 0,
-		iframesUntil = 0, stunUntil = 0, busyUntil = 0, lastDodge = -10, combo = 0, lastPunchEnd = -10, token = 0,
+		iframesUntil = 0, stunUntil = 0, busyUntil = 0, lastDodge = -10, combo = 0, lastPunchEnd = -10, windUntil = 0, token = 0,
 		state = "Ready", outUntil = 0, lastActive = now(), lastDamageAt = -10, lastStaminaUse = -10, running = false,
 		lastHitBy = nil, lastHitAt = -10, hitTimes = {}, streak = 0, rookieUntil = 0, shieldUntil = 0,
 		cds = {}, mods = {}, recording = false, pit = nil, survived = false,
@@ -1341,6 +1342,14 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 			pop(vic.root.Position + Vector3.new(0, 4.6, 0), "KNOCKDOWN!", "FFC83D")
 		end
 	end
+	-- COUNTER!: caught in the wind-up of their own move
+	local counter = not blocked and t < vic.windUntil
+	if counter then
+		vic.windUntil = 0
+		dmg *= T.COUNTER_MULT
+		stun = math.max(stun, 0.2) * T.COUNTER_STUN
+		pop(vic.root.Position + Vector3.new(0, 3.6, 0), "COUNTER!", "FFC83D")
+	end
 	dmg *= botTake(att, vic)
 	if ArenaCombat.filter then
 		dmg = (ArenaCombat.filter :: any)(att, vic, move, dmg)
@@ -1379,7 +1388,7 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 		vic.busyUntil = math.max(vic.busyUntil, vic.stunUntil)
 	end
 	local hitPos = vic.root.Position + Vector3.new(0, if move == "Kick" then 0 else 1.2, 0) - dir * 0.8
-	ArenaCombat.broadcast("Hit", { a = att.model, v = vic.model, m = move, p = hitPos, d = dir, b = blocked, dmg = math.floor(dmg + 0.5) })
+	ArenaCombat.broadcast("Hit", { a = att.model, v = vic.model, m = move, p = hitPos, d = dir, b = blocked, dmg = math.floor(dmg + 0.5), c = if counter then true else nil })
 	if att.player then
 		ArenaCombat.reward(att.player :: Player, 0, T.XP_HIT, nil)
 	end
@@ -1579,6 +1588,7 @@ function ArenaCombat.attack(f: Fighter, kind: string, aim: Vector3?): boolean
 	f.lastActive = t
 	f.lastMove = move
 	f.busyUntil = t + m.startup + m.active + m.recovery
+	f.windUntil = if move == "Stomp" then 0 else t + m.startup
 	if kind == "Punch" and move ~= "Stomp" then
 		f.lastPunchEnd = f.busyUntil
 	end

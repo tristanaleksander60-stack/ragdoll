@@ -288,6 +288,19 @@ local function onHit(d: { [string]: any })
 	end
 	ArenaAnim.hitStop(att, move)
 	ArenaAnim.hitStop(vic, move)
+	-- COUNTER! (the server caught them in their wind-up; its "COUNTER!" pop comes on its own): a longer freeze, a gold
+	-- burst, a sharp crack over the hit, a harder shake for the two in it
+	if d.c == true then
+		ArenaAnim.hitStop(att, "Slam")
+		ArenaAnim.hitStop(vic, "Slam")
+		ArenaFx.spark(pos, true, T.GOLD)
+		ArenaFx.sound("heavy", rootOf(vic), 0.6, 1.25)
+		if att == me then
+			task.delay(0.06, ArenaFx.shake, 0.4, 0.18)
+		elseif vic == me then
+			ArenaFx.haptic(0.7, 120)
+		end
+	end
 	if not d.b then
 		ArenaAnim.hit(vic, dir, heavy)
 	end
