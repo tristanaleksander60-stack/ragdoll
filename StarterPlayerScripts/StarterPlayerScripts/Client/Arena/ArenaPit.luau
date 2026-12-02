@@ -17,6 +17,12 @@ local ArenaPit = {}
 
 local player = Players.LocalPlayer
 ArenaPit.ask = function(_kind: string, _arg: any?) end
+ArenaPit.onInfo = function() end -- (ArenaHud: the "(!)" on THE PIT re-checks when your queue changes)
+
+-- true while you wait in a queue yourself
+function ArenaPit.queuedNow(): boolean
+	return typeof(pitInfo.queued) == "number" and (pitInfo.queued :: number) > 0 and pitInfo.inMatch ~= true
+end
 
 local gui: ScreenGui
 local pitInfo: { [string]: any } = {}
@@ -239,6 +245,7 @@ end
 function ArenaPit.handle(kind: string, a: any)
 	if kind == "PitInfo" then
 		pitInfo = a
+		ArenaPit.onInfo()
 		if ArenaMenus.isOpen("THE PIT") then
 			pitWindow()
 		end

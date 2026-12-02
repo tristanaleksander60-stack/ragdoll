@@ -237,6 +237,16 @@ local function frame(title: string, navWidth: number?): (Frame, ScrollingFrame, 
 	w.BackgroundTransparency = 1
 	w.ZIndex = 40
 	w.Parent = gui
+	-- (2 Dec, owner: "use the mouse in the menus on a computer") a Modal button frees the mouse from first person
+	-- while a window is open; ArenaHud also stops locking it to the centre (ArenaMenus.anyOpen)
+	local modal = Instance.new("TextButton")
+	modal.Name = "MouseFree"
+	modal.Modal = true
+	modal.Text = ""
+	modal.BackgroundTransparency = 1
+	modal.Size = UDim2.fromOffset(1, 1)
+	modal.Selectable = false
+	modal.Parent = w
 	-- the hard shadow, then the panel (both under everything else in the window)
 	local shadow = Instance.new("Frame")
 	shadow.Name = "Shadow"
@@ -742,6 +752,11 @@ ArenaMenus.ui = { frame = frame, btn = btn, label = label, corner = corner, stro
 function ArenaMenus.setOpen(name: string?)
 	openName = name
 end
+-- any window up (ArenaHud leaves the mouse free while one is)
+function ArenaMenus.anyOpen(): boolean
+	return window ~= nil and window.Parent ~= nil
+end
+
 function ArenaMenus.isOpen(name: string): boolean
 	return openName == name
 end

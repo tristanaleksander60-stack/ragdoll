@@ -751,6 +751,19 @@ function ArenaPit.start(extra: { [string]: (Player, any) -> () }, origin: Vector
 					end
 				end
 			end
+			-- (2 Dec, owner: a "(!)" on THE PIT when someone searches for a fight) how many wait, all modes; the
+			-- client badges THE PIT when anyone but itself waits
+			local waiting = 0
+			for _, q in queues do
+				for _, p in q do
+					if p.Parent == Players and not matchOf[p] then
+						waiting += 1
+					end
+				end
+			end
+			if ReplicatedStorage:GetAttribute("PitWaiting") ~= waiting then
+				ReplicatedStorage:SetAttribute("PitWaiting", waiting)
+			end
 		end
 	end)
 	-- KING OF THE PIT: the season's top 10

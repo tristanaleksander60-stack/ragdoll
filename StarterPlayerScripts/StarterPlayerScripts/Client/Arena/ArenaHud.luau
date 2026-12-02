@@ -22,6 +22,8 @@ local T = require(Shared:WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaAnim = require(script.Parent:WaitForChild("ArenaAnim"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
+local ArenaMenus = require(script.Parent:WaitForChild("ArenaMenus"))
+local ArenaPit = require(script.Parent:WaitForChild("ArenaPit"))
 
 local ArenaHud = {}
 
@@ -1080,6 +1082,38 @@ local function buildMenu()
 			ArenaFx.sound("click", nil, 0.4)
 			ArenaHud.onMenu(item[1])
 		end)
+		-- (2 Dec, owner: a "(!)" on THE PIT when someone searches for a fight) the server counts who waits
+		-- (ReplicatedStorage "PitWaiting"); the badge shows when anyone but you waits, and pulses
+		if item[1] == "THE PIT" then
+			local alert = text(b, "!", UDim2.fromOffset(26, 26), UDim2.new(0, -8, 0, -8), T.BONE)
+			alert.Name = "PitAlert"
+			alert.BackgroundColor3 = T.RED
+			alert.BackgroundTransparency = 0
+			alert.ZIndex = 4
+			alert.Visible = false
+			corner(alert, 0.5)
+			stroke(alert, T.INK, 2)
+			local grow = Instance.new("UIScale")
+			grow.Parent = alert
+			local pulse = TweenService:Create(grow, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.2 })
+			local function refresh()
+				local waiting = tonumber(ReplicatedStorage:GetAttribute("PitWaiting")) or 0
+				local others = waiting - (if ArenaPit.queuedNow() then 1 else 0)
+				local on = others > 0
+				if alert.Visible ~= on then
+					alert.Visible = on
+					if on then
+						pulse:Play()
+					else
+						pulse:Cancel()
+						grow.Scale = 1
+					end
+				end
+			end
+			ReplicatedStorage:GetAttributeChangedSignal("PitWaiting"):Connect(refresh)
+			ArenaPit.onInfo = refresh
+			refresh()
+		end
 	end
 end
 
@@ -2264,7 +2298,8 @@ function ArenaHud.start()
 			warn("[ArenaHud] " .. tostring(err))
 		end
 		if squared and not TOUCH and not isOut() then
-			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+			-- (a menu window open: the mouse stays free to click it)
+			UserInputService.MouseBehavior = if ArenaMenus.anyOpen() then Enum.MouseBehavior.Default else Enum.MouseBehavior.LockCenter
 		end
 	end)
 	player.CharacterAdded:Connect(function()
