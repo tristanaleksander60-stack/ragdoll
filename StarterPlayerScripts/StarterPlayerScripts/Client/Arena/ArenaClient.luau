@@ -26,6 +26,7 @@ local ArenaRocked = require(script.Parent:WaitForChild("ArenaRocked"))
 local ArenaTagScale = require(script.Parent:WaitForChild("ArenaTagScale"))
 local ArenaRespawnCam = require(script.Parent:WaitForChild("ArenaRespawnCam"))
 local ArenaGetUp = require(script.Parent:WaitForChild("ArenaGetUp"))
+local ArenaStompCam = require(script.Parent:WaitForChild("ArenaStompCam"))
 local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
 
 local ArenaClient = {}
@@ -516,6 +517,7 @@ function ArenaClient.start()
 		if a.a == me then
 			ArenaFx.banner("FINISHED!", T.GOLD, 1.2)
 			ArenaFx.shake(0.4, 0.2)
+			pcall(ArenaStompCam.play, a.v, true) -- (first person: see it in third, no HUD)
 		elseif a.v == me then
 			ArenaFx.banner("FINISHED BY " .. string.upper(tostring(a.an or "")), T.RED, 1.4)
 		end
@@ -534,6 +536,7 @@ function ArenaClient.start()
 		if a.a == me then
 			ArenaFx.shake(0.25, 0.15)
 			ArenaFx.haptic(0.5, 60)
+			pcall(ArenaStompCam.play, a.v, false)
 		elseif a.v == me then
 			pcall(ArenaGetUp.stomped, n, need, a.an, T.STOMP_HOLD)
 		end
