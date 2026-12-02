@@ -187,6 +187,8 @@ end
 
 local HEAVY = { Punch3 = 1, Kick = 1, Elbow = 0.6, Slam = 1, Parry = 0.3, Heavy = 1.4, DropKick = 1.3, Grab = 0.8 }
 
+local PITCH = { Punch1 = 1.12, Punch2 = 1.02, Punch3 = 0.92, Elbow = 0.96, Kick = 0.88, Slam = 0.9, Heavy = 1, DropKick = 0.95, Grab = 1 }
+
 local function onHit(d: { [string]: any })
 	local me = player.Character
 	local att, vic = d.a :: Model?, d.v :: Model?
@@ -210,7 +212,15 @@ local function onHit(d: { [string]: any })
 		ArenaAnim.hit(vic, dir, heavy)
 	end
 	-- a HEAVY/DROP KICK sounds deeper and lands bigger than a KICK (phase 2)
-	ArenaFx.sound(if heavy >= 1 then "heavy" else "punch", vroot, if d.b then 0.35 elseif heavy > 1 then 0.95 else 0.7, if d.b then 1.3 elseif heavy > 1 then 0.75 else 1)
+	-- (2 Dec sound pass, the game's own sounds only) each strike its own pitch (jab bright, cross, hook and kick
+	-- lower, heavies deepest), a low body thud under every clean heavy, a dull muffled knock on a block
+	local pitch = (PITCH :: any)[move] or 1
+	ArenaFx.sound(if heavy >= 1 then "heavy" else "punch", vroot, if d.b then 0.35 elseif heavy > 1 then 0.95 else 0.7, if d.b then 1.3 * pitch elseif heavy > 1 then 0.75 * pitch else pitch)
+	if not d.b and heavy >= 1 then
+		ArenaFx.sound("slam", vroot, if heavy > 1 then 0.45 else 0.3, 1.35)
+	elseif d.b then
+		ArenaFx.sound("punch", vroot, 0.22, 0.7)
+	end
 	ArenaFx.spark(pos, heavy >= 1, if d.b then T.CYAN else nil)
 	if heavy > 1 and not d.b then
 		ArenaFx.dustRing(pos - Vector3.new(0, 2.5, 0))

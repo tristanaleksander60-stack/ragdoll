@@ -520,7 +520,7 @@ local function crosswalk(m: Instance, centre: Vector3, along: Vector3, width: nu
 	local across = Vector3.new(-along.Z, 0, along.X)
 	for i = -math.floor(width / 3), math.floor(width / 3) do
 		local at = centre + across * (i * 2.6)
-		part(m, "Crosswalk", Vector3.new(1.4, 0.07, 7), CFrame.lookAt(at + Vector3.new(0, ROAD_Y + 0.035, 0), at + Vector3.new(0, ROAD_Y + 0.035, 0) + along), WHITE, Enum.Material.SmoothPlastic, false)
+		part(m, "Crosswalk", Vector3.new(1.4, 0.07, 7), CFrame.lookAt(at + Vector3.new(0, ROAD_Y + 0.065, 0), at + Vector3.new(0, ROAD_Y + 0.065, 0) + along), WHITE, Enum.Material.SmoothPlastic, false)
 	end
 end
 
@@ -569,7 +569,18 @@ end
 local function buildCity(m: Model)
 	local rng = Random.new(2026)
 	-- the ground: snow everywhere off the paving, a paved plaza, the fighting court sits on it (made later)
-	local base = part(m, "Floor", Vector3.new(1600, 8, 1600), CFrame.new(0, ROAD_Y - 4, 0), SNOW, Enum.Material.Snow)
+	-- (2 Dec road fix: the snow ground's top was at ROAD_Y, the same height as every street's asphalt top and the place's
+	-- own Baseplate top, so three surfaces fought and the snow showed through the roads. The ground now sits GROUND_DROP
+	-- under the asphalt, the intersections a hair above the streets, and the Baseplate steps out while the city runs.)
+	local GROUND_DROP = 0.12
+	local base = part(m, "Floor", Vector3.new(1600, 8, 1600), CFrame.new(0, ROAD_Y - 4 - GROUND_DROP, 0), SNOW, Enum.Material.Snow)
+	local plate = workspace:FindFirstChild("Baseplate")
+	if plate and plate:IsA("BasePart") then
+		plate.Transparency = 1
+		plate.CanCollide = false
+		plate.CanQuery = false
+		plate.CanTouch = false
+	end
 	base:SetAttribute("Floor", true)
 	slab(m, "Plaza", -60, -60, 60, 60, ROAD_Y + CURB, CURB, Color3.fromRGB(168, 170, 176), Enum.Material.Pavement)
 	-- streets: N and S streets across the map, W and E avenues, the school street
@@ -586,7 +597,7 @@ local function buildCity(m: Model)
 	-- the intersections: clean asphalt squares over the crossing curbs, crosswalks on all four sides
 	for _, x in { -92, 92 } do
 		for _, z in { -230, -92, 92 } do
-			part(m, "Intersection", Vector3.new(40, 1.02, 40), CFrame.new(x, ROAD_Y - 0.49, z), ASPHALT, Enum.Material.Asphalt)
+			part(m, "Intersection", Vector3.new(40, 1.06, 40), CFrame.new(x, ROAD_Y - 0.47, z), ASPHALT, Enum.Material.Asphalt)
 			crosswalk(m, Vector3.new(x, 0, z - 24), Vector3.new(1, 0, 0), 40)
 			crosswalk(m, Vector3.new(x, 0, z + 24), Vector3.new(1, 0, 0), 40)
 			crosswalk(m, Vector3.new(x - 24, 0, z), Vector3.new(0, 0, 1), 40)

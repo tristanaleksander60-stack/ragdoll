@@ -9,6 +9,7 @@
 -- in the camera while the camera is in first person; the BONE CAM phone in your hand is copied in too.
 -- Rebuilt on a new body and when the hands' colour (gloves) changes.
 
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -25,6 +26,45 @@ local SHOW = {
 -- (2 Dec fix: 0.45 put the shoulders behind the lens; the body now stands just under the eye)
 local BACK = 0.05
 local PITCH_FOLLOW = 0.55
+
+-- (2 Dec, the first-person FLIGHT root cause) The copy used to live in workspace.CurrentCamera, i.e. in the physical
+-- world, standing exactly inside your own body. Its Humanoid (kept so the shirt shows) keeps the torso and head
+-- collidable, so the copy pushed your real body up out of itself, the camera rose with it, the copy rose with the
+-- camera: you "flew" whenever you were in first person. The copy now lives in a ViewportFrame's WorldModel, a world
+-- of its own drawn over the screen with a camera that copies yours every frame: it can never touch, push or stand
+-- on anything, and it never clips into a wall either.
+local vpGui: ScreenGui? = nil
+local vpFrame: ViewportFrame? = nil
+local vpWorld: WorldModel? = nil
+local vpCam: Camera? = nil
+local function viewport(): (ViewportFrame, WorldModel, Camera)
+	if vpFrame and vpWorld and vpCam and vpGui and vpGui.Parent then
+		return vpFrame, vpWorld, vpCam
+	end
+	local g = Instance.new("ScreenGui")
+	g.Name = "ArenaViewmodelGui"
+	g.IgnoreGuiInset = true
+	g.ResetOnSpawn = false
+	g.DisplayOrder = -10 -- (under every HUD)
+	g.Enabled = false
+	pcall(function()
+		(g :: any).ScreenInsets = Enum.ScreenInsets.None
+	end)
+	g.Parent = player:WaitForChild("PlayerGui")
+	local f = Instance.new("ViewportFrame")
+	f.Size = UDim2.fromScale(1, 1)
+	f.BackgroundTransparency = 1
+	f.Ambient = Color3.fromRGB(150, 152, 160)
+	f.LightColor = Color3.fromRGB(235, 235, 240)
+	f.Parent = g
+	local w = Instance.new("WorldModel")
+	w.Parent = f
+	local c = Instance.new("Camera")
+	c.Parent = f
+	f.CurrentCamera = c
+	vpGui, vpFrame, vpWorld, vpCam = g, f, w, c
+	return f, w, c
+end
 
 local vm: Model? = nil
 local vmRoot: BasePart? = nil
@@ -131,6 +171,7 @@ local function build(c: Model)
 			d.CastShadow = false
 			d.Massless = true
 			d.Anchored = d.Name == "HumanoidRootPart"
+			d.LocalTransparencyModifier = 0 -- (a copy made while in first person would keep the hidden look)
 			if not SHOW[d.Name] then
 				d.Transparency = 1
 				for _, x in d:GetChildren() do
@@ -232,8 +273,8 @@ local function step()
 		cam.CFrame *= CFrame.Angles(math.rad(kick.X), math.rad(kick.Y), math.rad(kick.Z))
 	end
 	if not c or not cam or c:GetAttribute("Out") == true or not firstPerson(c) then
-		if vm then
-			vm.Parent = nil
+		if vpGui then
+			vpGui.Enabled = false
 		end
 		return
 	end
@@ -249,7 +290,14 @@ local function step()
 	if not m or not r then
 		return
 	end
-	m.Parent = cam
+	local vf, world, vc = viewport()
+	if m.Parent ~= world then
+		m.Parent = world
+	end
+	vf.LightDirection = -Lighting:GetSunDirection()
+	if vpGui then
+		vpGui.Enabled = true
+	end
 	-- the body under the eye: the camera's yaw, part of its pitch, a little back so the hands come into view forward
 	local look = cam.CFrame.LookVector
 	local yaw = math.atan2(-look.X, -look.Z)
@@ -272,6 +320,9 @@ local function step()
 	local bobY = math.abs(math.cos(tNow * speed * 0.55)) * 0.03 * moving
 	local rot = CFrame.fromEulerAnglesYXZ((pitch + lagP) * PITCH_FOLLOW, yaw + lagY * 0.6, lagY * 0.5)
 	r.CFrame = CFrame.new(cam.CFrame.Position) * rot * CFrame.new(bobX, -eyeY + breathe - bobY, BACK)
+	-- the viewport's camera is your camera (after the impact spring), so the copy sits where it always did on screen
+	vc.CFrame = cam.CFrame
+	vc.FieldOfView = cam.FieldOfView
 	-- every joint as the real body has it this frame
 	for _, p in pairs_ do
 		local real = p.real

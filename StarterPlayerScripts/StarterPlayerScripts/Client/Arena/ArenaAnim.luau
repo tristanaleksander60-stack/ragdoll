@@ -51,11 +51,11 @@ ArenaAnim.KEYS = {
 	Punch3 = { { t = 0, p = STANCE }, { t = 0.10, p = merge(STANCE, { RightShoulder = { 70, 0, 60 }, RightElbow = { 85, 0, 0 }, Waist = { 0, -28, 0 } }) }, { t = 0.20, p = merge(STANCE, { RightShoulder = { 88, 0, 18 }, RightElbow = { 62, 0, 0 }, Waist = { 0, 42, 0 } }) }, { t = 0.30, p = merge(STANCE, { RightShoulder = { 85, 0, 8 }, RightElbow = { 70, 0, 0 }, Waist = { 0, 40, 0 } }) }, { t = 0.56, p = STANCE } },
 	Elbow = { { t = 0, p = STANCE }, { t = 0.07, p = merge(STANCE, { RightShoulder = { 60, 0, 70 }, RightElbow = { 145, 0, 0 }, Waist = { 0, -20, 0 } }) }, { t = 0.14, p = merge(STANCE, { RightShoulder = { 85, 0, 60 }, RightElbow = { 150, 0, 0 }, Waist = { 0, 38, 0 } }) }, { t = 0.22, p = merge(STANCE, { RightShoulder = { 85, 0, 55 }, RightElbow = { 150, 0, 0 }, Waist = { 0, 36, 0 } }) }, { t = 0.57, p = STANCE } },
 	Kick = { { t = 0, p = merge(STANCE, KNEES) }, { t = 0.22, p = merge(STANCE, { RightHip = { 72, 0, 0 }, RightKnee = { -95, 0, 0 }, Waist = { 8, 0, 0 }, LeftKnee = { -18, 0, 0 }, LeftShoulder = { 50, 0, 34 } }) }, { t = 0.32, p = merge(STANCE, { RightHip = { 88, 0, 0 }, RightKnee = { -2, 0, 0 }, RightAnkle = { -20, 0, 0 }, Waist = { 16, 0, 0 }, LeftKnee = { -14, 0, 0 }, LeftShoulder = { 40, 0, 46 }, RightShoulder = { 28, 0, -52 }, RightElbow = { 70, 0, 0 } }) }, { t = 0.44, p = merge(STANCE, { RightHip = { 85, 0, 0 }, RightKnee = { -6, 0, 0 }, Waist = { 14, 0, 0 }, LeftShoulder = { 46, 0, 38 } }) }, { t = 0.58, p = merge(STANCE, { RightHip = { 40, 0, 0 }, RightKnee = { -60, 0, 0 }, Waist = { 6, 0, 0 } }) }, { t = 0.80, p = merge(STANCE, KNEES) } },
-	Slam = { { t = 0, p = STANCE }, { t = 0.18, p = { RightShoulder = { 82, 0, -10 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 82, 0, 10 }, LeftElbow = { 30, 0, 0 }, Waist = { -10, 0, 0 } } }, { t = 0.42, p = { RightShoulder = { 160, 0, -10 }, RightElbow = { 20, 0, 0 }, LeftShoulder = { 160, 0, 10 }, LeftElbow = { 20, 0, 0 }, Waist = { 15, 0, 0 }, Neck = { 15, 0, 0 } } }, { t = 0.56, p = { RightShoulder = { 40, 0, -10 }, RightElbow = { 10, 0, 0 }, LeftShoulder = { 40, 0, 10 }, LeftElbow = { 10, 0, 0 }, Waist = { -32, 0, 0 }, Neck = { -20, 0, 0 } } }, { t = 0.90, p = STANCE } },
+	Slam = { { t = 0, p = STANCE }, { t = 0.18, p = { RightShoulder = { 82, 0, -10 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 82, 0, 10 }, LeftElbow = { 30, 0, 0 }, Waist = { -10, 0, 0 } } }, { t = 0.42, p = { RightShoulder = { 160, 0, -10 }, RightElbow = { 20, 0, 0 }, LeftShoulder = { 160, 0, 10 }, LeftElbow = { 20, 0, 0 }, Waist = { 15, 0, 0 }, Neck = { 15, 0, 0 } } }, { t = 0.56, p = { RightShoulder = { 40, 0, -10 }, RightElbow = { 10, 0, 0 }, LeftShoulder = { 40, 0, 10 }, LeftElbow = { 10, 0, 0 }, Waist = { -32, 0, 0 }, Neck = { -20, 0, 0 }, RightHip = { 52, 0, 0 }, RightKnee = { -84, 0, 0 }, LeftHip = { 48, 0, 0 }, LeftKnee = { -80, 0, 0 }, Root = { 0, 0, 0, -1 } } }, { t = 0.70, p = merge(STANCE, { Waist = { -12, 0, 0 }, RightHip = { 30, 0, 0 }, RightKnee = { -48, 0, 0 }, LeftHip = { 28, 0, 0 }, LeftKnee = { -46, 0, 0 }, Root = { 0, 0, 0, -0.55 } }) }, { t = 0.92, p = STANCE } },
 	Stomp = { { t = 0, p = STANCE }, { t = 0.18, p = merge(STANCE, { RightHip = { 85, 0, 0 }, RightKnee = { -85, 0, 0 }, Waist = { 6, 0, 0 } }) }, { t = 0.28, p = merge(STANCE, { RightHip = { 12, 0, 0 }, RightKnee = { -12, 0, 0 }, Waist = { -18, 0, 0 }, Neck = { -25, 0, 0 } }) }, { t = 0.40, p = merge(STANCE, { RightHip = { 10, 0, 0 }, RightKnee = { -10, 0, 0 }, Waist = { -14, 0, 0 } }) }, { t = 0.70, p = STANCE } },
 	-- DODGE = a DUCK (owner 1 Dec late): knees deep, the body folds forward under the strike, the guard stays up, then
 	-- back up into the stance (DODGE_TIME 0.45)
-	Dodge = { { t = 0, p = STANCE }, { t = 0.07, p = merge(GUARD, { RightHip = { 75, 0, 0 }, RightKnee = { -110, 0, 0 }, LeftHip = { 75, 0, 0 }, LeftKnee = { -110, 0, 0 }, RightAnkle = { 35, 0, 0 }, LeftAnkle = { 35, 0, 0 }, Waist = { 38, 0, 0 }, Neck = { -20, 0, 0 }, Root = { 0, 0, 0, -1.5 } }) }, { t = 0.32, p = merge(GUARD, { RightHip = { 70, 0, 0 }, RightKnee = { -100, 0, 0 }, LeftHip = { 70, 0, 0 }, LeftKnee = { -100, 0, 0 }, RightAnkle = { 30, 0, 0 }, LeftAnkle = { 30, 0, 0 }, Waist = { 34, 0, 0 }, Neck = { -18, 0, 0 }, Root = { 0, 0, 0, -1.35 } }) }, { t = 0.48, p = STANCE } },
+	Dodge = { { t = 0, p = STANCE }, { t = 0.07, p = merge(GUARD, { RightHip = { 75, 0, 0 }, RightKnee = { -110, 0, 0 }, LeftHip = { 75, 0, 0 }, LeftKnee = { -110, 0, 0 }, RightAnkle = { 35, 0, 0 }, LeftAnkle = { 35, 0, 0 }, Waist = { 38, 0, 0 }, Neck = { -20, 0, 0 }, Root = { 0, 0, 0, -1.5 } }) }, { t = 0.32, p = merge(GUARD, { RightHip = { 70, 0, 0 }, RightKnee = { -100, 0, 0 }, LeftHip = { 70, 0, 0 }, LeftKnee = { -100, 0, 0 }, RightAnkle = { 30, 0, 0 }, LeftAnkle = { 30, 0, 0 }, Waist = { 34, 0, 0 }, Neck = { -18, 0, 0 }, Root = { 0, 0, 0, -1.35 } }) }, { t = 0.40, p = merge(GUARD, { RightHip = { 34, 0, 0 }, RightKnee = { -50, 0, 0 }, LeftHip = { 34, 0, 0 }, LeftKnee = { -50, 0, 0 }, Waist = { 14, 0, 0 }, Root = { 0, 0, 0, -0.6 } }) }, { t = 0.52, p = STANCE } },
 	-- the get-up after OUT (V2 spec 1): from a low crouch, a hand on the knee, up into the stance
 	GetUp = { { t = 0, p = merge(STANCE, { Waist = { 45, 0, 0 }, Neck = { 10, 0, 0 }, RightHip = { 95, 0, 0 }, RightKnee = { -120, 0, 0 }, LeftHip = { 60, 0, 0 }, LeftKnee = { -110, 0, 0 }, RightShoulder = { 20, 0, -15 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { 25, 0, 15 }, LeftElbow = { 30, 0, 0 }, Root = { 0, 0, 0, -1.3 } }) }, { t = 0.3, p = merge(STANCE, { Waist = { 25, 0, 0 }, RightHip = { 55, 0, 0 }, RightKnee = { -75, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -70, 0, 0 }, Root = { 0, 0, 0, -0.6 } }) }, { t = 0.65, p = STANCE } },
 	Parry = { { t = 0, p = GUARD }, { t = 0.08, p = merge(GUARD, { RightShoulder = { 110, 0, -10 }, LeftShoulder = { 110, 0, 10 }, RightElbow = { 60, 0, 0 }, LeftElbow = { 60, 0, 0 } }) }, { t = 0.3, p = STANCE } },
@@ -65,7 +65,7 @@ ArenaAnim.KEYS = {
 	-- DROP KICK (F): a hop, both feet forward, the body leans back
 	DropKick = { { t = 0, p = merge(STANCE, KNEES) }, { t = 0.16, p = merge(STANCE, { RightHip = { 60, 0, 0 }, RightKnee = { -100, 0, 0 }, LeftHip = { 60, 0, 0 }, LeftKnee = { -100, 0, 0 }, Waist = { -10, 0, 0 } }) }, { t = 0.30, p = merge(STANCE, { RightHip = { 95, 0, 0 }, RightKnee = { 0, 0, 0 }, LeftHip = { 90, 0, 0 }, LeftKnee = { -5, 0, 0 }, Waist = { -30, 0, 0 }, Neck = { 20, 0, 0 }, RightShoulder = { 20, 0, -60 }, LeftShoulder = { 20, 0, 60 } }) }, { t = 0.50, p = merge(STANCE, { RightHip = { 80, 0, 0 }, LeftHip = { 80, 0, 0 }, Waist = { -24, 0, 0 } }) }, { t = 1.17, p = merge(STANCE, KNEES) } },
 	-- GRAB (X): both hands reach, clutch, and heave to the side
-	Grab = { { t = 0, p = STANCE }, { t = 0.18, p = { RightShoulder = { 95, 0, -20 }, RightElbow = { 15, 0, 0 }, LeftShoulder = { 95, 0, 20 }, LeftElbow = { 15, 0, 0 }, Waist = { 12, 0, 0 } } }, { t = 0.40, p = { RightShoulder = { 110, 0, -10 }, RightElbow = { 50, 0, 0 }, LeftShoulder = { 110, 0, 10 }, LeftElbow = { 50, 0, 0 }, Waist = { -8, 40, 0 } } }, { t = 0.55, p = { RightShoulder = { 70, 0, -40 }, RightElbow = { 20, 0, 0 }, LeftShoulder = { 70, 0, 40 }, LeftElbow = { 20, 0, 0 }, Waist = { 10, -35, 0 } } }, { t = 0.80, p = STANCE } },
+	Grab = { { t = 0, p = STANCE }, { t = 0.18, p = { RightShoulder = { 95, 0, -20 }, RightElbow = { 15, 0, 0 }, LeftShoulder = { 95, 0, 20 }, LeftElbow = { 15, 0, 0 }, Waist = { 16, 0, 0 }, RightHip = { 26, 0, 0 }, RightKnee = { -40, 0, 0 }, LeftHip = { 26, 0, 0 }, LeftKnee = { -40, 0, 0 }, Root = { 0, 0, 0, -0.5 } } }, { t = 0.40, p = { RightShoulder = { 110, 0, -10 }, RightElbow = { 50, 0, 0 }, LeftShoulder = { 110, 0, 10 }, LeftElbow = { 50, 0, 0 }, Waist = { -8, 40, 0 }, RightHip = { 36, 0, 0 }, RightKnee = { -56, 0, 0 }, LeftHip = { 30, 0, 0 }, LeftKnee = { -50, 0, 0 }, Root = { 0, 0, 0, -0.7 } } }, { t = 0.55, p = { RightShoulder = { 70, 0, -40 }, RightElbow = { 20, 0, 0 }, LeftShoulder = { 70, 0, 40 }, LeftElbow = { 20, 0, 0 }, Waist = { 10, -35, 0 } } }, { t = 0.80, p = STANCE } },
 	-- TAUNT (T): fists wide, chest out, a nod
 	Taunt = { { t = 0, p = STANCE }, { t = 0.2, p = { RightShoulder = { 30, 0, -80 }, RightElbow = { 90, 0, 0 }, LeftShoulder = { 30, 0, 80 }, LeftElbow = { 90, 0, 0 }, Waist = { -12, 0, 0 }, Neck = { 15, 0, 0 } } }, { t = 0.45, p = { RightShoulder = { 35, 0, -85 }, RightElbow = { 95, 0, 0 }, LeftShoulder = { 35, 0, 85 }, LeftElbow = { 95, 0, 0 }, Waist = { -14, 0, 0 }, Neck = { -15, 0, 0 } } }, { t = 0.7, p = { RightShoulder = { 30, 0, -80 }, RightElbow = { 90, 0, 0 }, LeftShoulder = { 30, 0, 80 }, LeftElbow = { 90, 0, 0 }, Waist = { -12, 0, 0 }, Neck = { 15, 0, 0 } } }, { t = 1.1, p = STANCE } },
 } :: { [string]: { Key } }
@@ -222,6 +222,31 @@ local function cf(v: { number }): CFrame
 	return CFrame.new(0, v[4] or 0, 0) * CFrame.Angles(math.rad(v[1]), math.rad(v[2]), math.rad(v[3]))
 end
 
+-- FEET ON THE FLOOR (2 Dec): a physical rig's Root only turns (see the apply loop), so a deep knee bend (the duck,
+-- the get-up crouch) used to fold the legs up under a body that stayed put: the feet hung in the air. For your own
+-- body (your screen owns its physics) the drop goes into the Humanoid's HipHeight instead, so the whole body really
+-- goes down onto bent legs and comes back up; small bobs (above -0.4) are left out so the camera never bobs with them.
+local baseHip: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function hipDrop(model: Model, drop: number)
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if not hum then
+		return
+	end
+	local base = baseHip[model]
+	if drop >= -0.4 then
+		if base then
+			hum.HipHeight = base
+			baseHip[model] = nil
+		end
+		return
+	end
+	if not base then
+		base = hum.HipHeight
+		baseHip[model] = base
+	end
+	hum.HipHeight = math.max(0.5, base + math.max(drop, -1.6))
+end
+
 local function step(dt: number)
 	local cam = workspace.CurrentCamera
 	local camPos = if cam then cam.CFrame.Position else Vector3.zero
@@ -243,6 +268,9 @@ local function step(dt: number)
 	for _, model in models do
 		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if not root or (root.Position - camPos).Magnitude > 160 or model:GetAttribute("Out") == true then
+			if localPlayer.Character == model then
+				hipDrop(model, 0)
+			end
 			continue
 		end
 		local r = rigOf(model)
@@ -311,6 +339,9 @@ local function step(dt: number)
 			s.waist = Vector3.zero
 		end
 		if not pose and not active then
+			if mine then
+				hipDrop(model, 0)
+			end
 			-- hand the joints back to the Animator
 			for name in r.touched do
 				local m = r.motors[name]
@@ -351,6 +382,11 @@ local function step(dt: number)
 				end
 				r.touched[name] = true
 			end
+		end
+		if mine then
+			local rootMotor = r.motors.Root
+			local rv = final.Root
+			hipDrop(model, if rootMotor and rootMotor:IsA("AnimationConstraint") and rv then (rv[4] or 0) else 0)
 		end
 	end
 end
