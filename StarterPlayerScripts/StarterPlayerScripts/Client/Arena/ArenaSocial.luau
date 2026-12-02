@@ -14,6 +14,7 @@ local StarterGui = game:GetService("StarterGui")
 
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
+local ArenaTagScale = require(script.Parent:WaitForChild("ArenaTagScale"))
 local ArenaHud = require(script.Parent:WaitForChild("ArenaHud"))
 local ArenaMenus = require(script.Parent:WaitForChild("ArenaMenus"))
 
@@ -289,7 +290,7 @@ local function setRival(m: Model?, name: string?)
 			g.Name = "RivalMarker"
 			g.Adornee = head :: BasePart
 			-- (2 Dec: in pixels over the name plate and PAYBACK, never into them; see ArenaPayback's marker)
-			g.Size = UDim2.fromOffset(260, 112 + 4 + 28 + 4 + 28)
+			g.Size = UDim2.fromOffset(260, ArenaTagScale.height() + 4 + 28 + 4 + 28)
 			g.SizeOffset = Vector2.new(0, 0.5)
 			g.StudsOffset = Vector3.new(0, 1.4, 0)
 			g.LightInfluence = 0

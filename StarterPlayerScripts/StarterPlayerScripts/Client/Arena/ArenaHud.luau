@@ -48,6 +48,7 @@ local hpGhost: Frame
 local stFill: Frame
 local rankPill: TextLabel
 local cashLabel: TextLabel
+local paintChip: () -> () = function() end -- (set further down: the one NEXT-GOAL bar)
 local goalChip: TextButton? = nil -- (2 Dec night) NEXT GLOVE: the cheapest glove you do not own, a cash bar toward it
 local hints: TextLabel
 local fistsBtn: TextButton
@@ -1478,6 +1479,13 @@ function ArenaHud.build(): ScreenGui
 			ArenaHud.onMenu("SHOP")
 		end)
 		goalChip = g
+		-- (the glove and the goal take turns: repaint twice a second)
+		task.spawn(function()
+			while g.Parent do
+				task.wait(0.5)
+				pcall(paintChip)
+			end
+		end)
 	end
 	fistsBtn = button(gui, "\u{270B} DOWN", if TOUCH then 110 else 88, Color3.fromRGB(60, 64, 74))
 	fistsBtn.Position = UDim2.fromScale(0.5, 0.9)
@@ -1793,6 +1801,51 @@ function ArenaHud.cash(n: number, why: string?)
 	end
 end
 
+-- ONE NEXT-GOAL BAR (2 Dec, owner: "remove the extra LAND 15 HITS and put it in the same progress line as the
+-- street gloves, so all your next goals are in one place"): the bar under the cash shows, in this order, the FIRST
+-- FIGHT (until the first real KO), else the visit's goal (ArenaGoals) with its progress; a glove you can afford now
+-- takes turns with it (4 s each); with no goal it shows the next glove's cash bar as before.
+local glove: { text: string, k: number, color: Color3, buy: boolean }? = nil
+local visitGoal: { [string]: any } = { on = false }
+paintChip = function()
+	local chip = goalChip
+	if not chip then
+		return
+	end
+	local fill = chip:FindFirstChild("Fill") :: Frame
+	local label = chip:FindFirstChild("Label") :: TextLabel
+	local text, k, color
+	local g = glove
+	local goalOn = firstFight or visitGoal.on == true
+	local showGlove = g ~= nil and (not goalOn or (g.buy and math.floor(os.clock() / 4) % 2 == 1))
+	if showGlove and g then
+		text, k, color = g.text, g.k, g.color
+	elseif firstFight then
+		text, k, color = "\u{1F3AF} FIRST FIGHT: KO A FIGHTER \u{00B7} +$" .. T.FIRST_KO_CASH, 0, T.GOLD
+	elseif visitGoal.on == true then
+		local have, need = tonumber(visitGoal.have) or 0, math.max(1, tonumber(visitGoal.need) or 1)
+		text = "\u{1F3AF} " .. tostring(visitGoal.text) .. "  " .. have .. "/" .. need .. " \u{00B7} +$" .. tostring(visitGoal.cash)
+		k, color = math.clamp(have / need, 0, 1), T.GOLD
+	end
+	chip.Visible = text ~= nil
+	if text then
+		if label.Text ~= text then
+			label.Text = text
+		end
+		fill.BackgroundColor3 = color
+		local want = UDim2.fromScale(math.max(k, 0.06), 1)
+		if fill.Size ~= want then
+			TweenService:Create(fill, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = want }):Play()
+		end
+	end
+end
+
+-- the visit's goal from the server (ArenaGoals "Goal": on, text, have, need, cash)
+function ArenaHud.setGoal(g: { [string]: any })
+	visitGoal = g
+	paintChip()
+end
+
 function ArenaHud.setProfile(p: { [string]: any })
 	firstFight = p.lesson == true and p.firstKo == false
 	level = tonumber(p.level) or level
@@ -1808,16 +1861,18 @@ function ArenaHud.setProfile(p: { [string]: any })
 				nextG = item
 			end
 		end
-		chip.Visible = nextG ~= nil
+		glove = nil
 		if nextG then
 			local cash = tonumber(p.cash) or 0
 			local k = math.clamp(cash / nextG.price, 0, 1)
-			local fill = chip:FindFirstChild("Fill") :: Frame
-			local label = chip:FindFirstChild("Label") :: TextLabel
-			fill.BackgroundColor3 = if k >= 1 then T.GOLD else (T.RARITY[nextG.rarity] or T.CYAN)
-			TweenService:Create(fill, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(math.max(k, 0.06), 1) }):Play()
-			label.Text = if k >= 1 then ("\u{1F94A} " .. string.upper(nextG.name) .. " GLOVES \u{00B7} BUY NOW!") else ("\u{1F94A} NEXT: " .. string.upper(nextG.name) .. "  $" .. math.floor(cash) .. " / $" .. nextG.price)
+			glove = {
+				text = if k >= 1 then ("\u{1F94A} " .. string.upper(nextG.name) .. " GLOVES \u{00B7} BUY NOW!") else ("\u{1F94A} NEXT: " .. string.upper(nextG.name) .. "  $" .. math.floor(cash) .. " / $" .. nextG.price),
+				k = k,
+				color = if k >= 1 then T.GOLD else (T.RARITY[nextG.rarity] or T.CYAN),
+				buy = k >= 1,
+			}
 		end
+		paintChip()
 	end
 end
 

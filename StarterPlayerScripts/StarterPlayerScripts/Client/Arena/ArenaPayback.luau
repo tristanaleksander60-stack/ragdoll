@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaHud = require(script.Parent:WaitForChild("ArenaHud"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
+local ArenaTagScale = require(script.Parent:WaitForChild("ArenaTagScale"))
 
 local ArenaPayback = {}
 
@@ -205,7 +206,7 @@ local function tick()
 	-- over the head, its bottom on the anchor) is sized in pixels, so a marker placed in studs slid into it with
 	-- distance. Every marker now shares the plate's anchor and sits in pixels above it: PAYBACK right over the plate,
 	-- VS over PAYBACK, the belt crown at the top right; they can never overlap at any distance.
-	g.Size = UDim2.fromOffset(260, 112 + 4 + 28)
+	g.Size = UDim2.fromOffset(260, ArenaTagScale.height() + 4 + 28)
 	g.StudsOffset = Vector3.new(0, 1.4, 0)
 	g.SizeOffset = Vector2.new(0, 0.5)
 	g.LightInfluence = 0

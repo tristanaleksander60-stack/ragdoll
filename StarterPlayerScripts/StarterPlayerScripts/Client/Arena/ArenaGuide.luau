@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaFoe = require(script.Parent:WaitForChild("ArenaFoe"))
+local ArenaTagScale = require(script.Parent:WaitForChild("ArenaTagScale"))
 
 local ArenaGuide = {}
 
@@ -57,7 +58,12 @@ local function tick()
 	local on = active
 	-- (2 Dec, polish 4) after the FIRST FIGHT the same chip shows the visit's goal (ArenaGoals) with its progress;
 	-- during a fight it steps down under the foe bar instead of hiding
-	if chip and chipText and chipFill then
+	-- (2 Dec, owner: one bar for every next goal) the HUD's bar under the cash shows the FIRST FIGHT and the visit's
+	-- goal now (ArenaHud.setGoal / setProfile); this chip stays hidden
+	if chip then
+		chip.Visible = false
+	end
+	if false and chip and chipText and chipFill then
 		local fight = ArenaFoe.isShowing()
 		chip.Position = UDim2.fromScale(0.5, 0.15)
 		if on then
@@ -88,7 +94,7 @@ local function tick()
 			g.Name = "GuideMarker"
 			g.Adornee = head
 			-- (the name plate is 112 px over a 1.4-stud anchor; this sits in pixels right above it)
-			g.Size = UDim2.fromOffset(260, 112 + 4 + 34)
+			g.Size = UDim2.fromOffset(260, ArenaTagScale.height() + 4 + 34)
 			g.SizeOffset = Vector2.new(0, 0.5)
 			g.StudsOffset = Vector3.new(0, 1.4, 0)
 			g.AlwaysOnTop = true -- (a guide to a bot, never to a player)

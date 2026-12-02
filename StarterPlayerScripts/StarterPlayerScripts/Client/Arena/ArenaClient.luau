@@ -23,6 +23,7 @@ local ArenaGuide = require(script.Parent:WaitForChild("ArenaGuide"))
 local ArenaFoe = require(script.Parent:WaitForChild("ArenaFoe"))
 local ArenaEyes = require(script.Parent:WaitForChild("ArenaEyes"))
 local ArenaRocked = require(script.Parent:WaitForChild("ArenaRocked"))
+local ArenaTagScale = require(script.Parent:WaitForChild("ArenaTagScale"))
 local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
 
 local ArenaClient = {}
@@ -361,7 +362,7 @@ function ArenaClient.start()
 	ArenaSocial.start(gui)
 	ArenaPit.start(gui)
 	-- (the extras must never stop the fight's own input from binding below: each starts on its own)
-	for name, start in { ArenaGuide = ArenaGuide.start, ArenaFoe = ArenaFoe.start, ArenaRocked = ArenaRocked.start } :: { [string]: (ScreenGui) -> () } do
+	for name, start in { ArenaGuide = ArenaGuide.start, ArenaFoe = ArenaFoe.start, ArenaRocked = ArenaRocked.start, ArenaTagScale = ArenaTagScale.start } :: { [string]: (ScreenGui) -> () } do
 		local ok, err = pcall(start, gui)
 		if not ok then
 			warn("[ArenaClient] " .. name .. " " .. tostring(err))
@@ -382,6 +383,7 @@ function ArenaClient.start()
 	end
 	h.Goal = function(a)
 		ArenaGuide.setGoal(a)
+		ArenaHud.setGoal(a)
 	end
 	h.Toast = function(a)
 		ArenaHud.toast(tostring(a.text), a.color)
