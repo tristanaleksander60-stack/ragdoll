@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaFoe = require(script.Parent:WaitForChild("ArenaFoe"))
 local ArenaTagScale = require(script.Parent:WaitForChild("ArenaTagScale"))
+local ArenaHud = require(script.Parent:WaitForChild("ArenaHud"))
 
 local ArenaGuide = {}
 
@@ -127,6 +128,10 @@ local function tick()
 	if markerText and root and head then
 		local d = math.floor((head.Position - root.Position).Magnitude)
 		markerText.Text = if d > 12 then "\u{1F44A} FIGHT HIM \u{00B7} " .. d .. "m" else "\u{1F44A} FIGHT HIM"
+		-- (2 Dec playtest) close to him: the fists go up by themselves (the lesson never taught the FISTS button)
+		if d <= 12 then
+			ArenaHud.fistsUp()
+		end
 	end
 end
 

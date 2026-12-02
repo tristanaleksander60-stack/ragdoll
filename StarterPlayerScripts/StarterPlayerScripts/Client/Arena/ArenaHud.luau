@@ -843,6 +843,16 @@ local function toggleFists()
 	ArenaHud.ask("Fists", nil)
 end
 
+-- (2 Dec playtest, owner: "low CCU, fix the biggest holes") the lesson starts with the fists already up, so a new
+-- player never learns the FISTS button, and on the street a phone shows no PUNCH and no bot comes until it is pressed.
+-- The FIRST FIGHT raises them by itself when you walk up to the marked fighter (ArenaGuide), and the fists button
+-- pulses "FIGHT!" whenever a fighter stands close while the fists are down (ArenaHud.build).
+function ArenaHud.fistsUp()
+	if not squared then
+		toggleFists()
+	end
+end
+
 -- (2 Dec, owner) the view button blinks gold after the automatic switch to first person, until it is pressed
 local viewBlinkUntil = 0
 local function blinkView(seconds: number)
@@ -1591,6 +1601,48 @@ function ArenaHud.build(): ScreenGui
 	fistsBtn = button(gui, "\u{270B} DOWN", if TOUCH then 110 else 88, Color3.fromRGB(60, 64, 74))
 	fistsBtn.Position = UDim2.fromScale(0.5, 0.9)
 	fistsBtn.Activated:Connect(toggleFists)
+	do
+		local tip = Instance.new("TextLabel")
+		tip.Name = "FightTip"
+		tip.AnchorPoint = Vector2.new(0.5, 1)
+		tip.Position = UDim2.new(0.5, 0, 0, -4)
+		tip.Size = UDim2.new(1.6, 0, 0.42, 0)
+		tip.BackgroundColor3 = T.GOLD
+		tip.TextColor3 = T.INK
+		tip.Font = Enum.Font.LuckiestGuy
+		tip.TextScaled = true
+		tip.Text = "FIGHT!"
+		tip.Visible = false
+		tip.ZIndex = 5
+		tip.Parent = fistsBtn
+		local tc = Instance.new("UICorner")
+		tc.CornerRadius = UDim.new(0.3, 0)
+		tc.Parent = tip
+		local tsc = Instance.new("UIScale")
+		tsc.Parent = tip
+		task.spawn(function()
+			while fistsBtn.Parent do
+				task.wait(0.25)
+				local show = false
+				local me = Players.LocalPlayer.Character
+				local root = me and me:FindFirstChild("HumanoidRootPart")
+				local bots = workspace:FindFirstChild("ArenaBots")
+				if not squared and not inLesson and root and root:IsA("BasePart") and bots and not isOut() then
+					for _, m in bots:GetChildren() do
+						local h = m:FindFirstChild("HumanoidRootPart")
+						if h and h:IsA("BasePart") and m:GetAttribute("Out") ~= true and (h.Position - root.Position).Magnitude < 14 then
+							show = true
+							break
+						end
+					end
+				end
+				tip.Visible = show
+				if show then
+					tsc.Scale = 1 + 0.12 * math.sin(os.clock() * 8)
+				end
+			end
+		end)
+	end
 	-- the owner's fist (fightui 28) above the word
 	if fistArt then
 		local icon = Instance.new("ImageLabel")
@@ -1755,8 +1807,9 @@ function ArenaHud.build(): ScreenGui
 			grid.FillDirectionMaxCells = 1
 			grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		end
-		MENU_IN = UDim2.fromScale(0.09, 0.14)
-		MENU_OUT = UDim2.new(0, -200, 0.14, 0)
+		-- (2 Dec playtest: the column ran down to 0.82 of the screen, under the ROOKIE pill and into the stick's corner)
+		MENU_IN = UDim2.fromScale(0.09, 0.12)
+		MENU_OUT = UDim2.new(0, -200, 0.12, 0)
 		menu.Position = MENU_IN
 		-- (2 Dec, owner: "all controls on phone/tablet further right, off the middle of the screen") the whole fight
 		-- cluster slides right by `shove` px, as far as PUNCH and KICK can go with a small gap to the right edge
@@ -1789,8 +1842,8 @@ function ArenaHud.build(): ScreenGui
 			rankPill.Position = UDim2.fromScale(0.03, 0.795)
 			rankPill.Size = UDim2.fromScale(0.27, 0.05)
 			-- the left menu: one column of five (SETTINGS is the gear top right), bigger tiles, clear of the stick
-			local cell = math.floor(H * 0.112)
-			local gap = math.floor(H * 0.03)
+			local cell = math.floor(H * 0.1)
+			local gap = math.floor(H * 0.022)
 			if grid then
 				grid.CellSize = UDim2.fromOffset(cell, cell)
 				grid.CellPadding = UDim2.fromOffset(0, gap)
