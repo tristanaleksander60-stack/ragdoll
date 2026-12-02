@@ -113,14 +113,20 @@ local function tick()
 	local g = Instance.new("BillboardGui")
 	g.Name = "PaybackMarker"
 	g.Adornee = head
-	g.Size = UDim2.fromOffset(110, 28)
-	g.StudsOffset = Vector3.new(0, 3.9, 0) -- (above the nameplate)
+	-- (2 Dec, owner: "PAYBACK glitches through the other tags") the name plate (ArenaTag, 112 px, anchored 1.4 studs
+	-- over the head, its bottom on the anchor) is sized in pixels, so a marker placed in studs slid into it with
+	-- distance. Every marker now shares the plate's anchor and sits in pixels above it: PAYBACK right over the plate,
+	-- VS over PAYBACK, the belt crown at the top right; they can never overlap at any distance.
+	g.Size = UDim2.fromOffset(260, 112 + 4 + 28)
+	g.StudsOffset = Vector3.new(0, 1.4, 0)
 	g.SizeOffset = Vector2.new(0, 0.5)
+	g.LightInfluence = 0
 	g.AlwaysOnTop = false -- (never through walls)
 	g.MaxDistance = 150
 	g.ResetOnSpawn = false
 	local l = Instance.new("TextLabel")
-	l.Size = UDim2.fromScale(1, 1)
+	l.Size = UDim2.fromOffset(110, 28)
+	l.Position = UDim2.new(0.5, -55, 0, 0)
 	l.BackgroundColor3 = T.GOLD
 	l.TextColor3 = T.INK
 	l.Font = Enum.Font.FredokaOne

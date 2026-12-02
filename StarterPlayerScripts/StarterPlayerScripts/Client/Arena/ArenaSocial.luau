@@ -275,12 +275,16 @@ local function setRival(m: Model?, name: string?)
 			local g = Instance.new("BillboardGui")
 			g.Name = "RivalMarker"
 			g.Adornee = head :: BasePart
-			g.Size = UDim2.fromOffset(70, 28)
-			g.StudsOffset = Vector3.new(0, 4.4, 0)
+			-- (2 Dec: in pixels over the name plate and PAYBACK, never into them; see ArenaPayback's marker)
+			g.Size = UDim2.fromOffset(260, 112 + 4 + 28 + 4 + 28)
+			g.SizeOffset = Vector2.new(0, 0.5)
+			g.StudsOffset = Vector3.new(0, 1.4, 0)
+			g.LightInfluence = 0
 			g.AlwaysOnTop = false -- (no wallhack)
 			g.MaxDistance = 120
 			local l = Instance.new("TextLabel")
-			l.Size = UDim2.fromScale(1, 1)
+			l.Size = UDim2.fromOffset(70, 28)
+			l.Position = UDim2.new(0.5, -35, 0, 0)
 			l.BackgroundColor3 = T.GOLD
 			l.TextColor3 = T.INK
 			l.Font = Enum.Font.FredokaOne

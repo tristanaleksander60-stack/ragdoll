@@ -26,7 +26,7 @@ local function now(): number
 	return os.clock()
 end
 
--- (2 Dec, owner: "ragdolls must not walk into things") the long walks (patrol, the greeting run, FIGHT ME) follow a
+-- (2 Dec, owner: "ragdolls must not walk into things") the long walks (patrol, FIGHT ME) follow a
 -- PathfindingService path round buildings, fences, cars and props; close-range fighting still steps straight.
 local PathfindingService = game:GetService("PathfindingService")
 local AGENT = { AgentRadius = 2, AgentHeight = 5.5, AgentCanJump = true, WaypointSpacing = 5 }
@@ -487,49 +487,6 @@ local function think(f: Fighter)
 	local target = pickTarget(f)
 	b.target = target
 	local h = f.humanoid
-	-- GREET (2 Dec): walk up to the new player (out through the court's gate first), stop ~5 studs away, face them,
-	-- say T.GREET_TEXT in Roblox's chat bubble once, wait a moment, then back to the patrol
-	local g = b.greet
-	if g and not target then
-		local p = g.f :: Fighter
-		if not p.model.Parent or ArenaCombat.fighters[p.id] ~= p or t > g.untilT or (p.squared and not g.said) then
-			b.greet = nil
-		else
-			if f.squared then
-				ArenaCombat.setSquared(f, false)
-			end
-			local ppos = p.root.Position
-			local pos = f.root.Position
-			local to = Vector3.new(ppos.X - pos.X, 0, ppos.Z - pos.Z)
-			ArenaBots.face(f, ppos)
-			h.WalkSpeed = if to.Magnitude > 12 then T.GREET_RUN else 10
-			if g.said then
-				h:MoveTo(pos)
-			elseif to.Magnitude > 6.5 then
-				local zone = b.zone
-				local inside = zone and pos.Z > 147 and pos.Z < zone[4] and math.abs(pos.X) <= zone[3]
-				if inside and ppos.Z < 146 and math.abs(pos.X) > 5 then
-					h:MoveTo(Vector3.new(0, pos.Y, 152)) -- (to the gate in the north fence)
-				elseif to.Magnitude > 14 then
-					if not chase(f, ppos - to.Unit * 5, 1.5) then
-						h:MoveTo(ppos - to.Unit * 5)
-					end
-				else
-					clearPath(f)
-					h:MoveTo(ppos - to.Unit * 5)
-				end
-			else
-				h:MoveTo(pos)
-				g.said = true
-				g.untilT = t + 3.5
-				ArenaCombat.broadcast("Say", { a = f.model, t = T.GREET_TEXT })
-				if g.done then
-					g.done()
-				end
-			end
-			return
-		end
-	end
 	if not target and b.assigned then
 		-- FIGHT ME: walk up relaxed to ~8 studs and wait; the player starts the fight (squares up or hits)
 		local a = b.assigned :: Fighter
@@ -739,29 +696,6 @@ function ArenaBots.onLanded(att: Fighter, vic: Fighter)
 		b.aggro = att
 		b.aggroAt = now()
 	end
-end
-
--- GREET (2 Dec): THE DOC (the court's bot) walks up to a new player who just spawned by the court. False when he
--- cannot (not there, busy fighting, already greeting someone): the caller tries again on a later spawn.
-function ArenaBots.greet(p: Fighter, done: () -> ()): boolean
-	-- (2 Dec, owner) the nearest free level-GREET_LEVEL bot runs over
-	local best: Fighter?, bestD = nil, math.huge
-	for _, f in ArenaCombat.fighters do
-		local b = f.bot :: any
-		if b and b.level == T.GREET_LEVEL and not b.coach and not f.coachOf and f.state == "Ready" and not b.target and not b.greet and not b.assigned then
-			local d = (f.root.Position - p.root.Position).Magnitude
-			if d < bestD then
-				best, bestD = f, d
-			end
-		end
-	end
-	if best then
-		local b = best.bot :: any
-		b.greet = { f = p, untilT = now() + T.GREET_TIME, said = false, done = done }
-		b.nextWander = now() + T.GREET_TIME
-		return true
-	end
-	return false
 end
 
 -- FIGHT ME (spec 5.2): RICO walks up to a player who just left the lesson and waits, relaxed; only that player

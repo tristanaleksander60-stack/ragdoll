@@ -70,16 +70,18 @@ T.AUTO_FACE = 12 -- studs
 -- `pvpSticky` = s the last real player you traded with stays first.
 -- (owner 2 Dec night: "too much, only when close") the reach is now just past a punch/kick's own range, the arc and
 -- turn are narrow, and the first-person drift is a light nudge, so it only helps a fighter right in front of you.
+-- (2 Dec, owner again: "closer before it works, and not as strong") range was 6.5/7/7.5, arc 25/32/40, turn
+-- 15/22/30, track 1.5/2.5/3.5, trackMax 1/1.6/2.2, boost 1.6
 T.AIM = table.freeze({
-	range = table.freeze({ pc = 6.5, pad = 7, phone = 7.5 }),
-	arc = table.freeze({ pc = 25, pad = 32, phone = 40 }),
-	turn = table.freeze({ pc = 15, pad = 22, phone = 30 }),
+	range = table.freeze({ pc = 5, pad = 5.5, phone = 6 }),
+	arc = table.freeze({ pc = 20, pad = 26, phone = 32 }),
+	turn = table.freeze({ pc = 10, pad = 15, phone = 20 }),
 	smooth = 0.08,
 	sticky = 2,
-	track = table.freeze({ pc = 1.5, pad = 2.5, phone = 3.5 }),
-	trackMax = table.freeze({ pc = 1, pad = 1.6, phone = 2.2 }),
+	track = table.freeze({ pc = 1, pad = 1.6, phone = 2.2 }),
+	trackMax = table.freeze({ pc = 0.6, pad = 1, phone = 1.4 }),
 	deadzone = 3,
-	boost = 1.6,
+	boost = 1.3,
 	boostTime = 0.2,
 	pvpSticky = 3,
 })
@@ -150,11 +152,11 @@ T.SLAM_IFRAMES = 0.8
 T.FINISH_BOUNCE = 20
 T.FINISH_RESPAWN = 1.5
 T.SPAWN_SHIELD = 3
--- SPREAD SPAWNS (owner 2 Dec night: "not everyone in one clump"): spawns and respawns use spots on the streets and
--- sidewalks all round the plaza; a spot with no fighter within SPAWN_CLEAR studs wins (random among those), else the
--- emptiest; never the same spot twice in a row for one player. A brand-new player's first spawn stays by the court
--- (THE DOC's greeting).
-T.SPAWN_CLEAR = 30
+-- SPREAD SPAWNS (owner 2 Dec: "spawn on the basketball court and the other court, spread over them"): every spawn
+-- and respawn uses spots spread over the basketball court and the plaza court; a spot with no fighter within
+-- SPAWN_CLEAR studs wins (random among those), else the emptiest; never the same spot twice in a row for one player.
+-- (The old first-spawn greeting, "Hey you new here?", is gone: owner 2 Dec.)
+T.SPAWN_CLEAR = 14
 T.BOT_RESPAWN = 10
 
 -- Cash, XP, level (spec 5.3)
@@ -231,7 +233,7 @@ T.BOTS = table.freeze({
 			wear = { { 16094950806, "Jacket" }, { 90879440784337, "Pants" }, { 136457733167605, "Face" }, { 16629996884, "Neck" } } },
 		body = { h = 1.04, w = 1.08, d = 1.05, head = 1, type = 0, prop = 0 }, pkg = "man",
 		-- (owner 2 Dec) THE DOC holds the GOLDEN BELT and patrols the basketball court where players spawn; he never
-		-- leaves it to fight (zone = x0, z0, x1, z1), only to greet a new player (GREET)
+		-- leaves it to fight (zone = x0, z0, x1, z1), never leaves it
 		patrol = { { -18, 160 }, { 18, 168 }, { 18, 214 }, { -18, 220 }, { 0, 190 } }, zone = { -28, 148, 28, 232 } },
 	-- (2 Dec, owner: "wherever you run there is one to smash") the street crowd: more bots spread over every road
 	{ name = "S1", tag = "kaii.x", level = 3, skin = "8D5A3B", top = "222222", legs = "222222", pkg = "man",
@@ -310,13 +312,7 @@ T.BODY_PKG = table.freeze({
 -- (2 Dec) bodies: each bot's `body` sets the HumanoidDescription's height, width, depth, head, body-type and proportion
 -- scales (Roblox's own avatar scales), so the crew no longer shares one build; `patrol` = its own route across the
 -- city (x, z on sidewalks and the plaza; CITY V2), visited in a random order with pauses, so they spread out.
--- GREET: the first time a new player spawns by the court, THE DOC walks up, stops ~5 studs away, faces them and says
--- this in Roblox's own chat bubble (TextChatService), once per account.
-T.GREET_TEXT = "Hey you new here?"
-T.GREET_TIME = 30 -- s the run-up may take before it is dropped
 T.BACKUP_CASH = 500 -- (2 Dec) GET BACKUP: cash to the inviter per friend who joins from the invite
-T.GREET_LEVEL = 4 -- (2 Dec, owner) the nearest level-4 bot runs up to a new player and says GREET_TEXT
-T.GREET_RUN = 18 -- its run speed on the way
 -- PvP FIRST (2 Dec): once a real player's move reaches another real player, every bot leaves both alone while they
 -- fight (until BOT_PVP_HOLD s after their last exchange) and for BOT_PVP_COOLDOWN s more
 T.BOT_PVP_HOLD = 6
@@ -327,7 +323,10 @@ T.BOT_BACKOFF = 0.3
 T.BOT_TICK = 0.1
 T.BOT_ENGAGE = 25
 T.BOT_CIRCLE = { 5, 7 }
-T.BOT_RETREAT_HP = 25
+T.BOT_RETREAT_HP = 15 -- (2 Dec, owner: bots easier to kill) was 25: a hurt bot runs off later
+-- (2 Dec, owner: "much easier to kill without looking bad") a street bot takes this x damage from real players; its
+-- fighting is unchanged (ArenaCombat botTake)
+T.BOT_TAKE = 1.6
 T.FILL_RADIUS = 60
 T.FILL_AFTER = 8
 T.FILL_MIN = 3
@@ -336,7 +335,8 @@ function T.botReaction(level: number): number
 	return 0.45 - (math.clamp(level, 1, 15) - 1) / 14 * 0.30
 end
 function T.botBlock(level: number): number
-	return 0.10 + (math.clamp(level, 1, 15) - 1) / 14 * 0.50
+	-- (2 Dec, owner: bots easier to kill) was 0.10..0.60
+	return 0.08 + (math.clamp(level, 1, 15) - 1) / 14 * 0.32
 end
 function T.botMoves(level: number): { string }
 	if level >= 9 then

@@ -1078,50 +1078,41 @@ function ArenaWorld.build(): Points
 			end
 		end
 	end
-	-- (owner 2 Dec night) SPREAD SPAWNS: a grid of candidate spots on the four streets and the plaza's sidewalks; a spot
-	-- is kept only on paving (never snow), on low ground (never a car roof or a pile) and with 5 studs of clear air
-	-- above it. Each faces the plaza. ArenaCombat picks one far from the other fighters.
+	-- SPREAD SPAWNS (owner 2 Dec: "spawn on the basketball court and the other court, spread over them"): a grid of
+	-- candidate spots over the basketball court (x -22..22, z 156..224) and the plaza court (x -42..42, z -42..42); a
+	-- spot is kept only on the court's own low floor (never snow, never a raised ring or a bench) with 5 studs of clear
+	-- air above it. Each faces its court's middle. ArenaCombat picks one far from the other fighters.
 	local spreadPoints: { CFrame } = {}
 	if T.CITY_V2 then
-		local cand: { Vector2 } = {}
-		for x = -150, 150, 25 do
-			for _, z in { -104, -80, 80, 104, -66, 66 } do
-				table.insert(cand, Vector2.new(x, z))
-			end
-		end
-		for z = -150, 150, 25 do
-			for _, x in { -104, -80, 80, 104, -66, 66 } do
-				table.insert(cand, Vector2.new(x, z))
-			end
-		end
+		local areas = {
+			{ xs = { -22, -13, -4, 5, 14, 22 }, zs = { 158, 168, 178, 190, 202, 212, 222 }, mid = courtC, top = CURB + 0.6 },
+			{ xs = { -42, -30, -18, -6, 6, 18, 30, 42 }, zs = { -42, -30, -18, -6, 6, 18, 30, 42 }, mid = centre, top = g + 0.6 },
+		}
 		local down = RaycastParams.new()
 		down.FilterType = Enum.RaycastFilterType.Include
 		down.FilterDescendantsInstances = { m }
 		local air = OverlapParams.new()
 		air.FilterType = Enum.RaycastFilterType.Include
 		air.FilterDescendantsInstances = { m }
-		local seen: { [string]: boolean } = {}
-		for _, c in cand do
-			local key = c.X .. "," .. c.Y
-			if not seen[key] and (math.abs(c.X) > 61 or math.abs(c.Y) > 61) then
-				seen[key] = true
-				local hit = workspace:Raycast(Vector3.new(c.X, 80, c.Y), Vector3.new(0, -200, 0), down)
-				if hit and hit.Material ~= Enum.Material.Snow and hit.Position.Y <= CURB + 0.6 and hit.Position.Y > -2 then
-					local g = hit.Position.Y
-					local busy = false
-					for _, p in workspace:GetPartBoundsInBox(CFrame.new(c.X, g + 3, c.Y), Vector3.new(4, 5, 4), air) do
-						if p.CanCollide and p.Transparency < 1 then
-							busy = true
-							break
+		for _, a in areas do
+			for _, x in a.xs do
+				for _, z in a.zs do
+					local hit = workspace:Raycast(Vector3.new(x, 80, z), Vector3.new(0, -200, 0), down)
+					if hit and hit.Material ~= Enum.Material.Snow and hit.Position.Y <= a.top and hit.Position.Y > -2 then
+						local y = hit.Position.Y
+						local busy = false
+						for _, p in workspace:GetPartBoundsInBox(CFrame.new(x, y + 3, z), Vector3.new(4, 5, 4), air) do
+							if p.CanCollide and p.Transparency < 1 then
+								busy = true
+								break
+							end
+						end
+						if not busy then
+							local at = Vector3.new(x, y + 3, z)
+							table.insert(spreadPoints, CFrame.lookAt(at, Vector3.new(a.mid.X, y + 3, a.mid.Z)))
 						end
 					end
-					if not busy then
-						local at = Vector3.new(c.X, g + 3, c.Y)
-						table.insert(spreadPoints, CFrame.lookAt(at, Vector3.new(centre.X, g + 3, centre.Z)))
-					end
 				end
-			end
-			if #spreadPoints % 20 == 0 then
 				task.wait()
 			end
 		end

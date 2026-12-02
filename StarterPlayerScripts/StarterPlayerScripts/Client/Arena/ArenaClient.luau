@@ -268,6 +268,10 @@ local function onHit(d: { [string]: any })
 			end
 		end
 	end
+	-- (2 Dec: the KO card shows every spot you hit, or were hit, and how often)
+	if not d.b and not d.parry and vic and vic:IsA("Model") and (att == me or vic == me) then
+		ArenaFx.noteHit(vic, pos)
+	end
 	local dir = if typeof(d.d) == "Vector3" then d.d else Vector3.new(0, 0, -1)
 	local vroot = rootOf(vic)
 	if d.parry then

@@ -74,7 +74,6 @@ export type Fighter = {
 ArenaCombat.fighters = {} :: { [string]: Fighter }
 ArenaCombat.byModel = {} :: { [Model]: Fighter }
 ArenaCombat.points = nil :: any
-ArenaCombat.needsGreet = nil :: ((Player) -> boolean)?
 local lastSpawn: { [Player]: CFrame } = {} -- (spread spawns) never the same spot twice in a row
 ArenaCombat.send = function(_p: Player, _k: string, _a: any) end
 ArenaCombat.broadcast = function(_k: string, _a: any) end
@@ -88,7 +87,6 @@ ArenaCombat.onSquared = nil :: ((f: Fighter) -> ())?
 ArenaCombat.onAttack = nil :: ((f: Fighter, move: string) -> ())?
 ArenaCombat.botGone = nil :: ((f: Fighter) -> ())?
 ArenaCombat.placeSpawn = nil :: ((player: Player, character: Model) -> boolean)?
-ArenaCombat.onCourtSpawn = nil :: ((player: Player, f: Fighter) -> ())? -- (2 Dec: the new-player greeting)
 ArenaCombat.cashMult = nil :: ((player: Player) -> number)?
 ArenaCombat.fxOf = nil :: ((player: Player) -> string?)?
 ArenaCombat.onSpawn = nil :: ((player: Player, character: Model) -> ())?
@@ -907,11 +905,14 @@ local function giveBelt(f: Fighter?)
 		g.Name = "BeltMarker"
 		g.AlwaysOnTop = true
 		g.MaxDistance = 600
-		g.Size = UDim2.fromOffset(46, 46)
-		g.StudsOffset = Vector3.new(0, 5.2, 0)
+		-- (2 Dec: in pixels at the top right over the name plate, clear of PAYBACK and VS at any distance)
+		g.Size = UDim2.fromOffset(260, 112 + 46)
+		g.SizeOffset = Vector2.new(0, 0.5)
+		g.StudsOffset = Vector3.new(0, 1.4, 0)
 		g.LightInfluence = 0
 		local l = Instance.new("TextLabel")
-		l.Size = UDim2.fromScale(1, 1)
+		l.Size = UDim2.fromOffset(46, 46)
+		l.Position = UDim2.new(1, -46, 0, 0)
 		l.BackgroundTransparency = 1
 		l.Text = "\u{1F451}"
 		l.TextScaled = true
@@ -1124,7 +1125,7 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
 	setAttr(vic)
 	ArenaCombat.refreshTag(vic)
 	ArenaCombat.broadcast("KO", {
-		a = att and att.model, v = vic.model, m = move, label = m.label, bones = labels, cash = cash,
+		a = att and att.model, v = vic.model, m = move, label = m.label, bones = labels, ids = bones, cash = cash,
 		an = att and att.name or "", vn = vic.name, slam = move == "Slam",
 		fx = if att and att.player and ArenaCombat.fxOf then (ArenaCombat.fxOf :: any)(att.player) else nil,
 	})
@@ -1221,6 +1222,17 @@ function ArenaCombat.pvpBusy(f: Fighter): boolean
 	return at ~= nil and now() - at < T.BOT_PVP_HOLD + T.BOT_PVP_COOLDOWN
 end
 
+-- (2 Dec, owner: "NPCs much easier to kill without it looking like they play badly") a street bot hit by a real
+-- player takes T.BOT_TAKE x the damage: it still blocks, dodges and swings as before, it just goes down sooner.
+-- Never the lesson coach, never in THE PIT.
+local function botTake(att: Fighter, vic: Fighter): number
+	local b = vic.bot :: any
+	if b and att.player and not b.coach and not vic.coachOf and not vic.pit then
+		return T.BOT_TAKE
+	end
+	return 1
+end
+
 local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 	local m = T.MOVES[move]
 	local t = now()
@@ -1278,6 +1290,7 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 			pop(vic.root.Position + Vector3.new(0, 4.6, 0), "KNOCKDOWN!", "FFC83D")
 		end
 	end
+	dmg *= botTake(att, vic)
 	if ArenaCombat.filter then
 		dmg = (ArenaCombat.filter :: any)(att, vic, move, dmg)
 	end
@@ -1407,7 +1420,7 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 			})
 		end
 	end)
-	local dmg = T.MOVES[moveName].damage * (att.mods.heavy or 1)
+	local dmg = T.MOVES[moveName].damage * (att.mods.heavy or 1) * botTake(att, vic)
 	if ArenaCombat.filter then
 		dmg = (ArenaCombat.filter :: any)(att, vic, moveName, dmg)
 	end
@@ -1674,10 +1687,9 @@ local function onCharacter(player: Player, character: Model)
 	character:SetAttribute("Level", f.level)
 	if not placed then
 		local pts = ArenaCombat.points
-		-- (owner 2 Dec night) SPREAD SPAWNS: a brand-new player starts by the court (THE DOC greets them there);
-		-- every other spawn and respawn takes a spot round the whole map, away from the other fighters
-		local court = ArenaCombat.needsGreet ~= nil and (ArenaCombat.needsGreet :: any)(player) == true
-		local list = if pts and pts.spreadPoints and #pts.spreadPoints > 0 and not court then pts.spreadPoints elseif pts then pts.spawnPoints else nil
+		-- (owner 2 Dec night) SPREAD SPAWNS: every spawn and respawn (new players and after the lesson too) takes a spot
+		-- spread over the basketball court and the plaza court, away from the other fighters (ArenaWorld spreadPoints)
+		local list = if pts and pts.spreadPoints and #pts.spreadPoints > 0 then pts.spreadPoints elseif pts then pts.spawnPoints else nil
 		if list and #list > 0 then
 			local last = lastSpawn[player]
 			local clear: { CFrame } = {}
@@ -1703,9 +1715,6 @@ local function onCharacter(player: Player, character: Model)
 			end
 			lastSpawn[player] = best
 			character:PivotTo(best)
-			if court and ArenaCombat.onCourtSpawn then
-				task.delay(1.5, ArenaCombat.onCourtSpawn :: any, player, f)
-			end
 		elseif pts then
 			local off = Vector3.new(rng:NextNumber(-8, 8), 0, rng:NextNumber(-3, 3))
 			character:PivotTo(pts.spawn + off)
