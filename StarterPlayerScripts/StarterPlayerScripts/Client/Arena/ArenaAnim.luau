@@ -7,6 +7,8 @@
 -- the owner can save to Roblox (ARENA_PLAN v3 point 2); this procedural path is the fallback that always works.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Tn = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local RunService = game:GetService("RunService")
 
 local ArenaAnim = {}
@@ -348,6 +350,31 @@ local function step(dt: number)
 				end
 				local bob = math.sin(t * math.pi * 2 * 1.6) * 0.08
 				pose = merge(pose :: Pose, { Root = { 0, 0, 0, (if still then -0.28 else 0) + bob } })
+				-- ROCKED (low life): the guard sags, the head lolls, the body sways round its hips like it is on its
+				-- last legs, so both sides can see the KO coming
+				local hpv = tonumber(model:GetAttribute("HP"))
+				if hpv and model:GetAttribute("Out") ~= true then
+					local k = math.clamp((Tn.ROCKED_AT - hpv / Tn.HP) / (Tn.ROCKED_AT - Tn.ROCKED_FULL), 0, 1)
+					if k > 0 then
+						local p0 = pose :: Pose
+						local sw = math.sin(t * 2.4)
+						local sw2 = math.sin(t * 1.7 + 0.8)
+						local function add(name: string, d: { number })
+							local v = p0[name] or { 0, 0, 0 }
+							p0[name] = { v[1] + d[1] * k, v[2] + d[2] * k, v[3] + d[3] * k, v[4] }
+						end
+						pose = table.clone(p0)
+						p0 = pose :: Pose
+						add("RightShoulder", { -26, 0, 6 })
+						add("LeftShoulder", { -26, 0, -6 })
+						add("RightElbow", { -30, 0, 0 })
+						add("LeftElbow", { -30, 0, 0 })
+						add("Waist", { 6 + 4 * sw2, 10 * sw, 9 * sw })
+						add("Neck", { 14 + 6 * sw2, 8 * sw, -12 * sw })
+						add("RightKnee", { -10 * (0.5 + 0.5 * sw), 0, 0 })
+						add("LeftKnee", { -10 * (0.5 - 0.5 * sw), 0, 0 })
+					end
+				end
 			end
 		end
 		-- the spring

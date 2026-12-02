@@ -121,6 +121,11 @@ T.PERFECT_WINDOW = 0.22
 T.PERFECT_STUN = 0.45
 T.PERFECT_BUFF = 1.5
 T.PERFECT_MULT = 1.4
+-- ROCKED (2 Dec, fight polish 4): under ROCKED_AT of the life a fighter is rocked (fully at ROCKED_FULL): their own
+-- screen pulses red at the edges with a heartbeat, loses colour and sways (Client/Arena/ArenaRocked); everyone sees
+-- their guard sag and their body wobble (ArenaAnim). Looks only: no change to damage or speed.
+T.ROCKED_AT = 0.2
+T.ROCKED_FULL = 0.05
 T.MAX_STUN = 0.6 -- hitstun never stacks beyond this
 T.BREAKER_HITS = 3 -- this many hits in 1 s gives i-frames
 T.BREAKER_IFRAMES = 0.4
