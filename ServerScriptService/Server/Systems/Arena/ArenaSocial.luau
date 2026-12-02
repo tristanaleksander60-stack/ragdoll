@@ -124,7 +124,7 @@ local function send(p: Player, q: Player, kind: string)
 		id = id, kind = kind, from = p.DisplayName, uid = p.UserId,
 		level = if r then T.level(r.xp) else 1, t = T.INVITE_TIME,
 	})
-	toast(p, (if kind == "party" then "PARTY INVITE SENT TO " else "SQUARE UP SENT TO ") .. string.upper(q.DisplayName), "4FE3FF")
+	toast(p, (if kind == "party" then "PARTY INVITE SENT TO " elseif kind == "rematch" then "REMATCH SENT TO " else "SQUARE UP SENT TO ") .. string.upper(q.DisplayName), "4FE3FF")
 	task.delay(T.INVITE_TIME, function()
 		if invites[id] == inv then
 			invites[id] = nil
@@ -167,7 +167,31 @@ local function clearRival(p: Player)
 	end
 end
 
-local function startFight(a: Player, b: Player)
+-- (2 Dec, owner: "a rematch, and they get teleported somewhere with fewer people") the spawn spot with the fewest
+-- fighters within 35 studs (ArenaWorld's spread spots over the two courts)
+local function quietSpot(): CFrame?
+	local pts = ArenaCombat.points
+	local list = if pts and pts.spreadPoints and #pts.spreadPoints > 0 then pts.spreadPoints elseif pts then pts.spawnPoints else nil
+	if not list or #list == 0 then
+		return nil
+	end
+	local best: CFrame?, bestN = nil, math.huge
+	for _, cf in list do
+		local n = 0
+		for _, f in ArenaCombat.fighters do
+			if f.model.Parent and (f.root.Position - cf.Position).Magnitude < 35 then
+				n += 1
+			end
+		end
+		n += math.random() * 0.5 -- (a tie picks at random)
+		if n < bestN then
+			best, bestN = cf, n
+		end
+	end
+	return best
+end
+
+local function startFight(a: Player, b: Player, teleport: boolean?)
 	local fa, fb = ArenaCombat.ofPlayer(a), ArenaCombat.ofPlayer(b)
 	if not fa or not fb or fa.state ~= "Ready" or fb.state ~= "Ready" or fa.recording or fb.recording then
 		toast(a, "THE FIGHT COULD NOT START")
@@ -181,9 +205,26 @@ local function startFight(a: Player, b: Player)
 	rivals[b] = { other = a, untilAt = untilAt }
 	ArenaCombat.setSquared(fa, true)
 	ArenaCombat.setSquared(fb, true)
+	if teleport then
+		-- the two face each other 10 studs apart at the quietest spot
+		local spot = quietSpot()
+		if spot then
+			local c = spot.Position
+			local pa = c + Vector3.new(-5, 0, 0)
+			local pb = c + Vector3.new(5, 0, 0)
+			local ha = fa.humanoid.HipHeight + fa.root.Size.Y / 2
+			local hb = fb.humanoid.HipHeight + fb.root.Size.Y / 2
+			pcall(function()
+				fa.model:PivotTo(CFrame.lookAt(pa + Vector3.new(0, ha, 0), pb + Vector3.new(0, ha, 0)))
+				fb.model:PivotTo(CFrame.lookAt(pb + Vector3.new(0, hb, 0), pa + Vector3.new(0, hb, 0)))
+				fa.root.AssemblyLinearVelocity = Vector3.zero
+				fb.root.AssemblyLinearVelocity = Vector3.zero
+			end)
+		end
+	end
 	for _, x in { { a, b, fb }, { b, a, fa } } do
 		ArenaCombat.send(x[1] :: Player, "Rival", { m = (x[3] :: Fighter).model, name = (x[2] :: Player).DisplayName })
-		ArenaCombat.send(x[1] :: Player, "Toast", { text = "SQUARE UP: " .. string.upper((x[2] :: Player).DisplayName) .. "!", color = "FFC83D", big = true })
+		ArenaCombat.send(x[1] :: Player, "Toast", { text = (if teleport then "REMATCH: " else "SQUARE UP: ") .. string.upper((x[2] :: Player).DisplayName) .. "!", color = "FFC83D", big = true })
 	end
 end
 
@@ -356,6 +397,8 @@ local function answer(p: Player, word: any, kind: string)
 	end
 	if kind == "fight" then
 		startFight(from, p)
+	elseif kind == "rematch" then
+		startFight(from, p, true)
 	else
 		joinParty(from, p)
 	end
@@ -366,6 +409,19 @@ function ArenaSocial.start(extra: { [string]: (Player, any) -> () })
 	extra.Invite = ArenaSocial.invite
 	extra.Answer = function(p, a)
 		answer(p, a, "fight")
+	end
+	-- REMATCH (from the RUN IT BACK banner): the one who was knocked out asks the one who did it
+	extra.Rematch = function(p, uid)
+		local q = playerById(uid)
+		local why = canInvite(p, q, "rematch")
+		if why ~= "" then
+			toast(p, why)
+			return
+		end
+		send(p, q :: Player, "rematch")
+	end
+	extra.RematchAnswer = function(p, a)
+		answer(p, a, "rematch")
 	end
 	extra.Party = ArenaSocial.partyInvite
 	extra.PartyAnswer = function(p, a)

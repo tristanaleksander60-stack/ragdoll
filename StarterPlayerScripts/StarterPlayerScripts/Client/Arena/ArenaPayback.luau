@@ -42,8 +42,89 @@ local function label(parent: Instance, text: string, size: UDim2, pos: UDim2, co
 	return l
 end
 
--- The big two-line banner at the top centre.
-local function banner(head: string, sub: string, seconds: number)
+-- REMATCH (2 Dec, owner): a button under the RUN IT BACK banner while it shows: Y on a computer, SELECT on a pad (DPad Down is TAUNT),
+-- or a tap. It asks the server to invite the one who knocked you out; on ACCEPT both go to the quietest spot.
+local UserInputService = game:GetService("UserInputService")
+local rematchBtn: TextButton? = nil
+local rematchFor = 0
+local function sendRematch()
+	local b = rematchBtn
+	if not b or not b.Parent or not b.Active or rematchFor == 0 then
+		return
+	end
+	b.Active = false
+	b.AutoButtonColor = false
+	local l = b:FindFirstChild("Word") :: TextLabel?
+	if l then
+		l.Text = "SENT \u{2713}"
+	end
+	ArenaFx.sound("click", nil, 0.5)
+	ArenaHud.ask("Rematch", rematchFor)
+end
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.Y or input.KeyCode == Enum.KeyCode.ButtonSelect then
+		sendRematch()
+	end
+end)
+
+local function rematchButton(parent: Frame, uid: number)
+	rematchFor = uid
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local b = Instance.new("TextButton")
+	b.Name = "Rematch"
+	b.AnchorPoint = Vector2.new(0.5, 0)
+	b.Position = UDim2.fromScale(0.5, 1.06)
+	b.Size = UDim2.fromScale(0.36, 0.3)
+	b.BackgroundColor3 = T.INK
+	b.BackgroundTransparency = 0.15
+	b.Text = ""
+	b.ZIndex = 23
+	b.Parent = parent
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.3, 0)
+	c.Parent = b
+	local st = Instance.new("UIStroke")
+	st.Color = T.GOLD
+	st.Thickness = 2
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = b
+	local cap = Instance.new("TextLabel")
+	cap.Name = "Key"
+	cap.AnchorPoint = Vector2.new(0, 0.5)
+	cap.Position = UDim2.new(0, 8, 0.5, 0)
+	cap.Size = UDim2.fromScale(0.16, 0.74)
+	cap.BackgroundColor3 = T.BONE
+	cap.TextColor3 = T.INK
+	cap.Font = Enum.Font.FredokaOne
+	cap.TextScaled = true
+	cap.Text = if touch then "\u{1F44A}" elseif UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled then "\u{29C9}" else "Y"
+	cap.ZIndex = 24
+	cap.Visible = true
+	cap.Parent = b
+	local cc = Instance.new("UICorner")
+	cc.CornerRadius = UDim.new(0.25, 0)
+	cc.Parent = cap
+	local w = Instance.new("TextLabel")
+	w.Name = "Word"
+	w.Position = UDim2.fromScale(0.24, 0.12)
+	w.Size = UDim2.fromScale(0.72, 0.76)
+	w.BackgroundTransparency = 1
+	w.Font = Enum.Font.FredokaOne
+	w.TextScaled = true
+	w.TextXAlignment = Enum.TextXAlignment.Left
+	w.TextColor3 = Color3.new(1, 1, 1)
+	w.Text = "REMATCH"
+	w.ZIndex = 24
+	w.Parent = b
+	b.Activated:Connect(sendRematch)
+	rematchBtn = b
+end
+
+-- The big two-line banner at the top centre (with the REMATCH button under it when `rematchUid` is given).
+local function banner(head: string, sub: string, seconds: number, rematchUid: number?)
 	local f = Instance.new("Frame")
 	f.Name = "PaybackBanner"
 	f.AnchorPoint = Vector2.new(0.5, 0)
@@ -59,6 +140,9 @@ local function banner(head: string, sub: string, seconds: number)
 	local scale = Instance.new("UIScale")
 	scale.Scale = 1.5
 	scale.Parent = f
+	if rematchUid and rematchUid ~= 0 then
+		rematchButton(f, rematchUid)
+	end
 	f.Parent = gui
 	TweenService:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	task.delay(seconds, function()
@@ -70,6 +154,10 @@ local function banner(head: string, sub: string, seconds: number)
 			end
 		end
 		task.wait(0.45)
+		if rematchBtn and rematchBtn:IsDescendantOf(f) then
+			rematchBtn = nil
+			rematchFor = 0
+		end
 		f:Destroy()
 	end)
 end
@@ -149,7 +237,7 @@ function ArenaPayback.open(a: { [string]: any })
 	targetId = tonumber(a.id) or 0
 	untilT = os.clock() + (tonumber(a.t) or T.PAYBACK_TIME)
 	clearMarker()
-	banner("RUN IT BACK", "FINISH " .. string.upper(tostring(a.name or "")) .. " FOR +$" .. tostring(a.cash or T.PAYBACK_CASH), 4)
+	banner("RUN IT BACK", "FINISH " .. string.upper(tostring(a.name or "")) .. " FOR +$" .. tostring(a.cash or T.PAYBACK_CASH), 8, targetId)
 	ArenaFx.sound("crowd", nil, 0.35)
 end
 

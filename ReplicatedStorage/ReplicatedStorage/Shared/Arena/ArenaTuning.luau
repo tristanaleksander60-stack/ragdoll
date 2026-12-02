@@ -480,6 +480,7 @@ T.INTENTS = table.freeze({
 	CamStart = true, CamStop = true, CamView = true, CamZoom = true,
 	Heavy = true, Grab = true, DropKick = true, Taunt = true,
 	Invite = true, Answer = true, Party = true, PartyAnswer = true, PartyLeave = true, PartyKick = true,
+	Rematch = true, RematchAnswer = true, -- (2 Dec: REMATCH from the RUN IT BACK banner)
 	PitQueue = true, PitLeave = true, PitVote = true, Login = true, Setting = true, Who = true, Board = true, Phone = true,
 })
 

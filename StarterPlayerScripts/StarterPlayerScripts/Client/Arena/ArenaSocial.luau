@@ -222,7 +222,7 @@ local function invite(a: { [string]: any })
 	f.ZIndex = 55
 	f.Parent = gui
 	ui.corner(f, 14)
-	ui.stroke(f, if a.kind == "party" then T.CYAN else T.GOLD, 3)
+	ui.stroke(f, if a.kind == "party" then T.CYAN elseif a.kind == "rematch" then T.RED else T.GOLD, 3)
 	invitesShown[id] = f
 	local pic = Instance.new("ImageLabel")
 	pic.Size = UDim2.fromOffset(64, 64)
@@ -232,7 +232,7 @@ local function invite(a: { [string]: any })
 	pic.ZIndex = 56
 	pic.Parent = f
 	ui.corner(pic, 32)
-	local head = ui.label(f, if a.kind == "party" then "PARTY INVITE" else "SQUARE UP?", UDim2.fromOffset(170, 24), UDim2.fromOffset(86, 8), if a.kind == "party" then T.CYAN else T.GOLD)
+	local head = ui.label(f, if a.kind == "party" then "PARTY INVITE" elseif a.kind == "rematch" then "REMATCH?" else "SQUARE UP?", UDim2.fromOffset(170, 24), UDim2.fromOffset(86, 8), if a.kind == "party" then T.CYAN else T.GOLD)
 	head.ZIndex = 56
 	head.TextXAlignment = Enum.TextXAlignment.Left
 	local who = ui.label(f, tostring(a.from) .. " \u{00B7} LV " .. tostring(a.level), UDim2.fromOffset(170, 20), UDim2.fromOffset(86, 34), Color3.new(1, 1, 1), Enum.Font.GothamBold)
@@ -241,7 +241,7 @@ local function invite(a: { [string]: any })
 	local timer = ui.label(f, "", UDim2.fromOffset(170, 16), UDim2.fromOffset(86, 58), Color3.fromRGB(150, 155, 165), Enum.Font.Gotham)
 	timer.ZIndex = 56
 	timer.TextXAlignment = Enum.TextXAlignment.Left
-	local answerKind = if a.kind == "party" then "PartyAnswer" else "Answer"
+	local answerKind = if a.kind == "party" then "PartyAnswer" elseif a.kind == "rematch" then "RematchAnswer" else "Answer"
 	local function gone()
 		invitesShown[id] = nil
 		f:Destroy()
