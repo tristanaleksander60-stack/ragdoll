@@ -1169,30 +1169,10 @@ local function buildMenu()
 		-- (2 Dec, owner: a "(!)" on THE PIT when someone searches for a fight) the server counts who waits
 		-- (ReplicatedStorage "PitWaiting"); the badge shows when anyone but you waits, and pulses
 		if item[1] == "THE PIT" then
-			local alert = text(b, "!", UDim2.fromOffset(26, 26), UDim2.new(0, -8, 0, -8), T.BONE)
-			alert.Name = "PitAlert"
-			alert.BackgroundColor3 = T.RED
-			alert.BackgroundTransparency = 0
-			alert.ZIndex = 4
-			alert.Visible = false
-			corner(alert, 0.5)
-			stroke(alert, T.INK, 2)
-			local grow = Instance.new("UIScale")
-			grow.Parent = alert
-			local pulse = TweenService:Create(grow, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.2 })
 			local function refresh()
 				local waiting = tonumber(ReplicatedStorage:GetAttribute("PitWaiting")) or 0
 				local others = waiting - (if ArenaPit.queuedNow() then 1 else 0)
-				local on = others > 0
-				if alert.Visible ~= on then
-					alert.Visible = on
-					if on then
-						pulse:Play()
-					else
-						pulse:Cancel()
-						grow.Scale = 1
-					end
-				end
+				ArenaMenus.alert(b, others > 0)
 			end
 			-- (a badge must never break the HUD: a failure here once stopped every key and click from binding)
 			local function safeRefresh()
@@ -1778,9 +1758,12 @@ function ArenaHud.build(): ScreenGui
 		MENU_IN = UDim2.fromScale(0.09, 0.14)
 		MENU_OUT = UDim2.new(0, -200, 0.14, 0)
 		menu.Position = MENU_IN
+		-- (2 Dec, owner: "all controls on phone/tablet further right, off the middle of the screen") the whole fight
+		-- cluster slides right by `shove` px, as far as PUNCH and KICK can go with a small gap to the right edge
+		local shove = 0
 		local function sq(g: GuiObject, x: number, y: number, f: number, H: number)
 			g.AnchorPoint = Vector2.new(0.5, 0.5)
-			g.Position = UDim2.fromScale(x, y)
+			g.Position = UDim2.new(x, shove, y, 0)
 			g.Size = UDim2.fromOffset(math.floor(H * f), math.floor(H * f))
 		end
 		phoneLayout = function()
@@ -1790,13 +1773,21 @@ function ArenaHud.build(): ScreenGui
 				H = workspace.CurrentCamera.ViewportSize.Y
 			end
 			H = math.clamp(H, 200, 1100)
+			local W = gui.AbsoluteSize.X
+			if W < 300 and workspace.CurrentCamera then
+				W = workspace.CurrentCamera.ViewportSize.X
+			end
+			local gapR = H * 0.035
+			shove = 0
+			shove = math.max(0, math.floor(math.min(W * (1 - PAD.PUNCH[1]) - H * PAD.PUNCH[3] / 2, W * (1 - PAD.KICK[1]) - H * PAD.KICK[3] / 2) - gapR))
 			-- bottom bars (both states)
-			hpBack.Position = UDim2.fromScale(0.205, 0.855)
-			hpBack.Size = UDim2.fromScale(0.305, 0.06)
-			stBack.Position = UDim2.fromScale(0.205, 0.925)
-			stBack.Size = UDim2.fromScale(0.305, 0.03)
-			rankPill.Position = UDim2.fromScale(0.205, 0.795)
-			rankPill.Size = UDim2.fromScale(0.305, 0.05)
+			-- (2 Dec, owner: "the life further left") the bars start at the left edge, off the middle
+			hpBack.Position = UDim2.fromScale(0.03, 0.855)
+			hpBack.Size = UDim2.fromScale(0.27, 0.06)
+			stBack.Position = UDim2.fromScale(0.03, 0.925)
+			stBack.Size = UDim2.fromScale(0.27, 0.03)
+			rankPill.Position = UDim2.fromScale(0.03, 0.795)
+			rankPill.Size = UDim2.fromScale(0.27, 0.05)
 			-- the left menu: one column of five (SETTINGS is the gear top right), bigger tiles, clear of the stick
 			local cell = math.floor(H * 0.112)
 			local gap = math.floor(H * 0.03)
@@ -1823,7 +1814,7 @@ function ArenaHud.build(): ScreenGui
 			end
 			if morePanel then
 				morePanel.AnchorPoint = Vector2.new(1, 0.5)
-				morePanel.Position = UDim2.new(0.618, -math.floor(H * 0.07), 0.42, 0)
+				morePanel.Position = UDim2.new(0.618, shove - math.floor(H * 0.07), 0.42, 0)
 			end
 			local bone = gui:FindFirstChild("BoneCamButton") :: GuiObject?
 			if squared then
@@ -2039,6 +2030,17 @@ function ArenaHud.setProfile(p: { [string]: any })
 				color = if k >= 1 then T.GOLD else (T.RARITY[nextG.rarity] or T.CYAN),
 				buy = k >= 1,
 			}
+		end
+		-- (2 Dec, owner: "the same (!) when you can afford your first new gloves, on BAG") only while you still
+		-- have just the starter gloves
+		local nOwned = 0
+		for _ in owned do
+			nOwned += 1
+		end
+		local menuF = gui:FindFirstChild("Menu")
+		local bagTile = menuF and menuF:FindFirstChild("BAG") :: GuiObject? -- lihfolk-ignore: findfirstchild-chain (nil-safe `and`)
+		if bagTile then
+			ArenaMenus.alert(bagTile, glove ~= nil and glove.buy == true and nOwned <= 1)
 		end
 		paintChip()
 	end

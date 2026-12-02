@@ -228,6 +228,8 @@ T.FINISH_RESPAWN = 1.5
 T.STOMPS_TO_FINISH = 3
 T.STOMP_HOLD = 0.5
 -- first-person BLOCK (2 Dec): how far the arm copy slides down and forward while blocking, so the raised fists show
+-- the FOE BAR at the top while trading hits (ArenaFoe): off (2 Dec, owner); the hit counter stays
+T.FOE_BAR = false
 T.FP_GUARD_DROP = 0.5
 T.FP_GUARD_FWD = 0.6
 -- LONG ARMS (2 Dec, owner): every fighter's upper and lower arms are this many times their length (1 = off)

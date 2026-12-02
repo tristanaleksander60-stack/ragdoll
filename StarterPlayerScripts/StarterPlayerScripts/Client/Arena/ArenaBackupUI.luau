@@ -167,8 +167,11 @@ function ArenaBackupUI.show(a: any)
 	x.Activated:Connect(ArenaBackupUI.close)
 	-- (2 Dec, owner: "keybinds to close GET BACKUP") C or Backspace on a computer, SELECT on a pad; the key shows on
 	-- a small cap under the X (no cap on a phone: tap the X)
+	-- (2 Dec, owner: "no computer keys on GET BACKUP on a phone/tablet") a touch screen without a mouse shows no cap
+	-- (tablets can report a keyboard)
+	local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	local pad = UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled
-	if UserInputService.KeyboardEnabled or pad then
+	if not touchOnly and (UserInputService.KeyboardEnabled or pad) then
 		local cap = Instance.new("TextLabel")
 		cap.AnchorPoint = Vector2.new(0.5, 0)
 		cap.Size = UDim2.fromScale(0.5, 0.42)

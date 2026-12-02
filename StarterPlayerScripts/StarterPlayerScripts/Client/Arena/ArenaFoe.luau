@@ -72,6 +72,10 @@ local function step()
 end
 
 local function show(m: Model)
+	-- (2 Dec, owner: "remove this extra HP thing completely") the foe bar is off; the name plates carry the HP
+	if not T.FOE_BAR then
+		return
+	end
 	-- (not in the lesson: its instruction panel holds the top of the screen)
 	local lesson = gui:FindFirstChild("Lesson")
 	if lesson and lesson:IsA("GuiObject") and lesson.Visible then

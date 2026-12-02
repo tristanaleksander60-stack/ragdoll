@@ -854,7 +854,46 @@ function ArenaMenus.setDaily(d: { [string]: any })
 	end
 end
 
--- The DAILY button's chip: READY or the time to the next gift.
+-- THE (!) BADGE (2 Dec, owner: "no READY on DAILY, just a small (!) like THE PIT's"): one red pulsing "!" on a menu
+-- tile's top-left corner; THE PIT (someone waits), DAILY (a gift ready) and BAG (your first new gloves affordable)
+function ArenaMenus.alert(tile: GuiObject, on: boolean)
+	local a = tile:FindFirstChild("Alert") :: TextLabel?
+	if not a then
+		if not on then
+			return
+		end
+		local l = Instance.new("TextLabel")
+		l.Name = "Alert"
+		l.Size = UDim2.fromOffset(26, 26)
+		l.Position = UDim2.new(0, -8, 0, -8)
+		l.BackgroundColor3 = T.RED
+		l.TextColor3 = T.BONE
+		l.Font = Enum.Font.FredokaOne
+		l.TextScaled = true
+		l.Text = "!"
+		l.ZIndex = 4
+		l.Visible = false
+		l.Parent = tile
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = l
+		local s = Instance.new("UIStroke")
+		s.Color = T.INK
+		s.Thickness = 2
+		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		s.Parent = l
+		local grow = Instance.new("UIScale")
+		grow.Parent = l
+		TweenService:Create(grow, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.2 }):Play()
+		a = l
+	end
+	local l = a :: TextLabel
+	if l.Visible ~= on then
+		l.Visible = on
+	end
+end
+
+-- The DAILY button's badge: a (!) while a gift is ready (the tile's clock wipe shows the wait).
 local CooldownWipe = require(script.Parent:WaitForChild("CooldownWipe"))
 local dailyWipe: ((number) -> ())? = nil
 local function chipTick()
@@ -863,42 +902,16 @@ local function chipTick()
 	if not b then
 		return
 	end
-	local chip = b:FindFirstChild("Chip") :: TextLabel?
-	if not chip then
-		-- (2 Dec UI repair: a small badge in the gap above the DAILY button (the menu grid leaves room), never over the
-		-- gift icon or the label)
-		local c = label(b, "", UDim2.new(0.86, 0, 0, 15), UDim2.new(0.5, 0, 0, -2), Color3.new(1, 1, 1))
-		c.Name = "Chip"
-		c.AnchorPoint = Vector2.new(0.5, 1)
-		c.ZIndex = 3
-		c.BackgroundTransparency = 0
-		c.BackgroundColor3 = T.GOLD
-		corner(c, 8)
-		chip = c
-	end
 	local left = (tonumber(daily.left) or 0) - (os.clock() - dailyAt)
-	local c = chip :: TextLabel
 	-- (2 Dec, owner) the wait shows as a clock wipe on the DAILY tile, never as a time
 	if not dailyWipe then
 		dailyWipe = CooldownWipe.attach(b :: GuiObject, 0.22)
 	end
 	local waiting = not (daily.loginReady or (tonumber(daily.adventDay) or 0) > 0 and not daily.adventDone) and left > 0 and (tonumber(daily.left) or 0) >= 0;
 	(dailyWipe :: any)(if waiting then left / 86400 else 0)
-	if daily.loginReady or (tonumber(daily.adventDay) or 0) > 0 and not daily.adventDone then
-		c.Visible = true
-		c.Text = "READY"
-		c.TextColor3 = Color3.new(1, 1, 1)
-		c.BackgroundColor3 = Color3.fromRGB(46, 160, 80)
-	elseif (tonumber(daily.left) or 0) < 0 then
-		c.Visible = false
-	elseif left <= 0 then
-		c.Visible = true
-		c.Text = "READY"
-		c.TextColor3 = Color3.new(1, 1, 1)
-		c.BackgroundColor3 = Color3.fromRGB(46, 160, 80)
-	else
-		c.Visible = false -- (the tile's clock wipe shows the wait)
-	end
+	local ready = (daily.loginReady or (tonumber(daily.adventDay) or 0) > 0 and not daily.adventDone)
+		or ((tonumber(daily.left) or 0) >= 0 and left <= 0)
+	ArenaMenus.alert(b :: GuiObject, ready == true)
 end
 
 ------------------------------------------------------------------------------------------------
