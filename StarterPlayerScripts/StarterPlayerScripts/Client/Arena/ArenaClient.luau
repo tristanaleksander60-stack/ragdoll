@@ -21,6 +21,7 @@ local ArenaSocial = require(script.Parent:WaitForChild("ArenaSocial"))
 local ArenaPit = require(script.Parent:WaitForChild("ArenaPit"))
 local ArenaGuide = require(script.Parent:WaitForChild("ArenaGuide"))
 local ArenaFoe = require(script.Parent:WaitForChild("ArenaFoe"))
+local ArenaEyes = require(script.Parent:WaitForChild("ArenaEyes"))
 local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
 
 local ArenaClient = {}
@@ -415,6 +416,9 @@ function ArenaClient.start()
 		end
 	end
 	h.KO = function(a)
+		if a.v ~= nil and a.v == Players.LocalPlayer.Character then
+			pcall(ArenaEyes.knockedOut) -- (your eyes shut and open again on the ground)
+		end
 		ArenaFx.ko(a)
 		ArenaFoe.ko(a.v)
 		if type(a.fx) == "string" and a.fx ~= "Stars" then
