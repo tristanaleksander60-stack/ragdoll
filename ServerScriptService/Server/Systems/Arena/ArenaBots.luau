@@ -61,6 +61,22 @@ function ArenaBots.makeRig(def: any, at: CFrame): Model
 		desc.FaceAccessory = look.glasses or ""
 		desc.NeckAccessory = look.neck or ""
 	end
+	-- a real Roblox body package (ArenaTuning.BODY_PKG): the parts every real player's avatar is made of
+	local pkg = def.pkg and (T.BODY_PKG :: any)[def.pkg]
+	if pkg then
+		desc.Torso = pkg.torso
+		desc.LeftArm = pkg.la
+		desc.RightArm = pkg.ra
+		desc.LeftLeg = pkg.ll
+		desc.RightLeg = pkg.rl
+		if pkg.head then
+			desc.Head = pkg.head -- (the bundle's own head paints its face: no decal face then)
+			desc.Face = 0
+		end
+		if pkg.hair and not (look and look.hats and look.hats ~= "") then
+			desc.HairAccessory = pkg.hair
+		end
+	end
 	local ok, model = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
 	end)
@@ -68,6 +84,7 @@ function ArenaBots.makeRig(def: any, at: CFrame): Model
 		-- (the catalog did not answer: the same body without the items, never no bot)
 		warn("[ArenaBots] " .. tostring(def.name) .. "'s look did not load: " .. tostring(model))
 		desc.Face, desc.Shirt, desc.Pants = 0, 0, 0
+		desc.Torso, desc.LeftArm, desc.RightArm, desc.LeftLeg, desc.RightLeg, desc.Head = 0, 0, 0, 0, 0, 0
 		desc.HatAccessory, desc.FaceAccessory, desc.NeckAccessory = "", "", ""
 		desc.TorsoColor, desc.LeftLegColor, desc.RightLegColor = hex(def.top), hex(def.legs), hex(def.legs)
 		ok, model = pcall(function()
@@ -102,7 +119,7 @@ function ArenaBots.makeRig(def: any, at: CFrame): Model
 	-- the classic face (the default dynamic head paints its own face and ignores HumanoidDescription.Face): a plain
 	-- skin head with the face as a decal, as a classic Roblox head shows it
 	local faceHead = rig:FindFirstChild("Head")
-	if look and look.faceTex and faceHead and faceHead:IsA("MeshPart") then
+	if look and look.faceTex and not (pkg and pkg.head) and faceHead and faceHead:IsA("MeshPart") then
 		pcall(function()
 			faceHead.TextureID = ""
 		end)

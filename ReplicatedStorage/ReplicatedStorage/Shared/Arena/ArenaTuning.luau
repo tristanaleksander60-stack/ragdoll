@@ -180,27 +180,27 @@ end
 T.BOTS = table.freeze({
 	{ name = "RICO", level = 1, skin = "C68E68", top = "E23B3B", legs = "2B2F3A", hat = "F2EEE3",
 		look = { hats = "1772336109", face = 209995366, faceTex = 209713384, shirt = 398633584, pants = 398633812 },
-		body = { h = 0.94, w = 0.88, d = 0.9, head = 1.02, type = 0.1, prop = 0 },
+		body = { h = 0.95, w = 0.92, d = 0.92, head = 1, type = 0, prop = 0 }, pkg = "boy",
 		patrol = { { -40, -45 }, { 40, -45 }, { 44, 20 }, { -44, 20 } } },
 	{ name = "JUNE", level = 2, skin = "8D5A3B", top = "4FE3FF", legs = "1E2430", hat = nil,
 		look = { hats = "139589487", face = 7074764, faceTex = 7074749, shirt = 398634295, pants = 398634487, neck = "376527115" },
-		body = { h = 0.9, w = 0.82, d = 0.86, head = 0.97, type = 0.3, prop = 0.5 },
+		body = { h = 0.93, w = 0.9, d = 0.92, head = 1, type = 0, prop = 0 }, pkg = "woman",
 		patrol = { { 118, -70 }, { 118, 0 }, { 118, 70 }, { 118, 170 } } },
 	{ name = "BIG MO", level = 4, skin = "5C3A24", top = "3A7D44", legs = "3B3B3B", hat = "14161C", scale = 1.15,
 		look = { hats = "607702162", face = 20418658, faceTex = 20418518, shirt = 382538059, pants = 382537806, glasses = "376526673" },
-		body = { h = 1.02, w = 1.3, d = 1.2, head = 1.06, type = 0.55, prop = 0.15 },
+		body = { h = 1.02, w = 1.15, d = 1.1, head = 1, type = 0, prop = 0 }, pkg = "man",
 		patrol = { { -118, -70 }, { -118, 0 }, { -118, 70 }, { -118, 170 } } },
 	{ name = "PATCH", level = 6, skin = "E8B892", top = "8A4FFF", legs = "222222", hat = "FFC83D",
 		look = { hats = "262391075", face = 15432080, faceTex = 15431991, shirt = 4047884046, pants = 398635338 },
-		body = { h = 1, w = 1, d = 1, head = 1, type = 0, prop = 0 },
+		body = { h = 0.97, w = 0.95, d = 0.95, head = 1, type = 0, prop = 0 }, pkg = "girl",
 		patrol = { { -160, -118 }, { -40, -118 }, { 60, -118 }, { 170, -118 } } },
 	{ name = "DEX", level = 9, skin = "B97A57", top = "FF8A1F", legs = "1A1A1A", hat = nil,
 		look = { hats = "319642066", face = 398675764, faceTex = 398670843, shirt = 144076358, pants = 382538503, glasses = "376527500" },
-		body = { h = 1.1, w = 0.96, d = 0.95, head = 0.94, type = 0.9, prop = 0.85 },
+		body = { h = 1.05, w = 1, d = 1, head = 1, type = 0, prop = 0 }, pkg = "manHead",
 		patrol = { { -90, -205 }, { 0, -205 }, { 90, -205 }, { 150, -66 } } },
 	{ name = "THE DOC", level = 15, skin = "F0C8A0", top = "F2EEE3", legs = "14161C", hat = "4FE3FF", scale = 1.1,
 		look = { hats = "3409612660", face = 7699174, faceTex = 7699086, shirt = 144076436, pants = 144076760, glasses = "376526673" },
-		body = { h = 1.05, w = 1.14, d = 1.1, head = 1, type = 0.75, prop = 0.45 },
+		body = { h = 1.04, w = 1.08, d = 1.05, head = 1, type = 0, prop = 0 }, pkg = "man",
 		-- (owner 2 Dec) THE DOC holds the GOLDEN BELT and patrols the basketball court where players spawn; he never
 		-- leaves it to fight (zone = x0, z0, x1, z1), only to greet a new player (GREET)
 		patrol = { { -18, 160 }, { 18, 168 }, { 18, 214 }, { -18, 220 }, { 0, 190 } }, zone = { -28, 148, 28, 232 } },
@@ -210,6 +210,16 @@ T.BOTS = table.freeze({
 -- L1, none at L15) and steps out after a combo (BACKOFF chance).
 T.BOT_AGGRO = { 0.75, 1.3 }
 T.BOT_HESITATE = 0.15
+-- (2 Dec, owner: "you must not be able to tell a bot from a real player") `pkg` = a real Roblox body package (the free
+-- Man / Woman / ROBLOX Boy / ROBLOX Girl bundles, ids read with AssetService:GetBundleDetailsAsync on 2 Dec): torso,
+-- arms, legs, and for some the bundle's own head with its face; no more default block body with box hands.
+T.BODY_PKG = table.freeze({
+	man = { torso = 86500008, la = 86500054, ra = 86500036, ll = 86500064, rl = 86500078 },
+	manHead = { torso = 86500008, la = 86500054, ra = 86500036, ll = 86500064, rl = 86500078, head = 10725826963, hair = "62234425" },
+	woman = { torso = 86499666, la = 86499716, ra = 86499698, ll = 86499753, rl = 86499793, head = 10725626210, hair = "62724852" },
+	boy = { torso = 376532000, la = 376530220, ra = 376531012, ll = 376531300, rl = 376531703 },
+	girl = { torso = 376547767, la = 376547633, ra = 376547341, ll = 376546668, rl = 376547092 },
+})
 -- (2 Dec) bodies: each bot's `body` sets the HumanoidDescription's height, width, depth, head, body-type and proportion
 -- scales (Roblox's own avatar scales), so the crew no longer shares one build; `patrol` = its own route across the
 -- city (x, z on sidewalks and the plaza; CITY V2), visited in a random order with pauses, so they spread out.

@@ -760,10 +760,11 @@ local function giveBelt(f: Fighter?)
 	if torso and torso:IsA("BasePart") then
 		local belt = Instance.new("Part")
 		belt.Name = "ArenaBelt"
-		belt.Size = Vector3.new(torso.Size.X + 0.25, 0.55, torso.Size.Z + 0.25)
+		-- (2 Dec: thinner and close to the waist, a real belt rather than a gold block)
+		belt.Size = Vector3.new(torso.Size.X + 0.08, 0.32, torso.Size.Z + 0.08)
 		belt.Color = T.GOLD
-		belt.Material = Enum.Material.Metal
-		belt.Reflectance = 0.15
+		belt.Material = Enum.Material.Foil
+		belt.Reflectance = 0
 		belt.Massless = true
 		belt.CanCollide = false
 		belt.CanQuery = false
@@ -771,9 +772,9 @@ local function giveBelt(f: Fighter?)
 		belt.CFrame = torso.CFrame * CFrame.new(0, 0.1, 0)
 		local plate = Instance.new("Part")
 		plate.Name = "Plate"
-		plate.Size = Vector3.new(1.1, 0.8, 0.12)
+		plate.Size = Vector3.new(0.8, 0.55, 0.08)
 		plate.Color = Color3.fromHex("FFE38A")
-		plate.Material = Enum.Material.Neon
+		plate.Material = Enum.Material.Foil
 		plate.Massless = true
 		plate.CanCollide = false
 		plate.CanQuery = false
