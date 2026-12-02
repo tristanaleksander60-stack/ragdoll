@@ -204,9 +204,10 @@ T.SECOND_WIND_CHANCE = 1
 -- and you get up with the life you had; a KO at 0 life gets you up with SECOND_WIND_HP. The SECOND time you go down
 -- in one life you stay down and respawn (KD_LIVES = downs a life survives). Not in THE PIT or the lesson.
 T.KD_ON = true
-T.KD_BASE = 0.35
-T.KD_CURVE = 1.5
-T.KD_MAX = 0.3
+-- (2 Dec, owner: "it must be harder to get knocked out") was KD_BASE 0.35, KD_MAX 0.3
+T.KD_BASE = 0.15
+T.KD_CURVE = 1.8
+T.KD_MAX = 0.12
 T.KD_LIVES = 1
 -- GET UP (2 Dec, owner: "knocked out: no HUD on your screen, only a GET UP button you spam to get up before you are
 -- stomped"). Each press (at most one per MASH_GAP s) takes MASH_STEP s off the time down, never below MASH_MIN s
@@ -441,6 +442,8 @@ T.BOT_RETREAT_HP = 15 -- (2 Dec, owner: bots easier to kill) was 25: a hurt bot 
 -- (2 Dec, owner: "much easier to kill without looking bad") a street bot takes this x damage from real players; its
 -- fighting is unchanged (ArenaCombat botTake)
 T.BOT_TAKE = 1.6
+-- (2 Dec, owner: "it must be harder to get knocked out") a player takes this x every hit (from bots and players)
+T.PLAYER_TAKE = 0.75
 T.FILL_RADIUS = 60
 T.FILL_AFTER = 8
 T.FILL_MIN = 3

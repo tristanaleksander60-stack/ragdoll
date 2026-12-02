@@ -1384,6 +1384,10 @@ local function botTake(att: Fighter, vic: Fighter): number
 	if b and att.player and not b.coach and not vic.coachOf and not vic.pit then
 		return T.BOT_TAKE
 	end
+	-- (2 Dec, owner: harder to get knocked out) a player takes less from every hit
+	if vic.player and not vic.student then
+		return (T :: any).PLAYER_TAKE or 1
+	end
 	return 1
 end
 
