@@ -169,7 +169,9 @@ T.GETUP_IFRAMES = 1.5
 -- (street only, not THE PIT or the lesson) gets up where they lie with SECOND_WIND_HP of their life and the get-up
 -- i-frames, instead of a respawn. Fair to the one who knocked them out: SECOND_WIND_WARN s before, everyone sees
 -- "GETTING UP!" over the body, so the finisher (a stomp while OUT) is still the sure way to end it.
-T.SECOND_WIND_CHANCE = 0.3
+-- (2 Dec, owner: "you wake up if you are not stomped") now EVERY knocked-out player gets back up where they lie
+-- unless they are finished (stomped) first; replaces the 30 % chance. Only the stomp sends you to a respawn.
+T.SECOND_WIND_CHANCE = 1
 T.SECOND_WIND_HP = 0.25
 T.SECOND_WIND_WARN = 1.6
 T.MAX_RAGDOLLS = 12

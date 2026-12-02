@@ -1187,7 +1187,7 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
 		if vic.token == token and vic.state == "Out" and vic.model.Parent then
 			if wakes then
 				getUp(vic, math.max(1, math.floor(T.HP * T.SECOND_WIND_HP)), T.GETUP_IFRAMES)
-				ArenaCombat.send(vic.player :: Player, "Toast", { text = "SECOND WIND! YOU GOT BACK UP", color = "4FE3FF", big = true })
+				ArenaCombat.send(vic.player :: Player, "Toast", { text = "NOBODY FINISHED YOU - BACK UP!", color = "4FE3FF", big = true })
 				return
 			end
 			-- (2 Dec, owner: "you must not wake up in the same place after being killed") a PLAYER wakes up at a
