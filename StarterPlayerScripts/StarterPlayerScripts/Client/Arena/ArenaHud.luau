@@ -1872,7 +1872,8 @@ paintChip = function()
 		text = "\u{1F3AF} " .. tostring(visitGoal.text) .. "  " .. have .. "/" .. need .. " \u{00B7} +$" .. tostring(visitGoal.cash)
 		k, color = math.clamp(have / need, 0, 1), T.GOLD
 	end
-	chip.Visible = text ~= nil
+	-- (2 Dec, owner: "only the tutorial text in the tutorial, not the next goal") hidden for the whole lesson
+	chip.Visible = text ~= nil and not inLesson
 	if text then
 		if label.Text ~= text then
 			label.Text = text
