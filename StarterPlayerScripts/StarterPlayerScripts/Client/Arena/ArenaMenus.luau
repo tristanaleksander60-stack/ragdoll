@@ -190,8 +190,14 @@ end
 --   NAV (optional, the SHOP's categories): a fixed column left of the body, scrolls on its own if it must;
 --   BODY: the only part that scrolls (a ScrollingFrame with the canvas sized to its content).
 -- No cash in the header: the HUD's own cash at the top stays the one cash on screen.
-local EDGE = if art("film") then { top = 46, side = 38, bottom = 44 } else { top = 12, side = 16, bottom = 12 }
-local HEAD_H = 44
+-- (2 Dec, owner: "not AI slop") THE WINDOW v3: a flat poster panel, a thick black outline and a hard offset shadow,
+-- a gold banner across the top with the title in a heavy comic face, a red X stamped on its corner, warning-tape
+-- stripes under the banner. No glow, no gradients, no film art.
+local EDGE = { top = 0, side = 16, bottom = 14 }
+local HEAD_H = 52
+local WIN_BG = Color3.fromRGB(30, 31, 36)
+local WIN_GOLD = Color3.fromRGB(255, 196, 46)
+local WIN_BLACK = Color3.fromRGB(10, 10, 12)
 
 local function scroller(parent: Instance, name: string): ScrollingFrame
 	local sf = Instance.new("ScrollingFrame")
@@ -199,7 +205,7 @@ local function scroller(parent: Instance, name: string): ScrollingFrame
 	sf.BackgroundTransparency = 1
 	sf.BorderSizePixel = 0
 	sf.ScrollBarThickness = 6
-	sf.ScrollBarImageColor3 = T.CYAN
+	sf.ScrollBarImageColor3 = Color3.fromRGB(255, 196, 46)
 	sf.ScrollingDirection = Enum.ScrollingDirection.Y
 	sf.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	sf.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -224,28 +230,67 @@ local function frame(title: string, navWidth: number?): (Frame, ScrollingFrame, 
 	w.AnchorPoint = Vector2.new(0.5, 0.5)
 	w.Position = UDim2.fromScale(0.5, if small then 0.54 else 0.52)
 	w.Size = UDim2.fromScale(if small then 0.9 else 0.7, if small then 0.84 else 0.74)
-	w.BackgroundColor3 = T.INK
-	w.BackgroundTransparency = 0.04
+	w.BackgroundTransparency = 1
 	w.ZIndex = 40
 	w.Parent = gui
-	corner(w, 18)
-	-- the owner's X-ray film window (fightui 17) as the frame, 9-sliced so it fits any size; the plain stroke otherwise
-	local film = art("film")
-	if film then
-		w.BackgroundTransparency = 1
-		local f = Instance.new("ImageLabel")
-		f.Name = "Film"
-		f.Size = UDim2.new(1, 24, 1, 24)
-		f.Position = UDim2.fromOffset(-12, -12)
-		f.BackgroundTransparency = 1
-		f.Image = film
-		f.ScaleType = Enum.ScaleType.Slice
-		f.SliceCenter = Rect.new(130, 130, 382, 382)
-		f.SliceScale = 0.45
-		f.ZIndex = 0
-		f.Parent = w
-	else
-		stroke(w, T.BONE, 3)
+	-- the hard shadow, then the panel (both under everything else in the window)
+	local shadow = Instance.new("Frame")
+	shadow.Name = "Shadow"
+	shadow.Size = UDim2.fromScale(1, 1)
+	shadow.Position = UDim2.fromOffset(8, 8)
+	shadow.BackgroundColor3 = WIN_BLACK
+	shadow.BackgroundTransparency = 0.25
+	shadow.ZIndex = -2
+	shadow.Parent = w
+	corner(shadow, 8)
+	local panel = Instance.new("Frame")
+	panel.Name = "Panel"
+	panel.Size = UDim2.fromScale(1, 1)
+	panel.BackgroundColor3 = WIN_BG
+	panel.ZIndex = -1
+	panel.Parent = w
+	corner(panel, 8)
+	stroke(panel, WIN_BLACK, 4)
+	-- the gold banner with its black underline and a strip of warning tape
+	local banner = Instance.new("Frame")
+	banner.Name = "Banner"
+	banner.Size = UDim2.new(1, 0, 0, HEAD_H)
+	banner.BackgroundColor3 = WIN_GOLD
+	banner.ZIndex = -1
+	banner.Parent = w
+	corner(banner, 8)
+	local squareOff = Instance.new("Frame") -- (square bottom corners under the rounded top)
+	squareOff.Size = UDim2.new(1, 0, 0, 10)
+	squareOff.Position = UDim2.new(0, 0, 1, -10)
+	squareOff.BackgroundColor3 = WIN_GOLD
+	squareOff.BorderSizePixel = 0
+	squareOff.ZIndex = -1
+	squareOff.Parent = banner
+	local underline = Instance.new("Frame")
+	underline.Size = UDim2.new(1, 0, 0, 4)
+	underline.Position = UDim2.new(0, 0, 0, HEAD_H)
+	underline.BackgroundColor3 = WIN_BLACK
+	underline.BorderSizePixel = 0
+	underline.ZIndex = -1
+	underline.Parent = w
+	local tape = Instance.new("Frame")
+	tape.Name = "Tape"
+	tape.Size = UDim2.new(1, -8, 0, 6)
+	tape.Position = UDim2.fromOffset(4, HEAD_H + 4)
+	tape.BackgroundColor3 = WIN_GOLD
+	tape.BorderSizePixel = 0
+	tape.ClipsDescendants = true
+	tape.ZIndex = -1
+	tape.Parent = w
+	for i = 0, 79 do
+		local s = Instance.new("Frame")
+		s.Size = UDim2.fromOffset(9, 14)
+		s.Position = UDim2.fromOffset(i * 18, -4)
+		s.Rotation = 35
+		s.BackgroundColor3 = WIN_BLACK
+		s.BorderSizePixel = 0
+		s.ZIndex = -1
+		s.Parent = tape
 	end
 	local sc = Instance.new("UISizeConstraint")
 	sc.MaxSize = Vector2.new(920, 600)
@@ -258,20 +303,17 @@ local function frame(title: string, navWidth: number?): (Frame, ScrollingFrame, 
 	head.Position = UDim2.fromOffset(EDGE.side, EDGE.top)
 	head.Size = UDim2.new(1, -2 * EDGE.side, 0, HEAD_H)
 	head.Parent = w
-	local t = label(head, title, UDim2.new(1, -60, 0, 34), UDim2.fromOffset(4, 5), T.BONE)
+	local t = label(head, string.upper(title), UDim2.new(1, -70, 0, 36), UDim2.fromOffset(2, 8), WIN_BLACK, Enum.Font.LuckiestGuy)
 	t.Name = "Title"
 	t.TextXAlignment = Enum.TextXAlignment.Left
-	local x = btn(head, "X", UDim2.fromOffset(40, 40), UDim2.new(1, 0, 0, 2), Color3.fromHex("C8323A"), close)
+	t.Rotation = -1.5
+	local x = btn(head, "X", UDim2.fromOffset(46, 46), UDim2.new(1, 10, 0, -10), Color3.fromRGB(222, 40, 46), close)
 	x.AnchorPoint = Vector2.new(1, 0)
-	local glow = Instance.new("Frame")
-	glow.Name = "Rule"
-	glow.Size = UDim2.new(1, -2 * EDGE.side, 0, 2)
-	glow.Position = UDim2.fromOffset(EDGE.side, EDGE.top + HEAD_H + 4)
-	glow.BackgroundColor3 = T.CYAN
-	glow.BorderSizePixel = 0
-	glow.Parent = w
+	x.Rotation = 6
+	x.Font = Enum.Font.LuckiestGuy
+	stroke(x, WIN_BLACK, 4)
 	-- BODY (and the optional NAV column)
-	local top = EDGE.top + HEAD_H + 12
+	local top = EDGE.top + HEAD_H + 18
 	local h = -(top + EDGE.bottom)
 	local nav: ScrollingFrame? = nil
 	local left = EDGE.side
@@ -757,6 +799,8 @@ function ArenaMenus.setDaily(d: { [string]: any })
 end
 
 -- The DAILY button's chip: READY or the time to the next gift.
+local CooldownWipe = require(script.Parent:WaitForChild("CooldownWipe"))
+local dailyWipe: ((number) -> ())? = nil
 local function chipTick()
 	local menu = gui:FindFirstChild("Menu")
 	local b = menu and menu:FindFirstChild("DAILY") -- lihfolk-ignore: findfirstchild-chain (nil-safe `and`; b is checked next)
@@ -778,6 +822,12 @@ local function chipTick()
 	end
 	local left = (tonumber(daily.left) or 0) - (os.clock() - dailyAt)
 	local c = chip :: TextLabel
+	-- (2 Dec, owner) the wait shows as a clock wipe on the DAILY tile, never as a time
+	if not dailyWipe then
+		dailyWipe = CooldownWipe.attach(b :: GuiObject, 0.22)
+	end
+	local waiting = not (daily.loginReady or (tonumber(daily.adventDay) or 0) > 0 and not daily.adventDone) and left > 0 and (tonumber(daily.left) or 0) >= 0;
+	(dailyWipe :: any)(if waiting then left / 86400 else 0)
 	if daily.loginReady or (tonumber(daily.adventDay) or 0) > 0 and not daily.adventDone then
 		c.Visible = true
 		c.Text = "READY"
@@ -791,10 +841,7 @@ local function chipTick()
 		c.TextColor3 = Color3.new(1, 1, 1)
 		c.BackgroundColor3 = Color3.fromRGB(46, 160, 80)
 	else
-		c.Visible = true
-		c.Text = string.format("%d:%02d", math.floor(left / 60), math.floor(left % 60))
-		c.TextColor3 = T.INK
-		c.BackgroundColor3 = T.GOLD
+		c.Visible = false -- (the tile's clock wipe shows the wait)
 	end
 end
 

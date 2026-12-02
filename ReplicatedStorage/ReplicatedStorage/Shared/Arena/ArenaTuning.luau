@@ -18,18 +18,22 @@ export type Move = {
 	startup: number, active: number, recovery: number, range: number, damage: number, stamina: number,
 	hitstun: number, kb: number, up: number, out: number, outUp: number, spin: number, bones: { number }, label: string,
 }
+-- (2 Dec, owner: "the delays follow how OP a move is, so you can really get good") every strong move has its own
+-- cooldown (`cd`, s) by its power: jab and cross none (spam them, but they are weak), the hook (only as the 3rd hit of
+-- a fast L-R-L combo) 0.8, elbow 1.5, kick 2.5, heavy 4, grab 5, slam 6, drop kick 8. Good players save the big
+-- ones for the opening (after a parry, a whiff, a guard break) instead of throwing them on cooldown.
 T.MOVES = table.freeze({
 	Punch1 = { startup = 0.10, active = 0.08, recovery = 0.12, range = 5.5, damage = 6, stamina = 0, hitstun = 0.20, kb = 4, up = 0, out = 16, outUp = 6, spin = 0, bones = { 1, 2 }, label = "JAB" },
 	Punch2 = { startup = 0.10, active = 0.08, recovery = 0.14, range = 5.5, damage = 7, stamina = 0, hitstun = 0.22, kb = 5, up = 0, out = 16, outUp = 6, spin = 0, bones = { 1, 2 }, label = "CROSS" },
-	Punch3 = { startup = 0.16, active = 0.10, recovery = 0.30, range = 6, damage = 11, stamina = 0, hitstun = 0.35, kb = 14, up = 6, out = 26, outUp = 10, spin = 4, bones = { 2, 3 }, label = "HOOK" },
-	Elbow = { startup = 0.14, active = 0.08, recovery = 0.35, range = 4, damage = 14, stamina = 1, hitstun = 0.40, kb = 10, up = 0, out = 22, outUp = 8, spin = 2, bones = { 2, 3 }, label = "ELBOW" },
-	Kick = { startup = 0.30, active = 0.10, recovery = 0.40, range = 7, damage = 16, stamina = 2, hitstun = 0.45, kb = 22, up = 4, out = 34, outUp = 12, spin = 3, bones = { 3, 5 }, label = "KICK" },
-	Slam = { startup = 0.20, active = 0.15, recovery = 0.55, range = 4.5, damage = 22, stamina = 3, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 4, 7 }, label = "SLAM" },
+	Punch3 = { startup = 0.16, active = 0.10, recovery = 0.30, range = 6, damage = 11, stamina = 0, hitstun = 0.35, kb = 14, up = 6, out = 26, outUp = 10, spin = 4, bones = { 2, 3 }, label = "HOOK", cd = 0.8 },
+	Elbow = { startup = 0.14, active = 0.08, recovery = 0.35, range = 4, damage = 14, stamina = 1, hitstun = 0.40, kb = 10, up = 0, out = 22, outUp = 8, spin = 2, bones = { 2, 3 }, label = "ELBOW", cd = 1.5 },
+	Kick = { startup = 0.30, active = 0.10, recovery = 0.40, range = 7, damage = 16, stamina = 2, hitstun = 0.45, kb = 22, up = 4, out = 34, outUp = 12, spin = 3, bones = { 3, 5 }, label = "KICK", cd = 2.5 },
+	Slam = { startup = 0.20, active = 0.15, recovery = 0.55, range = 4.5, damage = 22, stamina = 3, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 4, 7 }, label = "SLAM", cd = 6 },
 	Stomp = { startup = 0.25, active = 0.10, recovery = 0.35, range = 4.5, damage = 0, stamina = 0, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 0, 0 }, label = "FINISH" },
 	-- phase 2 moves (`cd` = own cooldown in s; `lunge` = the attacker flies forward at this speed)
-	Heavy = { startup = 0.34, active = 0.10, recovery = 0.45, range = 6, damage = 18, stamina = 2, hitstun = 0.5, kb = 26, up = 6, out = 30, outUp = 10, spin = 3, bones = { 3, 5 }, label = "HEAVY", cd = 1.2 },
-	DropKick = { startup = 0.30, active = 0.12, recovery = 0.75, range = 7.5, damage = 20, stamina = 3, hitstun = 0.5, kb = 34, up = 10, out = 40, outUp = 14, spin = 4, bones = { 3, 6 }, label = "DROP KICK", cd = 3, lunge = 26 },
-	Grab = { startup = 0.18, active = 0.12, recovery = 0.5, range = 4, damage = 10, stamina = 2, hitstun = 0, kb = 0, up = 0, out = 18, outUp = 8, spin = 2, bones = { 2, 4 }, label = "THROW", cd = 2 },
+	Heavy = { startup = 0.34, active = 0.10, recovery = 0.45, range = 6, damage = 18, stamina = 2, hitstun = 0.5, kb = 26, up = 6, out = 30, outUp = 10, spin = 3, bones = { 3, 5 }, label = "HEAVY", cd = 4 },
+	DropKick = { startup = 0.30, active = 0.12, recovery = 0.75, range = 7.5, damage = 20, stamina = 3, hitstun = 0.5, kb = 34, up = 10, out = 40, outUp = 14, spin = 4, bones = { 3, 6 }, label = "DROP KICK", cd = 8, lunge = 26 },
+	Grab = { startup = 0.18, active = 0.12, recovery = 0.5, range = 4, damage = 10, stamina = 2, hitstun = 0, kb = 0, up = 0, out = 18, outUp = 8, spin = 2, bones = { 2, 4 }, label = "THROW", cd = 5 },
 	Taunt = { startup = 0.2, active = 0, recovery = 0.9, range = 0, damage = 0, stamina = 0, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 0, 0 }, label = "TAUNT", cd = 4 },
 } :: { [string]: Move })
 -- The bones a KO breaks by the last hit (spec 4.2), parts of Shared/Sled/SledBones.
@@ -55,17 +59,19 @@ T.AUTO_FACE = 12 -- studs
 -- wins), `deadzone` = degrees left alone (no jitter on a centred target), x`boost` for `boostTime` s after a press;
 -- `pvpSticky` = s the last real player you traded with stays first.
 T.AIM = table.freeze({
-	range = table.freeze({ pc = 9, pad = 12, phone = 14 }),
-	arc = table.freeze({ pc = 40, pad = 60, phone = 85 }),
-	turn = table.freeze({ pc = 25, pad = 40, phone = 90 }),
-	smooth = 0.08,
-	sticky = 3,
-	track = table.freeze({ pc = 3, pad = 6, phone = 10 }),
-	trackMax = table.freeze({ pc = 2.5, pad = 4, phone = 6.5 }),
-	deadzone = 1.5,
-	boost = 2.2,
-	boostTime = 0.3,
-	pvpSticky = 6,
+	-- (2 Dec, owner: "even stronger") about 1.5x on every device
+	range = table.freeze({ pc = 12, pad = 15, phone = 18 }),
+	arc = table.freeze({ pc = 60, pad = 85, phone = 110 }),
+	turn = table.freeze({ pc = 45, pad = 70, phone = 130 }),
+	smooth = 0.06,
+	sticky = 4.5,
+	-- (2 Dec, owner: first person + fists up = always assisted, punching or not) a firm, steady pull
+	track = table.freeze({ pc = 8, pad = 12, phone = 18 }),
+	trackMax = table.freeze({ pc = 6, pad = 8, phone = 12 }),
+	deadzone = 1,
+	boost = 2.8,
+	boostTime = 0.4,
+	pvpSticky = 8,
 })
 T.INTENT_RATE = 15 -- per second
 T.INPUT_BUFFER = 0.15 -- s (client)
@@ -82,11 +88,13 @@ T.PARRY_STUN = 0.7
 T.TAP_BLOCK = 0.3 -- a phone tap blocks this long
 -- DODGE is a DUCK (owner 1 Dec late: "it must not launch you back, you dodge by ducking"): the body drops in place
 -- for DODGE_TIME with i-frames; DODGE_DIST is only a small shuffle in the stick's direction (0 = none)
-T.DODGE_DIST = 1.5
+T.DODGE_DIST = 0 -- (2 Dec, owner: a duck goes DOWN, never back: no shuffle at all)
+T.DUCK_CAM_DROP = 1.7 -- studs the camera sinks while ducking (first person too: you see the punch pass over)
+T.DUCK_CAM_TIME = 0.38 -- s the camera stays down
 T.DODGE_TIME = 0.45
 T.DODGE_IFRAMES = 0.4
 T.DODGE_COST = 3
-T.DODGE_COOLDOWN = 1.0
+T.DODGE_COOLDOWN = 1.2
 T.WHIFF_RECOVERY = 0.5
 T.MAX_STUN = 0.6 -- hitstun never stacks beyond this
 T.BREAKER_HITS = 3 -- this many hits in 1 s gives i-frames
@@ -147,7 +155,7 @@ T.XP_KO = 20
 T.XP_FINISH = 10
 T.XP_HIT = 1
 T.LESSON_CASH = 50
-T.ROOKIE_TIME = 180
+T.ROOKIE_TIME = 3600 -- (2 Dec, owner) a cap only: the shield really ends on the rookie's first hit on a real player
 T.ROOKIE_MAX_LEVEL = 2
 T.LEAVE_CREDIT = 5 -- s: a leaver's last hitter within this gets the KO (cash x0.5, no streak)
 
@@ -178,37 +186,99 @@ end
 -- pants 12, glasses 42, necklace 43): `hats` and `glasses` may list several ids. `faceTex` is the face's image (from
 -- assetdelivery): the default head is a dynamic head that ignores classic faces, so the face goes on as a decal.
 T.BOTS = table.freeze({
-	{ name = "RICO", level = 1, skin = "C68E68", top = "E23B3B", legs = "2B2F3A", hat = "F2EEE3",
-		look = { hats = "1772336109", face = 209995366, faceTex = 209713384, shirt = 398633584, pants = 398633812 },
+	{ name = "RICO", tag = "rico_2k9", level = 1, skin = "C68E68", top = "E23B3B", legs = "2B2F3A", hat = "F2EEE3",
+		look = { hats = "1772336109", face = 209995366, faceTex = 209713384, shirt = 398633584, pants = 398633812,
+			wear = { { 12805077075, "Hat" }, { 95506310961281, "Jacket" }, { 14690563564, "Pants" }, { 12555145356, "Neck" } } },
 		body = { h = 0.95, w = 0.92, d = 0.92, head = 1, type = 0, prop = 0 }, pkg = "boy",
 		patrol = { { -40, -45 }, { 40, -45 }, { 44, 20 }, { -44, 20 } } },
-	{ name = "JUNE", level = 2, skin = "8D5A3B", top = "4FE3FF", legs = "1E2430", hat = nil,
-		look = { hats = "139589487", face = 7074764, faceTex = 7074749, shirt = 398634295, pants = 398634487, neck = "376527115" },
+	{ name = "JUNE", tag = "juneeyy", level = 2, skin = "8D5A3B", top = "4FE3FF", legs = "1E2430", hat = nil,
+		look = { hats = "139589487", face = 7074764, faceTex = 7074749, shirt = 398634295, pants = 398634487, neck = "376527115",
+			wear = { { 16827436709, "Hair" }, { 139508069797711, "Jacket" }, { 134045459865163, "Pants" }, { 136457733167605, "Face" } } },
 		body = { h = 0.93, w = 0.9, d = 0.92, head = 1, type = 0, prop = 0 }, pkg = "woman",
 		patrol = { { 118, -70 }, { 118, 0 }, { 118, 70 }, { 118, 170 } } },
-	{ name = "BIG MO", level = 4, skin = "5C3A24", top = "3A7D44", legs = "3B3B3B", hat = "14161C", scale = 1.15,
-		look = { hats = "607702162", face = 20418658, faceTex = 20418518, shirt = 382538059, pants = 382537806, glasses = "376526673" },
+	{ name = "BIG MO", tag = "bigmoo", level = 4, skin = "5C3A24", top = "3A7D44", legs = "3B3B3B", hat = "14161C", scale = 1.15,
+		look = { hats = "607702162", face = 20418658, faceTex = 20418518, shirt = 382538059, pants = 382537806, glasses = "376526673",
+			wear = { { 12894428975, "Hat" }, { 12444036554, "Sweater" }, { 132593147932829, "Pants" }, { 100390764800210, "Neck" } } },
 		body = { h = 1.02, w = 1.15, d = 1.1, head = 1, type = 0, prop = 0 }, pkg = "man",
 		patrol = { { -118, -70 }, { -118, 0 }, { -118, 70 }, { -118, 170 } } },
-	{ name = "PATCH", level = 6, skin = "E8B892", top = "8A4FFF", legs = "222222", hat = "FFC83D",
-		look = { hats = "262391075", face = 15432080, faceTex = 15431991, shirt = 4047884046, pants = 398635338 },
+	{ name = "PATCH", tag = "patchyx", level = 6, skin = "E8B892", top = "8A4FFF", legs = "222222", hat = "FFC83D",
+		look = { hats = "262391075", face = 15432080, faceTex = 15431991, shirt = 4047884046, pants = 398635338,
+			wear = { { 136263149107612, "Hair" }, { 12444042879, "Sweater" }, { 86484672342979, "Pants" }, { 124442197389942, "Neck" } } },
 		body = { h = 0.97, w = 0.95, d = 0.95, head = 1, type = 0, prop = 0 }, pkg = "girl",
 		patrol = { { -160, -118 }, { -40, -118 }, { 60, -118 }, { 170, -118 } } },
-	{ name = "DEX", level = 9, skin = "B97A57", top = "FF8A1F", legs = "1A1A1A", hat = nil,
-		look = { hats = "319642066", face = 398675764, faceTex = 398670843, shirt = 144076358, pants = 382538503, glasses = "376527500" },
+	{ name = "DEX", tag = "dexx", level = 9, skin = "B97A57", top = "FF8A1F", legs = "1A1A1A", hat = nil,
+		look = { hats = "319642066", face = 398675764, faceTex = 398670843, shirt = 144076358, pants = 382538503, glasses = "376527500",
+			wear = { { 90001040249317, "Hat" }, { 73065424020937, "Shirt" }, { 12486798570, "Pants" } } },
 		body = { h = 1.05, w = 1, d = 1, head = 1, type = 0, prop = 0 }, pkg = "manHead",
 		patrol = { { -90, -205 }, { 0, -205 }, { 90, -205 }, { 150, -66 } } },
-	{ name = "THE DOC", level = 15, skin = "F0C8A0", top = "F2EEE3", legs = "14161C", hat = "4FE3FF", scale = 1.1,
-		look = { hats = "3409612660", face = 7699174, faceTex = 7699086, shirt = 144076436, pants = 144076760, glasses = "376526673" },
+	{ name = "THE DOC", tag = "doc_ontop", level = 15, skin = "F0C8A0", top = "F2EEE3", legs = "14161C", hat = "4FE3FF", scale = 1.1,
+		look = { hats = "3409612660", face = 7699174, faceTex = 7699086, shirt = 144076436, pants = 144076760, glasses = "376526673",
+			wear = { { 16094950806, "Jacket" }, { 90879440784337, "Pants" }, { 136457733167605, "Face" }, { 16629996884, "Neck" } } },
 		body = { h = 1.04, w = 1.08, d = 1.05, head = 1, type = 0, prop = 0 }, pkg = "man",
 		-- (owner 2 Dec) THE DOC holds the GOLDEN BELT and patrols the basketball court where players spawn; he never
 		-- leaves it to fight (zone = x0, z0, x1, z1), only to greet a new player (GREET)
 		patrol = { { -18, 160 }, { 18, 168 }, { 18, 214 }, { -18, 220 }, { 0, 190 } }, zone = { -28, 148, 28, 232 } },
+	-- (2 Dec, owner: "wherever you run there is one to smash") the street crowd: more bots spread over every road
+	{ name = "S1", tag = "kaii.x", level = 3, skin = "8D5A3B", top = "222222", legs = "222222", pkg = "man",
+		look = { faceTex = 0, wear = { { 16150927739, "Hat" }, { 139508069797711, "Jacket" }, { 132593147932829, "Pants" }, { 16629996884, "Neck" } } },
+		body = { h = 1, w = 1, d = 1, head = 1, type = 0, prop = 0 },
+		patrol = { { -50, 118 }, { -15, 118 }, { 20, 118 }, { 50, 118 } } }, -- (2 Dec: the road by the spawn)
+	{ name = "S2", tag = "ItsTayy", level = 4, skin = "C68E68", top = "222222", legs = "222222", pkg = "woman",
+		look = { faceTex = 0, wear = { { 136263149107612, "Hair" }, { 12444036554, "Sweater" }, { 86484672342979, "Pants" }, { 136457733167605, "Face" } } },
+		body = { h = 0.95, w = 0.9, d = 0.92, head = 1, type = 0, prop = 0 },
+		patrol = { { 118, -100 }, { 118, 40 }, { 118, 120 } } },
+	{ name = "S3", tag = "zay_opp", level = 5, skin = "5C3A24", top = "222222", legs = "222222", pkg = "man",
+		look = { faceTex = 0, wear = { { 12805077075, "Hat" }, { 12444042879, "Sweater" }, { 12486798570, "Pants" }, { 12555145356, "Neck" } } },
+		body = { h = 1.03, w = 1.05, d = 1, head = 1, type = 0, prop = 0 },
+		patrol = { { -10, 138 }, { 10, 138 }, { 0, 126 }, { -22, 132 }, { 22, 132 } } }, -- (2 Dec: at the spawn gate)
+	{ name = "S4", tag = "nxvaa", level = 2, skin = "E8B892", top = "222222", legs = "222222", pkg = "woman",
+		look = { faceTex = 0, wear = { { 16827436709, "Hair" }, { 16094950806, "Jacket" }, { 134045459865163, "Pants" }, { 124442197389942, "Neck" } } },
+		body = { h = 0.93, w = 0.9, d = 0.9, head = 1, type = 0, prop = 0 },
+		-- (2 Dec, owner: more life on the basketball court and in the middle, not only along the sides)
+		patrol = { { -16, 158 }, { 16, 166 }, { 0, 190 }, { 16, 214 }, { -16, 222 } } },
+	{ name = "S5", tag = "bloxkid23", level = 1, skin = "B97A57", top = "222222", legs = "222222", pkg = "man",
+		look = { faceTex = 0, wear = { { 90001040249317, "Hat" }, { 95506310961281, "Jacket" }, { 14690563564, "Pants" } } },
+		body = { h = 0.95, w = 0.95, d = 0.95, head = 1, type = 0, prop = 0 },
+		patrol = { { -40, -45 }, { 40, -45 }, { 44, 20 }, { -44, 20 } } },
+	{ name = "S6", tag = "dreww", level = 7, skin = "F0C8A0", top = "222222", legs = "222222", pkg = "man",
+		look = { faceTex = 0, wear = { { 136263149107612, "Hair" }, { 73065424020937, "Shirt" }, { 90879440784337, "Pants" }, { 100390764800210, "Neck" } } },
+		body = { h = 1.04, w = 1, d = 1, head = 1, type = 0, prop = 0 },
+		patrol = { { -42, 150 }, { -42, 222 }, { 42, 222 }, { 42, 150 } } }, -- (2 Dec: round the spawn court)
+	{ name = "S7", tag = "lilsosa", level = 3, skin = "8D5A3B", top = "222222", legs = "222222", pkg = "man",
+		look = { faceTex = 0, wear = { { 12894428975, "Hat" }, { 138103576309875, "Jacket" }, { 6984740059, "Pants" }, { 136457733167605, "Face" } } },
+		body = { h = 1, w = 1.05, d = 1.02, head = 1, type = 0, prop = 0 },
+		patrol = { { -40, 70 }, { 0, 70 }, { 40, 70 }, { 0, 116 } } }, -- (2 Dec: the road between the plaza and the spawn)
+	{ name = "S8", tag = "mikeyy2x", level = 2, skin = "C68E68", top = "222222", legs = "222222", pkg = "man",
+		look = { faceTex = 0, wear = { { 16827436709, "Hair" }, { 12444036554, "Sweater" }, { 134045459865163, "Pants" }, { 12555145356, "Neck" } } },
+		body = { h = 0.97, w = 0.95, d = 0.95, head = 1, type = 0, prop = 0 },
+		patrol = { { -30, -30 }, { 30, -30 }, { 0, 8 }, { 30, 30 }, { -30, 30 } } },
+	-- (2 Dec, owner) the crowd in the middle: two more on the basketball court, two more on the plaza
+	{ name = "S9", tag = "jxyden", level = 2, skin = "5C3A24", top = "222222", legs = "222222", pkg = "man",
+		look = { faceTex = 0, wear = { { 12894428975, "Hat" }, { 95506310961281, "Jacket" }, { 132593147932829, "Pants" }, { 12555145356, "Neck" } } },
+		body = { h = 0.98, w = 0.97, d = 0.97, head = 1, type = 0, prop = 0 },
+		patrol = { { 14, 156 }, { -14, 172 }, { 6, 196 }, { -14, 210 }, { 14, 224 } } },
+	{ name = "S10", tag = "tre.v", level = 3, skin = "C68E68", top = "222222", legs = "222222", pkg = "man",
+		look = { faceTex = 0, wear = { { 136263149107612, "Hair" }, { 16094950806, "Jacket" }, { 12486798570, "Pants" }, { 136457733167605, "Face" } } },
+		body = { h = 1.02, w = 1, d = 1, head = 1, type = 0, prop = 0 },
+		patrol = { { -22, 180 }, { 22, 184 }, { 0, 168 }, { 0, 212 } } },
+	{ name = "S11", tag = "zaybanz", level = 4, skin = "8D5A3B", top = "222222", legs = "222222", pkg = "man",
+		look = { faceTex = 0, wear = { { 90001040249317, "Hat" }, { 12444036554, "Sweater" }, { 86484672342979, "Pants" }, { 16629996884, "Neck" } } },
+		body = { h = 1, w = 1.04, d = 1, head = 1, type = 0, prop = 0 },
+		patrol = { { 0, -36 }, { 36, 0 }, { 0, 36 }, { -36, 0 }, { 10, -8 } } },
+	{ name = "S12", tag = "lexii", level = 2, skin = "E8B892", top = "222222", legs = "222222", pkg = "woman",
+		look = { faceTex = 0, wear = { { 16827436709, "Hair" }, { 139508069797711, "Jacket" }, { 134045459865163, "Pants" }, { 124442197389942, "Neck" } } },
+		body = { h = 0.94, w = 0.9, d = 0.9, head = 1, type = 0, prop = 0 },
+		patrol = { { 20, 20 }, { -20, 20 }, { -20, -20 }, { 20, -20 }, { 0, 0 } } },
 })
 -- Bot personality (human-like, imperfect): each bot rolls an aggression in AGGRO (x on its attack rate), sometimes
 -- hesitates before a swing (HESITATE chance, HESITATE_TIME s), aims a little off at low levels (AIM_ERR degrees at
 -- L1, none at L15) and steps out after a combo (BACKOFF chance).
+-- (2 Dec, owner: "too many ragdolls") these street bots are switched off: 10 stay (the first six, one on the
+-- basketball court, one at the spawn gate, two on the plaza)
+T.BOTS_OFF = table.freeze({ S1 = true, S2 = true, S6 = true, S7 = true, S8 = true, S9 = true, S10 = true, S12 = true })
 T.BOT_AGGRO = { 0.75, 1.3 }
+-- (2 Dec, owner) `tag` = the name shown on the plate, kill feed and Humanoid: a player-style display name, so a bot
+-- reads as a real player; `name` stays the internal id (RICO's FIGHT ME, THE DOC's belt)
 T.BOT_HESITATE = 0.15
 -- (2 Dec, owner: "you must not be able to tell a bot from a real player") `pkg` = a real Roblox body package (the free
 -- Man / Woman / ROBLOX Boy / ROBLOX Girl bundles, ids read with AssetService:GetBundleDetailsAsync on 2 Dec): torso,
@@ -228,7 +298,10 @@ T.BODY_PKG = table.freeze({
 -- GREET: the first time a new player spawns by the court, THE DOC walks up, stops ~5 studs away, faces them and says
 -- this in Roblox's own chat bubble (TextChatService), once per account.
 T.GREET_TEXT = "Hey you new here?"
-T.GREET_TIME = 20 -- s the walk-up may take before it is dropped
+T.GREET_TIME = 30 -- s the run-up may take before it is dropped
+T.BACKUP_CASH = 500 -- (2 Dec) GET BACKUP: cash to the inviter per friend who joins from the invite
+T.GREET_LEVEL = 4 -- (2 Dec, owner) the nearest level-4 bot runs up to a new player and says GREET_TEXT
+T.GREET_RUN = 18 -- its run speed on the way
 -- PvP FIRST (2 Dec): once a real player's move reaches another real player, every bot leaves both alone while they
 -- fight (until BOT_PVP_HOLD s after their last exchange) and for BOT_PVP_COOLDOWN s more
 T.BOT_PVP_HOLD = 6
@@ -265,7 +338,10 @@ T.BOT_COMBO_L1 = 2 -- L1-3 only jab-jab
 -- Lesson (spec 5.1)
 -- (COACH BONES is our BIG TANK: the same player look as the bots)
 T.COACH = table.freeze({ name = "COACH BONES", level = 60, skin = "D9B38C", top = "6E6E78", legs = "2B2F3A", hat = nil, scale = 1.25,
-	look = { hats = "236398436", face = 8329679, faceTex = 8329438, shirt = 607785314, pants = 382537569 } })
+	look = { hats = "236398436", face = 8329679, faceTex = 8329438, shirt = 607785314, pants = 382537569,
+		wear = { { 138103576309875, "Jacket" }, { 6984740059, "Pants" }, { 16150927739, "Hat" } } } })
+-- (2 Dec, owner: "stylish, hood") `wear` = the bot's whole outfit as catalog items { id, AccessoryType }: 3D layered
+-- clothes (Jacket/Sweater/Shirt/Pants) over the classic shirt/pants, plus hat/hair/neck/face; it replaces hats/glasses/neck.
 -- `allow` is the one intent the step accepts (client and server; BlockOff is always fine), `btn` the phone button
 -- that stays on screen, `dist` how far in front of the student COACH BONES stands for it (root to root).
 -- (owner 1 Dec late: the fists are up from the start (no FISTS step), one punch and one block are enough, and the
@@ -347,7 +423,7 @@ T.PAYBACK_PAIR_COOLDOWN = 300 -- s before the same victim gets an objective on t
 
 -- BONE CAM (ARENA_SPEC 8 + V2 spec 4): the server scores what is in the recorder's view
 T.CAM_MAX = 60 -- s per recording
-T.CAM_COOLDOWN = 90 -- s between posts
+T.CAM_COOLDOWN = 2 -- s between posts (2 Dec, owner: short; the phone button is locked and shows the clock wipe)
 T.CAM_RANGE = 60 -- studs from the recorder's head
 T.CAM_FOV = table.freeze({ ["1"] = 70, ["2"] = 45, ["3"] = 30 })
 T.CAM_ASPECT = 1.78 -- the view's width / height for the frustum check
@@ -433,7 +509,7 @@ T.WALL_CHECK = 6
 T.WALL_MIN_KB = 14
 
 -- BONE CAM (phase 6 additions)
-T.CAM_QUIET = 3 -- s without dealing or taking damage before a recording can start (and only relaxed)
+T.CAM_QUIET = 2 -- s without dealing or taking damage before a recording can start (and only relaxed)
 T.CAM_DIMINISH = 0.8 -- each repeat of the same event kind scores x0.8 of the last (floor CAM_DIMINISH_MIN)
 T.CAM_DIMINISH_MIN = 0.25
 T.CAM_VARIETY_STEP = 0.1 -- each different kind in the recording adds this to the intensity multiplier

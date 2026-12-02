@@ -26,6 +26,49 @@ local ArenaClient = {}
 local player = Players.LocalPlayer
 ArenaClient.handlers = {} :: { [string]: (any) -> () } -- shop, daily (blocks 5-6) add theirs
 
+-- SLAM CAM (2 Dec, owner): when you slam someone or get slammed, the camera cuts to a close side shot of the two
+-- (from the slammer's side, a little low) for the lift and the impact, then hands back (first person too)
+local SLAM_CAM_TIME = 1.35
+local slamCamToken = 0
+local function slamCam(att: Model?, vic: Model?)
+	local camera = workspace.CurrentCamera
+	local ar = att and att:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local vr = vic and vic:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not camera or not ar or not vr then
+		return
+	end
+	slamCamToken += 1
+	local token = slamCamToken
+	local side = ar.CFrame.RightVector
+	local was = camera.CameraType
+	camera.CameraType = Enum.CameraType.Scriptable
+	local t0 = os.clock()
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		if token ~= slamCamToken or t > SLAM_CAM_TIME or not ar.Parent or not vr.Parent then
+			conn:Disconnect()
+			if token == slamCamToken then
+				camera.CameraType = if was == Enum.CameraType.Scriptable then Enum.CameraType.Custom else was
+			end
+			return
+		end
+		local mid = (ar.Position + vr.Position) / 2
+		local dist = 8 - math.min(t, 0.8) * 1.5 -- a slow push in
+		local eye = mid + side * dist + Vector3.new(0, 1.2, 0)
+		camera.CFrame = CFrame.lookAt(eye, mid + Vector3.new(0, 0.4, 0))
+		-- (first person hides your own body: show it in this shot)
+		local me = player.Character
+		if me then
+			for _, d in me:GetDescendants() do
+				if d:IsA("BasePart") or d:IsA("Decal") then
+					(d :: any).LocalTransparencyModifier = 0
+				end
+			end
+		end
+	end)
+end
+
 -- Snowfall (owner 2 Dec): three particle layers that follow the camera, no Parts per flake. Far: many tiny, slow,
 -- faint flakes over a wide box; mid: the main fall with a sideways drift; near: a few big soft flakes just in front.
 -- Phones get about 40 % of the particles.
@@ -324,9 +367,19 @@ function ArenaClient.start()
 	h.Daily = function(a)
 		ArenaMenus.setDaily(a)
 	end
+	-- GET BACKUP (2 Dec): after your first respawn, invite a friend for cash (ArenaBackupUI)
+	h.Backup = function(a)
+		require(script.Parent:WaitForChild("ArenaBackupUI")).show(a)
+	end
 	h.Slam = function(a)
 		if a.a ~= player.Character then
 			ArenaAnim.play(a.a, "Slam")
+		end
+		local me = player.Character
+		-- (2 Dec, owner) the side shot is the SLAMMED one's view; the slammer keeps their own camera (except in the
+		-- tutorial, where it shows what a slam does)
+		if me ~= nil and (a.v == me or (a.a == me and ArenaHud.isLesson())) and typeof(a.a) == "Instance" and typeof(a.v) == "Instance" then
+			slamCam(a.a, a.v)
 		end
 		local r = rootOf(a.v)
 		if r then
@@ -470,6 +523,33 @@ function ArenaClient.start()
 		end
 	end)
 	snow()
+	pcall(function()
+		require(script.Parent:WaitForChild("ColdBreath")).start() -- (2 Dec) a cold puff from every mouth nearby
+	end)
+	pcall(function()
+		require(script.Parent:WaitForChild("MobilePerf")).start() -- (2 Dec) phones: fewer lamps lit, no bloom, shorter tags
+	end)
+	-- (2 Dec, owner) knocked OUT: your world drains to grey while you lie there, the colour comes back with you
+	do
+		local TweenService = game:GetService("TweenService")
+		local grey = Instance.new("ColorCorrectionEffect")
+		grey.Name = "OutGrey"
+		grey.Enabled = true
+		grey.Parent = game:GetService("Lighting")
+		local was = false
+		RunService.Heartbeat:Connect(function()
+			local c = player.Character
+			local out = c ~= nil and c:GetAttribute("Out") == true and c:GetAttribute("Fighter") == true
+			if out ~= was then
+				was = out
+				TweenService:Create(grey, TweenInfo.new(if out then 0.6 else 0.35), {
+					Saturation = if out then -1 else 0,
+					Contrast = if out then 0.15 else 0,
+					Brightness = if out then -0.06 else 0,
+				}):Play()
+			end
+		end)
+	end
 	remote:FireServer("Hello")
 end
 

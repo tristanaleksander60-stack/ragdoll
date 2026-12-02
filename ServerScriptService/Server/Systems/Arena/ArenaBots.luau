@@ -26,6 +26,80 @@ local function now(): number
 	return os.clock()
 end
 
+-- (2 Dec, owner: "ragdolls must not walk into things") the long walks (patrol, the greeting run, FIGHT ME) follow a
+-- PathfindingService path round buildings, fences, cars and props; close-range fighting still steps straight.
+local PathfindingService = game:GetService("PathfindingService")
+local AGENT = { AgentRadius = 2, AgentHeight = 5.5, AgentCanJump = true, WaypointSpacing = 5 }
+
+local function pathTo(f: any, goal: Vector3)
+	local b = f.bot :: any
+	local token = (b.pathToken or 0) + 1
+	b.pathToken = token
+	b.pathAt = now()
+	b.pathGoal = goal
+	task.spawn(function()
+		local path = PathfindingService:CreatePath(AGENT)
+		local ok = pcall(function()
+			path:ComputeAsync(f.root.Position, goal)
+		end)
+		if b.pathToken ~= token or not f.root.Parent then
+			return
+		end
+		if ok and path.Status == Enum.PathStatus.Success then
+			b.path = { points = path:GetWaypoints(), i = 2 }
+		else
+			b.path = nil
+			f.humanoid:MoveTo(goal) -- (no path found: the old straight walk)
+		end
+	end)
+end
+
+-- one step along the current path; false when there is none (or it is done)
+local function followPath(f: any): boolean
+	local b = f.bot :: any
+	local p = b.path
+	if not p then
+		return false
+	end
+	local wp = p.points[p.i]
+	if not wp then
+		b.path = nil
+		return false
+	end
+	local pos = f.root.Position
+	if (Vector3.new(wp.Position.X - pos.X, 0, wp.Position.Z - pos.Z)).Magnitude < 2.5 then
+		p.i += 1
+		wp = p.points[p.i]
+		if not wp then
+			b.path = nil
+			return false
+		end
+	end
+	if wp.Action == Enum.PathWaypointAction.Jump then
+		f.humanoid.Jump = true
+	end
+	f.humanoid:MoveTo(wp.Position)
+	return true
+end
+
+local function clearPath(f: any)
+	local b = f.bot :: any
+	b.path = nil
+	b.pathToken = (b.pathToken or 0) + 1
+end
+
+-- walk to a moving goal: re-plan at most every `every` s or when the goal moved; true while a path is followed
+local function chase(f: any, goal: Vector3, every: number): boolean
+	local b = f.bot :: any
+	if not b.pathAt or now() - b.pathAt > every or (b.pathGoal and (b.pathGoal - goal).Magnitude > 8) then
+		pathTo(f, goal)
+	end
+	return followPath(f)
+end
+
+-- layered clothing order (inner to outer)
+local LAYER_ORDER: { [string]: number } = { Pants = 2, Shorts = 2, TShirt = 3, Shirt = 4, Sweater = 5, Jacket = 6 }
+
 local function hex(s: string): Color3
 	return Color3.fromHex(s)
 end
@@ -77,6 +151,17 @@ function ArenaBots.makeRig(def: any, at: CFrame): Model
 			desc.HairAccessory = pkg.hair
 		end
 	end
+	-- (2 Dec) the street outfit: layered 3D clothes + hat/hair/chain/shades, as real players wear (ArenaTuning `wear`)
+	if look and look.wear then
+		local acc = {}
+		for _, it in look.wear do
+			local order = LAYER_ORDER[it[2]]
+			table.insert(acc, { AssetId = it[1], AccessoryType = (Enum.AccessoryType :: any)[it[2]], IsLayered = order ~= nil, Order = order })
+		end
+		pcall(function()
+			desc:SetAccessories(acc, true)
+		end)
+	end
 	local ok, model = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
 	end)
@@ -86,6 +171,9 @@ function ArenaBots.makeRig(def: any, at: CFrame): Model
 		desc.Face, desc.Shirt, desc.Pants = 0, 0, 0
 		desc.Torso, desc.LeftArm, desc.RightArm, desc.LeftLeg, desc.RightLeg, desc.Head = 0, 0, 0, 0, 0, 0
 		desc.HatAccessory, desc.FaceAccessory, desc.NeckAccessory = "", "", ""
+		pcall(function()
+			desc:SetAccessories({}, true)
+		end)
 		desc.TorsoColor, desc.LeftLegColor, desc.RightLegColor = hex(def.top), hex(def.legs), hex(def.legs)
 		ok, model = pcall(function()
 			return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
@@ -115,7 +203,7 @@ function ArenaBots.makeRig(def: any, at: CFrame): Model
 		Instance.new("Humanoid").Parent = rig
 		rig.PrimaryPart = root
 	end
-	rig.Name = def.name
+	rig.Name = def.tag or def.name
 	-- the classic face (the default dynamic head paints its own face and ignores HumanoidDescription.Face): a plain
 	-- skin head with the face as a decal, as a classic Roblox head shows it
 	local faceHead = rig:FindFirstChild("Head")
@@ -183,7 +271,7 @@ function ArenaBots.makeRig(def: any, at: CFrame): Model
 	if h then
 		h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		-- (the same overhead tag as a player's is made by ArenaCombat; Roblox's own name stays hidden, as for players)
-		h.DisplayName = def.name
+		h.DisplayName = def.tag or def.name
 		h.WalkSpeed = 8
 		h:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
 		local animator = h:FindFirstChildOfClass("Animator") or Instance.new("Animator")
@@ -414,7 +502,7 @@ local function think(f: Fighter)
 			local pos = f.root.Position
 			local to = Vector3.new(ppos.X - pos.X, 0, ppos.Z - pos.Z)
 			ArenaBots.face(f, ppos)
-			h.WalkSpeed = 10
+			h.WalkSpeed = if to.Magnitude > 12 then T.GREET_RUN else 10
 			if g.said then
 				h:MoveTo(pos)
 			elseif to.Magnitude > 6.5 then
@@ -422,7 +510,12 @@ local function think(f: Fighter)
 				local inside = zone and pos.Z > 147 and pos.Z < zone[4] and math.abs(pos.X) <= zone[3]
 				if inside and ppos.Z < 146 and math.abs(pos.X) > 5 then
 					h:MoveTo(Vector3.new(0, pos.Y, 152)) -- (to the gate in the north fence)
+				elseif to.Magnitude > 14 then
+					if not chase(f, ppos - to.Unit * 5, 1.5) then
+						h:MoveTo(ppos - to.Unit * 5)
+					end
 				else
+					clearPath(f)
 					h:MoveTo(ppos - to.Unit * 5)
 				end
 			else
@@ -447,7 +540,12 @@ local function think(f: Fighter)
 		end
 		ArenaBots.face(f, apos)
 		h.WalkSpeed = 10
-		if to.Magnitude > 9 then
+		if to.Magnitude > 16 then
+			if not chase(f, apos - to.Unit * 8, 1.5) then
+				h:MoveTo(apos - to.Unit * 8)
+			end
+		elseif to.Magnitude > 9 then
+			clearPath(f)
 			h:MoveTo(apos - to.Unit * 8)
 		end
 		return
@@ -458,6 +556,7 @@ local function think(f: Fighter)
 			ArenaCombat.setSquared(f, false)
 		end
 		h.WalkSpeed = 8
+		followPath(f)
 		if t >= b.nextWander then
 			local home = (b.home :: CFrame).Position
 			local route = b.patrol
@@ -469,12 +568,12 @@ local function think(f: Fighter)
 				end
 				b.stop = i
 				local goal = Vector3.new(route[i][1] + rng:NextNumber(-3, 3), home.Y, route[i][2] + rng:NextNumber(-3, 3))
-				h:MoveTo(goal)
+				pathTo(f, goal)
 				local d = (Vector3.new(goal.X, 0, goal.Z) - Vector3.new(f.root.Position.X, 0, f.root.Position.Z)).Magnitude
 				b.nextWander = t + d / 8 + rng:NextNumber(1.5, 6)
 			else
 				b.nextWander = t + rng:NextNumber(4, 8)
-				h:MoveTo(home + Vector3.new(rng:NextNumber(-18, 18), 0, rng:NextNumber(-18, 18)))
+				pathTo(f, home + Vector3.new(rng:NextNumber(-18, 18), 0, rng:NextNumber(-18, 18)))
 			end
 		end
 		return
@@ -645,13 +744,22 @@ end
 -- GREET (2 Dec): THE DOC (the court's bot) walks up to a new player who just spawned by the court. False when he
 -- cannot (not there, busy fighting, already greeting someone): the caller tries again on a later spawn.
 function ArenaBots.greet(p: Fighter, done: () -> ()): boolean
+	-- (2 Dec, owner) the nearest free level-GREET_LEVEL bot runs over
+	local best: Fighter?, bestD = nil, math.huge
 	for _, f in ArenaCombat.fighters do
 		local b = f.bot :: any
-		if b and b.zone and not f.coachOf and f.state == "Ready" and not b.target and not b.greet then
-			b.greet = { f = p, untilT = now() + T.GREET_TIME, said = false, done = done }
-			b.nextWander = now() + T.GREET_TIME
-			return true
+		if b and b.level == T.GREET_LEVEL and not b.coach and not f.coachOf and f.state == "Ready" and not b.target and not b.greet and not b.assigned then
+			local d = (f.root.Position - p.root.Position).Magnitude
+			if d < bestD then
+				best, bestD = f, d
+			end
 		end
+	end
+	if best then
+		local b = best.bot :: any
+		b.greet = { f = p, untilT = now() + T.GREET_TIME, said = false, done = done }
+		b.nextWander = now() + T.GREET_TIME
+		return true
 	end
 	return false
 end
@@ -659,6 +767,9 @@ end
 -- FIGHT ME (spec 5.2): RICO walks up to a player who just left the lesson and waits, relaxed; only that player
 -- sees his small speech bubble (ArenaClient builds it on his head, ~180x55 px, fading as they come close or square up).
 function ArenaBots.fightMe(target: Fighter)
+	do
+		return -- (2 Dec, owner: no FIGHT ME bot walking up after the lesson)
+	end
 	for _, f in ArenaCombat.fighters do
 		local b = f.bot :: any
 		if b and b.name == "RICO" and not f.coachOf then
@@ -721,6 +832,9 @@ function ArenaBots.start(points: any)
 	folder.Parent = workspace
 	spawns = points.botSpawns
 	for i, def in T.BOTS do
+		if (T :: any).BOTS_OFF and (T :: any).BOTS_OFF[def.name] then
+			continue -- (2 Dec: fewer bots)
+		end
 		ArenaBots.spawnBot(def, spawns[((i - 1) % #spawns) + 1])
 		task.wait()
 	end

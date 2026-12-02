@@ -421,6 +421,96 @@ end
 -- (white flash, SLAM!), the victim the hardest shake, a red flash and ~0.55 s of slow-motion tint naming who did it,
 -- players within SLAM_FX_RANGE a shake scaled by distance, the shockwave, the dust and the 3D sound; players far away
 -- only the top-right notice (ArenaClient). The physics never slows: the "slow motion" is a local look.
+-- GROUND CRACKS (2 Dec, owner): a slam splits the ground: dark jagged cracks radiating from the impact with a dark
+-- dent in the middle; they stay CRACK_HOLD s and fade. This screen only (thin anchored parts, no collision).
+local CRACK_HOLD = 4
+local crackRay = RaycastParams.new()
+crackRay.FilterType = Enum.RaycastFilterType.Exclude
+function ArenaFx.cracks(at: Vector3, big: boolean?)
+	local skip: { Instance } = {}
+	for _, p in game:GetService("Players"):GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	local bots = workspace:FindFirstChild("ArenaBots")
+	if bots then
+		table.insert(skip, bots)
+	end
+	crackRay.FilterDescendantsInstances = skip
+	local hit = workspace:Raycast(at + Vector3.new(0, 3, 0), Vector3.new(0, -12, 0), crackRay)
+	if not hit then
+		return
+	end
+	local ground = hit.Position + Vector3.new(0, 0.03, 0)
+	local folder = Instance.new("Folder")
+	folder.Name = "SlamCracks"
+	local parts: { BasePart } = {}
+	local function seg(a: Vector3, b: Vector3, w: number)
+		local len = (b - a).Magnitude
+		if len < 0.05 then
+			return
+		end
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Material = Enum.Material.SmoothPlastic
+		p.Color = Color3.fromRGB(22, 20, 22)
+		p.Size = Vector3.new(w, 0.05, len + w * 0.6)
+		p.CFrame = CFrame.lookAt((a + b) / 2, b)
+		p.Parent = folder
+		table.insert(parts, p)
+	end
+	local rng = Random.new()
+	local rays = if big == false then 7 else 11
+	local reach = if big == false then 4.5 else 7.5
+	for i = 1, rays do
+		local ang = (i / rays) * math.pi * 2 + rng:NextNumber(-0.25, 0.25)
+		local from = ground + Vector3.new(math.cos(ang), 0, math.sin(ang)) * rng:NextNumber(0.6, 1.2)
+		local len = reach * rng:NextNumber(0.6, 1.1)
+		local steps = 4
+		local w = 0.28
+		for s = 1, steps do
+			ang += rng:NextNumber(-0.45, 0.45)
+			local to = from + Vector3.new(math.cos(ang), 0, math.sin(ang)) * (len / steps)
+			seg(from, to, w)
+			-- a small branch now and then
+			if s == 2 and rng:NextNumber() < 0.5 then
+				local ba = ang + rng:NextNumber(0.5, 0.9) * (if rng:NextNumber() < 0.5 then -1 else 1)
+				seg(to, to + Vector3.new(math.cos(ba), 0, math.sin(ba)) * len * 0.3, w * 0.6)
+			end
+			from = to
+			w *= 0.72
+		end
+	end
+	-- the dent in the middle
+	local dent = Instance.new("Part")
+	dent.Shape = Enum.PartType.Cylinder
+	dent.Anchored = true
+	dent.CanCollide = false
+	dent.CanQuery = false
+	dent.CanTouch = false
+	dent.CastShadow = false
+	dent.Material = Enum.Material.SmoothPlastic
+	dent.Color = Color3.fromRGB(30, 28, 30)
+	dent.Transparency = 0.25
+	dent.Size = Vector3.new(0.05, 3.2, 3.2)
+	dent.CFrame = CFrame.new(ground) * CFrame.Angles(0, 0, math.rad(90))
+	dent.Parent = folder
+	table.insert(parts, dent)
+	folder.Parent = workspace
+	task.delay(CRACK_HOLD, function()
+		for _, p in parts do
+			TweenService:Create(p, TweenInfo.new(1.2), { Transparency = 1 }):Play()
+		end
+		task.wait(1.3)
+		folder:Destroy()
+	end)
+end
+
 function ArenaFx.slamLand(d: { [string]: any })
 	local pos = d.p :: Vector3
 	local victim = d.v :: Model?
@@ -434,6 +524,7 @@ function ArenaFx.slamLand(d: { [string]: any })
 		local vroot = victim and victim:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (nil-safe: sound() takes nil)
 		ArenaFx.dustRing(pos)
 		task.delay(0.08, ArenaFx.dustRing, pos + Vector3.new(0, 0.3, 0))
+		pcall(ArenaFx.cracks, pos, not d.small) -- (2 Dec, owner) the ground splits for a few seconds
 		-- the shockwave: a wide flat ring over the dust
 		local ring = Instance.new("Part")
 		ring.Anchored = true

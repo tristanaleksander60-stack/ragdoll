@@ -83,6 +83,35 @@ function ArenaShop.dress(player: Player, character: Model?)
 			if old then
 				old:Destroy()
 			end
+			-- (2 Dec, owner: "you must see the gloves on your hands") a real glove over each hand, so no skin
+			-- texture, bundle hand or sleeve can hide the colour: a round padded mitt (Tape: a thin wrap)
+			local oldGlove = c:FindFirstChild("Glove" .. name)
+			if oldGlove then
+				oldGlove:Destroy()
+			end
+			local tape = r.glove == "Tape"
+			local k = if tape then 1.12 else 1.5
+			local mitt = Instance.new("Part")
+			mitt.Name = "Glove" .. name
+			mitt.Size = Vector3.new(math.max(hand.Size.X, 0.5) * k, math.max(hand.Size.Y, 0.5) * (if tape then 1.05 else 1.25), math.max(hand.Size.Z, 0.5) * k)
+			mitt.Color = g.color
+			mitt.Material = g.material
+			mitt.Massless = true
+			mitt.CanCollide = false
+			mitt.CanQuery = false
+			mitt.CanTouch = false
+			mitt.CastShadow = false
+			if not tape then
+				local mesh = Instance.new("SpecialMesh")
+				mesh.MeshType = Enum.MeshType.Sphere
+				mesh.Parent = mitt
+			end
+			mitt.CFrame = hand.CFrame * CFrame.new(0, -hand.Size.Y * 0.08, 0)
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = hand
+			weld.Part1 = mitt
+			weld.Parent = mitt
+			mitt.Parent = c
 			if g.glow then
 				local light = Instance.new("PointLight")
 				light.Name = "GloveGlow"

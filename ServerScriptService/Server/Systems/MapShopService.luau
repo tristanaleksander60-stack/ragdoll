@@ -656,7 +656,7 @@ end
 -- Try and buy
 
 function MapShopService.try(player: Player, key: string): string?
-	local o = BY_KEY[key]
+	local o = BY_KEY[key] or STAND[key] -- (PAID_EIGHT: the weapon stand's passes too)
 	if not o or o.kind ~= "pass" then
 		return "junk"
 	end
@@ -682,7 +682,7 @@ function MapShopService.try(player: Player, key: string): string?
 end
 
 function MapShopService.buy(player: Player, key: string): string?
-	local o = BY_KEY[key] or STAND[key] -- (PAID_EIGHT: the weapon stand's passes too)
+	local o = BY_KEY[key]
 	if not o then
 		return "junk"
 	end

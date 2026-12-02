@@ -61,6 +61,7 @@ local function blank(): Record
 		v = 1, cash = 0, xp = 0, kos = 0, finishers = 0, outs = 0, bestStreak = 0, belts = 0, views = 0,
 		lesson = false,
 		greeted = false,
+		backup = false, invited = {}, -- (2 Dec) GET BACKUP shown once; the friends this player was paid for (ArenaBackup)
 		gloves = { Tape = true }, glove = "Tape",
 		kofx = { Stars = true }, fx = "Stars",
 		group = false, codes = {}, advent = {}, paid = {},
@@ -100,6 +101,8 @@ function ArenaData.migrate(old: any): Record
 	r.lesson = old.lesson == true
 	-- (an account from before the hello existed and past the lesson counts as greeted; a saved value wins)
 	r.greeted = if old.greeted == nil then r.lesson else old.greeted == true
+	;(r :: any).backup = old.backup == true
+	;(r :: any).invited = set(old.invited)
 	for k in set(old.gloves) do
 		r.gloves[k] = true
 	end

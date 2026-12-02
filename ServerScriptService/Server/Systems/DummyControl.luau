@@ -129,7 +129,6 @@ function DummyControl.reassertOwner(model: Model)
 	end
 end
 
-
 -- LAG-FREE 2 item 2 (Config.LAGFREE_SLEEP; PERF_MOBILE §6): a dead or knocked-out body that has lain still 1.5 s
 -- SLEEPS: the server anchors every part in its exact pose, so the phone that simulates the lab stops solving it and
 -- uploading it. Only down bodies sleep (they do not get up by themselves). It WAKES at once on a hit, a push, a move,

@@ -25,12 +25,14 @@ local UserInputService = game:GetService("UserInputService")
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaHud = require(script.Parent:WaitForChild("ArenaHud"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
+local CooldownWipe = require(script.Parent:WaitForChild("CooldownWipe"))
+local camWipe: ((number) -> ())? = nil
 
 local ArenaBoneCam = {}
 ArenaBoneCam.ask = function(_kind: string, _arg: any?) end
 
 local player = Players.LocalPlayer
-local TOUCH = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local TOUCH = UserInputService.TouchEnabled and (not UserInputService.KeyboardEnabled or RunService:IsStudio()) -- (Studio's emulator: see ArenaHud)
 local RED = Color3.fromRGB(226, 32, 44)
 
 local hudGui: ScreenGui
@@ -158,10 +160,14 @@ local function setZoom(w: string)
 	end
 end
 
+local showChip: GuiObject? = nil -- (2 Dec, owner) the one way back from HIDE UI, shown only while hidden
 local function setHidden(on: boolean)
 	hidden = on
 	chrome.Visible = phoneOn and not on
 	hudGui.Enabled = not (phoneOn and on)
+	if showChip then
+		showChip.Visible = phoneOn and on
+	end
 	-- (the REC pill stays while hidden so you always know you are recording)
 	recPill.Visible = recording
 end
@@ -178,8 +184,8 @@ local function refreshShoot()
 		shoot.BackgroundColor3 = RED
 		shootLabel.Text = "REC"
 		shootLabel.TextColor3 = Color3.new(1, 1, 1)
-		local wait = math.ceil(cooldownUntil - os.clock())
-		shootSub.Text = if wait > 0 then ("READY IN " .. wait .. "s") elseif TOUCH then "TAP TO RECORD" else "CLICK TO RECORD"
+		-- (2 Dec, owner: no "READY IN" text: the wait drains on the phone button itself)
+		shootSub.Text = if TOUCH then "TAP TO RECORD" else "CLICK TO RECORD"
 		frameGlow.Color = Color3.new(1, 1, 1)
 		frameGlow.Transparency = 0.75
 	end
@@ -201,6 +207,15 @@ end
 -- J / the round button: phone out or away
 local function toggle()
 	if ArenaHud.isLesson() then
+		return
+	end
+	-- (2 Dec, owner) no recording with the fists up (only putting a phone away still works)
+	local me = player.Character
+	if not phoneOn and (ArenaHud.isSquared() or (me ~= nil and me:GetAttribute("Squared") == true)) then
+		return
+	end
+	-- (2 Dec, owner) locked while the clock wipe runs
+	if not phoneOn and os.clock() < cooldownUntil then
 		return
 	end
 	ArenaFx.sound("click", nil, 0.5)
@@ -260,10 +275,53 @@ local function build()
 	-- (2 Dec: no UIScale on the whole viewfinder: it scaled from the top-left corner and pushed everything anchored
 	-- to the right off the screen; the touch sizes are set per control instead)
 	-- the screen edge: a thin rounded frame that glows red while recording
+	-- (2 Dec, owner: "an outline like a phone") a black phone body round the whole view: a thick rounded bezel, a
+	-- camera notch at the top, the volume and power buttons on its sides
+	local bezel = Instance.new("Frame")
+	bezel.Name = "PhoneBezel"
+	bezel.AnchorPoint = Vector2.new(0.5, 0.5)
+	bezel.Position = UDim2.fromScale(0.5, 0.5)
+	bezel.Size = UDim2.new(1, -10, 1, -10)
+	bezel.BackgroundTransparency = 1
+	bezel.Parent = chrome
+	corner(bezel, 0.07)
+	local bs = outline(bezel, Color3.fromRGB(14, 14, 18), 12)
+	bs.Transparency = 0
+	local rim = Instance.new("Frame") -- (a thin metal rim outside the black)
+	rim.AnchorPoint = Vector2.new(0.5, 0.5)
+	rim.Position = UDim2.fromScale(0.5, 0.5)
+	rim.Size = UDim2.new(1, 14, 1, 14)
+	rim.BackgroundTransparency = 1
+	rim.Parent = bezel
+	corner(rim, 0.075)
+	outline(rim, Color3.fromRGB(120, 124, 134), 2)
+	local notch = Instance.new("Frame")
+	notch.AnchorPoint = Vector2.new(0.5, 0)
+	notch.Position = UDim2.new(0.5, 0, 0, -2)
+	notch.Size = UDim2.fromOffset(110, 20)
+	notch.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	notch.Parent = bezel
+	corner(notch, 0.5)
+	local lens = Instance.new("Frame")
+	lens.AnchorPoint = Vector2.new(0.5, 0.5)
+	lens.Position = UDim2.fromScale(0.72, 0.5)
+	lens.Size = UDim2.fromOffset(9, 9)
+	lens.BackgroundColor3 = Color3.fromRGB(40, 50, 80)
+	lens.Parent = notch
+	corner(lens, 1)
+	for _, side in { { 0, 0.3, 46 }, { 0, 0.45, 46 }, { 1, 0.36, 70 } } do
+		local btn = Instance.new("Frame")
+		btn.AnchorPoint = Vector2.new(0.5, 0.5)
+		btn.Position = UDim2.new(side[1], if side[1] == 0 then -7 else 7, side[2], 0)
+		btn.Size = UDim2.fromOffset(5, side[3])
+		btn.BackgroundColor3 = Color3.fromRGB(90, 94, 104)
+		btn.Parent = bezel
+		corner(btn, 0.5)
+	end
 	local edge = Instance.new("Frame")
 	edge.AnchorPoint = Vector2.new(0.5, 0.5)
 	edge.Position = UDim2.fromScale(0.5, 0.5)
-	edge.Size = UDim2.new(1, -12, 1, -12)
+	edge.Size = UDim2.new(1, -34, 1, -34)
 	edge.BackgroundTransparency = 1
 	edge.Parent = chrome
 	corner(edge, 0.04)
@@ -392,6 +450,14 @@ local function build()
 	hide.Activated:Connect(function()
 		setHidden(true)
 	end)
+	-- SHOW UI: a faint chip in the same place, outside the hidden viewfinder
+	local show = chip(camGui, if TOUCH then "SHOW UI" else "SHOW UI [K]", UDim2.fromOffset(if TOUCH then 110 else 128, 32), UDim2.fromOffset(16, 50), Vector2.new(0, 0))
+	show.BackgroundTransparency = 0.55
+	show.Visible = false
+	show.Activated:Connect(function()
+		setHidden(false)
+	end)
+	showChip = show
 	local away = chip(chrome, if TOUCH then "PUT AWAY" else "PUT AWAY [J]", UDim2.fromOffset(if TOUCH then 130 else 150, 38), UDim2.new(0.5, 0, 1, -16), Vector2.new(0.5, 1))
 	away.Activated:Connect(toggle)
 	-- the BONE CAM button in the bottom bar, left of FISTS, on every device (reference: SQUARE UP's phone button with
@@ -453,7 +519,9 @@ local function build()
 end
 
 local function popup(add: number, label: string)
-	local l = text(popups, "+" .. add .. " " .. label, UDim2.fromOffset(280, 30), UDim2.new(), T.GOLD)
+	-- (2 Dec, owner: no "+7 HIT", just the viewers it brought)
+	local l = text(popups, "+" .. add .. " VIEWERS", UDim2.fromOffset(280, 30), UDim2.new(), T.GOLD)
+	local _ = label
 	l.TextXAlignment = Enum.TextXAlignment.Right
 	local sc = Instance.new("UIScale")
 	sc.Scale = 1.3
@@ -633,10 +701,38 @@ function ArenaBoneCam.start(hud: ScreenGui)
 	local blink = 0
 	RunService.RenderStepped:Connect(function(dt)
 		if camBtn then
-			camBtn.Visible = not ArenaHud.isLesson() and not phoneOn
+			-- (2 Dec, owner) never with the fists up
+			camBtn.Visible = not ArenaHud.isLesson() and not phoneOn and not ArenaHud.isSquared()
+			-- the cooldown on the icon: a clock wipe while BONE CAM recharges (CooldownWipe, no numbers)
+			if not camWipe then
+				camWipe = CooldownWipe.attach(camBtn, 1)
+			end
+			local left = math.max(0, cooldownUntil - os.clock());
+			(camWipe :: any)(left / math.max(T.CAM_COOLDOWN, 1))
 		end
 		if not phoneOn then
 			return
+		end
+		-- (2 Dec) your own phone, its lamp, its light and the red REC outline are for the OTHERS: on your screen they
+		-- would sit right in front of the first-person camera and wash it white
+		local me = player.Character
+		if me then
+			local ph = me:FindFirstChild("ArenaPhone")
+			if ph then
+				for _, d in ph:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.LocalTransparencyModifier = 1
+					elseif d:IsA("Light") then
+						d.Enabled = false
+					elseif d:IsA("SurfaceGui") then
+						d.Enabled = false
+					end
+				end
+			end
+			local hl = me:FindFirstChild("RecOutline")
+			if hl and hl:IsA("Highlight") then
+				hl.Enabled = false
+			end
 		end
 		-- (the phone's clock: the time of day, not the recording time, which is the REC pill's)
 		clockLabel.Text = "\u{1F552} " .. (os.date("%H:%M") :: string)

@@ -251,7 +251,7 @@ function ControlsUI.start()
 			Controller.toggle("Controls")
 		elseif Keybinds.is("Eggs", input.KeyCode) then
 			Controller.toggle("Eggs")
-		-- (V10: Shop, Lab and More answer their keys in HudV3 now: one toggle, not two that cancel out.)
+		-- (V10: Shop, Lab and More answer their keys in HudV3.)
 		elseif Keybinds.is("GodWindow", input.KeyCode) then -- (owner, 21 Nov 2026: keys for every window)
 			Controller.toggle("God")
 		end

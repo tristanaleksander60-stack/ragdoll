@@ -246,49 +246,148 @@ local function makeTag(f: Fighter)
 	if old then
 		old:Destroy()
 	end
+	-- (2 Dec, owner: "exactly like SQUARE UP's tags") one plate on every head, the same size on screen at any
+	-- distance: (streak fire + bounty above) | [LEVEL] NAME (centred) | a red crew / status pill | a 5-block HP bar
+	local INKC = Color3.fromRGB(16, 16, 20)
 	local g = Instance.new("BillboardGui")
 	g.Name = "ArenaTag"
-	g.Size = UDim2.fromScale(6, 2)
-	g.StudsOffset = Vector3.new(0, 2.6, 0)
-	g.MaxDistance = 140
+	g.Size = UDim2.fromOffset(260, 112)
+	-- (2 Dec, owner: "over the player, never in the middle of the body") the plate's bottom edge sits just above
+	-- the head (SizeOffset lifts it by half its own height), so it never covers the body in a fight
+	g.SizeOffset = Vector2.new(0, 0.5)
+	g.StudsOffset = Vector3.new(0, 1.4, 0)
+	g.MaxDistance = 120
 	g.LightInfluence = 0
 	g.ResetOnSpawn = false
 	if f.player then
 		g.PlayerToHideFrom = f.player
 	end
-	local status = label(g, "Status", UDim2.fromScale(1, 0.3), UDim2.fromScale(0, 0), T.GOLD, "")
-	status.Visible = false
+	local function stroke(p: Instance, th: number)
+		local s = Instance.new("UIStroke")
+		s.Color = INKC
+		s.Thickness = th
+		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		s.Parent = p
+	end
+	local function round(p: Instance, r: number)
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(r, 0)
+		c.Parent = p
+	end
+	-- the streak: a fire with the number on it, the bounty under it (only from FIRE_AT)
+	local streak = Instance.new("Frame")
+	streak.Name = "Streak"
+	streak.Size = UDim2.fromOffset(120, 46)
+	streak.Position = UDim2.new(0.5, -60, 0, 0)
+	streak.BackgroundTransparency = 1
+	streak.Visible = false
+	streak.Parent = g
+	local fire = label(streak, "Fire", UDim2.fromOffset(40, 40), UDim2.new(0, 4, 0, -6), Color3.new(1, 1, 1), "\u{1F525}")
+	fire.TextStrokeTransparency = 1
+	local num = label(streak, "Num", UDim2.fromOffset(30, 24), UDim2.new(0, 9, 0, 10), Color3.new(1, 1, 1), "")
+	num.TextStrokeTransparency = 0
+	local bounty = label(streak, "Bounty", UDim2.fromOffset(76, 22), UDim2.new(0, 44, 0, 14), Color3.fromRGB(255, 214, 64), "")
+	bounty.TextXAlignment = Enum.TextXAlignment.Left
+	-- the name row, centred: [LV] NAME
+	local row = Instance.new("Frame")
+	row.Name = "Row"
+	row.Size = UDim2.new(1, 0, 0, 30)
+	row.Position = UDim2.fromOffset(0, 46)
+	row.BackgroundTransparency = 1
+	row.Parent = g
+	local rl = Instance.new("UIListLayout")
+	rl.FillDirection = Enum.FillDirection.Horizontal
+	rl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	rl.VerticalAlignment = Enum.VerticalAlignment.Center
+	rl.SortOrder = Enum.SortOrder.LayoutOrder
+	rl.Padding = UDim.new(0, 6)
+	rl.Parent = row
 	local lv = Instance.new("Frame")
 	lv.Name = "Lv"
-	lv.Size = UDim2.fromScale(0.2, 0.32)
-	lv.Position = UDim2.fromScale(0, 0.32)
-	lv.BackgroundColor3 = T.GOLD
-	lv.BorderSizePixel = 0
-	lv.Parent = g
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.2, 0)
-	corner.Parent = lv
-	local lvText = label(lv, "Text", UDim2.fromScale(1, 1), UDim2.fromScale(0, 0), T.INK, tostring(f.level))
+	lv.LayoutOrder = 1
+	lv.Size = UDim2.fromOffset(30, 24)
+	lv.AutomaticSize = Enum.AutomaticSize.X
+	lv.BackgroundColor3 = Color3.fromRGB(232, 186, 58)
+	lv.Parent = row
+	round(lv, 0.28)
+	stroke(lv, 2.5)
+	local lvGrad = Instance.new("UIGradient") -- (a lighter top, like a minted badge)
+	lvGrad.Rotation = 90
+	lvGrad.Color = ColorSequence.new(Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 160, 40))
+	lvGrad.Parent = lv
+	local lvPad = Instance.new("UIPadding")
+	lvPad.PaddingLeft = UDim.new(0, 5)
+	lvPad.PaddingRight = UDim.new(0, 5)
+	lvPad.Parent = lv
+	local lvText = label(lv, "Text", UDim2.new(0, 20, 1, -4), UDim2.fromOffset(0, 2), Color3.fromRGB(40, 30, 6), tostring(f.level))
+	lvText.AutomaticSize = Enum.AutomaticSize.X
+	lvText.TextScaled = false
+	lvText.TextSize = 19
 	lvText.TextStrokeTransparency = 1
-	label(g, "Name", UDim2.fromScale(0.78, 0.32), UDim2.fromScale(0.22, 0.32), Color3.new(1, 1, 1), f.name).TextXAlignment = Enum.TextXAlignment.Left
+	local name = label(row, "Name", UDim2.fromOffset(0, 30), UDim2.new(), Color3.new(1, 1, 1), string.upper(f.name))
+	name.LayoutOrder = 2
+	name.AutomaticSize = Enum.AutomaticSize.X
+	name.TextScaled = false
+	name.TextSize = 26
+	name.TextStrokeTransparency = 1
+	local ns = Instance.new("UIStroke")
+	ns.Color = INKC
+	ns.Thickness = 2.5
+	ns.Parent = name
+	-- the crew / status pill (red, like a crew name)
+	local pill = Instance.new("TextLabel")
+	pill.Name = "Status"
+	pill.AnchorPoint = Vector2.new(0.5, 0)
+	pill.Position = UDim2.new(0.5, 0, 0, 76)
+	pill.Size = UDim2.fromOffset(0, 16)
+	pill.AutomaticSize = Enum.AutomaticSize.X
+	pill.BackgroundColor3 = Color3.fromRGB(214, 44, 56)
+	pill.TextColor3 = Color3.new(1, 1, 1)
+	pill.Font = Enum.Font.FredokaOne
+	pill.TextSize = 13
+	pill.Text = ""
+	pill.Visible = false
+	pill.Parent = g
+	round(pill, 0.5)
+	stroke(pill, 2)
+	local pp = Instance.new("UIPadding")
+	pp.PaddingLeft = UDim.new(0, 8)
+	pp.PaddingRight = UDim.new(0, 8)
+	pp.Parent = pill
+	-- the HP bar: a dark rounded plate, five green blocks with a light top edge
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
-	bar.Size = UDim2.fromScale(0.8, 0.13)
-	bar.Position = UDim2.fromScale(0.1, 0.72)
-	bar.BackgroundTransparency = 1
+	bar.AnchorPoint = Vector2.new(0.5, 0)
+	bar.Size = UDim2.fromOffset(124, 15)
+	bar.Position = UDim2.new(0.5, 0, 0, 78)
+	bar.BackgroundColor3 = Color3.fromRGB(34, 36, 42)
 	bar.Parent = g
+	round(bar, 0.45)
+	stroke(bar, 2.5)
+	local bp = Instance.new("UIPadding")
+	bp.PaddingLeft = UDim.new(0, 3)
+	bp.PaddingRight = UDim.new(0, 3)
+	bp.PaddingTop = UDim.new(0, 3)
+	bp.PaddingBottom = UDim.new(0, 3)
+	bp.Parent = bar
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
-	list.Padding = UDim.new(0.02, 0)
+	list.Padding = UDim.new(0, 2)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = bar
 	for i = 1, 5 do
 		local s = Instance.new("Frame")
 		s.Name = "S" .. i
-		s.Size = UDim2.fromScale(0.184, 1)
-		s.BackgroundColor3 = Color3.fromRGB(80, 220, 90)
+		s.Size = UDim2.new(0.2, -2, 1, 0)
+		s.BackgroundColor3 = Color3.fromRGB(88, 214, 76)
 		s.BorderSizePixel = 0
 		s.LayoutOrder = i
 		s.Parent = bar
+		round(s, 0.3)
+		local hi = Instance.new("UIGradient")
+		hi.Rotation = 90
+		hi.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 190, 190))
+		hi.Parent = s
 	end
 	g.Parent = head
 	f.tag = g
@@ -303,50 +402,53 @@ function ArenaCombat.refreshTag(f: Fighter)
 	if not g then
 		return
 	end
-	local lv = g:FindFirstChild("Lv")
+	local lv = g:FindFirstChild("Lv", true)
 	local lvText = lv and lv:FindFirstChild("Text") :: TextLabel?
 	if lvText then
 		lvText.Text = tostring(f.level)
 	end
-	local nameLabel = g:FindFirstChild("Name") :: TextLabel?
+	local nameLabel = g:FindFirstChild("Name", true) :: TextLabel?
 	if nameLabel then
-		-- the career rank beside the name (phase 4); bots wear the same plate as players (owner 1 Dec late), the coach
-		-- keeps just his name
-		nameLabel.Text = if f.coachOf or (f.bot and (f.bot :: any).coach) then f.name else f.name .. " \u{00B7} " .. T.rank(math.min(f.level, 99))
-		nameLabel.TextColor3 = if f.streak >= T.FIRE_AT then Color3.fromHex("FF9A2E") else Color3.new(1, 1, 1)
+		-- (2 Dec, owner) just the name, in capitals, like a player's plate in SQUARE UP
+		nameLabel.Text = string.upper(f.name)
 	end
 	local bar = g:FindFirstChild("Bar") :: Frame?
 	if bar then
-		bar.Visible = f.state ~= "Out" and (f.squared or f.hp < T.HP)
+		bar.Visible = f.state ~= "Out"
 		local segs = math.ceil(f.hp / T.HP * 5)
+		local low = segs <= 1
 		for i = 1, 5 do
 			local s = bar:FindFirstChild("S" .. i) :: Frame?
 			if s then
-				s.BackgroundColor3 = if i <= segs then Color3.fromRGB(80, 220, 90) else Color3.fromRGB(40, 40, 46)
+				s.BackgroundColor3 = if i > segs then Color3.fromRGB(52, 54, 62) elseif low then Color3.fromRGB(232, 64, 64) else Color3.fromRGB(88, 214, 76)
 			end
 		end
 	end
+	-- the streak fire and the bounty on it
+	local streak = g:FindFirstChild("Streak") :: Frame?
+	if streak then
+		local onFire = f.streak >= T.FIRE_AT
+		streak.Visible = onFire
+		local num = streak:FindFirstChild("Num") :: TextLabel?
+		if num then
+			num.Text = tostring(f.streak)
+		end
+		local bounty = streak:FindFirstChild("Bounty") :: TextLabel?
+		if bounty then
+			bounty.Text = if f.streak >= T.BOUNTY_AT then "\u{1F4B5}$" .. T.BOUNTY_PER * f.streak else ""
+		end
+	end
+	-- the red pill under the name: OUT / the belt / ROOKIE (the crew name's place)
 	local status = g:FindFirstChild("Status") :: TextLabel?
 	if status then
-		local bits = {}
-		if f.state == "Out" then
-			table.insert(bits, "OUT")
+		local word = if f.state == "Out" then "OUT" elseif beltHolder == f then "\u{1F451} CHAMP" elseif f.player and f.rookieUntil > now() then "ROOKIE" else ""
+		status.Text = word
+		status.Visible = word ~= ""
+		status.BackgroundColor3 = if word == "ROOKIE" then Color3.fromRGB(46, 150, 210) elseif word == "\u{1F451} CHAMP" then Color3.fromRGB(214, 160, 40) else Color3.fromRGB(214, 44, 56)
+		-- (the bar steps down under the pill when it shows)
+		if bar then
+			bar.Position = UDim2.new(0.5, 0, 0, if status.Visible then 96 else 78)
 		end
-		if beltHolder == f then
-			table.insert(bits, "\u{1F451} BELT")
-		end
-		if f.streak >= T.FIRE_AT then
-			table.insert(bits, "\u{1F525}" .. f.streak)
-		end
-		if f.streak >= T.BOUNTY_AT then
-			table.insert(bits, "BOUNTY $" .. T.BOUNTY_PER * f.streak)
-		end
-		if f.player and f.rookieUntil > now() then
-			table.insert(bits, "ROOKIE")
-		end
-		status.Text = table.concat(bits, "  ")
-		status.TextColor3 = if f.state == "Out" then T.RED else T.GOLD
-		status.Visible = #bits > 0
 	end
 end
 
@@ -509,7 +611,7 @@ local function newFighter(model: Model, humanoid: Humanoid, root: BasePart, play
 	local f: Fighter = {
 		id = if player then tostring(player.UserId) else "B" .. tostring(bot and bot.name or "") .. "#" .. tostring(rng:NextInteger(1, 1e9)),
 		model = model, humanoid = humanoid, root = root, player = player, bot = bot,
-		name = if player then player.DisplayName else tostring(bot and bot.name or "BOT"),
+		name = if player then player.DisplayName else tostring(bot and (bot.def and bot.def.tag or bot.name) or "BOT"), -- (a bot shows its player-style tag)
 		level = if bot then (bot.level or 1) else 1,
 		hp = T.HP, stamina = T.STAMINA, squared = false, blocking = false, blockAt = 0, blockUntil = 0,
 		iframesUntil = 0, stunUntil = 0, busyUntil = 0, lastDodge = -10, combo = 0, lastPunchEnd = -10, token = 0,
@@ -603,7 +705,10 @@ local function blockedBy(att: Fighter, vic: Fighter, move: string): string
 	-- (an accepted SQUARE UP: the two agreed to fight, so the rookie shield does not stand between them)
 	if isRookie(vic) and not isRookie(att) and not (ArenaCombat.isRival and (ArenaCombat.isRival :: any)(att, vic)) then
 		local lowBot = att.bot ~= nil and att.level <= T.ROOKIE_BOT_MAX
-		if not lowBot then
+		-- (2 Dec, owner) a bot you hit fights back, ROOKIE or not (its 10 s aggro memory, ArenaBots.onLanded)
+		local ab = att.bot :: any
+		local provoked = ab ~= nil and ab.aggro == vic and os.clock() - (ab.aggroAt or -1e9) < 10
+		if not lowBot and not provoked then
 			return "ROOKIE"
 		end
 	end
@@ -892,6 +997,43 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
 		local spin = if m.spin > 0 then Vector3.new(0, m.spin, 0) else nil
 		pushAll(vic, dir * m.out + Vector3.new(0, m.outUp, 0), spin)
 	end
+	-- (2 Dec, owner: "when you are killed you lie FLAT on the ground") the body topples over backwards, and if it
+	-- still sits or stands a second later it is laid flat on its back where it is
+	do
+		local right = vic.root.CFrame.RightVector
+		for _, n in { "UpperTorso", "LowerTorso", "Head", "Torso" } do
+			local p = vic.model:FindFirstChild(n)
+			if p and p:IsA("BasePart") then
+				p.AssemblyAngularVelocity += right * 7
+			end
+		end
+		local flatToken = vic.token
+		task.delay(1, function()
+			if vic.token ~= flatToken or vic.state ~= "Out" or not vic.model.Parent then
+				return
+			end
+			local ut = vic.model:FindFirstChild("UpperTorso") or vic.model:FindFirstChild("Torso")
+			if not ut or not ut:IsA("BasePart") or ut.CFrame.UpVector.Y < 0.55 then
+				return -- (already lying)
+			end
+			local pos = vic.root.Position
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.FilterDescendantsInstances = { vic.model }
+			local hit = workspace:Raycast(pos + Vector3.new(0, 2, 0), Vector3.new(0, -12, 0), params)
+			local gy = if hit then hit.Position.Y else pos.Y - 2.5
+			local look = vic.root.CFrame.LookVector
+			local yaw = CFrame.lookAt(Vector3.zero, Vector3.new(look.X, 0, look.Z) + Vector3.new(0, 0, 1e-4))
+			-- on the back, face up (up becomes backward), the torso half a stud over the ground
+			vic.model:PivotTo(CFrame.new(pos.X, gy + 0.6, pos.Z) * yaw * CFrame.Angles(math.rad(90), 0, 0))
+			for _, d in vic.model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.AssemblyLinearVelocity = Vector3.zero
+					d.AssemblyAngularVelocity = Vector3.zero
+				end
+			end
+		end)
+	end
 	local bones = bonesFor(move)
 	local labels = {}
 	for _, b in bones do
@@ -990,7 +1132,13 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
 	local token = vic.token
 	task.delay(outTime, function()
 		if vic.token == token and vic.state == "Out" and vic.model.Parent then
-			getUp(vic, T.GETUP_HP, T.GETUP_IFRAMES)
+			-- (2 Dec, owner: "you must not wake up in the same place after being killed") a PLAYER wakes up at a
+			-- spawn spot with a new body; bots (and the lesson's coach) get up where they lie
+			if vic.player and not vic.student and ArenaCombat.respawn then
+				(ArenaCombat.respawn :: any)(vic)
+			else
+				getUp(vic, T.GETUP_HP, T.GETUP_IFRAMES)
+			end
 		end
 	end)
 end
@@ -1002,6 +1150,7 @@ local function respawn(f: Fighter)
 	if f.player then
 		local p = f.player :: Player
 		if p.Parent == Players then
+			p:SetAttribute("WasKilled", true) -- (ArenaBackup: this new body follows a real death)
 			p:LoadCharacter()
 		end
 	else
@@ -1307,16 +1456,26 @@ function ArenaCombat.attack(f: Fighter, kind: string, aim: Vector3?): boolean
 		return false
 	end
 	local move = kind
+	-- (2 Dec, owner) whatever you press near someone lying OUT is a STOMP
+	local STOMPS = { Kick = true, Elbow = true, Slam = true, Heavy = true, DropKick = true, Grab = true }
+	if STOMPS[kind] and nearestOut(f) then
+		kind = "Punch"
+	end
 	if kind == "Punch" then
 		local body = nearestOut(f)
 		if body then
 			move = "Stomp"
 		else
-			if t - f.lastPunchEnd <= T.COMBO_WINDOW then
-				f.combo = (f.combo % 3) + 1
+			-- (2 Dec, owner) every punch swaps hands: L jab, R cross, L hook (in a fast combo, off cooldown) ...
+			local fa = f :: any
+			if fa.lastHand == "L" then
+				f.combo = 2
+			elseif t - f.lastPunchEnd <= T.COMBO_WINDOW and f.combo == 2 and (f.cds.Punch3 or 0) <= t then
+				f.combo = 3
 			else
 				f.combo = 1
 			end
+			fa.lastHand = if f.combo == 2 then "R" else "L"
 			move = "Punch" .. f.combo
 		end
 	end

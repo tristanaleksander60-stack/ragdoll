@@ -11,6 +11,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
@@ -32,6 +33,7 @@ type Lesson = {
 	ended: boolean,
 	kickFrom: number, -- DODGE step: from the wind-up's start ...
 	kickTo: number, -- ... to LESSON_DUCK_SLACK s after the strike, any duck counts
+	filmer: Model?, -- (2 Dec) the kid filming the lesson
 }
 
 local lessons: { [Player]: Lesson } = {}
@@ -97,18 +99,15 @@ local function done(l: Lesson, skipped: boolean)
 			ArenaCombat.unregister(coach)
 			coach.model:Destroy()
 		end
+		if l.filmer then
+			(l.filmer :: Model):Destroy()
+			l.filmer = nil
+		end
 		lessons[p] = nil
 		if p.Parent ~= Players then
 			return
 		end
 		ArenaCombat.toBlock(p)
-		-- FIGHT ME: RICO comes once the new body stands on the block
-		task.delay(3, function()
-			local f = ArenaCombat.ofPlayer(p)
-			if f and not f.student then
-				ArenaBots.fightMe(f)
-			end
-		end)
 	end)
 end
 
@@ -143,10 +142,136 @@ local function stepId(l: Lesson): string
 	return if s then s.id else ""
 end
 
+-- THE FILMER (2 Dec, owner: "an NPC filming during the tutorial, so it feels like your first fight"): a player-looking
+-- kid off to the side of the two fighters, phone held up at them, a red REC light and a REC tag over his head. Not a
+-- fighter (no plate, nobody can hit or aim at him); gone with the lesson.
+local FILMER = { name = "FILMER", tag = "kxng.films", level = 1, skin = "8D5A3B", top = "222222", legs = "222222", pkg = "man",
+	look = { faceTex = 0, wear = { { 12805077075, "Hat" }, { 16094950806, "Jacket" }, { 132593147932829, "Pants" }, { 12555145356, "Neck" } } },
+	body = { h = 0.97, w = 0.96, d = 0.96, head = 1, type = 0, prop = 0 } }
+local function filmerPart(m: Instance, name: string, size: Vector3, color: Color3, mat: Enum.Material): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = mat
+	p.Massless = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Parent = m
+	return p
+end
+local function spawnFilmer(l: Lesson)
+	local slot = points.lessonSlots[l.slot]
+	local a, b = slot.player.Position, slot.coach.Position
+	local mid = (a + b) / 2
+	local along = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+	along = if along.Magnitude > 0.1 then along.Unit else Vector3.new(0, 0, -1)
+	-- (2 Dec, owner: four lessons side by side must not clash) the slots are 18 studs apart: every filmer stands
+	-- 5 studs to the SAME side of his own pair and a little behind the student, inside his own lane, never in the next one
+	local side = Vector3.new(1, 0, 0)
+	if math.abs(along.X) > 0.7 then
+		side = Vector3.new(0, 0, 1)
+	end
+	local at = mid + side * 5 - along * 3
+	local ok, rig = pcall(ArenaBots.makeRig, FILMER, CFrame.lookAt(at, Vector3.new(mid.X, at.Y, mid.Z)))
+	if not ok or not rig then
+		return
+	end
+	local model = rig :: Model
+	model.Name = "LessonFilmer"
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		root.Anchored = true
+	end
+	-- (nobody bumps into him, nothing hits him)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+		end
+	end
+	local h = model:FindFirstChildOfClass("Humanoid")
+	if h then
+		h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
+	-- the right arm up and forward, the elbow bent: the phone in front of his face
+	-- (Motor6D rigs: the joint's C0; Avatar Joint Upgrade rigs: the AnimationConstraint's Transform)
+	local function bend(partName: string, jointName: string, rot: CFrame)
+		local p = model:FindFirstChild(partName)
+		local j = p and p:FindFirstChild(jointName)
+		if j and j:IsA("Motor6D") then
+			j.C0 = j.C0 * rot
+		elseif j and j:IsA("AnimationConstraint") then
+			pcall(function()
+				(j :: any).Transform = rot
+			end)
+		end
+	end
+	-- (2 Dec, owner: the phone points AT the fight, not up in the air) the arm straight out in front at eye level,
+	-- the elbow only a little bent, so the phone sits ahead of his face aimed at the two fighters
+	bend("RightUpperArm", "RightShoulder", CFrame.Angles(math.rad(92), math.rad(-12), 0))
+	bend("RightLowerArm", "RightElbow", CFrame.Angles(math.rad(18), 0, 0))
+	bend("Head", "Neck", CFrame.Angles(math.rad(-6), 0, 0))
+	local hand = model:FindFirstChild("RightHand") :: BasePart?
+	if hand then
+		local ph = Instance.new("Model")
+		ph.Name = "FilmerPhone"
+		local body = filmerPart(ph, "Body", Vector3.new(0.84, 1.66, 0.12), Color3.fromRGB(26, 28, 34), Enum.Material.SmoothPlastic)
+		body.CFrame = hand.CFrame * CFrame.new(0, -0.35, -0.12) * CFrame.Angles(math.rad(-90), 0, 0)
+		local led = filmerPart(ph, "RecLight", Vector3.new(0.14, 0.14, 0.04), Color3.fromRGB(255, 30, 40), Enum.Material.Neon)
+		led.Shape = Enum.PartType.Ball
+		led.CFrame = body.CFrame * CFrame.new(0.22, 0.6, -0.08)
+		local glow = Instance.new("PointLight")
+		glow.Color = Color3.fromRGB(255, 40, 50)
+		glow.Range = 5
+		glow.Brightness = 2
+		glow.Parent = led
+		local w1 = Instance.new("WeldConstraint")
+		w1.Part0 = hand
+		w1.Part1 = body
+		w1.Parent = body
+		local w2 = Instance.new("WeldConstraint")
+		w2.Part0 = body
+		w2.Part1 = led
+		w2.Parent = led
+		ph.Parent = model
+		TweenService:Create(led, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.8 }):Play()
+	end
+	local head = model:FindFirstChild("Head")
+	if head then
+		local g = Instance.new("BillboardGui")
+		g.Name = "RecTag"
+		g.Size = UDim2.fromOffset(120, 30)
+		g.SizeOffset = Vector2.new(0, 0.5)
+		g.StudsOffset = Vector3.new(0, 1.3, 0)
+		g.MaxDistance = 80
+		g.LightInfluence = 0
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundColor3 = Color3.fromRGB(220, 24, 36)
+		t.TextColor3 = Color3.new(1, 1, 1)
+		t.Font = Enum.Font.LuckiestGuy
+		t.TextScaled = true
+		t.Text = "\u{25CF} REC"
+		t.Parent = g
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.3, 0)
+		c.Parent = t
+		g.Parent = head
+	end
+	l.filmer = model
+end
+
 local function spawnCoach(l: Lesson)
 	local slot = points.lessonSlots[l.slot]
 	local f = ArenaBots.spawnBot(T.COACH, slot.coach, { coach = true, lessonOut = true })
 	l.coach = f
+	if not l.filmer or not (l.filmer :: Model).Parent then
+		pcall(spawnFilmer, l)
+	end
 end
 
 -- ArenaCombat.placeSpawn: a player whose lesson is not done is put in a yard slot (true), else nothing (false).

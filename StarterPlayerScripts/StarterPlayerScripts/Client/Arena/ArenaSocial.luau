@@ -98,6 +98,7 @@ local function buildList()
 	list.Size = UDim2.fromOffset(220, 0)
 	list.AutomaticSize = Enum.AutomaticSize.Y
 	list.BackgroundTransparency = 1
+	list.Visible = false -- (2 Dec, owner: no FIGHTERS list on screen; kept hidden so the rest still works)
 	list.Parent = gui
 	local l = Instance.new("UIListLayout")
 	l.Padding = UDim.new(0, 3)

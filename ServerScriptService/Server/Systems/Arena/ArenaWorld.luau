@@ -76,8 +76,8 @@ local function winterLight()
 		(Lighting :: any).LightingStyle = Enum.LightingStyle.Realistic
 	end)
 	Lighting.ClockTime = 13.3
-	Lighting.Brightness = 2
-	Lighting.ExposureCompensation = 0
+	Lighting.Brightness = 2.1
+	Lighting.ExposureCompensation = -0.15
 	Lighting.GlobalShadows = true
 	pcall(function()
 		Lighting.ShadowSoftness = 0.7
@@ -92,18 +92,20 @@ local function winterLight()
 		end
 	end
 	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Density = 0.2
-	atmosphere.Offset = 0.22
-	atmosphere.Color = Color3.fromRGB(202, 219, 239)
-	atmosphere.Decay = Color3.fromRGB(150, 170, 195)
-	atmosphere.Glare = 0.1
-	atmosphere.Haze = 1.4
+	-- (2 Dec, owner: match SQUARE UP's winter look) a thick pale winter haze: the near street crisp, the far blocks
+	-- melting into a white-grey sky
+	atmosphere.Density = 0.5
+	atmosphere.Offset = 0.05
+	atmosphere.Color = Color3.fromRGB(206, 213, 223)
+	atmosphere.Decay = Color3.fromRGB(180, 190, 206)
+	atmosphere.Glare = 0
+	atmosphere.Haze = 2.8
 	atmosphere.Parent = Lighting
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "ArenaColor"
 	cc.Brightness = 0.02
-	cc.Contrast = -0.02
-	cc.Saturation = -0.06
+	cc.Contrast = 0.06
+	cc.Saturation = 0.02
 	cc.TintColor = Color3.fromRGB(242, 247, 255)
 	cc.Parent = Lighting
 	local bloom = Instance.new("BloomEffect")
@@ -547,20 +549,36 @@ local function furnish(m: Instance, from: Vector3, to: Vector3, facing: Vector3,
 end
 
 -- a simple background tower (few parts: body, floor bands, a roof cap), coloured from a palette
-local TOWER = { Color3.fromRGB(150, 92, 72), Color3.fromRGB(176, 160, 140), Color3.fromRGB(120, 128, 140), Color3.fromRGB(196, 190, 178), Color3.fromRGB(110, 70, 60), Color3.fromRGB(160, 168, 176) }
+-- (2 Dec) Brooklyn brick: warm reds, a brownstone, a cream; the old blue-grey office boxes are gone
+local TOWER = { Color3.fromRGB(168, 86, 66), Color3.fromRGB(150, 74, 60), Color3.fromRGB(186, 110, 84), Color3.fromRGB(124, 82, 66), Color3.fromRGB(206, 188, 160), Color3.fromRGB(176, 96, 76) }
 local function tower(m: Instance, at: Vector3, w: number, dpt: number, h: number, rng: Random)
 	-- (2 Dec map polish: the further away, the paler, so the skyline has depth)
 	local far = math.clamp((Vector3.new(at.X, 0, at.Z).Magnitude - 300) / 400, 0, 1)
 	local col = TOWER[rng:NextInteger(1, #TOWER)]:Lerp(Color3.fromRGB(196, 206, 220), far * 0.45 + rng:NextNumber(0, 0.08))
-	local body = part(m, "Tower", Vector3.new(w, h, dpt), CFrame.new(at + Vector3.new(0, h / 2, 0)), col, if rng:NextNumber() < 0.5 then Enum.Material.Brick else Enum.Material.Concrete)
+	local body = part(m, "Tower", Vector3.new(w, h, dpt), CFrame.new(at + Vector3.new(0, h / 2, 0)), col, Enum.Material.Brick)
 	body.CastShadow = false
-	-- window bands (dark glass strips round the body)
-	local floors = math.floor(h / 12)
-	for f = 1, floors - 1, 2 do
-		local band = part(m, "Windows", Vector3.new(w + 0.2, 3.2, dpt + 0.2), CFrame.new(at + Vector3.new(0, f * 12 + 2, 0)), Color3.fromRGB(70, 82, 98), Enum.Material.Glass, false)
-		band.Transparency = 0.15
+	-- (2 Dec) a real window grid, cheaply: a dark glass strip on every floor, and brick piers standing proud of it
+	-- every ~7 studs on each face, so the strips read as rows of single windows
+	local FLOOR = 9
+	local floors = math.floor(h / FLOOR)
+	for f = 1, floors - 1 do
+		local band = part(m, "Windows", Vector3.new(w + 0.2, 4.2, dpt + 0.2), CFrame.new(at + Vector3.new(0, f * FLOOR + 1, 0)), Color3.fromRGB(52, 62, 76), Enum.Material.Glass, false)
+		band.Transparency = 0.05
 		band.CastShadow = false
 	end
+	local pierH = (floors - 1) * FLOOR + 4
+	local pierY = at.Y + FLOOR / 2 + pierH / 2 - 1
+	for x = -w / 2 + 3.5, w / 2 - 3.5, 7 do
+		local p = part(m, "Pier", Vector3.new(1.8, pierH, dpt + 0.6), CFrame.new(at.X + x, pierY, at.Z), col, Enum.Material.Brick, false)
+		p.CastShadow = false
+	end
+	for z = -dpt / 2 + 3.5, dpt / 2 - 3.5, 7 do
+		local p = part(m, "Pier", Vector3.new(w + 0.6, pierH, 1.8), CFrame.new(at.X, pierY, at.Z + z), col, Enum.Material.Brick, false)
+		p.CastShadow = false
+	end
+	-- a cornice at the top
+	local cornice = part(m, "Cornice", Vector3.new(w + 1.4, 1.6, dpt + 1.4), CFrame.new(at + Vector3.new(0, h - 0.8, 0)), col:Lerp(Color3.new(1, 1, 1), 0.35), Enum.Material.Concrete, false)
+	cornice.CastShadow = false
 	local cap = part(m, "TowerSnow", Vector3.new(w - 1, 0.6, dpt - 1), CFrame.new(at + Vector3.new(0, h + 0.3, 0)), SNOW, Enum.Material.Snow, false)
 	cap.CastShadow = false
 	if rng:NextNumber() < 0.4 then
@@ -697,9 +715,20 @@ local function buildCity(m: Model)
 	------------------------------------------------------------------ the park and basketball court (south block)
 	local pc = Vector3.new(0, CURB, 190)
 	slab(m, "ParkGround", -62, 124, 62, 262, CURB + 0.02, CURB + 0.02 + DEEP, Color3.fromRGB(222, 228, 236), Enum.Material.Snow)
-	slab(m, "BallCourt", -26, 150, 26, 230, CURB + 0.08, 0.2, Color3.fromRGB(70, 104, 150), Enum.Material.Concrete)
-	slab(m, "BallKey", -8, 150, 8, 168, CURB + 0.1, 0.05, Color3.fromRGB(180, 64, 52), Enum.Material.SmoothPlastic, false)
-	slab(m, "BallKey", -8, 212, 8, 230, CURB + 0.1, 0.05, Color3.fromRGB(180, 64, 52), Enum.Material.SmoothPlastic, false)
+	-- (2 Dec, owner: like SQUARE UP's court) a green apron, a warm terracotta court, green keys and centre circle
+	local COURT_RED = Color3.fromRGB(176, 82, 66)
+	local COURT_GREEN = Color3.fromRGB(34, 98, 74)
+	slab(m, "BallApron", -30, 146, 30, 234, CURB + 0.06, 0.2, COURT_GREEN, Enum.Material.SmoothPlastic)
+	slab(m, "BallCourt", -26, 150, 26, 230, CURB + 0.08, 0.2, COURT_RED, Enum.Material.SmoothPlastic)
+	slab(m, "BallKey", -8, 150, 8, 168, CURB + 0.1, 0.05, COURT_GREEN, Enum.Material.SmoothPlastic, false)
+	slab(m, "BallKey", -8, 212, 8, 230, CURB + 0.1, 0.05, COURT_GREEN, Enum.Material.SmoothPlastic, false)
+	-- the free-throw circles at the keys (white rings)
+	for _, kz in { 168, 212 } do
+		local ring = part(m, "KeyRing", Vector3.new(0.05, 16.8, 16.8), CFrame.new(0, CURB + 0.105, kz) * CFrame.Angles(0, 0, math.rad(90)), WHITE, Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
+		ring.CastShadow = false
+		local fill = part(m, "KeyRingFill", Vector3.new(0.06, 16, 16), CFrame.new(0, CURB + 0.11, kz) * CFrame.Angles(0, 0, math.rad(90)), COURT_GREEN, Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
+		fill.CastShadow = false
+	end
 	slab(m, "HalfLine", -26, 189.8, 26, 190.2, CURB + 0.11, 0.05, WHITE, Enum.Material.SmoothPlastic, false)
 	for _, z0 in { 150, 229.6 } do
 		slab(m, "BaseLine", -26, z0, 26, z0 + 0.4, CURB + 0.11, 0.05, WHITE, Enum.Material.SmoothPlastic, false)
@@ -707,8 +736,10 @@ local function buildCity(m: Model)
 	for _, x0 in { -26, 25.6 } do
 		slab(m, "SideLine", x0, 150, x0 + 0.4, 230, CURB + 0.11, 0.05, WHITE, Enum.Material.SmoothPlastic, false)
 	end
-	local cc = part(m, "CentreCircle", Vector3.new(0.06, 12, 12), CFrame.new(0, CURB + 0.12, 190) * CFrame.Angles(0, 0, math.rad(90)), WHITE, Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
-	cc.Transparency = 0.2
+	local ccRing = part(m, "CentreRing", Vector3.new(0.06, 15, 15), CFrame.new(0, CURB + 0.115, 190) * CFrame.Angles(0, 0, math.rad(90)), WHITE, Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
+	ccRing.CastShadow = false
+	local cc = part(m, "CentreCircle", Vector3.new(0.07, 14, 14), CFrame.new(0, CURB + 0.12, 190) * CFrame.Angles(0, 0, math.rad(90)), COURT_GREEN, Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
+	cc.CastShadow = false
 	ArenaWorld.asset("Hoop", m, CFrame.lookAt(Vector3.new(0, CURB, 147), Vector3.new(0, CURB, 190)), 14, true)
 	ArenaWorld.asset("Hoop", m, CFrame.lookAt(Vector3.new(0, CURB, 233), Vector3.new(0, CURB, 190)), 14, true)
 	-- the chain-link fence round the court (V3Assets Fence, the same as the plaza's)
@@ -839,6 +870,8 @@ function ArenaWorld.build(): Points
 	for _, d in m:GetChildren() do
 		if d.Name == "Launcher" or d.Name == "LauncherRim" or d.Name == "Arrival" then
 			d:Destroy()
+		elseif d.Name == "Bus" or d.Name == "Car" then
+			d:Destroy() -- (2 Dec, owner: the bus and the car by the court are gone)
 		end
 	end
 	-- the City's cars, cones and barriers out of the court and the lesson yard (the ground pieces stay)
@@ -852,6 +885,33 @@ function ArenaWorld.build(): Points
 		end
 	end
 	m.Parent = workspace
+	-- (2 Dec, owner) no bus and no car by the court: some city pieces arrive after the build (loaded kits), so
+	-- they are removed whenever they show up
+	local function noVehicle(d: Instance)
+		if d.Name == "Bus" or d.Name == "Car" then
+			task.defer(function()
+				d:Destroy()
+			end)
+		end
+	end
+	for _, d in m:GetChildren() do
+		noVehicle(d)
+	end
+	m.ChildAdded:Connect(noVehicle)
+	-- (2 Dec, owner: "the best FPS on phones") small or see-through pieces cast no shadow (lines, curbs, props,
+	-- leaves, signs): the shadow pass was drawing ~12k parts; only big shapes keep theirs
+	local function lightShadow(d: Instance)
+		if d:IsA("BasePart") and d.CastShadow then
+			local s = d.Size
+			if math.max(s.X, s.Y, s.Z) < 4 or d.Transparency > 0.4 or s.Y < 0.6 then
+				d.CastShadow = false
+			end
+		end
+	end
+	for _, d in m:GetDescendants() do
+		lightShadow(d)
+	end
+	m.DescendantAdded:Connect(lightShadow)
 	local g = groundAt(0, 0, m)
 	local centre = Vector3.new(0, g, 0)
 	-- the court: asphalt, painted squares, the ring

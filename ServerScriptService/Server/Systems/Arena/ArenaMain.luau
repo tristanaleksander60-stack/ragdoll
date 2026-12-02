@@ -22,6 +22,7 @@ local ArenaBoneCam = require(script.Parent:WaitForChild("ArenaBoneCam"))
 local ArenaSocial = require(script.Parent:WaitForChild("ArenaSocial"))
 local ArenaPit = require(script.Parent:WaitForChild("ArenaPit"))
 local ArenaBoard = require(script.Parent:WaitForChild("ArenaBoard"))
+local ArenaBackup = require(script.Parent:WaitForChild("ArenaBackup"))
 
 local ArenaMain = {}
 
@@ -67,6 +68,12 @@ local function wire()
 	ArenaCombat.filter = ArenaLesson.filter
 	ArenaCombat.onSquared = ArenaLesson.onSquared
 	ArenaCombat.onLanded = function(att, vic, move, blocked, parried)
+		(att :: any).lastLandedAt = os.clock() -- (BONE CAM waits a few seconds after a hit you landed)
+		-- (2 Dec, owner) a rookie is protected only until their first hit lands on a real player
+		if att.player and vic.player and att.rookieUntil > 0 then
+			att.rookieUntil = 1e-3 -- (ArenaCombat's tick ends it and refreshes the tag)
+			att.player:SetAttribute("RookieEnd", 0)
+		end
 		ArenaBots.onLanded(att, vic)
 		ArenaLesson.onLanded(att, vic, move, blocked, parried)
 		ArenaBoneCam.onLanded(att, vic, move, blocked, parried)
@@ -146,6 +153,7 @@ function ArenaMain.start()
 	ArenaSocial.start(ArenaMain.extra)
 	ArenaPit.start(ArenaMain.extra, points.center + Vector3.new(0, 0, 900))
 	ArenaBoard.start()
+	ArenaBackup.start() -- (2 Dec) GET BACKUP: the invite card after the first respawn, cash per friend who joins
 	ArenaMain.extra.Board = function(p)
 		ArenaBoard.send(p)
 	end

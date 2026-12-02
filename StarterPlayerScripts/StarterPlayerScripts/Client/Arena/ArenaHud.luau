@@ -25,7 +25,9 @@ local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 local ArenaHud = {}
 
 local player = Players.LocalPlayer
-local TOUCH = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+-- (2 Dec: Studio's device emulator reports a keyboard too: there a touch screen counts as a phone, so the phone
+-- layout can be tested in Studio)
+local TOUCH = UserInputService.TouchEnabled and (not UserInputService.KeyboardEnabled or game:GetService("RunService"):IsStudio())
 local PAD = UserInputService.GamepadEnabled
 
 ArenaHud.ask = function(_kind: string, _arg: any?) end
@@ -68,6 +70,8 @@ local busyUntil = 0
 local stunUntil = 0
 local lastDodge = -10
 local combo = 0
+local lastHand = "R" -- (2 Dec) the hand of the last punch: the next one is the other
+local moveCds: { [string]: number } = {} -- a move's own cooldown, predicted (HEAVY, KICK, SLAM, the hook...)
 local lastPunchEnd = -10
 local queued: string? = nil
 local stamina = T.STAMINA
@@ -329,6 +333,44 @@ local function autoTarget(): Model?
 	return best
 end
 
+-- CROSSHAIR TARGET (2 Dec, owner): the fighter whose body is nearest the middle of the screen (the crosshair), in
+-- this device's reach, on screen, with a clear line. Re-picked 10 times a second.
+local chTarget: Model? = nil
+local chAt = 0
+local function crosshairTarget(root: BasePart): Model?
+	local t = os.clock()
+	if t - chAt < 0.1 then
+		return if chTarget and chTarget.Parent and chTarget:GetAttribute("Out") ~= true then chTarget else nil
+	end
+	chAt = t
+	chTarget = nil
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return nil
+	end
+	local range = aimTune()
+	local mid = cam.ViewportSize / 2
+	local maxPx = cam.ViewportSize.X * 0.35
+	local best, bestPx = nil, math.huge
+	for _, m in fighters() do
+		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if r and m:GetAttribute("Fighter") == true and m:GetAttribute("Out") ~= true and m:GetAttribute("Recording") ~= true then
+			local to = r.Position - root.Position
+			if Vector3.new(to.X, 0, to.Z).Magnitude <= range * 1.3 and math.abs(to.Y) <= 6 then
+				local sp, onScreen = cam:WorldToViewportPoint(r.Position + Vector3.new(0, 1, 0))
+				if onScreen then
+					local px = (Vector2.new(sp.X, sp.Y) - mid).Magnitude
+					if px < maxPx and px < bestPx and lineClear(root.Position + Vector3.new(0, 1, 0), r.Position + Vector3.new(0, 1, 0), m) then
+						best, bestPx = m, px
+					end
+				end
+			end
+		end
+	end
+	chTarget = best
+	return best
+end
+
 -- The attack's direction: from where you look toward the target, but turned at most AIM.turn degrees this press, so
 -- a slight miss is corrected and a target behind you is never snapped to.
 local function assistedAim(look: Vector3, target: Model?, root: BasePart): Vector3
@@ -375,6 +417,9 @@ local MENU_IN = UDim2.new(0.02, 0, 0.3, 0)
 local MENU_OUT = UDim2.new(0, -170, 0.3, 0)
 -- the inline key list (H CONTROLS); set in ArenaHud.build, redrawn when the fists or the view change
 local renderControls: () -> () = function() end
+-- the phone layout (ArenaHud.build, TOUCH): re-placed when the fists go up or down and when the screen changes
+local phoneLayout: (() -> ())? = nil
+local gear: TextButton? = nil -- (phones: SETTINGS as a gear top right)
 
 local function setSquaredLocal(on: boolean)
 	squared = on
@@ -388,14 +433,28 @@ local function setSquaredLocal(on: boolean)
 	TweenService:Create(menu, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = if on then MENU_OUT else MENU_IN }):Play()
 	if fightPad then
 		fightPad.Visible = true
-		TweenService:Create(fightPad, TweenInfo.new(0.2, Enum.EasingStyle.Quad), { Position = if on then UDim2.new(1, 0, 1, 0) else UDim2.new(1, 380, 1, 0) }):Play()
+		-- (phones: the pad is the whole screen, so it slides one screen-width out)
+		TweenService:Create(fightPad, TweenInfo.new(0.2, Enum.EasingStyle.Quad), { Position = if on then UDim2.new(1, 0, 1, 0) elseif phoneLayout then UDim2.new(2, 0, 1, 0) else UDim2.new(1, 380, 1, 0) }):Play()
+	end
+	if phoneLayout then
+		phoneLayout()
+	end
+	-- (2 Dec, owner) no BONE CAM with the fists up: its button goes away on every device
+	local bone = gui and gui:FindFirstChild("BoneCamButton") :: GuiObject?
+	if bone and not inLesson then
+		bone.Visible = not on
 	end
 	local l = fistsBtn:FindFirstChild("Label") :: TextLabel?
 	if l then
-		l.Text = if fistArt then (if on then "UP" else "DOWN") elseif on then "\u{270A} UP" else "\u{270B} DOWN"
+		-- (2 Dec, owner: no "DOWN" / "UP" words: the fist icon says it)
+		l.Text = if fistArt then "" elseif on then "\u{270A}" else "\u{270B}"
 	end
 	fistsBtn.BackgroundColor3 = if on then T.RED else Color3.fromRGB(60, 64, 74)
 	renderControls()
+end
+
+function ArenaHud.isSquared(): boolean
+	return squared
 end
 
 ------------------------------------------------------------------------------------------------
@@ -406,8 +465,16 @@ local function moveFor(kind: string): string
 		if nearOutBody() then
 			return "Stomp"
 		end
+		-- (2 Dec, owner) every punch swaps hands: left jab, right cross, left hook, right cross, left hook...
 		local t = os.clock()
-		combo = if t - lastPunchEnd <= T.COMBO_WINDOW then (combo % 3) + 1 else 1
+		local inCombo = t - lastPunchEnd <= T.COMBO_WINDOW
+		if lastHand == "L" then
+			combo = 2
+		else
+			-- (the hook only in a fast combo and off its own cooldown, as the server decides)
+			combo = if inCombo and combo == 2 and (moveCds.Punch3 or 0) <= t then 3 else 1
+		end
+		lastHand = if combo == 2 then "R" else "L"
 		return "Punch" .. combo
 	end
 	return kind
@@ -419,7 +486,8 @@ local dash: (dir: Vector3, speed: number, seconds: number, up: number?) -> ()
 -- move's own lockout (ArenaTuning: a move's cd, or its startup + active + recovery; DODGE_COOLDOWN for DODGE), no
 -- numbers. It starts on the press the screen accepts (the same checks the server makes), is moved by half the ping
 -- to the server's clock, and is dropped if the server never confirms the move (no "Swing"/"Dodge" back in 0.6 s).
-local cdVeils: { [string]: { Frame } } = {}
+local CooldownWipe = require(script.Parent:WaitForChild("CooldownWipe"))
+local cdVeils: { [string]: { (number) -> () } } = {}
 local cooling: { [string]: { a: number, b: number, sent: number, ok: boolean } } = {}
 
 local function cdFor(kind: string, move: string?): number
@@ -434,22 +502,9 @@ local function cdFor(kind: string, move: string?): number
 end
 
 local function cdVeil(b: GuiObject, kind: string)
-	local v = Instance.new("Frame")
-	v.Name = "Cooldown"
-	v.Size = UDim2.fromScale(1, 1)
-	v.BackgroundColor3 = Color3.new(0, 0, 0)
-	v.BackgroundTransparency = 0
-	v.BorderSizePixel = 0
-	v.ZIndex = b.ZIndex + 3
-	v.Visible = false
-	v.Active = false
-	v.Parent = b
-	corner(v, 1)
-	local g = Instance.new("UIGradient")
-	g.Rotation = 90 -- (top to bottom)
-	g.Parent = v
+	-- (2 Dec, owner) a clock wipe on the button, no numbers (CooldownWipe)
 	cdVeils[kind] = cdVeils[kind] or {}
-	table.insert(cdVeils[kind], v)
+	table.insert(cdVeils[kind], CooldownWipe.attach(b, 1))
 end
 
 local function cdStart(kind: string, move: string?)
@@ -488,28 +543,13 @@ local function cdTick()
 				cooling[kind] = nil
 			end
 		end
-		for _, v in veils do
-			if rem <= 0.001 then
-				v.Visible = false
-			else
-				v.Visible = true
-				local g = v:FindFirstChildOfClass("UIGradient")
-				if g then
-					-- dark (0.45) over the top `rem` of the button, clear under it: the veil sinks as it cools
-					local e = math.clamp(rem, 0.002, 0.998)
-					g.Transparency = NumberSequence.new({
-						NumberSequenceKeypoint.new(0, 0.45),
-						NumberSequenceKeypoint.new(e - 0.001, 0.45),
-						NumberSequenceKeypoint.new(e, 1),
-						NumberSequenceKeypoint.new(1, 1),
-					})
-				end
-			end
+		for _, set in veils do
+			set(rem)
 		end
 	end
 end
 
-local moveCds: { [string]: number } = {}
+-- (moveCds is declared at the top, beside `combo`)
 
 local function doAttack(kind: string)
 	local c = character()
@@ -521,6 +561,10 @@ local function doAttack(kind: string)
 	local t = os.clock()
 	if blocking then
 		return
+	end
+	-- (2 Dec, owner) every attack button stomps someone lying OUT next to you (the server does the same)
+	if kind ~= "Punch" and kind ~= "Taunt" and nearOutBody() then
+		kind = "Punch"
 	end
 	if t < busyUntil then
 		if busyUntil - t <= T.INPUT_BUFFER then
@@ -546,6 +590,11 @@ local function doAttack(kind: string)
 	end
 	local move = moveFor(kind)
 	local m = T.MOVES[move]
+	if move ~= kind and (m :: any).cd then
+		moveCds[move] = t + (m :: any).cd -- (the hook's own cooldown, predicted)
+	end
+	-- (2 Dec) the first-person kick toward the striking hand
+	;(ArenaHud :: any).feelKick(if move == "Punch2" or move == "Elbow" or move == "Heavy" or move == "Kick" then "R" else "L", move == "Heavy" or move == "Kick" or move == "Slam")
 	busyUntil = t + m.startup + m.active + m.recovery
 	cdStart(kind, move)
 	boostUntil = os.clock() + (T.AIM :: any).boostTime
@@ -696,19 +745,58 @@ local function setBlock(on: boolean)
 	end
 end
 
+-- (2 Dec, owner) the first FISTS UP (outside the lesson, once a visit) goes to first person by itself
+local autoFirstPerson: () -> () = function() end
+local autoFirstDone = false
 local function toggleFists()
 	-- (in the lesson: only FISTS UP in step 1, never down)
 	if isOut() or (inLesson and (not lessonAllows("Fists") or squared)) then
 		return
 	end
 	setSquaredLocal(not squared)
+	if squared and not inLesson and not autoFirstDone then
+		autoFirstDone = true
+		autoFirstPerson()
+	end
 	ArenaHud.ask("Fists", nil)
+end
+
+-- (2 Dec, owner) the view button blinks gold after the automatic switch to first person, until it is pressed
+local viewBlinkUntil = 0
+local function blinkView(seconds: number)
+	viewBlinkUntil = os.clock() + seconds
+	task.spawn(function()
+		local s = viewChip:FindFirstChildOfClass("UIStroke")
+		local sc = viewChip:FindFirstChildOfClass("UIScale")
+		local on = false
+		while os.clock() < viewBlinkUntil and viewChip.Parent do
+			on = not on
+			if s then
+				s.Color = if on then T.GOLD else T.BONE
+				s.Thickness = if on then 5 else 3
+			end
+			viewChip.BackgroundColor3 = if on then Color3.fromRGB(150, 110, 20) else T.INK
+			if sc then
+				sc.Scale = if on then 1.15 else 1
+			end
+			task.wait(0.35)
+		end
+		if s then
+			s.Color = T.BONE
+			s.Thickness = 3
+		end
+		viewChip.BackgroundColor3 = T.INK
+		if sc then
+			sc.Scale = 1
+		end
+	end)
 end
 
 local function toggleView()
 	if inLesson then
 		return -- the lesson stays in first person
 	end
+	viewBlinkUntil = 0 -- (found it: stop blinking)
 	firstPerson = not firstPerson
 	player.CameraMinZoomDistance = 0.5
 	player.CameraMaxZoomDistance = if firstPerson then 0.5 else 22
@@ -721,13 +809,27 @@ local function toggleView()
 	end
 	local l = viewChip:FindFirstChild("Label") :: TextLabel? -- lihfolk-ignore: findfirstchild-chain (a cast; l is checked next)
 	if l then
-		l.Text = if firstPerson then "1ST" else "3RD"
+		-- (2 Dec) the button names where it takes you: 3RD in first person, 1ST in third
+		l.Text = if firstPerson then "3RD" else "1ST"
 	end
 	renderControls()
+end
+autoFirstPerson = function()
+	if firstPerson or inLesson then
+		return
+	end
+	toggleView()
+	blinkView(10)
 end
 
 ------------------------------------------------------------------------------------------------
 -- input bindings
+
+-- the menus' keys (PC): also shown as key caps on the menu tiles and in H CONTROLS
+local MENU_KEYS = {
+	{ "SHOP", Enum.KeyCode.M, "M" }, { "BAG", Enum.KeyCode.B, "B" }, { "DAILY", Enum.KeyCode.N, "N" },
+	{ "PARTY", Enum.KeyCode.P, "P" }, { "THE PIT", Enum.KeyCode.U, "U" }, { "SETTINGS", Enum.KeyCode.L, "L" },
+}
 
 local function bind()
 	local function act(name: string, fn: (Enum.UserInputState) -> Enum.ContextActionResult?, ...: any)
@@ -809,12 +911,15 @@ local function bind()
 			return nil
 		end, mv[2], mv[3])
 	end
-	act("Party", function(s)
-		if s == Enum.UserInputState.Begin and not inLesson then
-			ArenaHud.onMenu("PARTY")
-		end
-		return nil
-	end, Enum.KeyCode.P)
+	-- (2 Dec, owner: every menu on a key, PC) SHOP M, BAG B, DAILY N, PARTY P, THE PIT U, SETTINGS L
+	for _, mk in MENU_KEYS do
+		act("Menu" .. mk[1], function(s)
+			if s == Enum.UserInputState.Begin and not inLesson then
+				ArenaHud.onMenu(mk[1])
+			end
+			return nil
+		end, mk[2])
+	end
 	-- H folds the inline key list open/shut (no window: owner 1 Dec, the SQUARE UP reference)
 	act("Controls", function(s)
 		if s == Enum.UserInputState.Begin and not inLesson then
@@ -914,6 +1019,21 @@ local function buildMenu()
 		end
 		-- (every button has its label, SETTINGS too, in the same place)
 		text(b, item[1], UDim2.fromScale(0.86, 0.22), UDim2.fromScale(0.07, 0.68), T.BONE)
+		-- (2 Dec) its key, top right, on a keyboard (MENU_KEYS)
+		if not TOUCH then
+			for _, mk in MENU_KEYS do
+				if mk[1] == item[1] then
+					local cap = text(b, mk[3], UDim2.fromOffset(20, 20), UDim2.new(1, -14, 0, -6), T.INK)
+					cap.Name = "KeyCap"
+					cap.BackgroundColor3 = T.BONE
+					cap.BackgroundTransparency = 0
+					cap.TextStrokeTransparency = 1
+					cap.ZIndex = 3
+					corner(cap, 0.2)
+					stroke(cap, T.INK, 2)
+				end
+			end
+		end
 		local press = Instance.new("UIScale")
 		press.Parent = b
 		b.MouseButton1Down:Connect(function()
@@ -1155,6 +1275,7 @@ function renderControls()
 		{ { "1", if squared then "FISTS AWAY" else "FISTS UP" }, { "V", if firstPerson then "THIRD PERSON" else "FIRST PERSON" }, { "G", "HEAVY" }, { "J", "BONE CAM" }, { "K", "HIDE UI" }, { "H", "CONTROLS" } },
 		{ { "LMB", "PUNCH" }, { "RMB", "BLOCK / TAP PARRY" }, { "SPACE", "DODGE" }, { "E", "KICK" }, { "Q", "SLAM" } },
 		{ { "R", "ELBOW" }, { "X", "GRAB" }, { "SHIFT", "RUN" }, { "F", "DROP KICK" }, { "T", "TAUNT" } },
+		{ { "M", "SHOP" }, { "B", "BAG" }, { "N", "DAILY" }, { "P", "PARTY" }, { "U", "THE PIT" }, { "L", "SETTINGS" } },
 	}
 	for r, items in rows do
 		local row = keyRow(p, r)
@@ -1232,8 +1353,8 @@ function ArenaHud.build(): ScreenGui
 		local icon = Instance.new("ImageLabel")
 		icon.Name = "Fist"
 		icon.AnchorPoint = Vector2.new(0.5, 0)
-		icon.Position = UDim2.fromScale(0.5, 0.08)
-		icon.Size = UDim2.fromScale(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.17) -- (centred: no word under it any more)
+		icon.Size = UDim2.fromScale(0.66, 0.66)
 		icon.BackgroundTransparency = 1
 		icon.Image = "rbxassetid://" .. (T.ART :: any).fist
 		icon.Parent = fistsBtn
@@ -1259,7 +1380,7 @@ function ArenaHud.build(): ScreenGui
 		stroke(chip, T.INK, 2)
 	end
 	keyCap(fistsBtn, "1")
-	viewChip = button(gui, "3RD", 54, T.INK)
+	viewChip = button(gui, "1ST", 54, T.INK) -- (it names where it takes you)
 	viewChip.Position = UDim2.new(0.5, if TOUCH then 96 else 84, 0.9, 0)
 	viewChip.Activated:Connect(toggleView)
 	keyCap(viewChip, "V")
@@ -1291,47 +1412,178 @@ function ArenaHud.build(): ScreenGui
 		-- stamina at the bottom. Bottom middle-left: FISTS, with VIEW and RUN stacked above-left of it (the BONE
 		-- CAM button sits left of FISTS, ArenaBoneCam). Right: the fight pad, scaled to the screen height, with
 		-- MORE's 2x2 grid beside its top-left corner. Toasts top-centre (the right side belongs to the pad).
-		hpBack.Position = UDim2.fromScale(0.03, 0.875)
-		hpBack.Size = UDim2.fromScale(0.25, 0.04)
-		stBack.Position = UDim2.fromScale(0.03, 0.925)
-		stBack.Size = UDim2.fromScale(0.25, 0.018)
-		rankPill.Position = UDim2.fromScale(0.03, 0.825)
-		rankPill.Size = UDim2.fromScale(0.25, 0.04)
-		fistsBtn.AnchorPoint = Vector2.new(0.5, 1)
-		fistsBtn.Size = UDim2.fromOffset(78, 78)
-		fistsBtn.Position = UDim2.new(0.44, 0, 0.97, 0)
-		viewChip.AnchorPoint = Vector2.new(0.5, 1)
-		viewChip.Size = UDim2.fromOffset(46, 46)
-		viewChip.Position = UDim2.new(0.44, -70, 0.97, -60)
-		if runBtn then
-			runBtn.AnchorPoint = Vector2.new(0.5, 1)
-			runBtn.Size = UDim2.fromOffset(54, 54)
-			runBtn.Position = UDim2.new(0.44, 0, 0.97, -88)
+		-- PHONE LAYOUT v2 (owner 2 Dec, from SQUARE UP's phone screenshots): every place is a share of the screen,
+		-- every size a share of its height (H).
+		--   fists DOWN: the menu as one column on the left; HP + stamina bottom middle-left; BONE CAM's phone
+		--     bottom middle; one big FISTS button bottom right.
+		--   fists UP: the menu slides out; PUNCH big in the bottom-right corner, BLOCK left of it, DODGE above
+		--     between them, KICK above PUNCH, SLAM top left of the cluster; VIEW (eye) and a small FISTS (glove)
+		--     bottom middle where the phone was. ELBOW and MORE sit small at the cluster's left edge.
+		-- SETTINGS as a gear top right (SQUARE UP's place for it)
+		local gearBtn = Instance.new("TextButton")
+		gearBtn.Name = "Gear"
+		gearBtn.AnchorPoint = Vector2.new(1, 0)
+		gearBtn.Position = UDim2.new(1, -10, 0, 8)
+		gearBtn.Size = UDim2.fromOffset(40, 40)
+		gearBtn.BackgroundColor3 = T.INK
+		gearBtn.BackgroundTransparency = 0.15
+		gearBtn.Text = ""
+		gearBtn.Parent = gui
+		corner(gearBtn, 0.25)
+		stroke(gearBtn, T.BONE, 2)
+		local gArt = (T.ART :: any).settings
+		if type(gArt) == "number" and gArt > 0 then
+			local img = Instance.new("ImageLabel")
+			img.BackgroundTransparency = 1
+			img.Size = UDim2.fromScale(0.72, 0.72)
+			img.Position = UDim2.fromScale(0.14, 0.14)
+			img.ScaleType = Enum.ScaleType.Fit
+			img.Image = "rbxassetid://" .. gArt
+			img.Parent = gearBtn
+		else
+			text(gearBtn, "\u{2699}", UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.15, 0.15))
 		end
+		gearBtn.Activated:Connect(function()
+			ArenaFx.sound("click", nil, 0.4)
+			ArenaHud.onMenu("SETTINGS")
+		end)
+		gear = gearBtn
+		fightPad.AnchorPoint = Vector2.new(1, 1)
+		fightPad.Size = UDim2.fromScale(1, 1)
+		fightPad.Position = UDim2.new(2, 0, 1, 0)
+		local padScale = fightPad:FindFirstChildOfClass("UIScale")
+		if padScale then
+			padScale:Destroy()
+		end
+		local padBtn: { [string]: TextButton } = {}
+		for _, b in fightPad:GetChildren() do
+			local l = b:IsA("TextButton") and b:FindFirstChild("Label") :: TextLabel?
+			if l then
+				padBtn[if l.Text == "LESS" then "MORE" else l.Text] = b :: TextButton
+			end
+		end
+		local morePanel = fightPad:FindFirstChild("More") :: Frame?
+		local PAD = { -- label = { x, y, size (share of H) }
+			PUNCH = { 0.845, 0.80, 0.29 }, BLOCK = { 0.718, 0.80, 0.19 }, DODGE = { 0.762, 0.59, 0.19 },
+			KICK = { 0.857, 0.52, 0.19 }, SLAM = { 0.706, 0.40, 0.165 }, ELBOW = { 0.632, 0.60, 0.13 }, MORE = { 0.618, 0.42, 0.10 },
+		}
 		toastList.AnchorPoint = Vector2.new(0.5, 0)
 		toastList.Position = UDim2.new(0.5, 0, 0.11, 0)
 		toastList.Size = UDim2.fromOffset(300, 200)
 		local grid = menu:FindFirstChildOfClass("UIGridLayout")
 		if grid then
-			grid.CellSize = UDim2.fromOffset(56, 56)
-			grid.CellPadding = UDim2.fromOffset(6, 18)
+			grid.FillDirectionMaxCells = 1
+			grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		end
-		menu.Size = UDim2.fromOffset(2 * 56 + 6, 3 * 56 + 2 * 18)
-		MENU_IN = UDim2.new(0.015, 0, 0.13, 0)
-		MENU_OUT = UDim2.new(0, -140, 0.13, 0)
+		MENU_IN = UDim2.fromScale(0.09, 0.14)
+		MENU_OUT = UDim2.new(0, -200, 0.14, 0)
 		menu.Position = MENU_IN
-		local cam = workspace.CurrentCamera
-		local sc = fightPad:FindFirstChildOfClass("UIScale")
-		local function fit()
-			local vp = if cam then cam.ViewportSize else Vector2.new(800, 400)
-			if sc then
-				sc.Scale = math.clamp(vp.Y / 430, 0.7, 1.1)
+		local function sq(g: GuiObject, x: number, y: number, f: number, H: number)
+			g.AnchorPoint = Vector2.new(0.5, 0.5)
+			g.Position = UDim2.fromScale(x, y)
+			g.Size = UDim2.fromOffset(math.floor(H * f), math.floor(H * f))
+		end
+		phoneLayout = function()
+			-- (2 Dec: on the very first frame the ScreenGui may not know its size yet: the camera's then)
+			local H = gui.AbsoluteSize.Y
+			if H < 200 and workspace.CurrentCamera then
+				H = workspace.CurrentCamera.ViewportSize.Y
+			end
+			H = math.clamp(H, 200, 1100)
+			-- bottom bars (both states)
+			hpBack.Position = UDim2.fromScale(0.205, 0.855)
+			hpBack.Size = UDim2.fromScale(0.305, 0.06)
+			stBack.Position = UDim2.fromScale(0.205, 0.925)
+			stBack.Size = UDim2.fromScale(0.305, 0.03)
+			rankPill.Position = UDim2.fromScale(0.205, 0.795)
+			rankPill.Size = UDim2.fromScale(0.305, 0.05)
+			-- the left menu: one column of five (SETTINGS is the gear top right), bigger tiles, clear of the stick
+			local cell = math.floor(H * 0.112)
+			local gap = math.floor(H * 0.03)
+			if grid then
+				grid.CellSize = UDim2.fromOffset(cell, cell)
+				grid.CellPadding = UDim2.fromOffset(0, gap)
+			end
+			menu.Size = UDim2.fromOffset(cell, 5 * cell + 4 * gap)
+			local set = menu:FindFirstChild("SETTINGS") :: GuiObject?
+			if set then
+				set.Visible = false
+			end
+			if gear then
+				local gs = math.floor(H * 0.1)
+				gear.Size = UDim2.fromOffset(gs, gs)
+				gear.Visible = not inLesson and not squared
+			end
+			-- the fight cluster
+			for label, p in PAD do
+				local b = padBtn[label]
+				if b then
+					sq(b, p[1], p[2], p[3], H)
+				end
+			end
+			if morePanel then
+				morePanel.AnchorPoint = Vector2.new(1, 0.5)
+				morePanel.Position = UDim2.new(0.618, -math.floor(H * 0.07), 0.42, 0)
+			end
+			local bone = gui:FindFirstChild("BoneCamButton") :: GuiObject?
+			if squared then
+				sq(viewChip, 0.570, 0.865, 0.12, H)
+				sq(fistsBtn, 0.633, 0.865, 0.12, H)
+				if runBtn then
+					sq(runBtn, 0.570, 0.715, 0.11, H) -- (2 Dec: above VIEW, off the HP / stamina bars)
+				end
+			else
+				-- (2 Dec, owner) the phone sits just left of Roblox's own JUMP button (never over it), FISTS
+				-- right beside the phone; both on the jump button's line. Roblox's jump: 70 px on a small screen
+				-- (its left edge 95 px from the right, its middle 55 px up), 120 px otherwise (170 px, 150 px up).
+				local vp = if workspace.CurrentCamera then workspace.CurrentCamera.ViewportSize else Vector2.new(800, 400)
+				local smallScreen = math.min(vp.X, vp.Y) <= 500
+				local jumpLeft = if smallScreen then 95 else 170
+				local jumpMid = if smallScreen then 55 else 150
+				local ps = math.floor(H * 0.14)
+				local fs = math.floor(H * 0.18)
+				local phoneX = jumpLeft + 18 + ps / 2
+				local fistX = jumpLeft + 18 + ps + 10 + fs / 2
+				fistsBtn.AnchorPoint = Vector2.new(0.5, 0.5)
+				fistsBtn.Size = UDim2.fromOffset(fs, fs)
+				fistsBtn.Position = UDim2.new(1, -fistX, 1, -jumpMid)
+				if bone then
+					bone.AnchorPoint = Vector2.new(0.5, 0.5)
+					bone.Size = UDim2.fromOffset(ps, ps)
+					bone.Position = UDim2.new(1, -phoneX, 1, -jumpMid)
+				end
+			end
+			if not inLesson then
+				viewChip.Visible = squared
+				if runBtn then
+					runBtn.Visible = squared
+				end
+			end
+			local phoneOut = player.Character ~= nil and (player.Character :: Model):GetAttribute("PhoneOut") == true
+			if bone and not phoneOut then
+				bone.Visible = not squared and not inLesson
 			end
 		end
-		fit()
+		local cam = workspace.CurrentCamera
 		if cam then
-			cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+			cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+				task.defer(phoneLayout :: any)
+		-- (2 Dec, owner: "too big the first time, before you press anything") re-place once the screen's real size
+		-- is known, and twice more while the HUD settles
+		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			task.defer(phoneLayout :: any)
+		end)
+		task.delay(0.5, phoneLayout :: any)
+		task.delay(2, phoneLayout :: any)
+			end)
 		end
+		-- (BONE CAM's button is made after the HUD: place it once it is there)
+		gui.ChildAdded:Connect(function(c)
+			if c.Name == "BoneCamButton" then
+				task.defer(phoneLayout :: any)
+			end
+		end)
+		task.defer(phoneLayout :: any)
 		-- (the MORE panel sits inside the pad's free top-left corner: buildFightPad)
 	end
 	buildLesson()
@@ -1350,7 +1602,7 @@ end
 -- and stamina bars (and the rank) stay. Each element gets back exactly the visibility it had.
 local phoneHidden: { [GuiObject]: boolean } = {}
 function ArenaHud.phoneMode(on: boolean)
-	local list: { GuiObject? } = { cashLabel, fistsBtn, viewChip, runBtn, menu, fightPad, toastList, hints, controlsPanel }
+	local list: { GuiObject? } = { cashLabel, fistsBtn, viewChip, runBtn, menu, fightPad, toastList, hints, controlsPanel, gear }
 	local social = gui and gui:FindFirstChild("Fighters")
 	if social and social:IsA("GuiObject") then
 		table.insert(list, social)
@@ -1475,6 +1727,9 @@ local function lessonLook()
 		fs.Color = if on and lessonAllow == "Fists" then T.GOLD else T.BONE
 		fs.Thickness = if on and lessonAllow == "Fists" then 6 else 3
 	end
+	if phoneLayout then
+		phoneLayout() -- (phones: VIEW, RUN and the phone button follow the fists again)
+	end
 	pcall(function()
 		-- (never Roblox's own list in this mode: ArenaSocial's FIGHTERS list replaces it)
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
@@ -1506,7 +1761,7 @@ local function lessonCamera(on: boolean)
 		end
 		local l = viewChip:FindFirstChild("Label") :: TextLabel?
 		if l then
-			l.Text = "3RD"
+			l.Text = "1ST" -- (back in third person: the button offers first)
 		end
 	end
 end
@@ -1674,7 +1929,8 @@ local function aimTrack(dt: number)
 		end
 	end
 	if not trackTarget then
-		trackTarget = autoTarget()
+		-- (2 Dec, owner) the one nearest your crosshair first, so the view and your body lock onto the same fighter
+		trackTarget = crosshairTarget(root) or autoTarget()
 	end
 	local tr = trackTarget and trackTarget:FindFirstChild("HumanoidRootPart")
 	if not tr or not tr:IsA("BasePart") then
@@ -1751,7 +2007,7 @@ local function frame(dt: number)
 	local rookieEnd = tonumber(player:GetAttribute("RookieEnd")) or 0
 	local left = rookieEnd - workspace:GetServerTimeNow()
 	if left > 0 and not inLesson then
-		rankPill.Text = string.format("ROOKIE %d:%02d", math.floor(left / 60), math.floor(left % 60))
+		rankPill.Text = "ROOKIE \u{00B7} PROTECTED" -- (2 Dec: until your first hit on a real player, no timer)
 	else
 		rankPill.Text = "LV " .. level .. " \u{00B7} " .. rank
 	end
@@ -1786,7 +2042,16 @@ local function frame(dt: number)
 	h:SetStateEnabled(Enum.HumanoidStateType.Jumping, not squared and not inLesson)
 	if squared then
 		h.AutoRotate = false
+		-- (2 Dec, owner) aim assist turns your body to the fighter nearest your crosshair; where you look otherwise
 		local look = flatLook()
+		local ct = crosshairTarget(root)
+		local cr = ct and ct:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if cr then
+			local to = Vector3.new(cr.Position.X - root.Position.X, 0, cr.Position.Z - root.Position.Z)
+			if to.Magnitude > 0.5 then
+				look = to.Unit
+			end
+		end
 		local cur = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 		if cur.Magnitude > 0.01 then
 			cur = cur.Unit
@@ -1803,7 +2068,12 @@ local function frame(dt: number)
 	end
 	-- the over-the-shoulder camera when squared up
 	local want = if inLesson then T.LESSON_CAMERA_OFFSET elseif squared and not firstPerson then T.CAMERA_OFFSET else Vector3.zero
-	h.CameraOffset = h.CameraOffset:Lerp(want, math.min(1, dt * 10))
+	-- (2 Dec, owner) the DUCK: the eye sinks with the body, so the punch visibly passes over you (first person too)
+	local ducking = os.clock() - lastDodge < T.DUCK_CAM_TIME
+	if ducking then
+		want -= Vector3.new(0, T.DUCK_CAM_DROP, 0)
+	end
+	h.CameraOffset = h.CameraOffset:Lerp(want, math.min(1, dt * (if ducking then 22 else 10)))
 	crosshair.Visible = not TOUCH and ((squared and not firstPerson) or inLesson)
 	if inLesson then
 		-- first person can never slip back to third during the lesson
@@ -1826,8 +2096,76 @@ local function frame(dt: number)
 	end
 end
 
+-- FIRST-PERSON FEEL (2 Dec, owner: "feel every step, every head turn, every punch; look like you tryhard"). Only in
+-- first person. Applied on top of the camera after it is placed (Camera + 3) and taken off again before the camera
+-- module reads it next frame (Camera - 1), so nothing builds up:
+--   steps   the eye dips on every footfall and sways side to side with the stride (faster when running)
+--   turns   the view leans into a fast head turn
+--   punches each punch kicks the view toward the punching hand and down, then springs back
+local feelApplied: CFrame? = nil
+local stepPhase = 0
+local leanRoll = 0
+local lastYaw: number? = nil
+local kick = { yaw = 0, pitch = 0, roll = 0 }
+local function feelKick(hand: string, heavy: boolean)
+	local s = if hand == "L" then -1 else 1
+	local k = if heavy then 1.7 else 1
+	kick.yaw = math.rad(2.2) * s * k
+	kick.pitch = math.rad(-1.6) * k
+	kick.roll = math.rad(2.4) * s * k
+end
+ArenaHud.feelKick = feelKick
+local function feelApply(dt: number)
+	local cam = workspace.CurrentCamera
+	local c = character()
+	local root = rootPart()
+	local head = c and c:FindFirstChild("Head") :: BasePart?
+	if not cam or not root or not head or isOut() or (cam.CFrame.Position - head.Position).Magnitude > 1.6 or cam.CameraType == Enum.CameraType.Scriptable then
+		lastYaw = nil
+		return
+	end
+	-- steps
+	local v = root.AssemblyLinearVelocity
+	local speed = Vector3.new(v.X, 0, v.Z).Magnitude
+	local moving = math.clamp(speed / 16, 0, 1.4)
+	stepPhase += dt * (4 + speed * 0.42)
+	local amp = moving
+	local bobY = -math.abs(math.sin(stepPhase)) * 0.16 * amp
+	local bobX = math.sin(stepPhase) * 0.07 * amp
+	local stepRoll = math.sin(stepPhase) * math.rad(0.9) * amp
+	-- turns: lean into the yaw rate
+	local look = cam.CFrame.LookVector
+	local yaw = math.atan2(-look.X, -look.Z)
+	local rate = 0
+	if lastYaw then
+		local d = (yaw - lastYaw + math.pi) % (2 * math.pi) - math.pi
+		rate = d / math.max(dt, 1 / 240)
+	end
+	lastYaw = yaw
+	local want = math.clamp(-rate * 0.012, -math.rad(4), math.rad(4))
+	leanRoll += (want - leanRoll) * math.min(1, dt * 10)
+	-- punches: a spring back to rest
+	local back = math.exp(-dt * 14)
+	kick.yaw *= back
+	kick.pitch *= back
+	kick.roll *= back
+	local cf = CFrame.new(bobX, bobY, 0) * CFrame.Angles(kick.pitch, kick.yaw, stepRoll + leanRoll + kick.roll)
+	cam.CFrame = cam.CFrame * cf
+	feelApplied = cf
+end
+
 function ArenaHud.start()
 	bind()
+	RunService:BindToRenderStep("ArenaFeelUndo", Enum.RenderPriority.Camera.Value - 1, function()
+		local cam = workspace.CurrentCamera
+		if feelApplied and cam then
+			cam.CFrame = cam.CFrame * (feelApplied :: CFrame):Inverse()
+		end
+		feelApplied = nil
+	end)
+	RunService:BindToRenderStep("ArenaFeel", Enum.RenderPriority.Camera.Value + 3, function(dt)
+		pcall(feelApply, dt)
+	end)
 	-- (first-person tracking after the camera, before the viewmodel reads it at Camera + 5; the cooldown veils)
 	RunService:BindToRenderStep("ArenaAimTrack", Enum.RenderPriority.Camera.Value + 2, function(dt)
 		local ok, err = pcall(aimTrack, dt)
