@@ -19,13 +19,15 @@ local player = Players.LocalPlayer
 ArenaPit.ask = function(_kind: string, _arg: any?) end
 ArenaPit.onInfo = function() end -- (ArenaHud: the "(!)" on THE PIT re-checks when your queue changes)
 
--- true while you wait in a queue yourself
-function ArenaPit.queuedNow(): boolean
-	return typeof(pitInfo.queued) == "number" and (pitInfo.queued :: number) > 0 and pitInfo.inMatch ~= true
-end
 
 local gui: ScreenGui
 local pitInfo: { [string]: any } = {}
+
+-- true while you wait in a queue yourself (2 Dec fix: it sat above pitInfo's declaration, read a nil global and
+-- crashed the HUD's build, so no key or click worked)
+function ArenaPit.queuedNow(): boolean
+	return typeof(pitInfo.queued) == "number" and (pitInfo.queued :: number) > 0 and pitInfo.inMatch ~= true
+end
 local koBoard: { any } = {}
 local voteFrame: Frame? = nil
 local matchBar: Frame? = nil
