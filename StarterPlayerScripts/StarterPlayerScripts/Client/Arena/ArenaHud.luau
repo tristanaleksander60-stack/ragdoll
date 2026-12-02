@@ -191,11 +191,15 @@ local function button(parent: Instance, label: string, px: number, color: Color3
 	scale.Parent = b
 	b.MouseButton1Down:Connect(function()
 		scale.Scale = 0.92
-		b.BackgroundTransparency = 0
+		if not b:GetAttribute("Clear") then
+			b.BackgroundTransparency = 0
+		end
 	end)
 	local function up()
 		scale.Scale = 1
-		b.BackgroundTransparency = 0.12
+		if not b:GetAttribute("Clear") then
+			b.BackgroundTransparency = 0.12
+		end
 	end
 	b.MouseButton1Up:Connect(up)
 	b.MouseLeave:Connect(up)
@@ -480,6 +484,12 @@ local function setSquaredLocal(on: boolean)
 		l.Text = if fistArt then "" elseif on then "\u{270A}" else "\u{270B}"
 	end
 	fistsBtn.BackgroundColor3 = if on then T.RED else Color3.fromRGB(60, 64, 74)
+	-- (no disc behind the fist any more: raised fists show as a red tint and a slightly bigger fist)
+	local fistIcon = fistsBtn:FindFirstChild("Fist") :: ImageLabel?
+	if fistIcon then
+		fistIcon.ImageColor3 = if on then Color3.fromRGB(255, 150, 150) else Color3.new(1, 1, 1)
+		fistIcon.Size = UDim2.fromScale(if on then 1.12 else 1, if on then 1.12 else 1)
+	end
 	renderControls()
 	pcall(paintChip) -- (the next-goal bar hides with the fists up)
 	if not inLesson and toggleViewRef then
@@ -1067,11 +1077,13 @@ local function buildMenu()
 	menu.Position = UDim2.new(0.02, 0, 0.3, 0)
 	-- (2 Dec UI repair) two columns, three rows, every button the same size, corner and outline; the rows leave a
 	-- 20 px gap so DAILY's READY badge sits above its button, never on it (ArenaMenus chipTick)
-	menu.Size = UDim2.fromOffset(2 * 68 + 8, 3 * 68 + 2 * 20)
+	-- (2 Dec, owner: "remove the black behind the icons and make them a bit bigger so they show on a computer")
+	-- 78 px cells, no dark tile or outline: the icon itself is the button
+	menu.Size = UDim2.fromOffset(2 * 78 + 8, 3 * 78 + 2 * 20)
 	menu.BackgroundTransparency = 1
 	menu.Parent = gui
 	local list = Instance.new("UIGridLayout")
-	list.CellSize = UDim2.fromOffset(68, 68)
+	list.CellSize = UDim2.fromOffset(78, 78)
 	list.CellPadding = UDim2.fromOffset(8, 20)
 	list.FillDirectionMaxCells = 2
 	list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -1081,19 +1093,18 @@ local function buildMenu()
 		local b = Instance.new("TextButton")
 		b.Name = item[1]
 		b.LayoutOrder = i
-		b.Size = UDim2.fromOffset(68, 68)
+		b.Size = UDim2.fromOffset(78, 78)
 		b.BackgroundColor3 = T.INK
-		b.BackgroundTransparency = 0.15
-		b.AutoButtonColor = true
+		b.BackgroundTransparency = 1
+		b.AutoButtonColor = false
 		b.Text = ""
 		b.Parent = menu
 		corner(b, 0.22)
-		stroke(b, T.BONE, 2)
 		local id = (T.ART :: any)[item[3]]
 		if type(id) == "number" and id > 0 then
 			local img = Instance.new("ImageLabel")
-			img.Size = UDim2.fromScale(0.56, 0.5)
-			img.Position = UDim2.fromScale(0.22, 0.1)
+			img.Size = UDim2.fromScale(0.96, 0.8)
+			img.Position = UDim2.fromScale(0.02, -0.08)
 			img.BackgroundTransparency = 1
 			img.ScaleType = Enum.ScaleType.Fit
 			img.Image = "rbxassetid://" .. id
@@ -1606,6 +1617,33 @@ function ArenaHud.build(): ScreenGui
 		toggleView()
 	end)
 	keyCap(viewChip, "V")
+	-- (2 Dec, owner: "remove the black behind all the icons and make them a bit bigger") FISTS and VIEW lose their
+	-- dark disc, rim and outline; the fist art fills the button (FISTS UP shows as a red glow round the fist)
+	for _, rb in { fistsBtn, viewChip } do
+		rb:SetAttribute("Clear", true)
+		rb.BackgroundTransparency = 1
+		rb.AutoButtonColor = false
+		local art = rb:FindFirstChild("Art") :: ImageLabel?
+		if art then
+			art.Visible = false
+		end
+		for _, s in rb:GetChildren() do
+			if s:IsA("UIStroke") then
+				s.Enabled = false
+			end
+		end
+	end
+	local fistIcon = fistsBtn:FindFirstChild("Fist") :: ImageLabel?
+	if fistIcon then
+		fistIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		fistIcon.Position = UDim2.fromScale(0.5, 0.5)
+		fistIcon.Size = UDim2.fromScale(1, 1)
+	end
+	local viewLabel = viewChip:FindFirstChild("Label") :: TextLabel?
+	if viewLabel then
+		viewLabel.Size = UDim2.fromScale(1, 0.5)
+		viewLabel.Position = UDim2.fromScale(0, 0.25)
+	end
 	crosshair = Instance.new("Frame")
 	crosshair.AnchorPoint = Vector2.new(0.5, 0.5)
 	crosshair.Position = UDim2.fromScale(0.5, 0.5)

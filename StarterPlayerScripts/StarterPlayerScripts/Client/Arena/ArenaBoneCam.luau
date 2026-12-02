@@ -470,15 +470,15 @@ local function build()
 		-- (2 Dec, phones: left of the phone layout's FISTS with a clear gap, inside the safe bottom)
 		b.Position = if TOUCH then UDim2.new(0.44, -70, 0.97, 0) else UDim2.new(0.5, -104, 0.9, 0)
 		b.Size = UDim2.fromOffset(if TOUCH then 52 else size, if TOUCH then 52 else size)
+		-- (2 Dec, owner: "remove the black behind all the icons, a bit bigger"): no dark disc, rim or outline
 		b.BackgroundColor3 = T.INK
-		b.BackgroundTransparency = 0.1
-		b.AutoButtonColor = true
+		b.BackgroundTransparency = 1
+		b.AutoButtonColor = false
 		b.Text = ""
 		b.Parent = hudGui
 		corner(b, 1)
-		outline(b, T.BONE, 3)
 		local ring = (T.ART :: any).button
-		if type(ring) == "number" and ring > 0 then
+		if false and type(ring) == "number" and ring > 0 then
 			local r = Instance.new("ImageLabel")
 			r.AnchorPoint = Vector2.new(0.5, 0.5)
 			r.Position = UDim2.fromScale(0.5, 0.5)
@@ -505,8 +505,8 @@ local function build()
 		local camArt = (T.ART :: any).camera
 		if type(camArt) == "number" and camArt > 0 then
 			local img = Instance.new("ImageLabel")
-			img.Size = UDim2.fromScale(0.72, 0.72)
-			img.Position = UDim2.fromScale(0.14, 0.14)
+			img.Size = UDim2.fromScale(1.05, 1.05)
+			img.Position = UDim2.fromScale(-0.025, -0.025)
 			img.BackgroundTransparency = 1
 			img.Image = "rbxassetid://" .. camArt
 			img.Parent = b

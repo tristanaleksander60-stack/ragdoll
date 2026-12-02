@@ -814,12 +814,16 @@ local function koCard(title: string, sub: string, victim: Model?, bones: { strin
 	-- (2 Dec, owner: "the same theme as the rest of the UI, the fight look") built like the menu windows
 	-- (ArenaMenus.frame): a dark panel with a thick black outline and a hard shadow, a gold header strip with the
 	-- title in black LuckiestGuy, a strip of warning tape under it; the X-ray figure keeps its cyan
-	local W, H = 560, 200
-	local HEAD = 46
+	-- (2 Dec, owner: "smaller on every device, not in the way, tall so you see the skeleton more than the text") a
+	-- narrow upright card at the right edge: the X-ray figure fills most of it, one gold line and the first bones
+	-- under it (was 560 x 200 at the bottom centre)
+	local W, H = 170, 268
+	local HEAD = 30
+	local FIG_H = 170
 	local BLACK = Color3.fromRGB(10, 10, 12)
 	local f = Instance.new("Frame")
-	f.AnchorPoint = Vector2.new(0.5, 1)
-	f.Position = UDim2.new(0.5, 0, 1, H + 40)
+	f.AnchorPoint = Vector2.new(1, 0.5)
+	f.Position = UDim2.new(1, W + 40, 0.45, 0)
 	f.Size = UDim2.fromOffset(W, H)
 	f.BackgroundTransparency = 1
 	f.ZIndex = 30
@@ -827,7 +831,7 @@ local function koCard(title: string, sub: string, victim: Model?, bones: { strin
 	local cam = workspace.CurrentCamera
 	local vpSize = if cam then cam.ViewportSize else Vector2.new(1280, 720)
 	local sc = Instance.new("UIScale")
-	sc.Scale = math.clamp(math.min(vpSize.Y * 0.32 / H, (vpSize.X - 40) / W), 0.45, 1)
+	sc.Scale = math.clamp(vpSize.Y * 0.4 / H, 0.55, 1)
 	sc.Parent = f
 	local shadow = Instance.new("Frame")
 	shadow.Size = UDim2.fromScale(1, 1)
@@ -891,8 +895,8 @@ local function koCard(title: string, sub: string, victim: Model?, bones: { strin
 		s.Parent = tape
 	end
 	local tl = Instance.new("TextLabel")
-	tl.Size = UDim2.new(1, -24, 0, 34)
-	tl.Position = UDim2.fromOffset(14, 7)
+	tl.Size = UDim2.new(1, -16, 0, 22)
+	tl.Position = UDim2.fromOffset(8, 4)
 	tl.BackgroundTransparency = 1
 	tl.Font = Enum.Font.LuckiestGuy
 	tl.TextScaled = true
@@ -904,8 +908,8 @@ local function koCard(title: string, sub: string, victim: Model?, bones: { strin
 	tl.Parent = f
 	-- the figure, on a dark cyan panel with the same black outline
 	local fig = Instance.new("Frame")
-	fig.Size = UDim2.fromOffset(130, H - HEAD - 26)
-	fig.Position = UDim2.fromOffset(12, HEAD + 16)
+	fig.Size = UDim2.fromOffset(W - 16, FIG_H)
+	fig.Position = UDim2.fromOffset(8, HEAD + 14)
 	fig.BackgroundColor3 = Color3.fromRGB(14, 40, 52)
 	fig.ZIndex = 31
 	fig.ClipsDescendants = true
@@ -928,8 +932,8 @@ local function koCard(title: string, sub: string, victim: Model?, bones: { strin
 	end
 	local function line(text: string, y: number, h: number, color: Color3, font: Enum.Font): TextLabel
 		local l = Instance.new("TextLabel")
-		l.Size = UDim2.new(1, -170, 0, h)
-		l.Position = UDim2.fromOffset(158, y)
+		l.Size = UDim2.new(1, -16, 0, h)
+		l.Position = UDim2.fromOffset(8, y)
 		l.BackgroundTransparency = 1
 		l.Font = font
 		l.TextScaled = true
@@ -940,19 +944,19 @@ local function koCard(title: string, sub: string, victim: Model?, bones: { strin
 		l.Parent = f
 		return l
 	end
-	local sl = line(string.upper(sub), HEAD + 20, 34, T.GOLD, Enum.Font.LuckiestGuy)
+	local sl = line(string.upper(sub), HEAD + 14 + FIG_H + 4, 20, T.GOLD, Enum.Font.LuckiestGuy)
 	sl.TextStrokeTransparency = 0
 	sl.TextStrokeColor3 = BLACK
 	local list = {}
-	for i = 1, math.min(5, #bones) do
+	for i = 1, math.min(2, #bones) do
 		table.insert(list, bones[i])
 	end
-	local b = line("\u{1F9B4} " .. table.concat(list, " \u{00B7} ") .. (if #bones > 5 then " \u{00B7} +" .. (#bones - 5) else ""), HEAD + 62, 56, T.BONE, Enum.Font.FredokaOne)
+	local b = line("\u{1F9B4} " .. table.concat(list, " \u{00B7} ") .. (if #bones > 2 then " \u{00B7} +" .. (#bones - 2) else ""), HEAD + 14 + FIG_H + 26, 24, T.BONE, Enum.Font.FredokaOne)
 	b.TextWrapped = true
 	f.Parent = gui
-	TweenService:Create(f, TweenInfo.new(0.28, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 1, -140) }):Play()
+	TweenService:Create(f, TweenInfo.new(0.28, Enum.EasingStyle.Back), { Position = UDim2.new(1, -12, 0.45, 0) }):Play()
 	task.delay(3.6, function()
-		TweenService:Create(f, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.new(0.5, 0, 1, H + 40) }):Play()
+		TweenService:Create(f, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.new(1, W + 40, 0.45, 0) }):Play()
 		task.delay(0.35, function()
 			stop()
 			f:Destroy()
