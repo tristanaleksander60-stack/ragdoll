@@ -495,6 +495,17 @@ function ArenaClient.start()
 			ArenaFx.banner("FINISHED BY " .. string.upper(tostring(a.an or "")), T.RED, 1.4)
 		end
 	end
+	-- SECOND WIND coming (the server rolled it at the KO): "GETTING UP!" over the body for everyone (finish him
+	-- now), and for the one on the ground their eyes blink back open
+	h.Stirring = function(a)
+		local r = rootOf(a.v)
+		if r then
+			ArenaFx.pop(r.Position + Vector3.new(0, 3, 0), "GETTING UP!", T.CYAN, 1)
+		end
+		if a.v ~= nil and a.v == Players.LocalPlayer.Character then
+			pcall(ArenaEyes.knockedOut)
+		end
+	end
 	h.GetUp = function(a)
 		if a == nil then
 			ArenaHud.getUp()

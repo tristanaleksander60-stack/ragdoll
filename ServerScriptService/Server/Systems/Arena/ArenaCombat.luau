@@ -1170,8 +1170,22 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3)
 		return -- (THE PIT stands its fighters up itself at the next round)
 	end
 	local token = vic.token
+	-- SECOND WIND: decided now, shown SECOND_WIND_WARN s before the end so the other side can still finish
+	local wakes = vic.player ~= nil and not vic.student and math.random() < T.SECOND_WIND_CHANCE
+	if wakes then
+		task.delay(math.max(0, outTime - T.SECOND_WIND_WARN), function()
+			if vic.token == token and vic.state == "Out" and vic.model.Parent then
+				ArenaCombat.broadcast("Stirring", { v = vic.model, t = T.SECOND_WIND_WARN })
+			end
+		end)
+	end
 	task.delay(outTime, function()
 		if vic.token == token and vic.state == "Out" and vic.model.Parent then
+			if wakes then
+				getUp(vic, math.max(1, math.floor(T.HP * T.SECOND_WIND_HP)), T.GETUP_IFRAMES)
+				ArenaCombat.send(vic.player :: Player, "Toast", { text = "SECOND WIND! YOU GOT BACK UP", color = "4FE3FF", big = true })
+				return
+			end
 			-- (2 Dec, owner: "you must not wake up in the same place after being killed") a PLAYER wakes up at a
 			-- spawn spot with a new body; bots (and the lesson's coach) get up where they lie
 			if vic.player and not vic.student and ArenaCombat.respawn then
