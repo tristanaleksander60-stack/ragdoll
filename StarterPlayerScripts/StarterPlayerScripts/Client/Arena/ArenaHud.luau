@@ -833,6 +833,12 @@ local function blinkView(seconds: number)
 	end)
 end
 
+-- (2 Dec, owner: "you must be in first person in your FIRST FIGHT; you still are not") while the FIRST FIGHT goal is
+-- on (lesson done, no real KO yet: the profile's lesson and firstKo), raised fists always mean first person, checked
+-- every frame, until the player picks a view themselves (V / R3 / the VIEW button)
+local firstFight = false
+local viewChosen = false
+
 local function toggleView()
 	if inLesson then
 		return -- the lesson stays in first person
@@ -939,6 +945,7 @@ local function bind()
 	end, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
 	act("View", function(s)
 		if s == Enum.UserInputState.Begin then
+			viewChosen = true
 			toggleView()
 		end
 		return nil
@@ -1509,7 +1516,10 @@ function ArenaHud.build(): ScreenGui
 	keyCap(fistsBtn, "1")
 	viewChip = button(gui, "1ST", 54, T.INK) -- (it names where it takes you)
 	viewChip.Position = UDim2.new(0.5, if TOUCH then 96 else 84, 0.9, 0)
-	viewChip.Activated:Connect(toggleView)
+	viewChip.Activated:Connect(function()
+		viewChosen = true
+		toggleView()
+	end)
 	keyCap(viewChip, "V")
 	crosshair = Instance.new("Frame")
 	crosshair.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1784,6 +1794,7 @@ function ArenaHud.cash(n: number, why: string?)
 end
 
 function ArenaHud.setProfile(p: { [string]: any })
+	firstFight = p.lesson == true and p.firstKo == false
 	level = tonumber(p.level) or level
 	rank = tostring(p.rank or rank)
 	cashLabel.Text = "\u{1F4B5} $" .. tostring(p.cash or 0)
@@ -2116,6 +2127,9 @@ local function frame(dt: number)
 	local serverSquared = c:GetAttribute("Squared") == true
 	if serverSquared ~= squared and os.clock() - predictedAt > 0.4 then
 		setSquaredLocal(serverSquared)
+	end
+	if firstFight and squared and not firstPerson and not inLesson and not viewChosen then
+		toggleView()
 	end
 	local out = isOut()
 	-- HP
