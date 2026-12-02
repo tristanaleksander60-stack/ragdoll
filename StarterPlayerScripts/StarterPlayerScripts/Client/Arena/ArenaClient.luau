@@ -25,6 +25,7 @@ local ArenaEyes = require(script.Parent:WaitForChild("ArenaEyes"))
 local ArenaRocked = require(script.Parent:WaitForChild("ArenaRocked"))
 local ArenaTagScale = require(script.Parent:WaitForChild("ArenaTagScale"))
 local ArenaRespawnCam = require(script.Parent:WaitForChild("ArenaRespawnCam"))
+local ArenaGetUp = require(script.Parent:WaitForChild("ArenaGetUp"))
 local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
 
 local ArenaClient = {}
@@ -363,7 +364,7 @@ function ArenaClient.start()
 	ArenaSocial.start(gui)
 	ArenaPit.start(gui)
 	-- (the extras must never stop the fight's own input from binding below: each starts on its own)
-	for name, start in { ArenaGuide = ArenaGuide.start, ArenaFoe = ArenaFoe.start, ArenaRocked = ArenaRocked.start, ArenaTagScale = ArenaTagScale.start, ArenaRespawnCam = ArenaRespawnCam.start } :: { [string]: (ScreenGui) -> () } do
+	for name, start in { ArenaGuide = ArenaGuide.start, ArenaFoe = ArenaFoe.start, ArenaRocked = ArenaRocked.start, ArenaTagScale = ArenaTagScale.start, ArenaRespawnCam = ArenaRespawnCam.start, ArenaGetUp = ArenaGetUp.start } :: { [string]: (ScreenGui) -> () } do
 		local ok, err = pcall(start, gui)
 		if not ok then
 			warn("[ArenaClient] " .. name .. " " .. tostring(err))
@@ -551,6 +552,7 @@ function ArenaClient.start()
 		end
 		if a.v ~= nil and a.v == Players.LocalPlayer.Character then
 			ArenaFx.setKnocked(false)
+			ArenaGetUp.up() -- (the HUD comes back)
 		end
 		if typeof(a.v) == "Instance" then
 			ArenaFx.blink(a.v, tonumber(a.t) or 1.5)
@@ -560,6 +562,10 @@ function ArenaClient.start()
 	h.Lesson = function(a)
 		ArenaMenus.close() -- (no SHOP/BAG/DAILY during the lesson)
 		ArenaHud.lesson(a)
+	end
+	-- GET UP: you are down; the HUD goes and (when you can still get up) the GET UP button comes
+	h.Downed = function(a)
+		ArenaGetUp.down(a)
 	end
 	h.Payback = function(a)
 		ArenaPayback.open(a)

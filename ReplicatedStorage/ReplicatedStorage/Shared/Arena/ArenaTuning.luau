@@ -187,6 +187,12 @@ T.KD_BASE = 0.35
 T.KD_CURVE = 1.5
 T.KD_MAX = 0.3
 T.KD_LIVES = 1
+-- GET UP (2 Dec, owner: "knocked out: no HUD on your screen, only a GET UP button you spam to get up before you are
+-- stomped"). Each press (at most one per MASH_GAP s) takes MASH_STEP s off the time down, never below MASH_MIN s
+-- after the KO. Only a player who can still get up gets the button (not the last down of a life).
+T.MASH_STEP = 0.18
+T.MASH_GAP = 0.06
+T.MASH_MIN = 1.6
 T.SECOND_WIND_HP = 0.25
 T.SECOND_WIND_WARN = 1.6
 T.MAX_RAGDOLLS = 12
@@ -515,6 +521,7 @@ T.INTENTS = table.freeze({
 	Heavy = true, Grab = true, DropKick = true, Taunt = true,
 	Invite = true, Answer = true, Party = true, PartyAnswer = true, PartyLeave = true, PartyKick = true,
 	Rematch = true, RematchAnswer = true, -- (2 Dec: REMATCH from the RUN IT BACK banner)
+	Mash = true, -- (2 Dec: GET UP, spammed while knocked out)
 	PitQueue = true, PitLeave = true, PitVote = true, Login = true, Setting = true, Who = true, Board = true, Phone = true,
 })
 

@@ -924,6 +924,25 @@ local MENU_KEYS = {
 	{ "PARTY", Enum.KeyCode.P, "P" }, { "THE PIT", Enum.KeyCode.U, "U" }, { "SETTINGS", Enum.KeyCode.L, "L" },
 }
 
+-- PAD: SELECT with the fists down jumps onto the menu tiles (SHOP first), SELECT again leaves them; REMATCH, GET
+-- BACKUP and the lesson's SKIP keep SELECT while they show
+local GuiService = game:GetService("GuiService")
+UserInputService.InputBegan:Connect(function(input, processed)
+	if input.KeyCode ~= Enum.KeyCode.ButtonSelect or processed or squared or inLesson or not menu then
+		return
+	end
+	local pg = player:FindFirstChildOfClass("PlayerGui")
+	if pg and (pg:FindFirstChild("Rematch", true) or pg:FindFirstChild("GetBackup")) then
+		return
+	end
+	local sel = GuiService.SelectedObject
+	if sel and sel:IsDescendantOf(menu) then
+		GuiService.SelectedObject = nil
+	else
+		GuiService.SelectedObject = menu:FindFirstChild("SHOP") :: GuiObject?
+	end
+end)
+
 local function bind()
 	local function act(name: string, fn: (Enum.UserInputState) -> Enum.ContextActionResult?, ...: any)
 		ContextActionService:BindActionAtPriority("Arena" .. name, function(_n, state, _input)
@@ -1144,6 +1163,9 @@ local function buildMenu()
 			ArenaFx.sound("click", nil, 0.4)
 			ArenaHud.onMenu(item[1])
 		end)
+		-- (2 Dec, session time by device: a pad had no way into SHOP / BAG / DAILY ...) the stick moves over the
+		-- tiles once SELECT has picked one (below), A opens it, B leaves
+		b.Selectable = true
 		-- (2 Dec, owner: a "(!)" on THE PIT when someone searches for a fight) the server counts who waits
 		-- (ReplicatedStorage "PitWaiting"); the badge shows when anyone but you waits, and pulses
 		if item[1] == "THE PIT" then
@@ -1307,12 +1329,14 @@ local function buildLesson()
 	skip.Name = "Skip"
 	skip.AnchorPoint = Vector2.new(1, 0)
 	skip.Position = UDim2.new(1, -16, 0, 70)
-	skip.Size = UDim2.fromOffset(110, 44)
+	skip.Size = UDim2.fromOffset(if TOUCH then 110 else 190, 44)
 	skip.BackgroundColor3 = T.INK
 	skip.TextColor3 = Color3.new(1, 1, 1)
 	skip.Font = Enum.Font.FredokaOne
 	skip.TextScaled = true
-	skip.Text = "SKIP \u{23ED}"
+	-- (2 Dec, session time by device: the lesson locks the mouse in first person, so a computer could never click
+	-- SKIP, and a pad had no way to it at all) BACKSPACE on a keyboard, SELECT on a pad; the key is on the button
+	skip.Text = if TOUCH then "SKIP \u{23ED}" elseif PAD and not UserInputService.KeyboardEnabled then "SKIP \u{29C9}" else "SKIP [BACKSPACE]"
 	skip.Visible = false
 	skip.Parent = gui
 	corner(skip, 0.3)
@@ -1320,6 +1344,15 @@ local function buildLesson()
 	skip.Activated:Connect(function()
 		ArenaHud.ask("Skip", nil)
 		skip.Visible = false
+	end)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or not skip.Visible then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.ButtonSelect then
+			ArenaHud.ask("Skip", nil)
+			skip.Visible = false
+		end
 	end)
 end
 

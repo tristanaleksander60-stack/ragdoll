@@ -73,6 +73,9 @@ export type Fighter = {
 	lastMove: string?,
 	recent: { { k: string, t: number } }, -- (LESS SPAM) this fighter's recent landed strikes
 	downs: number, -- (KNOCKDOWNS) times down this life
+	outAt: number, -- (GET UP) when this down began
+	mashable: boolean, -- (GET UP) the GET UP button works for this down
+	lastMash: number,
 }
 
 ArenaCombat.fighters = {} :: { [string]: Fighter }
@@ -645,6 +648,9 @@ local function newFighter(model: Model, humanoid: Humanoid, root: BasePart, play
 		coachOf = nil, student = false, limp = false, sockets = {}, motors = {}, collide = {}, tag = nil, moving = false, lastMove = nil,
 		recent = {},
 		downs = 0,
+		outAt = 0,
+		mashable = false,
+		lastMash = 0,
 	}
 	humanoid.BreakJointsOnDeath = false
 	humanoid.RequiresNeck = false
@@ -1185,14 +1191,26 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3,
 	-- SECOND WIND: decided now, shown SECOND_WIND_WARN s before the end so the other side can still finish
 	local wakes = not last and not vic.student and (vic.player == nil or math.random() < T.SECOND_WIND_CHANCE)
 	local upHp = if knockdown then math.max(1, math.floor(hpBefore)) else math.max(1, math.floor(T.HP * T.SECOND_WIND_HP))
-	if wakes then
-		task.delay(math.max(0, outTime - T.SECOND_WIND_WARN), function()
-			if vic.token == token and vic.state == "Out" and vic.model.Parent then
-				ArenaCombat.broadcast("Stirring", { v = vic.model, t = T.SECOND_WIND_WARN })
-			end
-		end)
+	-- GET UP: the one down sees only the button (ArenaGetUp) and mashing it pulls vic.outUntil in (ArenaCombat.mash)
+	vic.outAt = now()
+	vic.mashable = wakes and vic.player ~= nil
+	if vic.player then
+		ArenaCombat.send(vic.player :: Player, "Downed", { wake = wakes, t = outTime })
 	end
-	task.delay(outTime, function()
+	task.spawn(function()
+		local warned = false
+		while vic.token == token and vic.state == "Out" and vic.model.Parent do
+			local left = vic.outUntil - now()
+			if wakes and not warned and left <= T.SECOND_WIND_WARN then
+				warned = true
+				ArenaCombat.broadcast("Stirring", { v = vic.model, t = math.max(0.3, left) })
+			end
+			if left <= 0 then
+				break
+			end
+			task.wait(0.1)
+		end
+		vic.mashable = false
 		if vic.token == token and vic.state == "Out" and vic.model.Parent then
 			if wakes then
 				getUp(vic, upHp, T.GETUP_IFRAMES)
@@ -1212,6 +1230,17 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3,
 	end)
 end
 ArenaCombat.knockOut = knockOut
+
+-- GET UP: one press of the button while down
+function ArenaCombat.mash(player: Player)
+	local f = ArenaCombat.ofPlayer(player)
+	local t = now()
+	if not f or f.state ~= "Out" or not f.mashable or t - f.lastMash < T.MASH_GAP then
+		return
+	end
+	f.lastMash = t
+	f.outUntil = math.max(f.outAt + T.MASH_MIN, f.outUntil - T.MASH_STEP)
+end
 
 -- A fighter respawns: players get a new body, bots go to ArenaBots.
 local function respawn(f: Fighter)
