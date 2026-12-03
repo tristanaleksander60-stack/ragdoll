@@ -339,6 +339,11 @@ T.OFFER_TIME = 12
 -- one ping NOTIFY_AFTER s after the visit (never before the next UTC day) with the Creator Hub string
 -- NOTIFY_MESSAGE_ID ("Your DAY {day} reward (${cash}) is ready! Keep your streak going."); "" = no pings.
 T.TOMORROW_AFTER_GOALS = 2
+-- STARTER PACK CARD (3 Dec, GROWTH_PLAN #5): once a visit, if not bought: STARTER_OFFER_DELAY s after the visit's
+-- first loss, or after its STARTER_OFFER_KOS-th KO, whichever comes first (ArenaGoals). false = never.
+T.STARTER_OFFER = true
+T.STARTER_OFFER_KOS = 2
+T.STARTER_OFFER_DELAY = 8
 T.NOTIFY_MESSAGE_ID = ""
 T.NOTIFY_AFTER = 20 * 3600
 T.GUIDE_BOT_MAX = 3 -- the marker picks bots up to this level

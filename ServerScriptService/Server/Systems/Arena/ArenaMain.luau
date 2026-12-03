@@ -99,6 +99,7 @@ local function wire()
 		ArenaPayback.onKO(att, vic, move)
 		ArenaBoneCam.onKO(att, vic, move)
 		ArenaSocial.onKO(att, vic)
+		ArenaGoals.onKnockedOut(vic) -- (3 Dec: the first loss of a visit offers the STARTER PACK)
 	end
 	ArenaPayback.onClaim = function(pos)
 		ArenaBoneCam.event(pos, "payback")

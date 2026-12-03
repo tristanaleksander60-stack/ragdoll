@@ -19,6 +19,7 @@ type State = { i: number, round: number, have: number }
 local state: { [Player]: State } = {}
 -- (3 Dec, NEXT STEP) this visit's KOs and which offers were sent (GROWTH_PLAN #3)
 local visitKos: { [Player]: number } = {}
+local lost: { [Player]: boolean } = {} -- (STARTER PACK) knocked out once this visit
 local offered: { [Player]: { [string]: any } } = {}
 
 -- the cheapest glove the player does not own and can pay for now (nil = none)
@@ -63,6 +64,18 @@ local function offer(p: Player, kind: string)
 		local streak = (r.login and r.login.streak) or 0
 		local day = (streak % #T.LOGIN_REWARDS) + 1
 		ArenaCombat.send(p, "Offer", { kind = "tomorrow", title = "\u{1F4C5} COME BACK TOMORROW", line = "DAY " .. day .. " REWARD: $" .. T.LOGIN_REWARDS[day] .. " \u{00B7} keep your streak", go = "GOT IT", notify = true })
+		return
+	end
+	if kind == "starter" then
+		-- STARTER PACK (3 Dec, GROWTH_PLAN #5: 0 Robux in 3 days, nobody saw the shop): offered once a visit, to a
+		-- player who has not bought it, after their first loss (STARTER_OFFER_DELAY s, when they are up again) or
+		-- their STARTER_OFFER_KOS-th KO, whichever comes first. The button opens Roblox's own purchase prompt.
+		if o.starter or r.starter or not (T :: any).STARTER_OFFER then
+			return
+		end
+		o.starter = true
+		local st = T.STARTER
+		ArenaCombat.send(p, "Offer", { kind = "starter", id = st.id, title = "\u{1F381} STARTER PACK", line = "$" .. st.cash .. " + BOXER + RED GLOVES \u{00B7} once only", go = "GET IT \u{00B7} R$" .. st.robux })
 		return
 	end
 	if kind == "pit" then
@@ -112,6 +125,8 @@ local function progress(p: Player, kind: string, n: number)
 		visitKos[p] = (visitKos[p] or 0) + n
 		if visitKos[p] == (T :: any).PIT_OFFER_KOS then
 			task.delay(2.5, offer, p, "pit")
+		elseif visitKos[p] == (T :: any).STARTER_OFFER_KOS then
+			task.delay(2.5, offer, p, "starter")
 		end
 	end
 	local s = state[p]
@@ -177,7 +192,19 @@ function ArenaGoals.start()
 		state[p] = nil
 		visitKos[p] = nil
 		offered[p] = nil
+		lost[p] = nil
 	end)
+end
+
+-- (3 Dec, STARTER PACK) a player was knocked out (ArenaMain's onKO chain; not in THE PIT): the first loss of the
+-- visit offers the STARTER PACK once they are up again
+function ArenaGoals.onKnockedOut(vic: any)
+	local p = vic and vic.player
+	if not p or vic.student or lost[p] then
+		return
+	end
+	lost[p] = true
+	task.delay((T :: any).STARTER_OFFER_DELAY, offer, p, "starter")
 end
 
 -- (a respawned HUD asks again; the client's HUD survives respawns, this is only for a late client)

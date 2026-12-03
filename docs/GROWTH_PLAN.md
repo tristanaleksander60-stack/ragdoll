@@ -44,7 +44,7 @@ Every signal Roblox uses is bad, so Roblox tests the game, sees the numbers, and
 | 2 | Lesson down to PUNCH + BLOCK + FINISH (KICK/DODGE taught in TOBY's fight: FIRST_FIGHT_TIPS) | Claude | lesson done 83 % -> 92 %; tLesson under 25 s | built 3 Dec, publish |
 | 3 | Minutes 2-10 ladder: first gloves bought at ~2 min, a new goal every ~90 s, THE PIT offered after the 3rd KO | Claude | 5 min+ 15 % -> 35 %; median 90 s -> 4 min | built 3 Dec, publish |
 | 4 | Come back tomorrow: show DAY 2 reward at the end of the first session; notification opt-in after the first KO | Claude + owner (notification string in Creator Hub) | Day 1 return 1 % -> 10 % | built 3 Dec (string id pending), publish + SAVE (OpenCloud package) |
-| 5 | Shop seen at the right moment: STARTER PACK offered once after the first KO / first loss | Claude | shop opened 20 %+; prompts 5 %+; first sale | after #3 |
+| 5 | Shop seen at the right moment: STARTER PACK offered once after the first KO / first loss | Claude | shop opened 20 %+; prompts 5 %+; first sale | built 3 Dec, apply in Edit + publish |
 | 6 | Store page: 3+ custom 16:9 thumbnails (1920x1080) showing a KO, icon with a face + fist, one name everywhere | owner | play-through rate up (owner reads it) | owner |
 | 7 | Custom matchmaking: Occupancy weight high | owner | fewer 1-3 player servers | owner |
 | 8 | Roblox Shop: Creator Hub > Monetization > "Review items" (icons, categories) | owner | an extra place to buy | owner |

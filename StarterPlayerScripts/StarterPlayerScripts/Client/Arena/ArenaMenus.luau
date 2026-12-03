@@ -1217,6 +1217,8 @@ function ArenaMenus.offer(d: { [string]: any })
 					game:GetService("ExperienceNotificationService"):PromptOptIn()
 				end)
 			end)
+		elseif d.kind == "starter" and d.id == T.STARTER.id then
+			MarketplaceService:PromptProductPurchase(player, T.STARTER.id)
 		elseif d.kind == "gloves" and type(d.id) == "string" then
 			ArenaMenus.ask("Buy", d.id)
 		elseif d.kind == "pit" then
