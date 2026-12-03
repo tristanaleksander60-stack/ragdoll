@@ -1251,7 +1251,7 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3,
 	vic.stomps = 0
 	vic.mashable = wakes and vic.player ~= nil
 	if vic.player then
-		ArenaCombat.send(vic.player :: Player, "Downed", { wake = wakes, t = outTime })
+		ArenaCombat.send(vic.player :: Player, "Downed", { wake = wakes, t = outTime, last = last == true }) -- (3 Dec: last = WASTED)
 	end
 	task.spawn(function()
 		local warned = false

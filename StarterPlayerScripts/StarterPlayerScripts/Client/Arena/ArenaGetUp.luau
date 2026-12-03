@@ -31,6 +31,11 @@ local outUntil = 0
 local lastPress = 0
 local flash: Frame? = nil
 local word: TextLabel? = nil
+-- (3 Dec, owner: "the second time you are knocked out the screen must say WASTED, not STOMPED 2/3") the last down
+-- of a life (no GET UP) shows a big WASTED that stays; the stomps on it still flash and shake but leave the word
+local final = false
+local WORD_SIZE = UDim2.new(0.8, 0, 0.12, 0)
+local WASTED_SIZE = UDim2.new(0.9, 0, 0.22, 0)
 
 local function press()
 	local t = os.clock()
@@ -75,8 +80,23 @@ function ArenaGetUp.down(a: { [string]: any })
 	if btn then
 		(btn :: TextButton).Visible = wake
 	end
-	if word then
-		(word :: TextLabel).TextTransparency = 1
+	final = a.last == true
+	local w0 = word
+	if w0 then
+		if final then
+			w0.Text = "WASTED"
+			w0.Size = WASTED_SIZE
+			w0.TextTransparency = 1
+			TweenService:Create(w0, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
+			local sc = w0:FindFirstChildOfClass("UIScale")
+			if sc then
+				sc.Scale = 1.6
+				TweenService:Create(sc, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			end
+		else
+			w0.Size = WORD_SIZE
+			w0.TextTransparency = 1
+		end
 	end
 	if wake then
 		ContextActionService:BindActionAtPriority("ArenaGetUp", function(_n, state)
@@ -100,6 +120,15 @@ function ArenaGetUp.stomped(n: number, need: number, by: string?, hold: number)
 		TweenService:Create(f, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
 	end
 	local w = word
+	if w and final then
+		-- (the last down: WASTED stays, the stomp only jolts it)
+		local sc = w:FindFirstChildOfClass("UIScale")
+		if sc then
+			sc.Scale = 1.25
+			TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
+		w = nil
+	end
 	if w then
 		w.Text = "STOMPED " .. n .. "/" .. need .. "!"
 		w.TextTransparency = 0
@@ -138,6 +167,10 @@ function ArenaGetUp.up()
 		return
 	end
 	down = false
+	final = false
+	if word then
+		(word :: TextLabel).TextTransparency = 1
+	end
 	ContextActionService:UnbindAction("ArenaGetUp")
 	if own then
 		(own :: ScreenGui).Enabled = false
@@ -173,7 +206,7 @@ function ArenaGetUp.start(gui: ScreenGui)
 	local sw = Instance.new("TextLabel")
 	sw.AnchorPoint = Vector2.new(0.5, 1)
 	sw.Position = UDim2.new(0.5, 0, 0.62, 0)
-	sw.Size = UDim2.new(0.8, 0, 0.12, 0)
+	sw.Size = WORD_SIZE
 	sw.BackgroundTransparency = 1
 	sw.Font = Enum.Font.LuckiestGuy
 	sw.TextScaled = true
