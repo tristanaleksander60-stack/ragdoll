@@ -499,7 +499,12 @@ local function setAttr(f: Fighter)
 	m:SetAttribute("Squared", f.squared)
 	m:SetAttribute("Blocking", f.blocking)
 	m:SetAttribute("Out", f.state == "Out" or f.state == "Grabbed" or f.state == "Down")
-	m:SetAttribute("Stamina", math.floor(f.stamina * 10) / 10)
+	-- (3 Dec, PERF: client "Networking" was the biggest CPU cost on every device) every attribute goes to every
+	-- client; the stamina refill wrote a new 0.1 step 4x a second on EVERY body. Now only a player's body has it (only
+	-- their own HUD reads it), in 0.5 steps
+	if f.player then
+		m:SetAttribute("Stamina", math.floor(f.stamina * 2 + 0.5) / 2)
+	end
 end
 
 ------------------------------------------------------------------------------------------------

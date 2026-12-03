@@ -120,6 +120,7 @@ local function snow()
 		table.insert(parts, { part = part, L = L, e = e })
 	end
 	local t0 = os.clock()
+	local lastGust = -1
 	RunService.RenderStepped:Connect(function()
 		local cam = workspace.CurrentCamera
 		if not cam then
@@ -135,7 +136,10 @@ local function snow()
 			p.part.CFrame = CFrame.new(pos + flat * ahead + Vector3.new(0, p.L.up, 0))
 		end
 		-- the wind turns slowly
-		if math.floor(w * 4) % 8 == 0 then
+		-- (3 Dec, PERF: once every 2 s, not every frame of a quarter second)
+		local step = math.floor(w * 4)
+		if step % 8 == 0 and step ~= lastGust then
+			lastGust = step
 			local gust = math.sin(w * 0.23) * 1.6
 			for _, p in parts do
 				p.e.Acceleration = Vector3.new(p.L.drift + gust, 0, p.L.drift * 0.4 - gust * 0.5)

@@ -406,18 +406,28 @@ function ArenaBots.face(f: Fighter, target: Vector3)
 	local pos = f.root.Position
 	local flatTo = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
 	if flatTo.Magnitude > 0.1 then
-		(align :: AlignOrientation).Enabled = true;
-		(align :: AlignOrientation).CFrame = CFrame.lookAt(pos, pos + flatTo)
+		-- (3 Dec, PERF) the facing replicates to every client: only a turn of more than ~4 degrees is sent
+		local dir = flatTo.Unit
+		if not (align :: AlignOrientation).Enabled or not b.faceDir or b.faceDir:Dot(dir) < 0.9975 then
+			b.faceDir = dir;
+			(align :: AlignOrientation).Enabled = true;
+			(align :: AlignOrientation).CFrame = CFrame.lookAt(Vector3.zero, dir)
+		end
 	end
-	f.humanoid.AutoRotate = false
+	if f.humanoid.AutoRotate then
+		f.humanoid.AutoRotate = false
+	end
 end
 
 local function unface(f: Fighter)
 	local b = f.bot :: any
-	if b.align then
+	if b.align and b.align.Enabled then
 		b.align.Enabled = false
 	end
-	f.humanoid.AutoRotate = true
+	b.faceDir = nil
+	if not f.humanoid.AutoRotate then
+		f.humanoid.AutoRotate = true
+	end
 end
 
 local function anims(f: Fighter)
@@ -456,6 +466,7 @@ local function animTick(f: Fighter)
 	local gait = if f.state ~= "Ready" or speed <= 1.5 then "idle" elseif speed > 15 and b.run then "run" else "walk"
 	if gait ~= b.gait then
 		b.gait = gait
+		b.animSpeed = nil
 		for name, tr in { walk = b.walk, run = b.run } do
 			if tr then
 				if name == gait then
@@ -466,10 +477,13 @@ local function animTick(f: Fighter)
 			end
 		end
 	end
-	if gait == "walk" and b.walk then
-		b.walk:AdjustSpeed(math.max(0.5, speed / 14))
-	elseif gait == "run" and b.run then
-		b.run:AdjustSpeed(math.max(0.7, speed / 22))
+	-- (3 Dec, PERF) a track's speed replicates to every client: set it only when it really changes (was 10x a second
+	-- on every walking bot)
+	local want = if gait == "walk" then math.max(0.5, speed / 14) elseif gait == "run" then math.max(0.7, speed / 22) else nil
+	local tr = if gait == "walk" then b.walk elseif gait == "run" then b.run else nil
+	if want and tr and math.abs(want - (b.animSpeed or 0)) > 0.12 then
+		b.animSpeed = want
+		tr:AdjustSpeed(want)
 	end
 end
 
