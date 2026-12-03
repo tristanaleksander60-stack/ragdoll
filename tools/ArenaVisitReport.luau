@@ -63,11 +63,29 @@ task.spawn(function()
 		end
 		table.sort(secs)
 		local n = #rows
+		local function med(field: string): string
+			local v = {}
+			for _, r in rows do
+				if type(r[field]) == "number" then
+					table.insert(v, r[field])
+				end
+			end
+			table.sort(v)
+			return if #v > 0 then tostring(v[math.ceil(#v / 2)]) .. " (n" .. #v .. ")" else "-"
+		end
+		local shop, prompt, bought = 0, 0, 0
+		for _, r in rows do
+			shop += if (r.shop or 0) > 0 then 1 else 0
+			prompt += if (r.prompts or 0) > 0 then 1 else 0
+			bought += if (r.bought or 0) > 0 then 1 else 0
+		end
 		local function p(x: number): string
 			return string.format("%d%%", math.floor(100 * x / math.max(n, 1) + 0.5))
 		end
 		table.insert(out, string.format("%s n=%d median %ds | <1m %s <2m %s 5m+ %s | lesson %s firstKO %s anyKO %s lostFirst %s | pit %s paid %s",
 			name, n, secs[math.max(1, math.ceil(n / 2))] or 0, p(c.u60), p(c.u120), p(c.o300), p(c.lesson), p(c.firstKo), p(c.ko), p(c.lost0), p(c.pit), p(c.paid)))
+		table.insert(out, string.format("   fps(min) %s | mem %s | boot %s | tLesson %s | tFirstKo %s | shop opened %s prompted %s bought %s",
+			med("fps"), med("mem"), med("boot"), med("tLesson"), med("tFirstKo"), p(shop), p(prompt), p(bought)))
 	end
 	_G.ArenaVisitReport = "done\n" .. table.concat(out, "\n")
 end)

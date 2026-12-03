@@ -603,7 +603,7 @@ T.ANIM_RUN = "rbxassetid://507767714"
 -- The intents a client may send (spec 2). Anything else is dropped.
 T.INTENTS = table.freeze({
 	Punch = true, Kick = true, Elbow = true, Slam = true, BlockOn = true, BlockOff = true, Dodge = true,
-	Fists = true, Hello = true, Skip = true, Run = true,
+	Fists = true, Hello = true, Perf = true, Skip = true, Run = true,
 	Buy = true, Equip = true, Claim = true, Code = true, Group = true, Advent = true,
 	CamStart = true, CamStop = true, CamView = true, CamZoom = true,
 	Heavy = true, Grab = true, DropKick = true, Taunt = true,

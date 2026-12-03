@@ -931,6 +931,8 @@ function ArenaMenus.open(name: string)
 		return
 	end
 	if name == "SHOP" then
+		-- (3 Dec) counted for the visit row (ArenaClient sends it in "Perf"; read locally only)
+		player:SetAttribute("ShopOpens", (tonumber(player:GetAttribute("ShopOpens")) or 0) + 1)
 		shop()
 	elseif name == "BAG" then
 		bag()

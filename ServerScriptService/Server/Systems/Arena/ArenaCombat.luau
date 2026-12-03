@@ -18,6 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local T = require(Shared:WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local SledBones = require(Shared:WaitForChild("Sled"):WaitForChild("SledBones"))
 local ArenaData = require(script.Parent:WaitForChild("ArenaData"))
+local ArenaVisits = require(script.Parent:WaitForChild("ArenaVisits"))
 
 local ArenaCombat = {}
 
@@ -1184,6 +1185,7 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3,
 					r.firstKo = true
 				end)
 				ArenaCombat.reward(p, T.FIRST_KO_CASH, 0, "FIRST KO!")
+				ArenaVisits.mark(p, "tFirstKo")
 				ArenaCombat.send(p, "Toast", { text = "FIRST KO! NEW GLOVES IN THE SHOP \u{1F94A}", color = "FFC83D", big = true })
 			end
 		end

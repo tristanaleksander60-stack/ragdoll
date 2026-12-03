@@ -178,7 +178,10 @@ function ArenaMain.start()
 			return
 		end
 		local a = cleanArg(arg)
-		if kind == "Hello" then
+		if kind == "Perf" then
+			ArenaVisits.perf(player, a)
+			return
+		elseif kind == "Hello" then
 			ArenaVisits.device(player, a)
 			ArenaCombat.profile(player)
 			return

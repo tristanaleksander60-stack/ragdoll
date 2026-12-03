@@ -17,6 +17,7 @@ local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena")
 local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
 local ArenaBots = require(script.Parent:WaitForChild("ArenaBots"))
 local ArenaData = require(script.Parent:WaitForChild("ArenaData"))
+local ArenaVisits = require(script.Parent:WaitForChild("ArenaVisits"))
 
 local ArenaLesson = {}
 
@@ -93,6 +94,7 @@ local function done(l: Lesson, skipped: boolean)
 		ArenaCombat.reward(p, T.LESSON_CASH, 0, "CLASS OVER")
 	end
 	ArenaCombat.step(p, "LessonDone")
+	ArenaVisits.mark(p, "tLesson")
 	task.delay(if skipped then 0.3 else 2.6, function()
 		local coach = l.coach
 		if coach then

@@ -699,6 +699,27 @@ function ArenaClient.start()
 	-- (3 Dec) the device, for the visit row (ArenaVisits): touch / pad / pc
 	local UIS = game:GetService("UserInputService")
 	remote:FireServer("Hello", if UIS.TouchEnabled and not UIS.KeyboardEnabled then "touch" elseif UIS.GamepadEnabled and not UIS.KeyboardEnabled then "pad" else "pc")
+	-- (3 Dec, PERF for the visit row) at 45 s and then every 60 s: "<fps>_<memory MB>_<boot s>_<shop opens>", fps
+	-- averaged over the last 5 s, boot = the game's run time when this script said Hello (load + loading screen)
+	local boot = math.floor(time())
+	task.spawn(function()
+		local Stats = game:GetService("Stats")
+		local RS = game:GetService("RunService")
+		task.wait(40)
+		while player.Parent do
+			local frames, t0 = 0, os.clock()
+			local conn = RS.RenderStepped:Connect(function()
+				frames += 1
+			end)
+			task.wait(5)
+			conn:Disconnect()
+			local fps = math.floor(frames / math.max(os.clock() - t0, 0.1) + 0.5)
+			local mem = math.floor(Stats:GetTotalMemoryUsageMb())
+			local shops = tonumber(player:GetAttribute("ShopOpens")) or 0
+			remote:FireServer("Perf", string.format("%d_%d_%d_%d", math.clamp(fps, 0, 999), math.clamp(mem, 0, 99999), math.clamp(boot, 0, 9999), math.clamp(shops, 0, 999)))
+			task.wait(55)
+		end
+	end)
 end
 
 return ArenaClient
