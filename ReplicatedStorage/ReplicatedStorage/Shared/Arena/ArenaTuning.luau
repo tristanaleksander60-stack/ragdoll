@@ -808,7 +808,9 @@ T.CODES = table.freeze({
 	RAGDOLLFIGHTS = { cash = 500 },
 	BONES = { cash = 250 },
 	GROUPFIGHT = { cash = 1000, group = true },
-} :: { [string]: { cash: number, group: boolean? } })
+	-- (3 Dec, owner) SECRET: THE BAT for one life, free, once per account (never posted with the others)
+	HOMERUN = { cash = 0, life = "Bat" },
+} :: { [string]: { cash: number, group: boolean?, life: string? } })
 
 -- THROW (the GRAB, X): a short lift and a toss forward, smaller than THE SLAM
 T.THROW_HOLD = 0.35

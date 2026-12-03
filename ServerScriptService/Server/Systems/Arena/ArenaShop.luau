@@ -23,6 +23,7 @@ local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
 local Purchases = require(script.Parent.Parent:WaitForChild("Purchases"))
 
 local ArenaShop = {}
+ArenaShop.giveLife = nil :: ((player: Player, key: string) -> ())? -- (3 Dec: a ONE LIFE item from a secret code; set in start)
 
 local vip: { [Player]: boolean } = {}
 local passes: { [Player]: { [string]: boolean } } = {} -- (ROBUX SHOP) the T.PASSES this player owns
@@ -480,6 +481,10 @@ function ArenaShop.code(player: Player, code: any)
 		rec.codes[key] = true
 	end)
 	ArenaCombat.reward(player, c.cash, 0, key)
+	-- (3 Dec, owner: a secret code for THE BAT for one life) a code with `life` gives that ONE LIFE item free
+	if c.life and ArenaShop.giveLife then
+		(ArenaShop.giveLife :: any)(player, c.life)
+	end
 end
 
 ------------------------------------------------------------------------------------------------
@@ -686,6 +691,19 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 	Players.PlayerRemoving:Connect(function(p)
 		pendingLife[p] = nil
 	end)
+	-- a ONE LIFE item without a purchase (a secret code): on this body, or the next one if you are down
+	ArenaShop.giveLife = function(player: Player, key: string)
+		for _, it in T.ONE_LIFE do
+			if it.key == key then
+				local f = ArenaCombat.ofPlayer(player)
+				if not (f and f.state ~= "Down" and applyLife(player, it)) then
+					pendingLife[player] = it
+					ArenaCombat.send(player, "Toast", { text = it.name .. " READY FOR YOUR NEXT LIFE", color = "FFC83D" })
+				end
+				return
+			end
+		end
+	end
 	local products = { T.STARTER }
 	for _, pk in T.CASH_PACKS do
 		table.insert(products, pk)

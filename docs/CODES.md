@@ -48,3 +48,13 @@ Add a line to `Codes.LIST` with:
 - `live = true`.
 
 Then publish. A code with `live = false` stays hidden.
+
+## RAGDOLL FIGHTS (Arena) codes
+In `Shared/Arena/ArenaTuning.luau` `T.CODES`, once per account.
+
+| Code | Gives |
+|---|---|
+| `RAGDOLLFIGHTS` | $500 |
+| `BONES` | $250 |
+| `GROUPFIGHT` | $1,000 (group members) |
+| `HOMERUN` | **SECRET** (3 Dec, owner): THE BAT free for one life. Do not post it with the others. |
