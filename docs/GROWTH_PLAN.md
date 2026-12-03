@@ -46,7 +46,7 @@ Every signal Roblox uses is bad, so Roblox tests the game, sees the numbers, and
 | 4 | Come back tomorrow: show DAY 2 reward at the end of the first session; notification opt-in after the first KO | Claude + owner (notification string in Creator Hub) | Day 1 return 1 % -> 10 % | built 3 Dec (string id pending), publish + SAVE (OpenCloud package) |
 | 5 | Shop seen at the right moment: STARTER PACK offered once after the first KO / first loss | Claude | shop opened 20 %+; prompts 5 %+; first sale | built 3 Dec, in Studio, publish |
 | 6 | Store page: 3+ custom 16:9 thumbnails (1920x1080) showing a KO, icon with a face + fist, one name everywhere | owner | play-through rate up (owner reads it) | owner |
-| 7 | Custom matchmaking: Occupancy weight high | owner | fewer 1-3 player servers | owner |
+| 7 | Custom matchmaking: Occupancy weight high | owner | fewer 1-3 player servers | DONE 3 Dec 17:50: "Fill Servers" (Occupancy 12, Friends 15, Latency 2, Language 2, Age 1, Play History 1, Text Chat 1, Voice 0, Device 0) applied to Ragdoll Fights; ArenaMerge stays off |
 | 8 | Roblox Shop: Creator Hub > Monetization > "Review items" (icons, categories) | owner | an extra place to buy | owner |
 | 9 | Keep the game the same game: no more genre switches; the 28-day window must fill with RAGDOLL FIGHTS players | owner | - | decision |
 
