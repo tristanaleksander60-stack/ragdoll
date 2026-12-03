@@ -12,6 +12,7 @@ local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena")
 local ArenaFoe = require(script.Parent:WaitForChild("ArenaFoe"))
 local ArenaTagScale = require(script.Parent:WaitForChild("ArenaTagScale"))
 local ArenaHud = require(script.Parent:WaitForChild("ArenaHud"))
+local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 
 local ArenaGuide = {}
 
@@ -24,6 +25,11 @@ local goal: { [string]: any } = { on = false }
 local marker: BillboardGui? = nil
 local markerText: TextLabel? = nil
 local target: Model? = nil
+-- (3 Dec, FIRST FIGHT TIPS) when the first fight began, and which tips were shown
+local fightAt: number? = nil
+local tipsDone: { [number]: boolean } = {}
+local TOUCH_TIP = game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").KeyboardEnabled
+local PAD_TIP = game:GetService("UserInputService").GamepadEnabled and not game:GetService("UserInputService").KeyboardEnabled
 
 local function pickTarget(): Model?
 	local me = player.Character
@@ -94,6 +100,20 @@ local function tick()
 	local head = target and target:FindFirstChild("Head") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; checked next)
 	if root and head and (head.Position - root.Position).Magnitude <= 12 then
 		ArenaHud.fistsUp()
+	end
+	-- FIRST FIGHT TIPS: KICK, then DUCK, a word over the fighter and the phone button flashing, once each
+	if root and head and ArenaHud.isSquared() and (head.Position - root.Position).Magnitude <= 9 then
+		fightAt = fightAt or os.clock()
+	end
+	if fightAt and head then
+		for i, tip in T.FIRST_FIGHT_TIPS do
+			if not tipsDone[i] and os.clock() - (fightAt :: number) >= tip.at then
+				tipsDone[i] = true
+				local text = if TOUCH_TIP then tip.word elseif PAD_TIP then tip.word .. " " .. tip.pad else tip.word .. " " .. tip.pc
+				ArenaFx.pop((head :: BasePart).Position + Vector3.new(0, 3, 0), text, T.GOLD, 1.3)
+				ArenaHud.nudge(tip.kind)
+			end
+		end
 	end
 end
 

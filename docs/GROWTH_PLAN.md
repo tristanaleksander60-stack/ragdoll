@@ -41,7 +41,7 @@ Every signal Roblox uses is bad, so Roblox tests the game, sees the numbers, and
 |---|---|---|---|---|
 | 0 | Measure everything per visit: time, device, fps, memory, boot, lesson time, first-KO time, SHOP opens, prompts, buys | Claude | rows arriving | built 3 Dec, in Studio, publish |
 | 1 | FIRST FIGHT bot (TOBY) right after the lesson, held block, bots face to face | Claude | any KO 46 % -> 80 %; never fought 38 % -> 10 % | built 3 Dec, publish |
-| 2 | Lesson down to PUNCH + BLOCK + FINISH (KICK/DODGE taught in TOBY's fight) | Claude | lesson done 83 % -> 92 %; tLesson under 25 s | next, after #1 data |
+| 2 | Lesson down to PUNCH + BLOCK + FINISH (KICK/DODGE taught in TOBY's fight: FIRST_FIGHT_TIPS) | Claude | lesson done 83 % -> 92 %; tLesson under 25 s | built 3 Dec, publish |
 | 3 | Minutes 2-10 ladder: first gloves bought at ~2 min, a new goal every ~90 s, THE PIT offered after the 3rd KO | Claude | 5 min+ 15 % -> 35 %; median 90 s -> 4 min | after #2 |
 | 4 | Come back tomorrow: show DAY 2 reward at the end of the first session; notification opt-in after the first KO | Claude + owner (notification string in Creator Hub) | Day 1 return 1 % -> 10 % | after #3 |
 | 5 | Shop seen at the right moment: STARTER PACK offered once after the first KO / first loss | Claude | shop opened 20 %+; prompts 5 %+; first sale | after #3 |

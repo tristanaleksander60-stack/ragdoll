@@ -525,14 +525,18 @@ T.COACH = table.freeze({ name = "COACH BONES", level = 60, skin = "D9B38C", top 
 -- that stays on screen, `dist` how far in front of the student COACH BONES stands for it (root to root).
 -- (owner 1 Dec late: the fists are up from the start (no FISTS step), one punch and one block are enough, and the
 -- DODGE step passes on any duck while COACH BONES winds up or kicks, not only on a frame-perfect one)
+-- (3 Dec, GROWTH_PLAN #2: the lesson lost 17 % before it ended) three steps: PUNCH, BLOCK, FINISH. DODGE and KICK
+-- are taught in the FIRST FIGHT with TOBY instead (T.FIRST_FIGHT_TIPS: a word over him and the button flashing)
 T.LESSON_STEPS = table.freeze({
 	{ id = "Punch", word = "PUNCH", allow = "Punch", btn = "PUNCH", dist = 4.6, pc = "[ LMB ]", pad = "[ R2 ]", phone = "TAP PUNCH", need = 1 },
 	{ id = "Block", word = "BLOCK", allow = "BlockOn", btn = "BLOCK", dist = 4.6, pc = "[ HOLD RMB ]", pad = "[ HOLD L2 ]", phone = "HOLD BLOCK", need = 1 },
-	{ id = "Dodge", word = "DUCK HIS KICK", allow = "Dodge", btn = "DODGE", dist = 5.5, pc = "[ SPACE ]", pad = "[ A ]", phone = "TAP DODGE" },
-	{ id = "Kick", word = "KICK", allow = "Kick", btn = "KICK", dist = 5.5, pc = "[ E ]", pad = "[ B ]", phone = "TAP KICK" },
-	-- (owner 2 Dec night, sessions average 1.9 min: the lesson was 7 steps before any free play) ELBOW and SLAM left
-	-- the lesson; their buttons and hints teach them in the street
 	{ id = "Finish", word = "FINISH", allow = "Punch", btn = "PUNCH", dist = 3.5, pc = "[ LMB ON TARGET ]", pad = "[ R2 ON TARGET ]", phone = "TAP PUNCH ON TARGET" },
+})
+-- FIRST FIGHT TIPS (3 Dec): s after the fight with the FIRST FIGHT bot starts, one word over it and the button (phone)
+-- flashing gold, once each. Gone with the first KO.
+T.FIRST_FIGHT_TIPS = table.freeze({
+	{ at = 5, kind = "KICK", word = "KICK!", pc = "[ E ]", pad = "[ B ]" },
+	{ at = 11, kind = "DODGE", word = "DUCK!", pc = "[ SPACE ]", pad = "[ A ]" },
 })
 -- FINISH: when the OUT coach is out of stomp reach, walking is allowed and this shows first
 T.LESSON_MOVE = table.freeze({ word = "WALK TO HIM", pc = "[ W A S D ]", pad = "[ LEFT STICK ]", phone = "USE THE JOYSTICK" })
@@ -540,7 +544,7 @@ T.LESSON_STEP_SKIP = 25 -- s (GUIDE_FAST): only repeats the instruction as a hin
 T.LESSON_FOV = 80 -- the lesson's first-person field of view (so the fists show)
 T.LESSON_CAMERA_OFFSET = Vector3.new(0, 0.15, 0.6) -- the lesson's eye sits a little back, so the fists look smaller (Phase 1)
 T.FIGHT_ME_TIME = 20 -- s RICO walks up to a new player (relaxed, never hitting first)
-T.LESSON_SKIP_AFTER = 2 -- the SKIP button shows after this step (was 3 with the old FISTS step)
+T.LESSON_SKIP_AFTER = 1 -- the SKIP button shows after this step (3 Dec: 1, the lesson is 3 steps)
 T.LESSON_DUCK_SLACK = 0.6 -- s after the kick's strike a duck still counts in the DODGE step
 T.LESSON_WINDUP_PUNCH = 0.6
 T.LESSON_WINDUP_KICK = 0.8

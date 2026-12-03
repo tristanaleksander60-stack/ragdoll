@@ -55,6 +55,7 @@ local fistsBtn: TextButton
 local viewChip: TextButton
 local menu: Frame
 local fightPad: Frame
+local smallBtns: { [string]: TextButton } = {} -- (3 Dec) the phone fight buttons by label, for ArenaHud.nudge
 local runBtn: TextButton
 local toastList: Frame
 local lessonFrame: Frame
@@ -512,6 +513,25 @@ local function setSquaredLocal(on: boolean)
 		autoFirstDone = true
 		task.defer(autoFirstPerson) -- (deferred: it is set further down, after toggleView)
 	end
+end
+
+-- (3 Dec, FIRST FIGHT TIPS) flash a phone fight button gold three times ("KICK", "DODGE", ...)
+function ArenaHud.nudge(label: string)
+	local b = smallBtns[label]
+	if not b then
+		return
+	end
+	local base = b.BackgroundColor3
+	task.spawn(function()
+		for _ = 1, 3 do
+			if not b.Parent then
+				return
+			end
+			b.BackgroundColor3 = T.GOLD
+			TweenService:Create(b, TweenInfo.new(0.45), { BackgroundColor3 = base }):Play()
+			task.wait(0.55)
+		end
+	end)
 end
 
 function ArenaHud.isSquared(): boolean
@@ -1241,6 +1261,7 @@ local function buildFightPad()
 	local KIND = { DODGE = "Dodge", SLAM = "Slam", ELBOW = "Elbow", KICK = "Kick" }
 	local function small(label: string, deg: number, color: Color3): TextButton
 		local b = button(fightPad, label, 68, color)
+		smallBtns[label] = b
 		place(b, deg)
 		if KIND[label] then
 			cdVeil(b, KIND[label])
