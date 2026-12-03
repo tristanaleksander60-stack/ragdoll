@@ -131,8 +131,34 @@ function ArenaMain.start()
 			remote:FireClient(player, kind, arg)
 		end
 	end
+	-- (3 Dec, LAG-FREE AT 20) the fight's own effects go to the players near them and to the two in it (T.NET_RANGE)
+	local NEAR = { Swing = true, Windup = true, Dodge = true, Hit = true, Pop = true, Wall = true, Stomp = true, Stirring = true, GetUp = true, Perfect = true, Slam = true, Finish = true }
+	local function spot(v: any): Vector3?
+		if typeof(v) == "Vector3" then
+			return v
+		end
+		if typeof(v) == "Instance" and v:IsA("Model") then
+			local r = v:FindFirstChild("HumanoidRootPart")
+			if r and r:IsA("BasePart") then
+				return r.Position
+			end
+		end
+		return nil
+	end
 	ArenaCombat.broadcast = function(kind: string, arg: any)
-		remote:FireAllClients(kind, arg)
+		local range = (T :: any).NET_RANGE
+		local at = if range and NEAR[kind] and type(arg) == "table" then (spot(arg.p) or spot(arg.v) or spot(arg.a)) else nil
+		if not at then
+			remote:FireAllClients(kind, arg)
+			return
+		end
+		for _, p in Players:GetPlayers() do
+			local c = p.Character
+			local r = c and c:FindFirstChild("HumanoidRootPart")
+			if not r or not r:IsA("BasePart") or c == arg.a or c == arg.v or (r.Position - at).Magnitude <= range then
+				remote:FireClient(p, kind, arg)
+			end
+		end
 	end
 	local points = ArenaWorld.build()
 	wire()

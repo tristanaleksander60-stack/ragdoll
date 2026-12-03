@@ -1751,9 +1751,16 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 		local skip: { Instance } = { vic.model, att.model }
 		rp.FilterDescendantsInstances = skip
 		local tEnd = now() + T.SLAM_GROUND_FIX
+		-- (3 Dec, LAG-FREE AT 20) the limbs once, not the whole body tree every frame
+		local limbs: { BasePart } = {}
+		for _, d in vic.model:GetDescendants() do
+			if d:IsA("BasePart") then
+				table.insert(limbs, d)
+			end
+		end
 		while now() < tEnd and vic.token == token and vic.model.Parent do
-			for _, d in vic.model:GetDescendants() do
-				if d:IsA("BasePart") and not d.Anchored and d.CanCollide then
+			for _, d in limbs do
+				if d.Parent and not d.Anchored and d.CanCollide then
 					local pos = d.Position
 					local hit = workspace:Raycast(pos + Vector3.new(0, 3, 0), Vector3.new(0, -6, 0), rp)
 					if hit then

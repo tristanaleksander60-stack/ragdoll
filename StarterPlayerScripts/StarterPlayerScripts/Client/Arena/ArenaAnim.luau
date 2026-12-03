@@ -286,9 +286,14 @@ local function hipDrop(model: Model, drop: number)
 	hum.HipHeight = math.max(0.5, base + math.max(drop, -1.6))
 end
 
+-- (3 Dec, LAG-FREE AT 20) how far fight poses reach, and the bodies behind the camera skipped
+local TOUCH = game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").KeyboardEnabled
+local RANGE = (if TOUCH then (Tn :: any).ANIM_RANGE_TOUCH else (Tn :: any).ANIM_RANGE) or 160
 local function step(dt: number)
 	local cam = workspace.CurrentCamera
 	local camPos = if cam then cam.CFrame.Position else Vector3.zero
+	local camLook = if cam then cam.CFrame.LookVector else Vector3.zero
+	local cull = (Tn :: any).ANIM_CULL_BEHIND == true
 	local t = os.clock()
 	local models: { Model } = {}
 	for _, p in Players:GetPlayers() do
@@ -306,7 +311,8 @@ local function step(dt: number)
 	end
 	for _, model in models do
 		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not root or (root.Position - camPos).Magnitude > 160 or model:GetAttribute("Out") == true then
+		local off = if root then root.Position - camPos else Vector3.zero
+		if not root or off.Magnitude > RANGE or model:GetAttribute("Out") == true or (cull and localPlayer.Character ~= model and off.Magnitude > 8 and off:Dot(camLook) < -4) then
 			if localPlayer.Character == model then
 				hipDrop(model, 0)
 			end

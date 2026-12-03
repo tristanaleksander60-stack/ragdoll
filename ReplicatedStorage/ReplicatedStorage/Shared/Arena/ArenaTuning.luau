@@ -503,6 +503,16 @@ T.BOT_FACE_DIST = { 4, 5 }
 T.BOT_FACE_SWAY = 0.6
 T.BOT_FACE_SLACK = 1.2
 T.BOT_TICK = 0.1
+-- LAG-FREE AT 20 PLAYERS (3 Dec, owner: server size 20, "everyone must run completely lag-free"):
+-- NET_RANGE: the fight effects (swings, hits, dodges, stomps, pops...) go only to players whose body is within
+-- NET_RANGE studs of them, plus the two in it (ArenaMain's broadcast); KO, SLAMMED, toasts stay server-wide.
+-- 20 players fighting meant every hit went to all 20 screens. false = to everyone (the old way).
+T.NET_RANGE = 200
+-- ArenaAnim: fight poses for bodies within ANIM_RANGE studs of the camera (ANIM_RANGE_TOUCH on phones and
+-- tablets), and none for bodies behind the camera (ANIM_CULL_BEHIND). Further away Roblox's own walk shows.
+T.ANIM_RANGE = 160
+T.ANIM_RANGE_TOUCH = 110
+T.ANIM_CULL_BEHIND = true
 T.BOT_ENGAGE = 25
 T.BOT_CIRCLE = { 5, 7 }
 T.BOT_RETREAT_HP = 15 -- (2 Dec, owner: bots easier to kill) was 25: a hurt bot runs off later
