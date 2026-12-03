@@ -991,12 +991,39 @@ local function bind()
 			return fn(state) or Enum.ContextActionResult.Sink
 		end, false, Enum.ContextActionPriority.High.Value, ...)
 	end
-	act("Punch", function(s)
-		if s == Enum.UserInputState.Begin then
+	-- (3 Dec, owner: "when you press in the menus you must not punch") a mouse click on a menu, a button or any
+	-- panel goes to the menu only; it punches only on the open world
+	local function overGui(): boolean
+		if ArenaMenus.anyOpen() or ArenaMenus.overlay or ArenaMenus.offerOpen then
+			return true
+		end
+		local pg = player:FindFirstChildOfClass("PlayerGui")
+		if not pg then
+			return false
+		end
+		local m = UserInputService:GetMouseLocation()
+		local inset = GuiService:GetGuiInset()
+		local cam = workspace.CurrentCamera
+		local view = if cam then cam.ViewportSize else Vector2.new(1920, 1080)
+		for _, at in { m - inset, m } do
+			for _, o in pg:GetGuiObjectsAtPosition(at.X, at.Y) do
+				local big = o.AbsoluteSize.X > view.X * 0.9 and o.AbsoluteSize.Y > view.Y * 0.9
+				if o:IsA("GuiButton") or o:IsA("TextBox") or (not big and o:IsA("Frame") and o.BackgroundTransparency < 0.9) then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	ContextActionService:BindActionAtPriority("ArenaPunch", function(_n, state, input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 and overGui() then
+			return Enum.ContextActionResult.Pass
+		end
+		if state == Enum.UserInputState.Begin then
 			doAttack("Punch")
 		end
-		return nil
-	end, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
 	act("Block", function(s)
 		if s == Enum.UserInputState.Begin then
 			setBlock(true)
