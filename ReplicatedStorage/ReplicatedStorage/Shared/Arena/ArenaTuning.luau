@@ -926,6 +926,9 @@ T.NAV_WALL = 3
 -- 10), and lets you go once you are BOT_CHASE_MAX studs away (was 60)
 T.BOT_AGGRO_TIME = 4
 T.BOT_CHASE_MAX = 25
+-- (3 Dec, owner) the visit's goal (LAND 15 HITS ...) in the next-goal bar under the cash; false = only the first
+-- fight and the next glove there (the goal still pays with its banner)
+T.GOAL_BAR_VISIT = false
 -- (2 Dec: also in ServerStorage.ArenaAssets: CityKit 13168370735, School 76558120171446, RoadPack 6432233485,
 -- PropsPack 6370681139, ForestPack 6432306802; their unused animals/billboards/boulders were removed from storage)
 -- WORLD (phase 12): the owner-approved Creator Store models, kept in ServerStorage.ArenaAssets (named by key)

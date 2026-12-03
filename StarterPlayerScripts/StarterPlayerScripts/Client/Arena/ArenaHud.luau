@@ -2172,15 +2172,18 @@ paintChip = function()
 	local label = chip:FindFirstChild("Label") :: TextLabel
 	local text, k, color
 	local g = glove
-	local goalOn = firstFight or visitGoal.on == true
+	-- (3 Dec, owner: "this one [LAND 15 HITS] is still there") the visit's goal is off the bar (GOAL_BAR_VISIT);
+	-- ArenaGoals still counts it and pays it with its banner
+	local visitOn = visitGoal.on == true and (T :: any).GOAL_BAR_VISIT == true
+	local goalOn = firstFight or visitOn
 	local showGlove = g ~= nil and (not goalOn or (g.buy and math.floor(os.clock() / 4) % 2 == 1))
 	if showGlove and g then
 		text, k, color = g.text, g.k, g.color
 	elseif firstFight then
-		text, k, color = "\u{1F3AF} FIRST FIGHT: KO A FIGHTER \u{00B7} +$" .. T.FIRST_KO_CASH, 0, T.GOLD
-	elseif visitGoal.on == true then
+		text, k, color = "FIRST FIGHT: KO A FIGHTER \u{00B7} +$" .. T.FIRST_KO_CASH, 0, T.GOLD
+	elseif visitOn then
 		local have, need = tonumber(visitGoal.have) or 0, math.max(1, tonumber(visitGoal.need) or 1)
-		text = "\u{1F3AF} " .. tostring(visitGoal.text) .. "  " .. have .. "/" .. need .. " \u{00B7} +$" .. tostring(visitGoal.cash)
+		text = tostring(visitGoal.text) .. "  " .. have .. "/" .. need .. " \u{00B7} +$" .. tostring(visitGoal.cash)
 		k, color = math.clamp(have / need, 0, 1), T.GOLD
 	end
 	-- (2 Dec, owner: "only the tutorial text in the tutorial, not the next goal") hidden for the whole lesson
@@ -2221,9 +2224,17 @@ function ArenaHud.setProfile(p: { [string]: any })
 	local chip = goalChip
 	if chip then
 		local owned = (p.gloves or {}) :: { [string]: any }
+		-- (3 Dec, owner: "the Street gloves goal does not change when you upgrade") the next glove is the cheapest one
+		-- ABOVE the best you own (or wear), not the cheapest one you skipped
+		local best = 0
+		for _, item in T.SHOP do
+			if item.kind == "glove" and (owned[item.id] or item.id == p.glove) and item.price > best then
+				best = item.price
+			end
+		end
 		local nextG: any = nil
 		for _, item in T.SHOP do
-			if item.kind == "glove" and item.price > 0 and not owned[item.id] and (not nextG or item.price < nextG.price) then
+			if item.kind == "glove" and item.price > best and not owned[item.id] and (not nextG or item.price < nextG.price) then
 				nextG = item
 			end
 		end
@@ -2232,7 +2243,7 @@ function ArenaHud.setProfile(p: { [string]: any })
 			local cash = tonumber(p.cash) or 0
 			local k = math.clamp(cash / nextG.price, 0, 1)
 			glove = {
-				text = if k >= 1 then ("\u{1F94A} " .. string.upper(nextG.name) .. " GLOVES \u{00B7} BUY NOW!") else ("\u{1F94A} NEXT: " .. string.upper(nextG.name) .. "  $" .. math.floor(cash) .. " / $" .. nextG.price),
+				text = if k >= 1 then (string.upper(nextG.name) .. " GLOVES \u{00B7} BUY NOW!") else ("NEXT: " .. string.upper(nextG.name) .. "  $" .. math.floor(cash) .. " / $" .. nextG.price),
 				k = k,
 				color = if k >= 1 then T.GOLD else (T.RARITY[nextG.rarity] or T.CYAN),
 				buy = k >= 1,
