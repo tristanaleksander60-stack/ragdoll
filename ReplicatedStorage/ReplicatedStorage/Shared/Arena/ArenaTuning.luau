@@ -180,6 +180,7 @@ T.STAMINA_REFILL = 2 -- per s once STAMINA_DELAY s pass with nothing spending it
 T.STAMINA_DELAY = 1 -- s after the last spend
 T.RUN_DRAIN = 1
 T.BLOCK_DRAIN = 0.5
+T.BLOCK_RETRY_STAMINA = 0.15 -- (3 Dec) a held block the server dropped goes back up once the bar is this full
 
 -- HP (spec 3)
 T.HP = 100
@@ -474,6 +475,13 @@ T.BOT_PVP_COOLDOWN = 2
 T.BOT_HESITATE_TIME = { 0.25, 0.8 }
 T.BOT_AIM_ERR = 18
 T.BOT_BACKOFF = 0.3
+-- FACE OFF (3 Dec, owner): against a player a bot holds a spot in front of them instead of circling (ArenaBots):
+-- BOT_FACE_DIST { strike, wait } studs out along the player's look, BOT_FACE_SWAY studs of side sway, and it stands
+-- still within BOT_FACE_SLACK of the spot. false = the old 5-7 stud circling.
+T.BOT_FACE_OFF = true
+T.BOT_FACE_DIST = { 4, 5 }
+T.BOT_FACE_SWAY = 0.6
+T.BOT_FACE_SLACK = 1.2
 T.BOT_TICK = 0.1
 T.BOT_ENGAGE = 25
 T.BOT_CIRCLE = { 5, 7 }

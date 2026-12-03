@@ -878,6 +878,7 @@ function ArenaCombat.setSquared(f: Fighter, on: boolean)
 	f.squared = on
 	if not on then
 		f.blocking = false
+		(f :: any).wantBlock = nil
 	end
 	f.lastActive = now()
 	setAttr(f)
@@ -1945,6 +1946,11 @@ function ArenaCombat.attack(f: Fighter, kind: string, aim: Vector3?): boolean
 end
 
 function ArenaCombat.setBlock(f: Fighter, on: boolean)
+	-- (3 Dec, owner: "block must work while you hold it") a player's held block is remembered: pressed during a
+	-- swing, a stun or with an empty bar, the tick raises it as soon as it can (BLOCK_RETRY_STAMINA)
+	if f.player then
+		(f :: any).wantBlock = on
+	end
 	if on then
 		if not canAct(f) or f.busyUntil > now() + 0.05 or f.stamina <= 0 or f.recording then
 			return
@@ -2173,6 +2179,10 @@ local function tick(dt: number)
 				if f.stamina <= 0 then
 					f.blocking = false -- (no free endless block)
 				end
+			end
+			-- (3 Dec) a held block that could not go up yet goes up now
+			if (f :: any).wantBlock and not f.blocking and canAct(f) and f.busyUntil <= t + 0.05 and f.stamina >= T.STAMINA * ((T :: any).BLOCK_RETRY_STAMINA or 0.15) and not f.recording then
+				ArenaCombat.setBlock(f, true)
 			end
 			local spending = runningNow or f.blocking or t < f.busyUntil or t < f.stunUntil
 			if f.stamina < T.STAMINA and not spending and t - f.lastStaminaUse >= T.STAMINA_DELAY then

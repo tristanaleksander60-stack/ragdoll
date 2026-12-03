@@ -69,6 +69,7 @@ local squared = false
 local predictedAt = 0
 local blocking = false
 local blockPressedAt = 0
+local blockHeld = false -- (3 Dec) the block button / key is down right now (the server may still be raising it)
 local running = false
 local firstPerson = false
 local phoneUp = false -- (BONE CAM's phone is out: the cash and the next goal stay hidden, ArenaHud.phoneMode)
@@ -807,6 +808,7 @@ local function doDodge()
 end
 
 local function setBlock(on: boolean)
+	blockHeld = on
 	if on then
 		if isOut() or not lessonAllows("BlockOn") or ArenaHud.camRecording then
 			return
@@ -828,7 +830,7 @@ local function setBlock(on: boolean)
 		end
 		if held < T.TAP_BLOCK then
 			task.delay(T.TAP_BLOCK - held, function()
-				if os.clock() - blockPressedAt >= T.TAP_BLOCK - 0.01 then
+				if not blockHeld and os.clock() - blockPressedAt >= T.TAP_BLOCK - 0.01 then
 					release()
 				end
 			end)
@@ -1258,14 +1260,24 @@ local function buildFightPad()
 		doAttack("Kick")
 	end)
 	local blockB = small("BLOCK", 215, Color3.fromRGB(40, 110, 170))
-	blockB.MouseButton1Down:Connect(function()
-		setBlock(true)
+	-- (3 Dec, owner: "block must work while you hold it") the block follows the FINGER that pressed it, not the
+	-- button: it used to let go when the thumb slid a little off the button (MouseLeave) or when another button was
+	-- pressed with a second finger (MouseButton1Up). Now only that finger lifting ends it; a mouse click on the
+	-- button ends on the mouse button's release.
+	local blockTouch: InputObject? = nil
+	blockB.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch then
+			blockTouch = input
+			setBlock(true)
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+			setBlock(true)
+		end
 	end)
-	blockB.MouseButton1Up:Connect(function()
-		setBlock(false)
-	end)
-	blockB.MouseLeave:Connect(function()
-		if blocking then
+	UserInputService.InputEnded:Connect(function(input)
+		if blockTouch and input == blockTouch then
+			blockTouch = nil
+			setBlock(false)
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 and not blockTouch and blockHeld then
 			setBlock(false)
 		end
 	end)
@@ -2459,6 +2471,10 @@ local function frame(dt: number)
 	if blocking and stamina <= 0 and c:GetAttribute("Blocking") ~= true and os.clock() - blockPressedAt > 0.5 then
 		blocking = false
 		ArenaAnim.localBlocking = false
+	elseif blockHeld and not blocking and c:GetAttribute("Blocking") == true then
+		-- (3 Dec) still held: the server raised it again (it waits out a swing, a stun or an empty bar)
+		blocking = true
+		ArenaAnim.localBlocking = true
 	end
 	stFill.Size = UDim2.fromScale(math.clamp(stamina / T.STAMINA, 0, 1), 1)
 	-- rank pill

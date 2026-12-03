@@ -587,18 +587,45 @@ local function think(f: Fighter)
 		return
 	end
 	h.WalkSpeed = T.WALK_SQUARED
-	-- circle at 5-7 studs, flipping now and then
-	if rng:NextNumber() < 0.04 then
-		b.circle = -b.circle
-	end
 	local perp = Vector3.new(-dir.Z, 0, dir.X) * b.circle
-	local want = tpos - dir * (if t >= b.nextAttack - 0.3 then 4 else rng:NextNumber(T.BOT_CIRCLE[1], T.BOT_CIRCLE[2])) + perp * 3
-	-- (human-like: a short pause now and then, like a player sizing the other one up)
+	if target.player and (T :: any).BOT_FACE_OFF then
+		-- FACE OFF (3 Dec, owner: "the NPCs must not move all the time and go behind you; you must see the face and
+		-- your fists fly there"): against a player the bot holds a spot right IN FRONT of them (along the way they
+		-- face), steps in to BOT_FACE_DIST[1] for a strike, sways only BOT_FACE_SWAY to the side, and stands still while
+		-- it is within BOT_FACE_SLACK of that spot. (Bots against bots still circle.)
+		local look = target.root.CFrame.LookVector
+		look = Vector3.new(look.X, 0, look.Z)
+		look = if look.Magnitude > 0.1 then look.Unit else -dir
+		local fd = (T :: any).BOT_FACE_DIST
+		local near = t >= b.nextAttack - 0.3
+		local side = Vector3.new(-look.Z, 0, look.X)
+		b.sway = b.sway or rng:NextNumber(-1, 1)
+		if rng:NextNumber() < 0.02 then
+			b.sway = rng:NextNumber(-1, 1)
+		end
+		local spot = tpos + look * (if near then fd[1] else fd[2]) + side * (b.sway * (T :: any).BOT_FACE_SWAY)
+		local off = Vector3.new(spot.X - pos.X, 0, spot.Z - pos.Z).Magnitude
+		if t < b.pauseUntil or off <= (T :: any).BOT_FACE_SLACK then
+			h:MoveTo(pos) -- (hold still, squared up, face to face)
+		else
+			h:MoveTo(spot)
+		end
+	else
+		-- circle at 5-7 studs, flipping now and then
+		if rng:NextNumber() < 0.04 then
+			b.circle = -b.circle
+		end
+		local want = tpos - dir * (if t >= b.nextAttack - 0.3 then 4 else rng:NextNumber(T.BOT_CIRCLE[1], T.BOT_CIRCLE[2])) + perp * 3
+		-- (human-like: a short pause now and then, like a player sizing the other one up)
+		if t < b.pauseUntil then
+			h:MoveTo(pos + perp * 1.5)
+			return
+		end
+		h:MoveTo(want)
+	end
 	if t < b.pauseUntil then
-		h:MoveTo(pos + perp * 1.5)
 		return
 	end
-	h:MoveTo(want)
 	if t >= b.nextAttack and dist <= 6 and not f.blocking then
 		if rng:NextNumber() < T.BOT_HESITATE then
 			b.pauseUntil = t + rng:NextNumber(T.BOT_HESITATE_TIME[1], T.BOT_HESITATE_TIME[2])
