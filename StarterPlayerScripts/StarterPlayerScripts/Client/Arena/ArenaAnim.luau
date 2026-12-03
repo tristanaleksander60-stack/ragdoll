@@ -111,11 +111,37 @@ ArenaAnim.KEYS.PhoneDraw = {
 }
 
 -- FIGHTING STYLES (phase 8): each style's squared-up stance, laid over STANCE (Street = the plain STANCE)
+-- (3 Dec, owner: "the fighting stance with fists up must differ with what you have equipped, and with the fists down
+-- too") each style now reads from across the street:
+--   STREET   the plain guard (STANCE)
+--   BOXER    a tight peek-a-boo: both gloves glued to the cheeks, elbows in, chin buried, bent low and forward
+--   KICKER   side-on, hands low and loose, the lead knee up and the weight on the back leg, ready to snap a kick
+--   BRUISER  a wide brawler: arms out like a wrestler, chest forward, head down, heavy and low
+--   GHOST    open hands, one reaching forward and one back by the chin, turned side-on, swaying (STYLE_BOB)
 ArenaAnim.STYLE_STANCE = {
-	Boxer = { RightShoulder = { 70, 0, -12 }, RightElbow = { 125, 0, 0 }, LeftShoulder = { 78, 0, 12 }, LeftElbow = { 118, 0, 0 }, Neck = { -18, 0, 0 }, Waist = { 8, -14, 0 } },
-	Kicker = { RightShoulder = { 35, 0, -30 }, LeftShoulder = { 55, 0, 30 }, Waist = { -4, -20, 0 }, RightHip = { 22, 0, 0 }, RightKnee = { -40, 0, 0 } },
-	Bruiser = { RightShoulder = { 55, 0, -40 }, RightElbow = { 95, 0, 0 }, LeftShoulder = { 60, 0, 40 }, LeftElbow = { 95, 0, 0 }, Neck = { -4, 0, 0 }, Waist = { -6, 0, 0 } },
-	Ghost = { RightShoulder = { 30, 0, -10 }, RightElbow = { 70, 0, 0 }, LeftShoulder = { 45, 0, 10 }, LeftElbow = { 60, 0, 0 }, Neck = { -6, 10, 0 }, Waist = { 0, -25, 0 } },
+	Boxer = { RightShoulder = { 92, 0, -30 }, RightElbow = { 150, 0, 0 }, LeftShoulder = { 96, 0, 30 }, LeftElbow = { 150, 0, 0 }, Neck = { -28, 0, 0 }, Waist = { 22, -6, 0 } },
+	Kicker = { RightShoulder = { 30, 0, -34 }, RightElbow = { 70, 0, 0 }, LeftShoulder = { 52, 0, 34 }, LeftElbow = { 80, 0, 0 }, Waist = { -8, -38, 0 }, Neck = { -8, 30, 0 }, RightHip = { 48, 0, 0 }, RightKnee = { -70, 0, 0 } },
+	Bruiser = { RightShoulder = { 52, 0, -62 }, RightElbow = { 88, 0, 0 }, LeftShoulder = { 56, 0, 62 }, LeftElbow = { 88, 0, 0 }, Neck = { 14, 0, 0 }, Waist = { 18, 0, 0 } },
+	Ghost = { RightShoulder = { 84, 0, -8 }, RightElbow = { 22, 0, 0 }, LeftShoulder = { 70, 0, 26 }, LeftElbow = { 132, 0, 0 }, Neck = { -6, 22, 0 }, Waist = { 0, -42, 0 } },
+} :: { [string]: Pose }
+-- the bounce in the stance: { beats a second, studs } (Street 1.6 / 0.08)
+ArenaAnim.STYLE_BOB = {
+	Boxer = { 2.3, 0.1 },
+	Kicker = { 2.8, 0.16 },
+	Bruiser = { 1.0, 0.05 },
+	Ghost = { 0.8, 0.12 },
+} :: { [string]: { number } }
+-- FISTS DOWN (3 Dec, owner): how each style walks and stands when relaxed (only the arms, chest and head; the legs keep
+-- Roblox's own walk). STREET keeps Roblox's own idle and walk.
+--   BOXER    hands half up at the chest, still ready, shoulders rolled forward
+--   KICKER   loose arms swinging out a little, chin up, light on the feet
+--   BRUISER  arms held wide off the body, chest out, leaning back, head up
+--   GHOST    hands clasped behind the back, calm, head tilted
+ArenaAnim.STYLE_RELAX = {
+	Boxer = { RightShoulder = { 34, 0, -14 }, RightElbow = { 96, 0, 0 }, LeftShoulder = { 38, 0, 14 }, LeftElbow = { 92, 0, 0 }, Neck = { -8, 0, 0 }, Waist = { 8, 0, 0 } },
+	Kicker = { RightShoulder = { 6, 0, -22 }, RightElbow = { 18, 0, 0 }, LeftShoulder = { 6, 0, 22 }, LeftElbow = { 18, 0, 0 }, Neck = { 8, 0, 0 } },
+	Bruiser = { RightShoulder = { 8, 0, -38 }, RightElbow = { 34, 0, 0 }, LeftShoulder = { 8, 0, 38 }, LeftElbow = { 34, 0, 0 }, Neck = { 10, 0, 0 }, Waist = { -10, 0, 0 } },
+	Ghost = { RightShoulder = { -38, 0, -12 }, RightElbow = { 70, 0, 0 }, LeftShoulder = { -38, 0, 12 }, LeftElbow = { 70, 0, 0 }, Neck = { -4, 0, 10 }, Waist = { -4, 0, 0 } },
 } :: { [string]: Pose }
 
 local HIT_STOP = { Punch3 = 0.08, Kick = 0.08, Slam = 0.08, Heavy = 0.1, DropKick = 0.1, Grab = 0.06 }
@@ -364,7 +390,8 @@ local function step(dt: number)
 				if sp then
 					pose = merge(pose :: Pose, sp)
 				end
-				local bob = math.sin(t * math.pi * 2 * 1.6) * 0.08
+				local sb = type(styleName) == "string" and (ArenaAnim.STYLE_BOB :: any)[styleName] or nil
+				local bob = math.sin(t * math.pi * 2 * (if sb then sb[1] else 1.6)) * (if sb then sb[2] else 0.08)
 				pose = merge(pose :: Pose, { Root = { 0, 0, 0, (if still then -0.28 else 0) + bob } })
 				-- ROCKED (low life): the guard sags, the head lolls, the body sways round its hips like it is on its
 				-- last legs, so both sides can see the KO coming
@@ -390,6 +417,17 @@ local function step(dt: number)
 						add("RightKnee", { -10 * (0.5 + 0.5 * sw), 0, 0 })
 						add("LeftKnee", { -10 * (0.5 - 0.5 * sw), 0, 0 })
 					end
+				end
+			else
+				-- FISTS DOWN: the style's own way of standing and walking (the arms, chest and head; a slow breath)
+				local styleName = model:GetAttribute("Style")
+				local rp = type(styleName) == "string" and (ArenaAnim.STYLE_RELAX :: any)[styleName] or nil
+				if rp and model:GetAttribute("Out") ~= true then
+					local br = math.sin(t * 2.2)
+					pose = merge(rp :: Pose, {
+						Neck = { (rp.Neck or { 0, 0, 0 })[1] + 2 * br, (rp.Neck or { 0, 0, 0 })[2], (rp.Neck or { 0, 0, 0 })[3] },
+						Waist = { (rp.Waist or { 0, 0, 0 })[1] - 1.5 * br, (rp.Waist or { 0, 0, 0 })[2], (rp.Waist or { 0, 0, 0 })[3] },
+					})
 				end
 			end
 		end

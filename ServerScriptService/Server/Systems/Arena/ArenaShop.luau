@@ -52,6 +52,112 @@ local function perkCount(rec: any): number
 	return n
 end
 
+-- TRAITS YOU CAN SEE (3 Dec, owner: "traits too, everything must be visible on the body"). Each trait switched on
+-- puts its own mark on the body, built here on the server so every screen sees it (no asset ids: plain parts and
+-- Roblox's own particle):
+--   HEAVY HANDS  red embers rising off both fists
+--   LUCKY SHOT   gold glitter round both fists
+--   KNOCKDOWN    purple shock puffs at the feet
+--   IRON GUARD   steel bracers on both forearms
+--   LAST STAND   a glowing red core in the chest
+--   QUICK HEAL   green motes drifting up round the body
+local TRAIT_TAG = "TraitFx"
+local function emitter(part: BasePart?, offset: Vector3, color: Color3, rate: number, speed: number, size: number, life: number, spread: number)
+	if not part then
+		return
+	end
+	local a = Instance.new("Attachment")
+	a.Name = TRAIT_TAG
+	a.Position = offset
+	a.Parent = part
+	local e = Instance.new("ParticleEmitter")
+	e.Color = ColorSequence.new(color)
+	e.LightEmission = 0.8
+	e.Rate = rate
+	e.Speed = NumberRange.new(speed * 0.6, speed)
+	e.Lifetime = NumberRange.new(life * 0.6, life)
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size), NumberSequenceKeypoint.new(1, 0) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	e.SpreadAngle = Vector2.new(spread, spread)
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Acceleration = Vector3.new(0, 2, 0)
+	e.Parent = a
+end
+local function weldTo(part: BasePart?, name: string, size: Vector3, offset: CFrame, color: Color3, mat: Enum.Material, shape: Enum.PartType?): BasePart?
+	if not part then
+		return nil
+	end
+	local p = Instance.new("Part")
+	p.Name = TRAIT_TAG
+	p.Size = size
+	p.Color = color
+	p.Material = mat
+	if shape then
+		p.Shape = shape
+	end
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.CastShadow = false
+	p.CFrame = part.CFrame * offset
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = part
+	w.Part1 = p
+	w.Parent = p
+	p.Parent = part
+	return p
+end
+local function traitsDress(c: Model, on: { [string]: boolean })
+	for _, d in c:GetDescendants() do
+		if d.Name == TRAIT_TAG then
+			d:Destroy()
+		end
+	end
+	local function bp(name: string): BasePart?
+		local x = c:FindFirstChild(name)
+		return if x and x:IsA("BasePart") then x else nil
+	end
+	if on.PerkPower then
+		for _, h in { bp("RightHand"), bp("LeftHand") } do
+			emitter(h, Vector3.zero, Color3.fromRGB(255, 70, 40), 12, 4, 0.45, 0.7, 25)
+		end
+	end
+	if on.PerkCrit then
+		for _, h in { bp("RightHand"), bp("LeftHand") } do
+			emitter(h, Vector3.zero, Color3.fromRGB(255, 205, 60), 8, 1.5, 0.3, 0.9, 180)
+		end
+	end
+	if on.PerkKnock then
+		for _, f in { bp("RightFoot"), bp("LeftFoot") } do
+			emitter(f, Vector3.zero, Color3.fromRGB(170, 90, 255), 6, 3, 0.7, 0.5, 70)
+		end
+	end
+	if on.PerkGuard then
+		for _, arm in { bp("RightLowerArm"), bp("LeftLowerArm") } do
+			if arm then
+				weldTo(arm, "Bracer", Vector3.new(arm.Size.X * 1.3, arm.Size.Y * 0.62, arm.Size.Z * 1.3), CFrame.new(0, -arm.Size.Y * 0.08, 0), Color3.fromRGB(150, 165, 185), Enum.Material.DiamondPlate)
+			end
+		end
+	end
+	if on.PerkSurvive then
+		local ut = bp("UpperTorso") or bp("Torso")
+		if ut then
+			local core = weldTo(ut, "Core", Vector3.new(0.7, 0.7, 0.7), CFrame.new(0, ut.Size.Y * 0.12, -ut.Size.Z / 2 - 0.12), Color3.fromRGB(255, 40, 60), Enum.Material.Neon, Enum.PartType.Ball)
+			if core then
+				local l = Instance.new("PointLight")
+				l.Color = Color3.fromRGB(255, 40, 60)
+				l.Range = 7
+				l.Brightness = 2
+				l.Parent = core
+			end
+		end
+	end
+	if on.PerkRecover then
+		emitter(bp("UpperTorso") or bp("Torso"), Vector3.zero, Color3.fromRGB(90, 255, 120), 6, 1.2, 0.35, 1.6, 180)
+	end
+end
+
 -- The fighting style and the perks switched on, as the fighter's mods (ArenaCombat reads them); the style also
 -- goes on the body as the "Style" attribute (every screen poses the stance from it).
 function ArenaShop.applyMods(player: Player)
@@ -80,6 +186,7 @@ function ArenaShop.applyMods(player: Player)
 	end
 	f.mods = mods
 	f.model:SetAttribute("Style", r.style)
+	pcall(traitsDress, f.model, r.perkOn) -- (3 Dec: the traits on the body)
 end
 
 -- The hands in the equipped gloves' look (server-side, so every screen sees them).

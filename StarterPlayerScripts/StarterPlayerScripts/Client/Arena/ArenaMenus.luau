@@ -1066,6 +1066,41 @@ local function neon(size: Vector3, cf: CFrame, color: Color3, shape: Enum.PartTy
 	return p
 end
 
+-- (3 Dec, owner: "KO effects must be much clearer") every bought KO effect now opens with the same big moment so it
+-- reads from across the street: a pillar of its colour shooting up out of the body, a wide shock ring along the
+-- ground, a flash of light and its name in big letters; then its own show, about twice the size it was and longer.
+local function showcase(pos: Vector3, color: Color3, word: string)
+	local ground = pos - Vector3.new(0, 2.6, 0)
+	local pillar = neon(Vector3.new(60, 2.2, 2.2), CFrame.new(ground + Vector3.new(0, 30, 0)) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.PartType.Cylinder)
+	pillar.Transparency = 0.15
+	pillar.Size = Vector3.new(4, 2.2, 2.2)
+	pillar.CFrame = CFrame.new(ground + Vector3.new(0, 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	TweenService:Create(pillar, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(60, 2.2, 2.2), CFrame = CFrame.new(ground + Vector3.new(0, 30, 0)) * CFrame.Angles(0, 0, math.rad(90)) }):Play()
+	task.delay(0.6, function()
+		TweenService:Create(pillar, TweenInfo.new(0.9), { Size = Vector3.new(60, 0.2, 0.2), Transparency = 1 }):Play()
+	end)
+	Debris:AddItem(pillar, 1.6)
+	for k = 0, 2 do
+		task.delay(0.1 * k, function()
+			local ring = neon(Vector3.new(0.25, 3, 3), CFrame.new(ground + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.PartType.Cylinder)
+			ring.Transparency = 0.1
+			TweenService:Create(ring, TweenInfo.new(0.9, Enum.EasingStyle.Quad), { Size = Vector3.new(0.25, 46 - 10 * k, 46 - 10 * k), Transparency = 1 }):Play()
+			Debris:AddItem(ring, 1)
+		end)
+	end
+	local flash = neon(Vector3.new(2, 2, 2), CFrame.new(pos), color, Enum.PartType.Ball)
+	flash.Transparency = 0.2
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = 40
+	light.Brightness = 8
+	light.Parent = flash
+	TweenService:Create(flash, TweenInfo.new(0.5), { Size = Vector3.new(14, 14, 14), Transparency = 1 }):Play()
+	TweenService:Create(light, TweenInfo.new(0.9), { Brightness = 0 }):Play()
+	Debris:AddItem(flash, 1)
+	ArenaFx.pop(pos + Vector3.new(0, 7, 0), word, color, 2.6)
+end
+
 function ArenaMenus.koFx(name: string?, victim: Model?)
 	local root = victim and victim:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not name or not root then
@@ -1073,14 +1108,15 @@ function ArenaMenus.koFx(name: string?, victim: Model?)
 	end
 	local pos = root.Position
 	if name == "BoneBurst" then
+		showcase(pos, T.BONE, "BONE BURST!")
 		-- lihfolk-ignore: paid-random-no-policy (math.random only spreads visual bone pieces; nothing paid is random)
-		for i = 1, 17 do
+		for i = 1, 32 do
 			local b = Instance.new("Part")
-			if i == 17 then
+			if i == 32 then
 				b.Shape = Enum.PartType.Ball
-				b.Size = Vector3.new(1.1, 1.1, 1.1) -- (the skull)
+				b.Size = Vector3.new(2, 2, 2) -- (the skull)
 			else
-				b.Size = Vector3.new(0.32, if i % 3 == 0 then 0.7 else 1.2, 0.32)
+				b.Size = Vector3.new(0.5, if i % 3 == 0 then 1.1 else 1.9, 0.5)
 			end
 			b.Color = T.BONE
 			b.Material = Enum.Material.SmoothPlastic
@@ -1089,30 +1125,32 @@ function ArenaMenus.koFx(name: string?, victim: Model?)
 			b.CanTouch = false
 			b.CFrame = CFrame.new(pos + Vector3.new(0, 1.5, 0)) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
 			b.Parent = workspace
-			b.AssemblyLinearVelocity = Vector3.new(math.random(-18, 18), math.random(22, 36), math.random(-18, 18))
+			b.AssemblyLinearVelocity = Vector3.new(math.random(-26, 26), math.random(30, 52), math.random(-26, 26))
 			b.AssemblyAngularVelocity = Vector3.new(math.random(-14, 14), math.random(-14, 14), math.random(-14, 14))
-			task.delay(1.6, function()
+			task.delay(2.6, function()
 				if b.Parent then
-					TweenService:Create(b, TweenInfo.new(0.5), { Transparency = 1 }):Play()
+					TweenService:Create(b, TweenInfo.new(0.6), { Transparency = 1 }):Play()
 				end
 			end)
-			Debris:AddItem(b, 2.2)
+			Debris:AddItem(b, 3.3)
 		end
-		ArenaFx.sound("crack", root, 0.9)
-		task.delay(0.05, ArenaFx.sound, "crack", root, 0.6, 1.3)
+		ArenaFx.sound("crack", root, 1)
+		task.delay(0.05, ArenaFx.sound, "crack", root, 0.8, 1.3)
+		task.delay(0.12, ArenaFx.sound, "crack", root, 0.7, 0.8)
 		pcall(ArenaFx.dustRing, pos)
 	elseif name == "Flatline" then
-		local cam = workspace.CurrentCamera
-		local at = pos + Vector3.new(0, 4.2, 0)
-		local face = if cam then CFrame.lookAt(at, Vector3.new(cam.CFrame.Position.X, at.Y, cam.CFrame.Position.Z)) else CFrame.new(at)
 		local green = Color3.fromRGB(90, 255, 120)
+		showcase(pos, green, "FLATLINED")
+		local cam = workspace.CurrentCamera
+		local at = pos + Vector3.new(0, 6.5, 0)
+		local face = if cam then CFrame.lookAt(at, Vector3.new(cam.CFrame.Position.X, at.Y, cam.CFrame.Position.Z)) else CFrame.new(at)
 		local pts = { { -3.2, 0 }, { -1.6, 0 }, { -1.2, 1.4 }, { -0.8, -1.1 }, { -0.4, 0 }, { 0.2, 0 }, { 0.6, 1.9 }, { 1.0, -1.4 }, { 1.4, 0 }, { 3.2, 0 } }
 		local segs: { Part } = {}
 		for k = 1, #pts - 1 do
-			local a = face * CFrame.new(pts[k][1], pts[k][2], 0)
-			local b = face * CFrame.new(pts[k + 1][1], pts[k + 1][2], 0)
+			local a = face * CFrame.new(pts[k][1] * 2, pts[k][2] * 2, 0)
+			local b = face * CFrame.new(pts[k + 1][1] * 2, pts[k + 1][2] * 2, 0)
 			local len = (b.Position - a.Position).Magnitude
-			local seg = neon(Vector3.new(0.14, 0.14, len), CFrame.lookAt(a.Position, b.Position) * CFrame.new(0, 0, -len / 2), green)
+			local seg = neon(Vector3.new(0.32, 0.32, len), CFrame.lookAt(a.Position, b.Position) * CFrame.new(0, 0, -len / 2), green)
 			seg.Transparency = 1
 			table.insert(segs, seg)
 			-- the line draws itself left to right
@@ -1122,43 +1160,57 @@ function ArenaMenus.koFx(name: string?, victim: Model?)
 		end
 		local light = Instance.new("PointLight")
 		light.Color = green
-		light.Range = 12
-		light.Brightness = 3
-		light.Parent = segs[1]
-		ArenaFx.sound("bell", root, 0.5, 2.6)
-		task.delay(0.35, ArenaFx.sound, "bell", root, 0.5, 2.6)
+		light.Range = 24
+		light.Brightness = 5
+		light.Parent = segs[5]
+		ArenaFx.sound("bell", root, 0.6, 2.6)
+		task.delay(0.35, ArenaFx.sound, "bell", root, 0.6, 2.6)
 		-- then it goes flat: one long beep, the line fades
-		task.delay(0.9, function()
-			ArenaFx.sound("bell", root, 0.45, 2.4)
+		task.delay(1.4, function()
+			ArenaFx.sound("bell", root, 0.55, 2.4)
 			for _, seg in segs do
-				TweenService:Create(seg, TweenInfo.new(0.9), { Transparency = 1 }):Play()
+				TweenService:Create(seg, TweenInfo.new(1.2), { Transparency = 1 }):Play()
 			end
 		end)
 		for _, seg in segs do
-			Debris:AddItem(seg, 2)
+			Debris:AddItem(seg, 2.8)
 		end
-		ArenaFx.pop(pos + Vector3.new(0, 6, 0), "FLATLINED", green, 1.4)
 	elseif name == "Bell" then
+		showcase(pos, T.GOLD, "DING!")
 		ArenaFx.sound("bell", root, 1, 0.8)
-		for k = 0, 1 do
-			task.delay(0.12 * k, function()
-				local ring = neon(Vector3.new(0.2, 2, 2), CFrame.new(pos - Vector3.new(0, 2 - 0.3 * k, 0)) * CFrame.Angles(0, 0, math.rad(90)), T.GOLD, Enum.PartType.Cylinder)
-				ring.Transparency = 0.2
-				TweenService:Create(ring, TweenInfo.new(0.8, Enum.EasingStyle.Quad), { Size = Vector3.new(0.2, 34 - 8 * k, 34 - 8 * k), Transparency = 1 }):Play()
-				Debris:AddItem(ring, 0.9)
-			end)
-		end
-		local flash = neon(Vector3.new(1, 1, 1), CFrame.new(pos + Vector3.new(0, 1, 0)), T.GOLD, Enum.PartType.Ball)
-		flash.Transparency = 0.3
-		local light = Instance.new("PointLight")
-		light.Color = T.GOLD
-		light.Range = 24
-		light.Brightness = 6
-		light.Parent = flash
-		TweenService:Create(flash, TweenInfo.new(0.5), { Size = Vector3.new(9, 9, 9), Transparency = 1 }):Play()
-		TweenService:Create(light, TweenInfo.new(0.6), { Brightness = 0 }):Play()
-		Debris:AddItem(flash, 0.7)
-		ArenaFx.pop(pos + Vector3.new(0, 6, 0), "DING!", T.GOLD, 1.6)
+		task.delay(0.5, ArenaFx.sound, "bell", root, 0.8, 0.8)
+		-- a gold bell over the body (a dome and a wide lip, plain parts) that swings and rings twice
+		local bell = Instance.new("Model")
+		bell.Name = "KoBell"
+		local top = pos + Vector3.new(0, 9, 0)
+		local dome = neon(Vector3.new(4, 4, 4), CFrame.new(top), T.GOLD, Enum.PartType.Ball)
+		dome.Material = Enum.Material.Metal
+		dome.Parent = bell
+		local lip = neon(Vector3.new(0.7, 5.2, 5.2), CFrame.new(top - Vector3.new(0, 1.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), T.GOLD, Enum.PartType.Cylinder)
+		lip.Material = Enum.Material.Metal
+		lip.Parent = bell
+		local clapper = neon(Vector3.new(1, 1, 1), CFrame.new(top - Vector3.new(0, 2.6, 0)), Color3.fromRGB(120, 90, 30), Enum.PartType.Ball)
+		clapper.Parent = bell
+		bell.PrimaryPart = dome
+		bell.Parent = workspace
+		local hang = CFrame.new(top + Vector3.new(0, 2, 0))
+		local rel = hang:ToObjectSpace(dome.CFrame)
+		task.spawn(function()
+			local t0 = os.clock()
+			while bell.Parent and os.clock() - t0 < 1.6 do
+				local k = os.clock() - t0
+				bell:PivotTo(hang * CFrame.Angles(0, 0, math.rad(28 * math.sin(k * 12) * (1 - k / 1.6))) * rel)
+				task.wait()
+			end
+		end)
+		task.delay(1.5, function()
+			for _, d in bell:GetChildren() do
+				if d:IsA("BasePart") then
+					TweenService:Create(d, TweenInfo.new(0.4), { Transparency = 1 }):Play()
+				end
+			end
+		end)
+		Debris:AddItem(bell, 2)
 	end
 end
 
