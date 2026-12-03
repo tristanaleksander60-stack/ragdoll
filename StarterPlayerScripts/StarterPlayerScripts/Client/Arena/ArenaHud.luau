@@ -997,18 +997,19 @@ local function bind()
 		if ArenaMenus.anyOpen() or ArenaMenus.overlay or ArenaMenus.offerOpen then
 			return true
 		end
+		-- (3 Dec fix: the locked mouse sits on the crosshair in the middle; a locked mouse always punches)
+		if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+			return false
+		end
 		local pg = player:FindFirstChildOfClass("PlayerGui")
 		if not pg then
 			return false
 		end
 		local m = UserInputService:GetMouseLocation()
 		local inset = GuiService:GetGuiInset()
-		local cam = workspace.CurrentCamera
-		local view = if cam then cam.ViewportSize else Vector2.new(1920, 1080)
 		for _, at in { m - inset, m } do
 			for _, o in pg:GetGuiObjectsAtPosition(at.X, at.Y) do
-				local big = o.AbsoluteSize.X > view.X * 0.9 and o.AbsoluteSize.Y > view.Y * 0.9
-				if o:IsA("GuiButton") or o:IsA("TextBox") or (not big and o:IsA("Frame") and o.BackgroundTransparency < 0.9) then
+				if (o:IsA("GuiButton") and o.Active) or o:IsA("TextBox") then
 					return true
 				end
 			end
