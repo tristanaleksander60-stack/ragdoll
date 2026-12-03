@@ -290,7 +290,6 @@ local function vote(a: { [string]: any })
 			task.wait(0.2)
 		end
 	end)
-	ArenaFx.sound("crowd", nil, 0.5)
 end
 
 local function scoreBar(score: { number }?, round: number?)
@@ -461,7 +460,6 @@ function ArenaPit.handle(kind: string, a: any)
 	elseif kind == "PitResult" then
 		resultCard(a)
 		if a.won then
-			ArenaFx.sound("crowd", nil, 0.7)
 			task.delay(0.2, ArenaFx.sound, "cash", nil, 0.6)
 		end
 	elseif kind == "PitEnd" then

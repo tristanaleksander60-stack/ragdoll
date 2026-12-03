@@ -607,7 +607,7 @@ T.SOUNDS = table.freeze({
 	whoosh = { 106465952871873, 93854325647161, 70999983727267 },
 	crack = { 91341802902079 },
 	bell = { 6810760581 },
-	crowd = { 7755719721, 9114015257 },
+	-- (3 Dec, owner: "remove the clapping after a KO and the screams when someone takes the belt") crowd sounds gone
 	parry = { 74202692221570 },
 	cash = { 6787582810 },
 	click = { 113397864512278, 6042053626 },

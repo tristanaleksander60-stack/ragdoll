@@ -395,7 +395,6 @@ function ArenaClient.start()
 		ArenaHud.toast(tostring(a.text), a.color)
 		if a.big then
 			ArenaFx.banner(tostring(a.text), T.GOLD, 1.6)
-			ArenaFx.sound("crowd", nil, 0.5)
 		end
 	end
 	h.Pop = function(a)

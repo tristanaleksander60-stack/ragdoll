@@ -988,9 +988,6 @@ function ArenaFx.ko(data: { [string]: any })
 		for i = 1, math.min(#bones, 7) do
 			task.delay(0.15 + i * 0.08, ArenaFx.sound, "crack", root, 0.45)
 		end
-		if data.slam then
-			ArenaFx.sound("crowd", root, 0.5)
-		end
 	end
 	if victim then
 		ArenaFx.stars(victim)
@@ -1183,12 +1180,9 @@ function ArenaFx.slamLand(d: { [string]: any })
 		e.Parent = a
 		e:Emit(if UserInputService.TouchEnabled then 10 else 18)
 		Debris:AddItem(a, 1.2)
-		-- the sound: the slam, a low second thud, and on a KO the crowd's gasp (all 3D, fading with distance)
+		-- the sound: the slam and a low second thud (all 3D, fading with distance; 3 Dec, owner: no crowd sounds)
 		ArenaFx.sound("slam", vroot, 0.9)
 		task.delay(0.07, ArenaFx.sound, "heavy", vroot, 0.6, 0.55)
-		if d.ko then
-			task.delay(0.15, ArenaFx.sound, "crowd", vroot, 0.55)
-		end
 		if not isAtt and not isVic then
 			ArenaFx.shake(T.SLAM_SHAKE_NEAR * math.clamp(1 - dist / T.SLAM_FX_RANGE, 0, 1), 0.3)
 		end

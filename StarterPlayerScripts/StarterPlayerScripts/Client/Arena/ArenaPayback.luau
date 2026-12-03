@@ -263,7 +263,6 @@ function ArenaPayback.open(a: { [string]: any })
 			banner("RUN IT BACK", "FINISH " .. string.upper(tostring(a.name or "")) .. " FOR +$" .. tostring(a.cash or T.PAYBACK_CASH), 8, id)
 		end
 	end)
-	ArenaFx.sound("crowd", nil, 0.35)
 end
 
 function ArenaPayback.done(a: { [string]: any })
