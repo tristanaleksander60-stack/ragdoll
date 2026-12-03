@@ -527,16 +527,19 @@ function ArenaClient.start()
 	h.Stomp = function(a)
 		local r = rootOf(a.v)
 		local n, need = tonumber(a.n) or 1, tonumber(a.need) or T.STOMPS_TO_FINISH
+		local slammed = need == 0 -- (SLAM STOMP, 3 Dec: a stomp on someone lying from a slam, not a finish count)
 		if r then
 			ArenaFx.sound("heavy", r, 0.8, 0.75)
 			ArenaFx.dustRing(r.Position)
-			ArenaFx.pop(r.Position + Vector3.new(0, 4, 0), "STOMP " .. n .. "/" .. need, T.RED, 1.1 + 0.15 * n)
+			ArenaFx.pop(r.Position + Vector3.new(0, 4, 0), if slammed then "STOMP!" else "STOMP " .. n .. "/" .. need, T.RED, if slammed then 1.2 else 1.1 + 0.15 * n)
 		end
 		local me = player.Character
 		if a.a == me then
 			ArenaFx.shake(0.25, 0.15)
 			ArenaFx.haptic(0.5, 60)
 			pcall(ArenaStompCam.play, a.v, false)
+		elseif a.v == me and slammed then
+			ArenaFx.shake(0.35, 0.2)
 		elseif a.v == me then
 			pcall(ArenaGetUp.stomped, n, need, a.an, T.STOMP_HOLD)
 		end
@@ -693,7 +696,9 @@ function ArenaClient.start()
 			end
 		end)
 	end
-	remote:FireServer("Hello")
+	-- (3 Dec) the device, for the visit row (ArenaVisits): touch / pad / pc
+	local UIS = game:GetService("UserInputService")
+	remote:FireServer("Hello", if UIS.TouchEnabled and not UIS.KeyboardEnabled then "touch" elseif UIS.GamepadEnabled and not UIS.KeyboardEnabled then "pad" else "pc")
 end
 
 return ArenaClient

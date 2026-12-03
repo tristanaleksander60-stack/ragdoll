@@ -108,6 +108,15 @@ local function done(l: Lesson, skipped: boolean)
 			return
 		end
 		ArenaCombat.toBlock(p)
+		-- (FIRST FIGHT BOT, 3 Dec) an easy bot walks up and starts the first real fight at once
+		task.delay((T :: any).FIRST_FIGHT_DELAY or 3, function()
+			if p.Parent == Players then
+				ArenaBots.firstFight(p, function(): boolean
+					local r = ArenaData.get(p)
+					return r == nil or r.firstKo == true
+				end)
+			end
+		end)
 	end)
 end
 

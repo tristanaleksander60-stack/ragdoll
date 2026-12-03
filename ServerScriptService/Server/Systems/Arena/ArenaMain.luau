@@ -16,6 +16,7 @@ local ArenaData = require(script.Parent:WaitForChild("ArenaData"))
 local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
 local ArenaBots = require(script.Parent:WaitForChild("ArenaBots"))
 local ArenaLesson = require(script.Parent:WaitForChild("ArenaLesson"))
+local ArenaVisits = require(script.Parent:WaitForChild("ArenaVisits"))
 local ArenaShop = require(script.Parent:WaitForChild("ArenaShop"))
 local ArenaPayback = require(script.Parent:WaitForChild("ArenaPayback"))
 local ArenaBoneCam = require(script.Parent:WaitForChild("ArenaBoneCam"))
@@ -166,6 +167,8 @@ function ArenaMain.start()
 		end
 		ArenaPit.onReady(player)
 	end
+	-- (3 Dec) one row per visit (ArenaVisits_v1): Session_v1 was never written in Arena mode
+	ArenaVisits.start()
 
 	remote.OnServerEvent:Connect(function(player: Player, kind: unknown, arg: unknown)
 		if type(kind) ~= "string" or not T.INTENTS[kind] or not allowed(player) then
@@ -173,6 +176,7 @@ function ArenaMain.start()
 		end
 		local a = cleanArg(arg)
 		if kind == "Hello" then
+			ArenaVisits.device(player, a)
 			ArenaCombat.profile(player)
 			return
 		elseif kind == "Skip" then

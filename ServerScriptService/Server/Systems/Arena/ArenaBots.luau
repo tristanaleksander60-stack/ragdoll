@@ -372,7 +372,7 @@ end
 function ArenaBots.spawnBot(def: any, at: CFrame?, extra: { [string]: any }?): Fighter?
 	local cf = at or spawns[rng:NextInteger(1, math.max(1, #spawns))] or CFrame.new(0, 5, 0)
 	-- (CITY V2, 2 Dec) a bot with a patrol starts (and respawns) on its own route, not in the plaza ring
-	local route = if T.CITY_V2 and not (extra and (extra.coach or extra.coachOf or extra.pitFor)) then def.patrol else nil
+	local route = if T.CITY_V2 and not (extra and (extra.coach or extra.coachOf or extra.pitFor or extra.firstFor)) then def.patrol else nil
 	if route and #route > 0 then
 		local p = route[1]
 		cf = CFrame.new(p[1], cf.Position.Y, p[2])
@@ -439,6 +439,10 @@ local function pickTarget(f: Fighter): Fighter?
 	-- (THE PIT CHALLENGER) fights only the one it was made for, only while the round is on
 	if b.pitFor then
 		return if validTarget(f, b.pitFor) then b.pitFor else nil
+	end
+	-- (FIRST FIGHT BOT) fights only the new player it was made for
+	if b.firstFor then
+		return if validTarget(f, b.firstFor) then b.firstFor else nil
 	end
 	-- a bot that is hit always answers (10 s memory)
 	if b.aggro and t - b.aggroAt < 10 and validTarget(f, b.aggro) then
@@ -721,6 +725,73 @@ function ArenaBots.fightMe(target: Fighter)
 	end
 end
 
+-- FIRST FIGHT BOT (3 Dec, leave read: 37 % of new players never fought after the lesson and left ~40 s later). An
+-- easy bot made FIRST_FIGHT_DIST studs in front of `player`, fighting only them (pickTarget's firstFor), soft hits
+-- (ArenaCombat botTake). It follows them onto a new body, goes FIRST_FIGHT_AFTER s after `done()` turns true (their
+-- first KO), after FIRST_FIGHT_TIME s, or when they leave; it never respawns (botGone skips firstFor).
+local firstBots: { [Player]: Fighter } = {}
+function ArenaBots.firstFight(player: Player, done: () -> boolean)
+	if not (T :: any).FIRST_FIGHT or firstBots[player] or done() then
+		return
+	end
+	local me = ArenaCombat.ofPlayer(player)
+	local look: any = nil
+	for _, d in T.BOTS do
+		if d.name == (T :: any).FIRST_FIGHT_BOT then
+			look = d
+		end
+	end
+	if not me or not me.root.Parent or not look then
+		return
+	end
+	local def = table.clone(look)
+	def.name = (T :: any).FIRST_FIGHT_NAME
+	def.level = 1
+	def.patrol = nil
+	local here = me.root.Position
+	local ahead = me.root.CFrame.LookVector
+	ahead = Vector3.new(ahead.X, 0, ahead.Z)
+	ahead = if ahead.Magnitude > 0.1 then ahead.Unit else Vector3.new(0, 0, -1)
+	local at = here + ahead * (T :: any).FIRST_FIGHT_DIST
+	local f = ArenaBots.spawnBot(def, CFrame.lookAt(at, Vector3.new(here.X, at.Y, here.Z)), { firstFor = me })
+	if not f then
+		return
+	end
+	firstBots[player] = f
+	local t0 = now()
+	local doneAt: number? = nil
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local bot = f.bot :: any
+			if ArenaCombat.fighters[f.id] ~= f or not f.model.Parent then
+				break -- (finished: botGone takes the body away)
+			end
+			if player.Parent ~= Players or now() - t0 > (T :: any).FIRST_FIGHT_TIME then
+				ArenaCombat.unregister(f)
+				f.model:Destroy()
+				break
+			end
+			if not doneAt and done() then
+				doneAt = now()
+			end
+			if doneAt and now() - doneAt > (T :: any).FIRST_FIGHT_AFTER and f.state ~= "Out" then
+				ArenaCombat.unregister(f)
+				f.model:Destroy()
+				break
+			end
+			-- a new body of theirs (respawn, back from the block): keep fighting that one
+			local cur = ArenaCombat.ofPlayer(player)
+			if cur and cur ~= bot.firstFor then
+				bot.firstFor = cur
+			end
+		end
+		if firstBots[player] == f then
+			firstBots[player] = nil
+		end
+	end)
+end
+
 local function fillTick()
 	local t = now()
 	for _, p in ArenaCombat.fighters do
@@ -738,7 +809,7 @@ local function fillTick()
 					local best, bestD = nil, math.huge
 					for _, f in ArenaCombat.fighters do
 						local b = f.bot :: any
-						if b and not f.coachOf and not b.coach and not b.zone and not b.pitFor and f.state == "Ready" and not b.target and not b.assigned then
+						if b and not f.coachOf and not b.coach and not b.zone and not b.pitFor and not b.firstFor and f.state == "Ready" and not b.target and not b.assigned then
 							if p.rookieUntil > t and f.level > T.ROOKIE_BOT_MAX then
 								continue
 							end
@@ -782,7 +853,7 @@ function ArenaBots.start(points: any)
 		task.delay(1, function()
 			model:Destroy()
 		end)
-		if def and not f.coachOf and not (f.bot :: any).coach and not (f.bot :: any).pitFor then
+		if def and not f.coachOf and not (f.bot :: any).coach and not (f.bot :: any).pitFor and not (f.bot :: any).firstFor then
 			task.delay(T.BOT_RESPAWN, function()
 				ArenaBots.spawnBot(def, nil)
 			end)

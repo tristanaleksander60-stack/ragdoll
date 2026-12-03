@@ -232,7 +232,13 @@ T.SLAM_LIFT = 0.2
 T.SLAM_FORWARD = 18
 T.SLAM_DOWN = 30
 T.SLAM_SPIN = 6
-T.SLAM_LIE = 1.2
+T.SLAM_LIE = 1.6 -- (3 Dec: was 1.2; long enough to walk in and STOMP the one you slammed)
+-- SLAM STOMP (3 Dec, owner: "you can stomp people who were slammed"): a stomp on a body lying from a slam (not OUT)
+-- does SLAM_STOMP_DAMAGE (x PLAYER_TAKE / BOT_TAKE as any hit), holds them down STOMP_HOLD s more (at most
+-- SLAM_STOMP_MAX stomps per slam), and at 0 HP it is a KO (then the usual STOMP x3 finishes them)
+T.SLAM_STOMP = true
+T.SLAM_STOMP_DAMAGE = 12
+T.SLAM_STOMP_MAX = 2
 T.SLAM_IFRAMES = 0.8
 
 -- Finish (spec 4.4)
@@ -245,6 +251,13 @@ T.STOMP_HOLD = 0.5
 -- the FOE BAR at the top while trading hits (ArenaFoe): off (2 Dec, owner); the hit counter stays
 T.FOE_BAR = false
 T.FP_GUARD_DROP = 0.5
+-- first-person LEG MOVES (3 Dec, owner: "you must clearly see it when you kick etc. in first person"): the kicking leg
+-- sat under the bottom of the view. For KICK / DROP KICK / STOMP the arm-and-leg copy leans back FP_LEG_TILT degrees
+-- (about the point under the eye, so a leg out in front rises into the picture), slides FP_LEG_FWD studs forward and
+-- FP_LEG_UP up, peaking on the active frames and easing back with the recovery. 0 = as before.
+T.FP_LEG_TILT = 30
+T.FP_LEG_FWD = 0.5
+T.FP_LEG_UP = 0.35
 T.FP_GUARD_FWD = 0.6
 -- LONG ARMS (2 Dec, owner): every fighter's upper and lower arms are this many times their length (1 = off)
 T.ARM_LENGTH = 1.3
@@ -274,6 +287,20 @@ T.LESSON_CASH = 50
 -- (2 Dec, first two minutes) after the lesson a new player gets one clear goal, FIRST FIGHT: knock out a fighter (a
 -- marker shows the nearest easy bot, ArenaGuide); the first KO pays FIRST_KO_CASH (lesson 50 + this = Street gloves)
 T.FIRST_KO_CASH = 100
+-- FIRST FIGHT BOT (3 Dec, leave read: only 45 % of new players ever got a KO, 37 % never fought at all and left
+-- ~40 s after the lesson). Right after CLASS OVER, for a player without `firstKo`, an easy bot (FIRST_FIGHT_BOT, a
+-- copy of the level-1 street look under its own name) is made FIRST_FIGHT_DIST studs in front of them and fights only
+-- them (like THE PIT's challenger); the FIRST FIGHT auto fists-up raises their fists as it comes. Its hits do
+-- FIRST_FIGHT_TAKE x damage, so it almost never wins. It goes FIRST_FIGHT_AFTER s after their first KO (or after
+-- FIRST_FIGHT_TIME s, or when they leave), and never respawns. false = the court as before (no bot walks up).
+T.FIRST_FIGHT = true
+T.FIRST_FIGHT_BOT = "RICO" -- the T.BOTS look it copies
+T.FIRST_FIGHT_NAME = "TOBY"
+T.FIRST_FIGHT_DELAY = 3 -- s after CLASS OVER (the fresh body is on the block by then)
+T.FIRST_FIGHT_DIST = 9
+T.FIRST_FIGHT_TAKE = 0.3
+T.FIRST_FIGHT_AFTER = 6
+T.FIRST_FIGHT_TIME = 120
 -- GOALS (2 Dec, polish 4, minutes 3-10): after the FIRST FIGHT, one short goal at a time for this visit, always on
 -- screen with its reward ("LAND 15 HITS 7/15 · $40"); done pays and the next one starts. After the last one the
 -- list starts again with each `need` and `cash` doubled (then tripled ...). kind: hits (clean hits landed), kos,

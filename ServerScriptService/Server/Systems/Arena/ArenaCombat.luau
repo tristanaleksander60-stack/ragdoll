@@ -75,6 +75,9 @@ export type Fighter = {
 	downs: number, -- (KNOCKDOWNS) times down this life
 	outAt: number, -- (GET UP) when this down began
 	stomps: number, -- (STOMP x3) stomps taken this down
+	slamDown: boolean?, -- (SLAM STOMP) lying from a slam (state "Down", not finished): stompable
+	slamUpAt: number?, -- when that slam lie ends
+	slamStomps: number?, -- stomps taken during this slam lie
 	oneLife: any?, -- (ONE LIFE item) the T.ONE_LIFE entry this body has, street only
 	mashable: boolean, -- (GET UP) the GET UP button works for this down
 	lastMash: number,
@@ -770,7 +773,7 @@ local function blockedBy(att: Fighter, vic: Fighter, move: string): string
 		end
 	end
 	if move == "Stomp" then
-		return if vic.state == "Out" then "" else "notout"
+		return if vic.state == "Out" or (vic.state == "Down" and vic.slamDown == true) then "" else "notout"
 	end
 	if vic.state ~= "Ready" then
 		return "down"
@@ -856,7 +859,7 @@ end
 local function nearestOut(att: Fighter): Fighter?
 	local pos = att.root.Position
 	for _, f in fighters do
-		if f ~= att and f.state == "Out" and blockedBy(att, f, "Stomp") == "" then
+		if f ~= att and (f.state == "Out" or (f.state == "Down" and f.slamDown == true)) and blockedBy(att, f, "Stomp") == "" then
 			if (f.root.Position - pos).Magnitude <= T.MOVES.Stomp.range + 1 then
 				return f
 			end
@@ -1050,6 +1053,7 @@ local function getUp(f: Fighter, hp: number?, iframes: number?)
 	end
 	limp(f, false)
 	f.state = "Ready"
+	f.slamDown = nil
 	if hp then
 		f.hp = hp
 	end
@@ -1069,6 +1073,7 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3,
 	end
 	vic.token += 1
 	vic.state = "Out"
+	vic.slamDown = nil
 	local hpBefore = vic.hp
 	vic.hp = 0
 	if not vic.pit then
@@ -1308,7 +1313,68 @@ local function respawn(f: Fighter)
 end
 ArenaCombat.respawn = respawn
 
+-- (2 Dec, owner: "NPCs much easier to kill without it looking like they play badly") a street bot hit by a real
+-- player takes T.BOT_TAKE x the damage: it still blocks, dodges and swings as before, it just goes down sooner.
+-- Never the lesson coach, never in THE PIT.
+local function botTake(att: Fighter, vic: Fighter): number
+	local b = vic.bot :: any
+	if b and att.player and not b.coach and not vic.coachOf and not vic.pit then
+		return T.BOT_TAKE
+	end
+	-- (FIRST FIGHT BOT) the bot made for a new player's first fight hits softly, so it almost never wins
+	local ab = att.bot :: any
+	if ab and ab.firstFor == vic then
+		return (T :: any).FIRST_FIGHT_TAKE or 1
+	end
+	-- (2 Dec, owner: harder to get knocked out) a player takes less from every hit
+	if vic.player and not vic.student then
+		return (T :: any).PLAYER_TAKE or 1
+	end
+	return 1
+end
+
+-- SLAM STOMP (3 Dec, owner: "you can stomp people who were slammed"): a stomp on a body lying from a slam is a hit of
+-- its own (SLAM_STOMP_DAMAGE), keeps them down STOMP_HOLD s more (SLAM_STOMP_MAX per slam) and at 0 HP knocks them OUT
+local function slamStomp(att: Fighter, vic: Fighter)
+	local n = (vic.slamStomps or 0) + 1
+	if n > ((T :: any).SLAM_STOMP_MAX or 2) then
+		return
+	end
+	vic.slamStomps = n
+	local dmg = ((T :: any).SLAM_STOMP_DAMAGE or 12) * botTake(att, vic)
+	if ArenaCombat.filter then
+		dmg = (ArenaCombat.filter :: any)(att, vic, "Stomp", dmg)
+	end
+	vic.hp = math.max(0, vic.hp - dmg)
+	vic.lastDamageAt = now()
+	vic.lastHitBy, vic.lastHitAt = att, now()
+	pushAll(vic, Vector3.new(0, -T.FINISH_BOUNCE * 0.6, 0), nil)
+	if att.player then
+		ArenaCombat.reward(att.player :: Player, 0, T.XP_HIT, nil)
+	end
+	if vic.hp <= 0 then
+		vic.state = "Ready" -- (knockOut wants a body that is not Out yet)
+		knockOut(att, vic, "Stomp", att.root.CFrame.LookVector)
+		return
+	end
+	ArenaCombat.broadcast("Stomp", { a = att.model, v = vic.model, an = att.name, n = 0, need = 0 })
+	-- the lie ends STOMP_HOLD s later than it would have
+	vic.token += 1
+	local token = vic.token
+	vic.slamUpAt = math.max(vic.slamUpAt or now(), now()) + T.STOMP_HOLD
+	task.delay(math.max(0, (vic.slamUpAt :: number) - now()), function()
+		if vic.token == token and vic.state == "Down" then
+			getUp(vic, nil, T.SLAM_IFRAMES)
+		end
+	end)
+	setAttr(vic)
+end
+
 local function finish(att: Fighter, vic: Fighter)
+	if vic.state == "Down" and vic.slamDown == true then
+		slamStomp(att, vic)
+		return
+	end
 	if vic.state ~= "Out" then
 		return
 	end
@@ -1374,21 +1440,6 @@ end
 function ArenaCombat.pvpBusy(f: Fighter): boolean
 	local at = pvpAt[f]
 	return at ~= nil and now() - at < T.BOT_PVP_HOLD + T.BOT_PVP_COOLDOWN
-end
-
--- (2 Dec, owner: "NPCs much easier to kill without it looking like they play badly") a street bot hit by a real
--- player takes T.BOT_TAKE x the damage: it still blocks, dodges and swings as before, it just goes down sooner.
--- Never the lesson coach, never in THE PIT.
-local function botTake(att: Fighter, vic: Fighter): number
-	local b = vic.bot :: any
-	if b and att.player and not b.coach and not vic.coachOf and not vic.pit then
-		return T.BOT_TAKE
-	end
-	-- (2 Dec, owner: harder to get knocked out) a player takes less from every hit
-	if vic.player and not vic.student then
-		return (T :: any).PLAYER_TAKE or 1
-	end
-	return 1
 end
 
 local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
@@ -1750,6 +1801,9 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 		knockOut(att, vic, moveName, fwd)
 	else
 		vic.state = "Down"
+		vic.slamDown = (T :: any).SLAM_STOMP == true and not vic.coachOf and not vic.student
+		vic.slamUpAt = now() + T.SLAM_LIE
+		vic.slamStomps = 0
 		setAttr(vic)
 		ArenaCombat.refreshTag(vic)
 		local token = vic.token

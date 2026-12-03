@@ -294,9 +294,9 @@ local MOVE_CAM: { [string]: { yaw: number, pitch: number, roll: number, push: nu
 	Punch2 = { yaw = -2.5, pitch = -0.6, roll = -3.5, push = 0.45, fov = -3, wind = 0 },
 	Punch3 = { yaw = -6, pitch = -1, roll = -7, push = 0.5, fov = -3.5, wind = 0.05 },
 	Elbow = { yaw = -4, pitch = -2, roll = -9, push = 0.3, fov = -3, wind = 0 },
-	Kick = { yaw = 0, pitch = -5, roll = 2, push = 0.4, fov = -3.5, wind = 0.06 },
+	Kick = { yaw = 0, pitch = -8, roll = 2, push = 0.4, fov = -3.5, wind = 0.06 }, -- (3 Dec: -5; the view dips to the leg)
 	Heavy = { yaw = -3.5, pitch = -2.5, roll = -5, push = 0.8, fov = -5, wind = 0.12 },
-	DropKick = { yaw = 0, pitch = -7, roll = 0, push = 1.2, fov = -7, wind = 0.08 },
+	DropKick = { yaw = 0, pitch = -10, roll = 0, push = 1.2, fov = -7, wind = 0.08 },
 	Grab = { yaw = 0, pitch = -3, roll = 0, push = 0.6, fov = -3.5, wind = 0 },
 	Slam = { yaw = 0, pitch = -9, roll = 3, push = 0.4, fov = -4, wind = 0.1 },
 	Stomp = { yaw = 0, pitch = -11, roll = 0, push = 0.2, fov = -2.5, wind = 0 },
@@ -410,11 +410,34 @@ end
 
 -- Your own strike starts (ArenaHud, the same frame as ArenaAnim.play): a small wind-up, then the throw timed to land
 -- with the move's active frames. First person only; nothing on screen in third person changes.
+-- LEG MOVES (3 Dec): the copy leans back for these so the leg shows (T.FP_LEG_*); `legShow` is the timing
+local LEG_MOVES = { Kick = true, DropKick = true, Stomp = true }
+local legShow: { t0: number, peak: number, t1: number }? = nil
+local function legWeight(tNow: number): number
+	local l = legShow
+	if not l then
+		return 0
+	end
+	if tNow >= l.t1 then
+		legShow = nil
+		return 0
+	end
+	local k = if tNow < l.peak then (tNow - l.t0) / math.max(l.peak - l.t0, 0.01) else 1 - (tNow - l.peak) / math.max(l.t1 - l.peak, 0.01)
+	k = math.clamp(k, 0, 1)
+	return k * k * (3 - 2 * k)
+end
 function ArenaViewmodel.swing(move: string, startup: number)
 	local c = player.Character
 	local p = MOVE_CAM[move]
 	if not p or not c or not firstPerson(c) then
 		return
+	end
+	if LEG_MOVES[move] then
+		local mv = T.MOVES[move]
+		if mv then
+			local t = os.clock()
+			legShow = { t0 = t, peak = t + startup + mv.active * 0.5, t1 = t + startup + mv.active + mv.recovery * 0.9 }
+		end
 	end
 	if REACH_MOVES[move] then
 		local mv = T.MOVES[move]
@@ -529,6 +552,13 @@ local function step()
 	guard += ((if blocking then 1 else 0) - guard) * (1 - math.exp(-dt * 18))
 	local gy, gz = -T.FP_GUARD_DROP * guard, -T.FP_GUARD_FWD * guard
 	r.CFrame = CFrame.new(cam.CFrame.Position) * rot * CFrame.new(bobX, -eyeY + breathe - bobY + gy, BACK + gz)
+	-- (LEG MOVES) lean back about the point under the eye, so the leg out in front comes up into the picture
+	local lw = legWeight(tNow)
+	if lw > 0 then
+		local tilt = math.rad(((T :: any).FP_LEG_TILT or 0) * lw)
+		r.CFrame = CFrame.new(cam.CFrame.Position) * rot * CFrame.new(0, -eyeY * 0.35 + ((T :: any).FP_LEG_UP or 0) * lw, -((T :: any).FP_LEG_FWD or 0) * lw)
+			* CFrame.Angles(tilt, 0, 0) * CFrame.new(bobX, -eyeY * 0.65 + breathe - bobY + gy, BACK + gz)
+	end
 	-- the viewport's camera is your camera (after the impact spring), so the copy sits where it always did on screen
 	vc.CFrame = cam.CFrame
 	vc.FieldOfView = cam.FieldOfView
