@@ -331,7 +331,9 @@ T.GOALS = table.freeze({
 -- THE PIT after the visit's PIT_OFFER_KOS-th KO (only to someone who never fought there). The card goes after
 -- OFFER_TIME s. false = no cards.
 T.NEXT_STEP = true
-T.OFFER_GLOVES_MAX = 3
+T.OFFER_GLOVES_MAX = 1 -- (3 Dec, owner: the gloves card came again and again) was 3
+-- the same card (the STARTER PACK, THE PIT, one pair of gloves) again only after OFFER_AGAIN s, across visits
+T.OFFER_AGAIN = 3 * 86400
 T.PIT_OFFER_KOS = 3
 T.OFFER_TIME = 12
 -- COME BACK TOMORROW (3 Dec, GROWTH_PLAN #4): after the visit's TOMORROW_AFTER_GOALS-th goal the card claims today's

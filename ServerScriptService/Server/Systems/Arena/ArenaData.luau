@@ -72,6 +72,7 @@ local function blank(): Record
 		season = { id = "", rp = 1000, wins = 0, losses = 0 }, tiers = {}, settings = {},
 		pit = { day = 0, wins = 0, streak = 0, best = 0 },
 		starter = false,
+		offers = {}, -- (3 Dec) when each NEXT STEP card was last shown (os.time), so it does not come back every visit
 	}
 end
 
@@ -144,6 +145,15 @@ function ArenaData.migrate(old: any): Record
 	end
 	r.tiers = set(old.tiers)
 	r.starter = old.starter == true
+	if type(old.offers) == "table" then
+		local n = 0
+		for k, v in old.offers do
+			if type(k) == "string" and #k <= 40 and type(v) == "number" and n < 40 then
+				r.offers[k] = num(v, 1e10)
+				n += 1
+			end
+		end
+	end
 	if type(old.pit) == "table" then
 		r.pit = { day = num(old.pit.day, 1e7), wins = num(old.pit.wins, 1e6), streak = num(old.pit.streak, 1e6), best = num(old.pit.best, 1e6) }
 	end

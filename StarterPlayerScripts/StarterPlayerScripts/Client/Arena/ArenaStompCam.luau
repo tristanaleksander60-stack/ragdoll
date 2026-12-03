@@ -40,7 +40,7 @@ end
 
 local function restore()
 	for _, g in hidden do
-		if g.Parent then
+		if g.Parent and g:GetAttribute("Down") ~= true then
 			g.Enabled = true
 		end
 	end

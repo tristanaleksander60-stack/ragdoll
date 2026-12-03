@@ -21,7 +21,6 @@ local ArenaGetUp = {}
 
 local player = Players.LocalPlayer
 local hud: ScreenGui? = nil
-local hudWas = true
 local down = false
 local own: ScreenGui? = nil
 local btn: TextButton? = nil
@@ -64,11 +63,9 @@ function ArenaGetUp.down(a: { [string]: any })
 	if not g then
 		return
 	end
-	if not down then
-		hudWas = g.Enabled
-	end
 	down = true
 	g.Enabled = false
+	g:SetAttribute("Down", true) -- (ArenaStompCam leaves it off while you are down)
 	outAt = os.clock()
 	outUntil = outAt + (tonumber(a.t) or T.OUT_TIME)
 	local wake = a.wake == true
@@ -145,8 +142,12 @@ function ArenaGetUp.up()
 	if own then
 		(own :: ScreenGui).Enabled = false
 	end
+	-- (3 Dec, owner: "my HUD vanished on the phone after a KO") it used to come back as it was when you went down,
+	-- and a stomp shot (ArenaStompCam) hides it, so a KO during one left it off for good. Now it always comes back,
+	-- unless a stomp shot is still running (that one turns it back on at its end).
 	if hud then
-		(hud :: ScreenGui).Enabled = hudWas
+		(hud :: ScreenGui):SetAttribute("Down", nil);
+		(hud :: ScreenGui).Enabled = player:GetAttribute("StompCam") ~= true
 	end
 end
 

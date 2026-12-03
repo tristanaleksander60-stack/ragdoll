@@ -39,6 +39,18 @@ end
 -- "gloves" right after the first real KO (lesson + first KO cash buys the first pair) and whenever a goal pays
 -- enough for a new pair (OFFER_GLOVES_MAX a visit); "pit" after the visit's PIT_OFFER_KOS-th KO for a player who
 -- never fought in THE PIT
+-- (3 Dec, owner: "the starter and gloves cards came again and again") a card with the same offer (key) is shown
+-- once per OFFER_AGAIN s, across visits and servers (the saved record's `offers`)
+local function shownLately(r: any, key: string): boolean
+	r.offers = r.offers or {}
+	local at = r.offers[key]
+	return type(at) == "number" and os.time() - at < (T :: any).OFFER_AGAIN
+end
+local function markShown(r: any, key: string)
+	r.offers = r.offers or {}
+	r.offers[key] = os.time()
+end
+
 local function offer(p: Player, kind: string)
 	local r = ArenaData.get(p)
 	if p.Parent ~= Players or not r or not (T :: any).NEXT_STEP then
@@ -70,27 +82,30 @@ local function offer(p: Player, kind: string)
 		-- STARTER PACK (3 Dec, GROWTH_PLAN #5: 0 Robux in 3 days, nobody saw the shop): offered once a visit, to a
 		-- player who has not bought it, after their first loss (STARTER_OFFER_DELAY s, when they are up again) or
 		-- their STARTER_OFFER_KOS-th KO, whichever comes first. The button opens Roblox's own purchase prompt.
-		if o.starter or r.starter or not (T :: any).STARTER_OFFER then
+		if o.starter or r.starter or not (T :: any).STARTER_OFFER or shownLately(r, "starter") then
 			return
 		end
 		o.starter = true
+		markShown(r, "starter")
 		local st = T.STARTER
 		ArenaCombat.send(p, "Offer", { kind = "starter", id = st.id, title = "\u{1F381} STARTER PACK", line = "$" .. st.cash .. " + BOXER + RED GLOVES \u{00B7} once only", go = "GET IT \u{00B7} R$" .. st.robux })
 		return
 	end
 	if kind == "pit" then
-		if o.pit or (r.rWins or 0) + (r.rLosses or 0) > 0 then
+		if o.pit or (r.rWins or 0) + (r.rLosses or 0) > 0 or shownLately(r, "pit") then
 			return
 		end
 		o.pit = true
+		markShown(r, "pit")
 		ArenaCombat.send(p, "Offer", { kind = "pit", title = "\u{1F94A} READY FOR THE PIT?", line = "1v1, best of 3. A fight is always found.", go = "FIGHT 1v1" })
 		return
 	end
 	local g = affordableGlove(r)
-	if not g or o.gloveN >= (T :: any).OFFER_GLOVES_MAX then
+	if not g or o.gloveN >= (T :: any).OFFER_GLOVES_MAX or shownLately(r, "g_" .. g.id) then
 		return
 	end
 	o.gloveN += 1
+	markShown(r, "g_" .. g.id)
 	ArenaCombat.send(p, "Offer", { kind = "gloves", id = g.id, title = "\u{1F94A} NEW GLOVES: " .. string.upper(g.name), line = g.line .. " \u{00B7} $" .. g.price, go = "BUY + WEAR" })
 end
 
