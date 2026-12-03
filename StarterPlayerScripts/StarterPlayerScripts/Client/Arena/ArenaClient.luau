@@ -32,6 +32,7 @@ local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
 local ArenaClient = {}
 
 local player = Players.LocalPlayer
+local myFinishers = 0 -- (3 Dec) saved finishers from Profile, +1 on each of your own FINISHED (STOMP 1/3 only before)
 ArenaClient.handlers = {} :: { [string]: (any) -> () } -- shop, daily (blocks 5-6) add theirs
 
 -- SLAM CAM (2 Dec, owner): when you slam someone or get slammed, the camera cuts to a close side shot of the two
@@ -377,6 +378,9 @@ function ArenaClient.start()
 	ArenaHud.start()
 	local h = ArenaClient.handlers
 	h.Profile = function(a)
+		if type(a.finishers) == "number" then
+			myFinishers = math.max(myFinishers, a.finishers)
+		end
 		ArenaHud.setProfile(a)
 		ArenaMenus.setProfile(a)
 		ArenaGuide.setProfile(a)
@@ -526,6 +530,7 @@ function ArenaClient.start()
 		end
 		local me = player.Character
 		if a.a == me then
+			myFinishers += 1
 			ArenaFx.banner("FINISHED!", T.GOLD, 1.2)
 			ArenaFx.shake(0.4, 0.2)
 			pcall(ArenaStompCam.play, a.v, true) -- (first person: see it in third, no HUD)
@@ -542,7 +547,14 @@ function ArenaClient.start()
 		if r then
 			ArenaFx.sound("heavy", r, 0.8, 0.75)
 			ArenaFx.dustRing(r.Position)
-			ArenaFx.pop(r.Position + Vector3.new(0, 4, 0), if slammed then "STOMP!" else "STOMP " .. n .. "/" .. need, T.RED, if slammed then 1.2 else 1.1 + 0.15 * n)
+			-- (3 Dec, owner: "remove STOMP 1/3; only until you have stomped one out") the count over the body teaches
+			-- the 3 stomps; once you have finished someone (saved `finishers`) it is gone, the thud and dust stay
+			local learn = not (T :: any).STOMP_COUNT_LEARN or myFinishers < 1
+			if slammed then
+				ArenaFx.pop(r.Position + Vector3.new(0, 4, 0), "STOMP!", T.RED, 1.2)
+			elseif learn then
+				ArenaFx.pop(r.Position + Vector3.new(0, 4, 0), "STOMP " .. n .. "/" .. need, T.RED, 1.1 + 0.15 * n)
+			end
 		end
 		local me = player.Character
 		if a.a == me then

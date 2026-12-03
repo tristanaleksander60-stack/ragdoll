@@ -146,6 +146,8 @@ T.RING_OUT_WAIT = 12
 -- (3 Dec, owner) a SLAM or GRAB aimed at a player lands GRAB_WARN s later than its startup, and that player's DODGE
 -- flashes the moment it starts: time to dodge it (ArenaCombat "Incoming", ArenaClient). 0 = the old instant grab.
 T.GRAB_WARN = 0.3
+-- (3 Dec, owner) "STOMP 1/3" over a downed body shows only until you have finished someone once; false = always
+T.STOMP_COUNT_LEARN = true
 T.DODGE_COST = 3
 T.DODGE_COOLDOWN = 1.2
 T.WHIFF_RECOVERY = 0.5
