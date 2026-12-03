@@ -920,6 +920,12 @@ T.CITY_V2 = true
 T.BOT_ROAM = true
 T.BOT_ROAM_MIN = 25
 T.BOT_ROAM_MAX = 170
+-- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
+T.NAV_WALL = 3
+-- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was
+-- 10), and lets you go once you are BOT_CHASE_MAX studs away (was 60)
+T.BOT_AGGRO_TIME = 4
+T.BOT_CHASE_MAX = 25
 -- (2 Dec: also in ServerStorage.ArenaAssets: CityKit 13168370735, School 76558120171446, RoadPack 6432233485,
 -- PropsPack 6370681139, ForestPack 6432306802; their unused animals/billboards/boulders were removed from storage)
 -- WORLD (phase 12): the owner-approved Creator Store models, kept in ServerStorage.ArenaAssets (named by key)

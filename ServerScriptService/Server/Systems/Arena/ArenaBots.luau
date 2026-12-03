@@ -30,6 +30,42 @@ end
 -- PathfindingService path round buildings, fences, cars and props; close-range fighting still steps straight.
 local PathfindingService = game:GetService("PathfindingService")
 local AGENT = { AgentRadius = 2, AgentHeight = 5.5, AgentCanJump = true, WaypointSpacing = 5 }
+-- (3 Dec, owner: "the NPCs walk into the fence all the time and jump") a ROAM walk never plans a jump (a fence is a
+-- wall, not a hurdle) and keeps a wider berth, so it goes round by the gate like a player
+local ROAM_AGENT = { AgentRadius = 3, AgentHeight = 5.5, AgentCanJump = false, WaypointSpacing = 4, Costs = { NavWall = math.huge } }
+AGENT.Costs = { NavWall = math.huge }
+-- NAV WALLS (3 Dec, measured: a fence panel is 0.27 studs thin, so the path planner (4-stud grid) walked straight
+-- through it and the bot then ran into the real fence and jumped). Each fence part gets an invisible, non-colliding
+-- twin NAV_WALL studs thick labelled "NavWall", which every bot path treats as a wall.
+local function navWalls()
+	local world = workspace:FindFirstChild("ArenaWorld")
+	if not world then
+		return
+	end
+	local out = Instance.new("Folder")
+	out.Name = "ArenaNavWalls"
+	for _, d in world:GetDescendants() do
+		if d:IsA("BasePart") and d.CanCollide and (string.find(string.lower(d.Name), "fence") or (d.Parent and string.find(string.lower(d.Parent.Name), "fence"))) then
+			local s = d.Size
+			local thick = (T :: any).NAV_WALL or 3
+			local w = Instance.new("Part")
+			w.Name = "NavWall"
+			w.Anchored = true
+			w.CanCollide = false
+			w.CanQuery = true -- (measured 3 Dec: the planner ignores a modifier part that cannot be queried; it stands
+			-- where the fence already blocks every ray anyway)
+			w.CanTouch = false
+			w.Transparency = 1
+			w.CFrame = d.CFrame
+			w.Size = Vector3.new(math.max(s.X, thick), math.max(s.Y, 6), math.max(s.Z, thick))
+			local m = Instance.new("PathfindingModifier")
+			m.Label = "NavWall"
+			m.Parent = w
+			w.Parent = out
+		end
+	end
+	out.Parent = workspace
+end
 
 local function pathTo(f: any, goal: Vector3, noStraight: boolean?)
 	local b = f.bot :: any
@@ -38,7 +74,7 @@ local function pathTo(f: any, goal: Vector3, noStraight: boolean?)
 	b.pathAt = now()
 	b.pathGoal = goal
 	task.spawn(function()
-		local path = PathfindingService:CreatePath(AGENT)
+		local path = PathfindingService:CreatePath(if noStraight then ROAM_AGENT else AGENT)
 		local ok = pcall(function()
 			path:ComputeAsync(f.root.Position, goal)
 		end)
@@ -46,10 +82,10 @@ local function pathTo(f: any, goal: Vector3, noStraight: boolean?)
 			return
 		end
 		if ok and path.Status == Enum.PathStatus.Success then
-			b.path = { points = path:GetWaypoints(), i = 2 }
+			b.path = { points = path:GetWaypoints(), i = 2, roam = noStraight == true }
 		elseif noStraight then
 			b.path = nil
-			b.nextWander = 0 -- (ROAM: no way there; pick another place, never walk straight into a wall)
+			b.nextWander = now() + 1 -- (ROAM: no way there; another place in a second, never straight into a wall)
 		else
 			b.path = nil
 			f.humanoid:MoveTo(goal) -- (no path found: the old straight walk)
@@ -63,7 +99,7 @@ end
 -- BOT_ROAM_MIN..BOT_ROAM_MAX studs away, not where another bot is already heading, a little off the exact spot; a
 -- PathfindingService path takes it round buildings, cars and props (no path = another place, no straight walk).
 -- Each bot has its own pace, and at a stop it sometimes stands a while, as a player looking around does. A bot
--- that stops moving on its path jumps, then picks another place. false = each bot keeps its own street (patrol).
+-- that stops moving on its path picks another place; a roam path never jumps (ROAM_AGENT). false = each bot keeps its own street (patrol).
 local roamPts: { Vector3 }? = nil
 local function roamPoints(): { Vector3 }
 	if roamPts then
@@ -143,7 +179,7 @@ local function followPath(f: any): boolean
 			return false
 		end
 	end
-	if wp.Action == Enum.PathWaypointAction.Jump then
+	if wp.Action == Enum.PathWaypointAction.Jump and not p.roam then
 		f.humanoid.Jump = true
 	end
 	f.humanoid:MoveTo(wp.Position)
@@ -523,7 +559,7 @@ local function pickTarget(f: Fighter): Fighter?
 		return if validTarget(f, b.firstFor) then b.firstFor else nil
 	end
 	-- a bot that is hit always answers (10 s memory)
-	if b.aggro and t - b.aggroAt < 10 and validTarget(f, b.aggro) then
+	if b.aggro and t - b.aggroAt < ((T :: any).BOT_AGGRO_TIME or 10) and validTarget(f, b.aggro) then
 		return b.aggro
 	end
 	if b.assigned and validTarget(f, b.assigned) and (b.assigned :: Fighter).squared then
@@ -536,7 +572,7 @@ local function pickTarget(f: Fighter): Fighter?
 	end
 	if b.target and validTarget(f, b.target) and ((b.target :: Fighter).squared or (b.target :: Fighter).state ~= "Ready") then
 		local d = ((b.target :: Fighter).root.Position - f.root.Position).Magnitude
-		if d < 60 then
+		if d < ((T :: any).BOT_CHASE_MAX or 60) then
 			return b.target
 		end
 	end
@@ -626,13 +662,11 @@ local function think(f: Fighter)
 		h.WalkSpeed = if roam then b.pace else 8
 		local moving = followPath(f)
 		if roam and moving then
-			-- stuck on its path (a car door, another bot): a jump, then somewhere else
+			-- stuck on its path (another bot, a prop): no jump (3 Dec, owner), just somewhere else after 2 s
 			local p = f.root.Position
 			if not b.lastPos or (p - b.lastPos).Magnitude > 1 then
 				b.lastPos, b.stillAt = p, t
-			elseif t - (b.stillAt or t) > 1.5 and t - (b.stillAt or t) < 1.7 then
-				h.Jump = true
-			elseif t - (b.stillAt or t) > 3 then
+			elseif t - (b.stillAt or t) > 2 then
 				clearPath(f)
 				b.lastPos, b.stillAt = nil, nil
 				b.nextWander = 0
@@ -1034,6 +1068,7 @@ function ArenaBots.start(points: any)
 	folder = Instance.new("Folder")
 	folder.Name = "ArenaBots"
 	folder.Parent = workspace
+	pcall(navWalls)
 	spawns = points.botSpawns
 	for i, def in T.BOTS do
 		if (T :: any).BOTS_OFF and (T :: any).BOTS_OFF[def.name] then
