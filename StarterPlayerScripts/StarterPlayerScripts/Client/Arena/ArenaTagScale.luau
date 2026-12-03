@@ -59,6 +59,11 @@ local function pass()
 		if tag and tag:IsA("BillboardGui") then
 			fit(tag, s)
 		end
+		-- (3 Dec) the belt crown: the same anchor and bottom as the plate, so it shrinks with it and stays over it
+		local crown = h and h:FindFirstChild("BeltMarker")
+		if crown and crown:IsA("BillboardGui") then
+			fit(crown, s)
+		end
 	end
 	for _, p in Players:GetPlayers() do
 		head(p.Character)

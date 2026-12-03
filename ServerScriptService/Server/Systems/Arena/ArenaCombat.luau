@@ -458,10 +458,17 @@ function ArenaCombat.refreshTag(f: Fighter)
 		end
 	end
 	-- the streak fire and the bounty on it
-	local streak = g:FindFirstChild("Streak") :: Frame?
+	local streak = g:FindFirstChild("Streak", true) :: Frame?
 	if streak then
 		local onFire = f.streak >= T.FIRE_AT
 		streak.Visible = onFire
+		-- (3 Dec) the belt crown sits over the name, or over the fire while it shows
+		local head = f.model:FindFirstChild("Head")
+		local marker = head and head:FindFirstChild("BeltMarker")
+		local crown = marker and marker:FindFirstChild("Crown", true) :: TextLabel?
+		if crown then
+			crown.Position = UDim2.new(0.5, -23, 0, if onFire then 0 else 46)
+		end
 		local num = streak:FindFirstChild("Num") :: TextLabel?
 		if num then
 			num.Text = tostring(f.streak)
@@ -989,14 +996,17 @@ local function giveBelt(f: Fighter?)
 		g.Name = "BeltMarker"
 		g.AlwaysOnTop = true
 		g.MaxDistance = 600
-		-- (2 Dec: in pixels at the top right over the name plate, clear of PAYBACK and VS at any distance)
+		-- (3 Dec, owner: "the crown must sit over the tag, not bug beside it") in pixels on the plate's own anchor
+		-- (its bottom = the plate's bottom), centred, right over the name; over the streak fire while that shows
+		-- (refreshTag moves it). ArenaTagScale shrinks it with the plate on small screens.
 		g.Size = UDim2.fromOffset(260, 112 + 46)
 		g.SizeOffset = Vector2.new(0, 0.5)
 		g.StudsOffset = Vector3.new(0, 1.4, 0)
 		g.LightInfluence = 0
 		local l = Instance.new("TextLabel")
+		l.Name = "Crown"
 		l.Size = UDim2.fromOffset(46, 46)
-		l.Position = UDim2.new(1, -46, 0, 0)
+		l.Position = UDim2.new(0.5, -23, 0, if f.streak >= T.FIRE_AT then 0 else 46)
 		l.BackgroundTransparency = 1
 		l.Text = "\u{1F451}"
 		l.TextScaled = true
