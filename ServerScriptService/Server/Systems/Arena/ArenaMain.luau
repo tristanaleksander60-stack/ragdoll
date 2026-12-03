@@ -26,6 +26,7 @@ local ArenaSocial = require(script.Parent:WaitForChild("ArenaSocial"))
 local ArenaPit = require(script.Parent:WaitForChild("ArenaPit"))
 local ArenaBoard = require(script.Parent:WaitForChild("ArenaBoard"))
 local ArenaGoals = require(script.Parent:WaitForChild("ArenaGoals"))
+local ArenaRing = require(script.Parent:WaitForChild("ArenaRing"))
 local ArenaBackup = require(script.Parent:WaitForChild("ArenaBackup"))
 
 local ArenaMain = {}
@@ -100,6 +101,7 @@ local function wire()
 		ArenaBoneCam.onKO(att, vic, move)
 		ArenaSocial.onKO(att, vic)
 		ArenaGoals.onKnockedOut(vic) -- (3 Dec: the first loss of a visit offers the STARTER PACK)
+		ArenaRing.onKO(att, vic) -- (3 Dec: THE BOXING RING ends at its first KO)
 	end
 	ArenaPayback.onClaim = function(pos)
 		ArenaBoneCam.event(pos, "payback")
@@ -113,6 +115,9 @@ local function wire()
 		end
 		if why == "" then
 			why = ArenaSocial.blocks(att, vic)
+		end
+		if why == "" then
+			why = ArenaRing.blocks(att, vic)
 		end
 		return why
 	end
@@ -175,6 +180,9 @@ function ArenaMain.start()
 	ArenaBoard.start()
 	ArenaGoals.claimLogin = ArenaShop.login
 	ArenaGoals.start()
+	-- (3 Dec) THE BOXING RING in the crossing south-west of the plaza
+	ArenaCombat.koMult = ArenaRing.koMult
+	ArenaRing.start()
 	ArenaBackup.start() -- (2 Dec) GET BACKUP: the invite card after the first respawn, cash per friend who joins
 	ArenaMain.extra.Board = function(p)
 		ArenaBoard.send(p)

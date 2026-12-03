@@ -95,6 +95,7 @@ ArenaCombat.filter = nil :: ((att: Fighter, vic: Fighter, move: string, dmg: num
 ArenaCombat.onLanded = nil :: ((att: Fighter, vic: Fighter, move: string, blocked: boolean, parried: boolean) -> ())?
 ArenaCombat.onAvoided = nil :: ((att: Fighter, vic: Fighter, move: string, how: string) -> ())?
 ArenaCombat.onKO = nil :: ((att: Fighter?, vic: Fighter, move: string) -> ())?
+ArenaCombat.koMult = nil :: ((att: Fighter, vic: Fighter) -> number)? -- (3 Dec: THE BOXING RING pays 2x, ArenaRing)
 ArenaCombat.onFinish = nil :: ((att: Fighter, vic: Fighter) -> ())?
 ArenaCombat.onGoal = nil :: ((player: Player, kind: string, n: number) -> ())? -- (2 Dec: the visit's goals, ArenaGoals)
 ArenaCombat.onSquared = nil :: ((f: Fighter) -> ())?
@@ -1183,6 +1184,9 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3,
 			r.kos += 1
 			r.bestStreak = math.max(r.bestStreak, att.streak)
 		end)
+		if ArenaCombat.koMult then
+			cash = math.floor(cash * (ArenaCombat.koMult :: any)(att, vic))
+		end
 		ArenaCombat.reward(p, cash, if vic.coachOf then 0 else T.XP_KO, nil)
 		if not vic.coachOf then
 			ArenaCombat.badge(p, "OUT_COLD")

@@ -646,8 +646,21 @@ local function phoneUp(cooldown: number)
 	TweenService:Create(chrome, TweenInfo.new(0.22, Enum.EasingStyle.Quad), { Position = UDim2.fromScale(0, 0) }):Play()
 end
 
+-- (3 Dec, owner: "you must not see your hands while recording") your own body, gloves included, is hidden on your
+-- screen while the phone is up (the others still see you holding it); each part's own look comes back after
+local bodyHidden: { [Instance]: number } = {}
+local function showBody()
+	for d, v in bodyHidden do
+		if d.Parent then
+			(d :: any).LocalTransparencyModifier = v
+		end
+	end
+	table.clear(bodyHidden)
+end
+
 local function phoneDown()
 	phoneOn = false
+	showBody()
 	recording = false
 	ArenaHud.camRecording = false
 	ArenaHud.phoneMode(false)
@@ -778,6 +791,14 @@ function ArenaBoneCam.start(hud: ScreenGui)
 			local hl = me:FindFirstChild("RecOutline")
 			if hl and hl:IsA("Highlight") then
 				hl.Enabled = false
+			end
+			for _, d in me:GetDescendants() do
+				if d:IsA("BasePart") or d:IsA("Decal") then
+					if bodyHidden[d] == nil then
+						bodyHidden[d] = (d :: any).LocalTransparencyModifier
+					end
+					(d :: any).LocalTransparencyModifier = 1
+				end
 			end
 		end
 		-- (the phone's clock: the time of day, not the recording time, which is the REC pill's)

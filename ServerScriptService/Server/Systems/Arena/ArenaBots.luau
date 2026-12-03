@@ -414,7 +414,7 @@ local function validTarget(f: Fighter, t: Fighter?): boolean
 	if not t or not t.model.Parent or ArenaCombat.fighters[t.id] ~= t then
 		return false
 	end
-	if t.student or t.coachOf then
+	if t.student or t.coachOf or (t :: any).ring then -- (3 Dec: never someone in THE BOXING RING)
 		return false
 	end
 	-- (PvP FIRST: a player fighting a player is nobody's target until that fight is over and cooled down)

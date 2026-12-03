@@ -130,6 +130,19 @@ T.DUCK_CAM_DROP = 1.7 -- studs the camera sinks while ducking (first person too:
 T.DUCK_CAM_TIME = 0.38 -- s the camera stays down
 T.DODGE_TIME = 0.45
 T.DODGE_IFRAMES = 0.4
+-- THE BOXING RING (3 Dec, owner; ArenaRing): in the crossing at RING_AT (the avenue x -92 and the street z 92),
+-- RING_HALF studs from the middle to the ropes, the floor RING_H up. Step in = the challenger, the next to step in
+-- fights them, the KO between them pays RING_MULT x; RING_TIME s without one = a draw; afterwards both go RING_EXIT
+-- studs past the ropes and wait RING_COOLDOWN s before they may step in again. false = no ring.
+T.RING_ON = true
+T.RING_AT = Vector3.new(-92, 0, 92)
+T.RING_HALF = 11
+T.RING_H = 3
+T.RING_MULT = 2
+T.RING_TIME = 90
+T.RING_EXIT = 14
+T.RING_COOLDOWN = 45
+T.RING_OUT_WAIT = 12
 -- (3 Dec, owner) a SLAM or GRAB aimed at a player lands GRAB_WARN s later than its startup, and that player's DODGE
 -- flashes the moment it starts: time to dodge it (ArenaCombat "Incoming", ArenaClient). 0 = the old instant grab.
 T.GRAB_WARN = 0.3
