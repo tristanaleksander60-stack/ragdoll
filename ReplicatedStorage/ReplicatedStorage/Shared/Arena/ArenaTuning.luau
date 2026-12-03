@@ -306,12 +306,12 @@ T.LESSON_CASH = 50
 -- (2 Dec, first two minutes) after the lesson a new player gets one clear goal, FIRST FIGHT: knock out a fighter (a
 -- marker shows the nearest easy bot, ArenaGuide); the first KO pays FIRST_KO_CASH (lesson 50 + this = Street gloves)
 T.FIRST_KO_CASH = 100
--- FIRST FIGHT BOT (3 Dec, leave read: only 45 % of new players ever got a KO, 37 % never fought at all and left
--- ~40 s after the lesson). Right after CLASS OVER, for a player without `firstKo`, an easy bot (FIRST_FIGHT_BOT, a
--- copy of the level-1 street look under its own name) is made FIRST_FIGHT_DIST studs in front of them and fights only
--- them (like THE PIT's challenger); the FIRST FIGHT auto fists-up raises their fists as it comes. Its hits do
--- FIRST_FIGHT_TAKE x damage, so it almost never wins. It goes FIRST_FIGHT_AFTER s after their first KO (or after
--- FIRST_FIGHT_TIME s, or when they leave), and never respawns. false = the court as before (no bot walks up).
+-- FIRST FIGHT GREETER (3 Dec, leave read: only 45 % of new players ever got a KO, 37 % never fought at all and left
+-- ~40 s after the lesson; owner: the nearest bot comes up and says hi, fights only if you hit him). Right after CLASS
+-- OVER, for a player without `firstKo`, the nearest free street bot within FIRST_FIGHT_REACH studs walks up calm and
+-- says hi (FIRST_FIGHT_SAY, ArenaBots.firstFight). His hits do FIRST_FIGHT_TAKE x damage while he is theirs. He lets go
+-- when they run FIRST_FIGHT_LEAVE studs away, FIRST_FIGHT_AFTER s after their first KO, after FIRST_FIGHT_TIME s, or
+-- when they leave. false = no one walks up.
 -- SERVER MERGE (3 Dec, owner: "no 2-3 players alone in a server"; Systems/Arena/ArenaMerge): a public server with
 -- MERGE_SMALL players or fewer for MERGE_AFTER s moves its free players (warned MERGE_WARN s first) to the fullest
 -- server of the same build that has at least MERGE_GAIN more players and keeps MERGE_ROOM slots free after the move.
@@ -325,17 +325,14 @@ T.MERGE_WARN = 3
 T.MERGE_CALM = 8
 T.MERGE_TTL = 60
 T.FIRST_FIGHT = true
-T.FIRST_FIGHT_BOT = "RICO" -- the T.BOTS look it copies
-T.FIRST_FIGHT_NAME = "TOBY"
 T.FIRST_FIGHT_DELAY = 3 -- s after CLASS OVER (the fresh body is on the block by then)
-T.FIRST_FIGHT_DIST = 9
+T.FIRST_FIGHT_REACH = 150
+T.FIRST_FIGHT_LEAVE = 40
 T.FIRST_FIGHT_TAKE = 0.3
 T.FIRST_FIGHT_AFTER = 6
 T.FIRST_FIGHT_TIME = 120
--- (3 Dec, owner: "spawn after the tutorial with fists down, an NPC comes up behind you and says 'Hey, you new here?'
--- in the real Roblox text, and if you hit him there is a fight") TOBY spawns behind, walks up calm to
--- FIRST_FIGHT_NEAR studs, says the first line in Roblox's chat bubble and the next ones FIRST_FIGHT_SAY_AGAIN s apart
--- while ignored, and only fights once the player hits him. Empty list = the old TOBY who fights at once.
+-- the greeter walks up to FIRST_FIGHT_NEAR studs; the first line at once in Roblox's chat bubble, the next ones
+-- FIRST_FIGHT_SAY_AGAIN s apart while he stands by you, ignored. Empty list = no greeter.
 T.FIRST_FIGHT_SAY = table.freeze({ "Hey, you new here?", "Go on, throw a punch!" })
 T.FIRST_FIGHT_SAY_AGAIN = 12
 T.FIRST_FIGHT_NEAR = 5
@@ -583,7 +580,7 @@ T.COACH = table.freeze({ name = "COACH BONES", level = 60, skin = "D9B38C", top 
 -- (owner 1 Dec late: the fists are up from the start (no FISTS step), one punch and one block are enough, and the
 -- DODGE step passes on any duck while COACH BONES winds up or kicks, not only on a frame-perfect one)
 -- (3 Dec, GROWTH_PLAN #2: the lesson lost 17 % before it ended) three steps: PUNCH, BLOCK, FINISH. DODGE and KICK
--- are taught in the FIRST FIGHT with TOBY instead (T.FIRST_FIGHT_TIPS: a word over him and the button flashing)
+-- are taught in the FIRST FIGHT with the greeter instead (T.FIRST_FIGHT_TIPS: a word over him and the button flashing)
 T.LESSON_STEPS = table.freeze({
 	{ id = "Punch", word = "PUNCH", allow = "Punch", btn = "PUNCH", dist = 4.6, pc = "[ LMB ]", pad = "[ R2 ]", phone = "TAP PUNCH", need = 1 },
 	{ id = "Block", word = "BLOCK", allow = "BlockOn", btn = "BLOCK", dist = 4.6, pc = "[ HOLD RMB ]", pad = "[ HOLD L2 ]", phone = "HOLD BLOCK", need = 1 },
@@ -918,6 +915,11 @@ T.ART = {
 
 -- CITY V2 (owner 2 Dec: the Brooklyn neighbourhood round the plaza, ArenaWorld.buildCity; false = the old lab City)
 T.CITY_V2 = true
+-- ROAM (3 Dec, owner): street bots walk the whole city, each its own way and pace, round things (ArenaBots pickRoam):
+-- the next place BOT_ROAM_MIN..BOT_ROAM_MAX studs away on any bot's street. false = each keeps its own patrol street.
+T.BOT_ROAM = true
+T.BOT_ROAM_MIN = 25
+T.BOT_ROAM_MAX = 170
 -- (2 Dec: also in ServerStorage.ArenaAssets: CityKit 13168370735, School 76558120171446, RoadPack 6432233485,
 -- PropsPack 6370681139, ForestPack 6432306802; their unused animals/billboards/boulders were removed from storage)
 -- WORLD (phase 12): the owner-approved Creator Store models, kept in ServerStorage.ArenaAssets (named by key)

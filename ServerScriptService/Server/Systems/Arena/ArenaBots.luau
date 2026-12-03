@@ -31,7 +31,7 @@ end
 local PathfindingService = game:GetService("PathfindingService")
 local AGENT = { AgentRadius = 2, AgentHeight = 5.5, AgentCanJump = true, WaypointSpacing = 5 }
 
-local function pathTo(f: any, goal: Vector3)
+local function pathTo(f: any, goal: Vector3, noStraight: boolean?)
 	local b = f.bot :: any
 	local token = (b.pathToken or 0) + 1
 	b.pathToken = token
@@ -47,11 +47,79 @@ local function pathTo(f: any, goal: Vector3)
 		end
 		if ok and path.Status == Enum.PathStatus.Success then
 			b.path = { points = path:GetWaypoints(), i = 2 }
+		elseif noStraight then
+			b.path = nil
+			b.nextWander = 0 -- (ROAM: no way there; pick another place, never walk straight into a wall)
 		else
 			b.path = nil
 			f.humanoid:MoveTo(goal) -- (no path found: the old straight walk)
 		end
 	end)
+end
+
+-- ROAM (3 Dec, owner: "more advanced routes, so it is not the same ones going the same place; they all walk round
+-- and roam like real players without walking into things"). Every street bot walks the WHOLE city: the next place
+-- is any spot on any bot's street (every T.BOTS patrol point except the DOC's court, never in THE BOXING RING),
+-- BOT_ROAM_MIN..BOT_ROAM_MAX studs away, not where another bot is already heading, a little off the exact spot; a
+-- PathfindingService path takes it round buildings, cars and props (no path = another place, no straight walk).
+-- Each bot has its own pace, and at a stop it sometimes stands a while, as a player looking around does. A bot
+-- that stops moving on its path jumps, then picks another place. false = each bot keeps its own street (patrol).
+local roamPts: { Vector3 }? = nil
+local function roamPoints(): { Vector3 }
+	if roamPts then
+		return roamPts
+	end
+	local pts: { Vector3 } = {}
+	local ring = (T :: any).RING_AT :: Vector3?
+	for _, d in T.BOTS do
+		if d.patrol and not d.zone then
+			for _, xz in d.patrol do
+				local v = Vector3.new(xz[1], 0, xz[2])
+				local dup = ring ~= nil and (Vector3.new(ring.X, 0, ring.Z) - v).Magnitude < ((T :: any).RING_HALF or 11) + 6
+				for _, o in pts do
+					if (o - v).Magnitude < 8 then
+						dup = true
+						break
+					end
+				end
+				if not dup then
+					table.insert(pts, v)
+				end
+			end
+		end
+	end
+	roamPts = pts
+	return pts
+end
+
+local function pickRoam(f: any): Vector3?
+	local b = f.bot :: any
+	local pts = roamPoints()
+	local here = Vector3.new(f.root.Position.X, 0, f.root.Position.Z)
+	local lo, hi = (T :: any).BOT_ROAM_MIN or 25, (T :: any).BOT_ROAM_MAX or 170
+	local ok: { Vector3 } = {}
+	for _, v in pts do
+		local d = (v - here).Magnitude
+		if d >= lo and d <= hi and not (b.roamGoal and (b.roamGoal - v).Magnitude < 8) then
+			local taken = false
+			for _, o in ArenaCombat.fighters do
+				local ob = o.bot :: any
+				if o ~= f and ob and ob.roamGoal and (ob.roamGoal - v).Magnitude < 8 then
+					taken = true
+					break
+				end
+			end
+			if not taken then
+				table.insert(ok, v)
+			end
+		end
+	end
+	if #ok == 0 then
+		return nil
+	end
+	local v = ok[rng:NextInteger(1, #ok)]
+	b.roamGoal = v
+	return v + Vector3.new(rng:NextNumber(-5, 5), 0, rng:NextNumber(-5, 5))
 end
 
 -- one step along the current path; false when there is none (or it is done)
@@ -442,7 +510,7 @@ local function pickTarget(f: Fighter): Fighter?
 	end
 	-- (FIRST FIGHT BOT) fights only the new player it was made for
 	if b.firstFor then
-		-- (3 Dec, owner: "if you hit him, there is a fight") a calm TOBY waits until his player lands or is blocked
+		-- (3 Dec, owner: "if you hit him, there is a fight") a calm FIRST FIGHT greeter waits until his player lands or is blocked
 		-- on him (ArenaBots.onLanded sets aggro); only then he fights
 		if b.passive then
 			local a = b.aggro :: Fighter?
@@ -506,7 +574,7 @@ local function think(f: Fighter)
 	b.target = target
 	local h = f.humanoid
 	if not target and b.passive and b.firstFor then
-		-- TOBY, calm: walks up behind the new player, relaxed, stops FIRST_FIGHT_NEAR studs away and faces them
+		-- the FIRST FIGHT greeter, calm: walks up to the new player, relaxed, stops FIRST_FIGHT_NEAR studs away and faces them
 		local a = b.firstFor :: Fighter
 		local apos = a.root.Position
 		local to = Vector3.new(apos.X - f.root.Position.X, 0, apos.Z - f.root.Position.Z)
@@ -551,12 +619,37 @@ local function think(f: Fighter)
 		if f.squared and t - f.lastActive > 3 then
 			ArenaCombat.setSquared(f, false)
 		end
-		h.WalkSpeed = 8
-		followPath(f)
+		local roam = (T :: any).BOT_ROAM and not b.zone
+		if roam and not b.pace then
+			b.pace = rng:NextNumber(7, 11) -- (its own walking speed)
+		end
+		h.WalkSpeed = if roam then b.pace else 8
+		local moving = followPath(f)
+		if roam and moving then
+			-- stuck on its path (a car door, another bot): a jump, then somewhere else
+			local p = f.root.Position
+			if not b.lastPos or (p - b.lastPos).Magnitude > 1 then
+				b.lastPos, b.stillAt = p, t
+			elseif t - (b.stillAt or t) > 1.5 and t - (b.stillAt or t) < 1.7 then
+				h.Jump = true
+			elseif t - (b.stillAt or t) > 3 then
+				clearPath(f)
+				b.lastPos, b.stillAt = nil, nil
+				b.nextWander = 0
+			end
+		end
 		if t >= b.nextWander then
 			local home = (b.home :: CFrame).Position
 			local route = b.patrol
-			if route and #route > 0 then
+			local goal = if roam then pickRoam(f) else nil
+			if goal then
+				goal = Vector3.new(goal.X, home.Y, goal.Z)
+				pathTo(f, goal, true)
+				b.lastPos, b.stillAt = nil, nil
+				local d = (Vector3.new(goal.X, 0, goal.Z) - Vector3.new(f.root.Position.X, 0, f.root.Position.Z)).Magnitude
+				-- the walk there, then a short stop or (sometimes) a long look round
+				b.nextWander = t + d / (b.pace or 8) + (if rng:NextNumber() < 0.35 then rng:NextNumber(4, 9) else rng:NextNumber(0.3, 2))
+			elseif route and #route > 0 then
 				-- (2 Dec) its own route: the next stop is any other one on it, a little off the exact spot
 				local i = rng:NextInteger(1, #route)
 				if i == b.stop and #route > 1 then
@@ -783,100 +876,112 @@ function ArenaBots.fightMe(target: Fighter)
 	end
 end
 
--- FIRST FIGHT BOT (3 Dec, leave read: 37 % of new players never fought after the lesson and left ~40 s later). An
--- easy bot made FIRST_FIGHT_DIST studs in front of `player`, fighting only them (pickTarget's firstFor), soft hits
--- (ArenaCombat botTake). It follows them onto a new body, goes FIRST_FIGHT_AFTER s after `done()` turns true (their
--- first KO), after FIRST_FIGHT_TIME s, or when they leave; it never respawns (botGone skips firstFor).
+-- FIRST FIGHT GREETER (3 Dec, owner: "remove the one that comes up and says hi; make it the one closest that comes
+-- up and says hi at once; if you run away he stops following you; when you hit first [there is a fight]"). No bot is
+-- made: the nearest free street bot (within FIRST_FIGHT_REACH) is given to the new player (`firstFor`). He walks up
+-- calm (think's passive branch), says FIRST_FIGHT_SAY[1] in Roblox's chat bubble at once, the next lines
+-- FIRST_FIGHT_SAY_AGAIN s apart while he stands by them, and fights only once they hit him (pickTarget), with soft
+-- hits (ArenaCombat botTake). He lets go and goes back to his street when they run FIRST_FIGHT_LEAVE studs away, FIRST_FIGHT_AFTER s
+-- after their first KO, after FIRST_FIGHT_TIME s, or when they leave the game. No free bot near: tried again each s.
 local firstBots: { [Player]: Fighter } = {}
+local function freeGreeter(f: Fighter): boolean
+	local b = f.bot :: any
+	if not b or f.coachOf or b.coach or b.zone or b.pitFor or b.firstFor or (f :: any).ring then
+		return false
+	end
+	if f.state ~= "Ready" or not f.model.Parent or ArenaCombat.fighters[f.id] ~= f then
+		return false
+	end
+	local t = b.target :: Fighter?
+	return not (t and t.player) and not b.assigned
+end
+local function letGo(f: Fighter)
+	local b = f.bot :: any
+	b.firstFor, b.passive, b.target, b.aggro, b.assigned = nil, nil, nil, nil, nil
+	b.nextWander = 0
+	if ArenaCombat.fighters[f.id] == f and f.state == "Ready" and f.squared then
+		ArenaCombat.setSquared(f, false)
+	end
+	if f.root.Parent then
+		unface(f)
+	end
+end
 function ArenaBots.firstFight(player: Player, done: () -> boolean)
 	if not (T :: any).FIRST_FIGHT or firstBots[player] or done() then
 		return
 	end
-	local me = ArenaCombat.ofPlayer(player)
-	local look: any = nil
-	for _, d in T.BOTS do
-		if d.name == (T :: any).FIRST_FIGHT_BOT then
-			look = d
-		end
-	end
-	if not me or not me.root.Parent or not look then
-		return
-	end
-	local def = table.clone(look)
-	def.name = (T :: any).FIRST_FIGHT_NAME
-	def.level = 1
-	def.patrol = nil
-	local here = me.root.Position
-	local ahead = me.root.CFrame.LookVector
-	ahead = Vector3.new(ahead.X, 0, ahead.Z)
-	ahead = if ahead.Magnitude > 0.1 then ahead.Unit else Vector3.new(0, 0, -1)
-	-- (3 Dec, owner) he comes from BEHIND the new player; the first free side of behind, left, right, ahead (no wall
-	-- between them)
-	local dist = (T :: any).FIRST_FIGHT_DIST
-	local right = ahead:Cross(Vector3.yAxis)
-	local rp = RaycastParams.new()
-	rp.FilterType = Enum.RaycastFilterType.Exclude
-	rp.FilterDescendantsInstances = { me.model }
-	local at = here + ahead * dist
-	for _, dir in { -ahead, -right, right, ahead } do
-		if not workspace:Raycast(here, dir * (dist + 2), rp) then
-			at = here + dir * dist
-			break
-		end
-	end
-	local f = ArenaBots.spawnBot(def, CFrame.lookAt(at, Vector3.new(here.X, at.Y, here.Z)), { firstFor = me })
-	if not f then
-		return
-	end
-	firstBots[player] = f
-	local t0 = now()
-	local doneAt: number? = nil
-	local fb = f.bot :: any
 	local lines = (T :: any).FIRST_FIGHT_SAY
-	if type(lines) == "table" and #lines > 0 then
-		fb.passive = true
-		fb.passiveAt = t0
+	if type(lines) ~= "table" or #lines == 0 then
+		return
 	end
-	local said = 0
-	local saidAt = 0
+	local t0 = now()
 	task.spawn(function()
-		while true do
-			task.wait(1)
-			local bot = f.bot :: any
-			if ArenaCombat.fighters[f.id] ~= f or not f.model.Parent then
-				break -- (finished: botGone takes the body away)
+		-- the nearest free bot (tried each second: they walk around)
+		local f: Fighter? = nil
+		while not f do
+			if player.Parent ~= Players or now() - t0 > (T :: any).FIRST_FIGHT_TIME or done() then
+				return
 			end
-			-- "Hey, you new here?" in Roblox's own chat bubble once he is close (or after 3 s), the next line if ignored
-			if bot.passive and f.state == "Ready" then
-				local foe = bot.firstFor :: Fighter
-				local close = foe and foe.root.Parent and (foe.root.Position - f.root.Position).Magnitude <= ((T :: any).FIRST_FIGHT_NEAR or 5) + 3
-				local wait = if said == 0 then 0 else (T :: any).FIRST_FIGHT_SAY_AGAIN or 12
-				if said < #lines and (close or now() - t0 > 3) and now() - saidAt >= wait then
-					said += 1
-					saidAt = now()
-					ArenaCombat.send(player, "Say", { a = f.model, t = lines[said] })
+			local me = ArenaCombat.ofPlayer(player)
+			if me and me.root.Parent and me.state == "Ready" then
+				local best = (T :: any).FIRST_FIGHT_REACH or 150
+				for _, o in ArenaCombat.fighters do
+					if freeGreeter(o) then
+						local d = (o.root.Position - me.root.Position).Magnitude
+						if d < best then
+							f, best = o, d
+						end
+					end
+				end
+				if f then
+					local b = (f :: Fighter).bot :: any
+					b.firstFor = me
+					b.passive = true
+					b.passiveAt = now()
+					b.target, b.aggro, b.assigned = nil, nil, nil
+					clearPath(f :: Fighter)
+					break
 				end
 			end
-			if player.Parent ~= Players or now() - t0 > (T :: any).FIRST_FIGHT_TIME then
-				ArenaCombat.unregister(f)
-				f.model:Destroy()
-				break
+			task.wait(1)
+		end
+		local g = f :: Fighter
+		firstBots[player] = g
+		local said, saidAt = 0, -1e9
+		local doneAt: number? = nil
+		while true do
+			local bot = g.bot :: any
+			if ArenaCombat.fighters[g.id] ~= g or not g.model.Parent or bot.firstFor == nil then
+				break -- (knocked out and gone: botGone brings a new one to the street)
 			end
-			if not doneAt and done() then
-				doneAt = now()
-			end
-			if doneAt and now() - doneAt > (T :: any).FIRST_FIGHT_AFTER and f.state ~= "Out" then
-				ArenaCombat.unregister(f)
-				f.model:Destroy()
-				break
-			end
-			-- a new body of theirs (respawn, back from the block): keep fighting that one
+			-- a new body of theirs (respawn, back from the block): keep to that one
 			local cur = ArenaCombat.ofPlayer(player)
 			if cur and cur ~= bot.firstFor then
 				bot.firstFor = cur
 			end
+			local foe = bot.firstFor :: Fighter
+			local d = if foe.root.Parent then (foe.root.Position - g.root.Position).Magnitude else math.huge
+			if not doneAt and done() then
+				doneAt = now()
+			end
+			local ranOff = d > ((T :: any).FIRST_FIGHT_LEAVE or 40) and foe.state == "Ready"
+			if player.Parent ~= Players or now() - t0 > (T :: any).FIRST_FIGHT_TIME or ranOff
+				or (doneAt and now() - doneAt > (T :: any).FIRST_FIGHT_AFTER and g.state ~= "Out") then
+				letGo(g)
+				break
+			end
+			-- "Hey, you new here?" at once, in Roblox's own bubble; the next lines while he stands by them, ignored
+			if bot.passive and g.state == "Ready" and said < #lines then
+				local close = d <= ((T :: any).FIRST_FIGHT_NEAR or 5) + 3
+				if said == 0 or (close and now() - saidAt >= ((T :: any).FIRST_FIGHT_SAY_AGAIN or 12)) then
+					said += 1
+					saidAt = now()
+					ArenaCombat.send(player, "Say", { a = g.model, t = lines[said] })
+				end
+			end
+			task.wait(0.5)
 		end
-		if firstBots[player] == f then
+		if firstBots[player] == g then
 			firstBots[player] = nil
 		end
 	end)
@@ -943,7 +1048,8 @@ function ArenaBots.start(points: any)
 		task.delay(1, function()
 			model:Destroy()
 		end)
-		if def and not f.coachOf and not (f.bot :: any).coach and not (f.bot :: any).pitFor and not (f.bot :: any).firstFor then
+		-- (3 Dec: a FIRST FIGHT greeter is a street bot of its own, so it comes back like the others)
+		if def and not f.coachOf and not (f.bot :: any).coach and not (f.bot :: any).pitFor then
 			task.delay(T.BOT_RESPAWN, function()
 				ArenaBots.spawnBot(def, nil)
 			end)
