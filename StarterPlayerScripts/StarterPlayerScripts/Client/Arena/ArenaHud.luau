@@ -2679,8 +2679,11 @@ function ArenaHud.start()
 			UserInputService.MouseBehavior = if ArenaMenus.anyOpen() or ArenaMenus.overlay or ArenaMenus.offerOpen then Enum.MouseBehavior.Default else Enum.MouseBehavior.LockCenter
 		elseif not TOUCH and not squared then
 			-- (3 Dec, owner: "on a computer the mouse is free while your fists are down") the lock above was never
-			-- undone when the fists went down; relaxed, the mouse is always free (hold RMB to turn the camera)
-			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+			-- undone when the fists went down; relaxed, the mouse is always free (hold RMB to turn the camera).
+			-- (3 Dec, owner: "no free mouse while recording, you cannot turn the phone") with the phone up the mouse
+			-- turns the camera again, unless a menu window is open
+			local menu = ArenaMenus.anyOpen() or ArenaMenus.overlay or ArenaMenus.offerOpen
+			UserInputService.MouseBehavior = if ArenaHud.camRecording and not menu then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
 		end
 	end)
 	player.CharacterAdded:Connect(function()
