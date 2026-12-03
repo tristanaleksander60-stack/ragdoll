@@ -1975,34 +1975,135 @@ function ArenaHud.phoneMode(on: boolean)
 	end
 end
 
-function ArenaHud.toast(textValue: string, color: string?)
-	-- (2 Dec, owner: "minimal notifications on every device; with fists up the focus is the fight") nothing while
-	-- your fists are up, at most 2 at a time, and small
-	if inLesson or ArenaFx.quietKO() or squared then
-		return -- (the lesson shows only its own instruction; a phone stays quiet while you are knocked out)
+-- THEMED NOTICES (3 Dec, owner: "every notification on the screen in our theme, not an AI-slop look, and never in
+-- the way"). One look for every toast, the same as the menu windows (ArenaMenus.frame): a dark panel with a thick
+-- black outline, LuckiestGuy capitals, a short colour bar on its left for what kind it is; a "big" one (your own
+-- goal, a purchase, a ring fight) is the gold strip with black letters. No emoji. Small, at the right edge under
+-- the FIGHTERS list, at most 2 at a time, 3 s each. With your fists up, or knocked out on a phone, nothing shows:
+-- the newest 3 wait and come when you relax (anything older than NOTICE_KEEP s is dropped).
+local NOTICE_BG = Color3.fromRGB(30, 31, 36)
+local NOTICE_KEEP = 10
+local waiting: { { text: string, color: Color3, big: boolean, at: number } } = {}
+local flushing = false
+
+local function plain(s: string): string
+	local out = {}
+	for _, c in utf8.codes(s) do
+		if c < 0x2190 then
+			table.insert(out, utf8.char(c))
+		end
 	end
+	local t = table.concat(out)
+	t = (string.gsub(t, "%s%s+", " "))
+	t = (string.gsub(t, "^%s+", ""))
+	t = (string.gsub(t, "%s+$", ""))
+	return string.upper(t)
+end
+
+local function showNotice(e: { text: string, color: Color3, big: boolean, at: number })
 	local shown = {}
 	for _, c in toastList:GetChildren() do
-		if c:IsA("TextLabel") then
+		if c:IsA("Frame") then
 			table.insert(shown, c)
 		end
 	end
 	if #shown >= 2 then
 		shown[1]:Destroy()
 	end
-	local l = text(toastList, textValue, UDim2.fromOffset(250, 22), UDim2.new(), if color then Color3.fromHex(color) else Color3.new(1, 1, 1))
-	l.BackgroundColor3 = T.INK
-	l.BackgroundTransparency = 0.25
-	l.TextXAlignment = Enum.TextXAlignment.Right
-	corner(l, 0.3)
+	local f = Instance.new("Frame")
+	f.Name = "Notice"
+	f.AutomaticSize = Enum.AutomaticSize.X
+	f.Size = UDim2.fromOffset(0, 28)
+	f.BackgroundColor3 = if e.big then T.GOLD else NOTICE_BG
+	f.Parent = toastList
+	corner(f, 0.25)
+	local st = Instance.new("UIStroke")
+	st.Color = T.INK
+	st.Thickness = 3
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = f
 	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, if e.big then 10 else 16)
 	pad.PaddingRight = UDim.new(0, 10)
-	pad.PaddingLeft = UDim.new(0, 10)
-	pad.Parent = l
-	task.delay(2.6, function()
-		TweenService:Create(l, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1, TextStrokeTransparency = 1 }):Play()
-		task.wait(0.45)
-		l:Destroy()
+	pad.Parent = f
+	if not e.big then
+		local bar = Instance.new("Frame")
+		bar.Name = "Kind"
+		bar.Size = UDim2.new(0, 4, 1, -10)
+		bar.Position = UDim2.new(0, -10, 0, 5)
+		bar.BackgroundColor3 = e.color
+		bar.BorderSizePixel = 0
+		bar.Parent = f
+	end
+	local l = Instance.new("TextLabel")
+	l.AutomaticSize = Enum.AutomaticSize.X
+	l.Size = UDim2.fromScale(0, 1)
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.LuckiestGuy
+	l.TextSize = 17
+	l.TextColor3 = if e.big then T.INK else Color3.new(1, 1, 1)
+	l.Text = e.text
+	l.Parent = f
+	local sc = Instance.new("UIScale")
+	sc.Scale = 0.85
+	sc.Parent = f
+	TweenService:Create(sc, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	task.delay(3, function()
+		if not f.Parent then
+			return
+		end
+		local fade = TweenInfo.new(0.35)
+		TweenService:Create(f, fade, { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(l, fade, { TextTransparency = 1 }):Play()
+		TweenService:Create(st, fade, { Transparency = 1 }):Play()
+		local bar = f:FindFirstChild("Kind")
+		if bar and bar:IsA("Frame") then
+			TweenService:Create(bar, fade, { BackgroundTransparency = 1 }):Play()
+		end
+		task.wait(0.4)
+		f:Destroy()
+	end)
+end
+
+local function quiet(): boolean
+	return inLesson or ArenaFx.quietKO() or squared or phoneUp
+end
+
+function ArenaHud.toast(textValue: string, color: string?, big: boolean?)
+	if inLesson then
+		return -- (the lesson shows only its own instruction)
+	end
+	local e = { text = plain(textValue), color = if color then Color3.fromHex(color) else T.GOLD, big = big == true, at = os.clock() }
+	if e.text == "" then
+		return
+	end
+	if not quiet() then
+		showNotice(e)
+		return
+	end
+	table.insert(waiting, e)
+	if #waiting > 3 then
+		table.remove(waiting, 1)
+	end
+	if flushing then
+		return
+	end
+	flushing = true
+	task.spawn(function()
+		while #waiting > 0 do
+			task.wait(0.5)
+			if not quiet() then
+				local n = 0
+				for _, w in waiting do
+					if os.clock() - w.at <= NOTICE_KEEP and n < 2 then
+						n += 1
+						showNotice(w)
+					end
+				end
+				table.clear(waiting)
+			end
+		end
+		flushing = false
 	end)
 end
 
@@ -2010,8 +2111,16 @@ function ArenaHud.cash(n: number, why: string?)
 	if inLesson then
 		return
 	end
-	local l = text(gui, (if n >= 0 then "+$" else "-$") .. math.abs(n) .. (if why then "  " .. why else ""), UDim2.fromScale(0.3, 0.045), UDim2.fromScale(0.35, 0.09), if n >= 0 then Color3.fromRGB(110, 255, 120) else T.RED)
-	TweenService:Create(l, TweenInfo.new(1.1), { Position = UDim2.fromScale(0.35, 0.05), TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	local l = text(gui, (if n >= 0 then "+$" else "-$") .. math.abs(n) .. (if why then "  " .. plain(why) else ""), UDim2.fromScale(0.3, 0.04), UDim2.fromScale(0.35, 0.09), if n >= 0 then Color3.fromRGB(110, 255, 120) else T.RED)
+	-- (3 Dec: the theme's letters, a black outline)
+	l.Font = Enum.Font.LuckiestGuy
+	l.TextStrokeTransparency = 1
+	local cst = Instance.new("UIStroke")
+	cst.Color = T.INK
+	cst.Thickness = 2.5
+	cst.Parent = l
+	TweenService:Create(cst, TweenInfo.new(1.1), { Transparency = 1 }):Play()
+	TweenService:Create(l, TweenInfo.new(1.1), { Position = UDim2.fromScale(0.35, 0.05), TextTransparency = 1 }):Play()
 	task.delay(1.2, function()
 		l:Destroy()
 	end)

@@ -179,11 +179,15 @@ function ArenaFx.pop(pos: Vector3, text: string, color: Color3?, size: number?)
 	local l = Instance.new("TextLabel")
 	l.Size = UDim2.fromScale(1, 1)
 	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.FredokaOne
+	l.Font = Enum.Font.LuckiestGuy -- (3 Dec: the theme's letters and outline)
 	l.TextScaled = true
 	l.Text = text
 	l.TextColor3 = color or Color3.new(1, 1, 1)
-	l.TextStrokeTransparency = 0
+	l.TextStrokeTransparency = 1
+	local pst = Instance.new("UIStroke")
+	pst.Color = Color3.fromRGB(10, 10, 12)
+	pst.Thickness = 2.5
+	pst.Parent = l
 	l.Parent = g
 	local scale = Instance.new("UIScale")
 	scale.Scale = (size or 1) * 0.6
@@ -192,7 +196,8 @@ function ArenaFx.pop(pos: Vector3, text: string, color: Color3?, size: number?)
 	TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Scale = size or 1 }):Play()
 	TweenService:Create(g, TweenInfo.new(0.8), { StudsOffset = Vector3.new(0, 2.2, 0) }):Play()
 	task.delay(0.45, function()
-		TweenService:Create(l, TweenInfo.new(0.35), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		TweenService:Create(l, TweenInfo.new(0.35), { TextTransparency = 1 }):Play()
+		TweenService:Create(pst, TweenInfo.new(0.35), { Transparency = 1 }):Play()
 	end)
 	Debris:AddItem(a, 0.9)
 end
@@ -220,14 +225,26 @@ function ArenaFx.banner(text: string, color: Color3, seconds: number?)
 	local l = Instance.new("TextLabel")
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
 	-- (2 Dec, owner: "texts take far too much room") a third of the old size, high up, out of the fight's way
-	l.Position = UDim2.fromScale(0.5, 0.24)
-	l.Size = UDim2.fromScale(0.34, 0.06)
+	-- (3 Dec, owner: "every notification in our theme") the theme's LuckiestGuy capitals with a thick black outline,
+	-- no emoji, a little smaller and higher
+	l.Position = UDim2.fromScale(0.5, 0.2)
+	l.Size = UDim2.fromScale(0.3, 0.055)
 	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.FredokaOne
+	l.Font = Enum.Font.LuckiestGuy
 	l.TextScaled = true
-	l.Text = text
+	local clean = {}
+	for _, c in utf8.codes(text) do
+		if c < 0x2190 then
+			table.insert(clean, utf8.char(c))
+		end
+	end
+	l.Text = string.upper((string.gsub(table.concat(clean), "^%s+", "")))
 	l.TextColor3 = color
-	l.TextStrokeTransparency = 0
+	l.TextStrokeTransparency = 1
+	local bst = Instance.new("UIStroke")
+	bst.Color = Color3.fromRGB(10, 10, 12)
+	bst.Thickness = 3
+	bst.Parent = l
 	l.ZIndex = 20
 	local scale = Instance.new("UIScale")
 	scale.Scale = 1.6
@@ -235,7 +252,8 @@ function ArenaFx.banner(text: string, color: Color3, seconds: number?)
 	l.Parent = gui
 	TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	task.delay(seconds or 1.1, function()
-		TweenService:Create(l, TweenInfo.new(0.3), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		TweenService:Create(l, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
+		TweenService:Create(bst, TweenInfo.new(0.3), { Transparency = 1 }):Play()
 		Debris:AddItem(l, 0.35)
 	end)
 end

@@ -392,10 +392,8 @@ function ArenaClient.start()
 		ArenaHud.setGoal(a)
 	end
 	h.Toast = function(a)
-		ArenaHud.toast(tostring(a.text), a.color)
-		if a.big then
-			ArenaFx.banner(tostring(a.text), T.GOLD, 1.6)
-		end
+		-- (3 Dec: a big one is the gold notice, not a banner over the middle of the screen)
+		ArenaHud.toast(tostring(a.text), a.color, a.big == true)
 	end
 	h.Pop = function(a)
 		if typeof(a.p) == "Vector3" then
