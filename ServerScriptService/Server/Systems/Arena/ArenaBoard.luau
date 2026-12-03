@@ -20,6 +20,7 @@ local since: { [Player]: number } = {}
 local written: { [Player]: number } = {}
 local top: { { name: string, kos: number, userId: number? } } = {}
 local store: OrderedDataStore? = nil
+local names: { [string]: string } = {} -- (user id -> name, asked once)
 
 local function addTime(p: Player)
 	local t0 = since[p]
@@ -36,8 +37,14 @@ local function addTime(p: Player)
 	end
 end
 
+local merged: () -> { any }
 function ArenaBoard.send(p: Player)
-	ArenaCombat.send(p, "Board", { top = top })
+	local list = merged()
+	local ten = {}
+	for i = 1, math.min(10, #list) do
+		ten[i] = list[i]
+	end
+	ArenaCombat.send(p, "Board", { top = ten })
 end
 
 -- THE PODIUM (2 Dec, owner: "the leaderboard is a podium with the top 3 and their Roblox characters; remove the
@@ -47,7 +54,7 @@ end
 -- body), idling, its name on a small plaque at its step (no floating display), and a gold TOP FIGHTERS banner behind. The all-time top by KOs;
 -- while that list is empty (Studio, a new game) this server's fighters. A figure is only rebuilt when its fighter
 -- changes. Redrawn every BOARD_PAINT s.
-local BOARD_PAINT = 15
+local BOARD_PAINT = 5 -- (3 Dec) was 15
 -- (2 Dec, owner: "face the road, not right behind the lamp post") on the park's north edge, its front to the
 -- street (z 92), clear of the park lamp at (-50, 135) and the court fence (x -30 from z 146)
 local PODIUM_AT = Vector3.new(-38, 0, 130)
@@ -269,8 +276,43 @@ local function stand(i: number, e: { [string]: any }?)
 	end
 end
 
+-- (3 Dec, owner: "the podium must update correctly") the saved top was written every BOARD_WRITE s and read every
+-- BOARD_REFRESH s (and never on leaving), so a player here passing someone took minutes to show, or never did. Now
+-- the saved top is merged with this server's players and their KOs right now (the higher count wins, one entry per
+-- user), so it moves the moment someone here passes the next one.
+function merged(): { any }
+	local byId: { [number]: any } = {}
+	local list: { any } = {}
+	for _, e in top do
+		local copy = { name = e.name, kos = e.kos, userId = e.userId }
+		if typeof(e.userId) == "number" then
+			byId[e.userId] = copy
+		end
+		table.insert(list, copy)
+	end
+	for _, p in Players:GetPlayers() do
+		local r = ArenaData.get(p)
+		local kos = if r then r.kos else 0
+		if kos > 0 then
+			local e = byId[p.UserId]
+			if e then
+				e.kos = math.max(e.kos, kos)
+			else
+				table.insert(list, { name = p.Name, kos = kos, userId = p.UserId })
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		if a.kos ~= b.kos then
+			return a.kos > b.kos
+		end
+		return tostring(a.name) < tostring(b.name)
+	end)
+	return list
+end
+
 local function paintBoard()
-	local list: { any } = top
+	local list: { any } = merged()
 	if #list == 0 then
 		-- (no all-time list yet: this server's fighters by KOs this visit, players and the street crew)
 		local live = {}
@@ -327,6 +369,16 @@ function ArenaBoard.start()
 		end
 		addTime(p)
 		since[p] = nil
+		-- (3 Dec) their KOs go on the board as they leave (they used to be lost if they left between writes)
+		local r = ArenaData.get(p)
+		if store and not RunService:IsStudio() and r and r.kos > 0 and written[p] ~= r.kos then
+			local s, uid, kos = store :: OrderedDataStore, p.UserId, r.kos
+			task.spawn(function()
+				pcall(function()
+					s:SetAsync(tostring(uid), kos)
+				end)
+			end)
+		end
 		written[p] = nil
 	end
 	task.spawn(function()
@@ -366,10 +418,14 @@ function ArenaBoard.start()
 					local page = (store :: OrderedDataStore):GetSortedAsync(false, 10):GetCurrentPage()
 					local list = {}
 					for _, e in page do
-						local name = tostring(e.key)
-						pcall(function()
-							name = Players:GetNameFromUserIdAsync(tonumber(e.key) :: number)
-						end)
+						local name = names[e.key]
+						if not name then
+							name = tostring(e.key)
+							pcall(function()
+								name = Players:GetNameFromUserIdAsync(tonumber(e.key) :: number)
+								names[e.key] = name
+							end)
+						end
 						table.insert(list, { name = name, kos = e.value, userId = tonumber(e.key) })
 					end
 					top = list

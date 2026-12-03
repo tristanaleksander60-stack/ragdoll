@@ -279,7 +279,7 @@ T.FINISH_CASH = 10
 T.FINISH_PER_LEVEL = 2
 T.BOUNTY_PER = 25
 T.BOUNTY_AT = 3
-T.FIRE_AT = 5
+T.FIRE_AT = 3 -- (3 Dec, owner: "make the fire streak easier to start") was 5
 T.BELT_BONUS = 1.2
 T.XP_KO = 20
 T.XP_FINISH = 10
@@ -802,8 +802,8 @@ T.CAM_CASH_MAX = 60 -- cash per post at most
 
 -- PROFILE / BOARDS (phase 4)
 T.BOARD_STORE = "RagdollFights_KOs_v1" -- OrderedDataStore of all-time KOs
-T.BOARD_REFRESH = 120
-T.BOARD_WRITE = 300
+T.BOARD_REFRESH = 60 -- (3 Dec) was 120
+T.BOARD_WRITE = 120 -- (3 Dec) was 300; and on leaving (ArenaBoard)
 
 -- SQUARE UP invites (phase 7) and PARTY (phase 11)
 T.INVITE_TIME = 15
