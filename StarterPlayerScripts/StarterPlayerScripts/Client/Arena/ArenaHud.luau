@@ -2676,7 +2676,11 @@ function ArenaHud.start()
 		end
 		if squared and not TOUCH and not isOut() then
 			-- (a menu window open: the mouse stays free to click it)
-			UserInputService.MouseBehavior = if ArenaMenus.anyOpen() or ArenaMenus.overlay then Enum.MouseBehavior.Default else Enum.MouseBehavior.LockCenter
+			UserInputService.MouseBehavior = if ArenaMenus.anyOpen() or ArenaMenus.overlay or ArenaMenus.offerOpen then Enum.MouseBehavior.Default else Enum.MouseBehavior.LockCenter
+		elseif not TOUCH and not squared then
+			-- (3 Dec, owner: "on a computer the mouse is free while your fists are down") the lock above was never
+			-- undone when the fists went down; relaxed, the mouse is always free (hold RMB to turn the camera)
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 		end
 	end)
 	player.CharacterAdded:Connect(function()

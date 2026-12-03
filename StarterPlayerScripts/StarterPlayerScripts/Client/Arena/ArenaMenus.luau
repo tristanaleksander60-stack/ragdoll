@@ -10,6 +10,8 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local ContextActionService = game:GetService("ContextActionService")
+local UserInputService = game:GetService("UserInputService")
 
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local GloveBuilder = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("GloveBuilder"))
@@ -1164,15 +1166,28 @@ end
 -- bar; never over the joystick or the fight buttons), that offers the next thing at the moment it makes sense (the server picks the moment): "gloves" (first
 -- gloves you can afford: BUY + wear them in one tap) or "pit" (after your 3rd KO: a 1v1 in THE PIT, a fight is
 -- always found). One card at a time, X closes it, it goes by itself after OFFER_TIME s.
+-- (3 Dec, owner: "a keybind to close or accept it on a computer, and a free mouse") while the card shows the mouse
+-- is free (a Modal button, and ArenaMenus.offerOpen for ArenaHud's lock), ENTER takes the offer, BACKSPACE closes
+-- it (the lesson's SKIP key; the card never shows in the lesson). The key caps show on the buttons on a keyboard.
 local offerCard: Frame? = nil
+ArenaMenus.offerOpen = false
+local OFFER_KEYS = "ArenaOfferKeys"
+local function closeOffer(f: Frame)
+	if offerCard == f then
+		offerCard = nil
+		ArenaMenus.offerOpen = false
+		ContextActionService:UnbindAction(OFFER_KEYS)
+	end
+	f:Destroy()
+end
 function ArenaMenus.offer(d: { [string]: any })
 	if offerCard then
-		offerCard:Destroy()
-		offerCard = nil
+		closeOffer(offerCard)
 	end
 	if not gui then
 		return
 	end
+	local keys = UserInputService.KeyboardEnabled
 	local f = Instance.new("Frame")
 	f.Name = "NextStep"
 	f.AnchorPoint = Vector2.new(0.5, 0)
@@ -1187,34 +1202,55 @@ function ArenaMenus.offer(d: { [string]: any })
 	sc.Parent = f
 	corner(f, 14)
 	stroke(f, T.GOLD, 2)
-	label(f, tostring(d.title or ""), UDim2.new(1, -44, 0, 30), UDim2.fromOffset(12, 6), T.GOLD)
+	label(f, tostring(d.title or ""), UDim2.new(1, -60, 0, 30), UDim2.fromOffset(12, 6), T.GOLD).TextXAlignment = Enum.TextXAlignment.Left
 	local line = label(f, tostring(d.line or ""), UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 36), Color3.new(1, 1, 1), Enum.Font.GothamBold)
 	line.TextXAlignment = Enum.TextXAlignment.Left
-	btn(f, tostring(d.go or "GO"), UDim2.fromOffset(150, 30), UDim2.fromOffset(12, 58), Color3.fromRGB(46, 170, 80), function()
+	local function accept()
+		if offerCard ~= f then
+			return
+		end
 		if d.kind == "gloves" and type(d.id) == "string" then
 			ArenaMenus.ask("Buy", d.id)
 		elseif d.kind == "pit" then
 			ArenaMenus.ask("PitQueue", "1")
 		end
-		if offerCard == f then
-			offerCard = nil
-		end
-		f:Destroy()
-	end)
+		closeOffer(f)
+	end
+	btn(f, tostring(d.go or "GO") .. (if keys then "  [ENTER]" else ""), UDim2.fromOffset(if keys then 200 else 150, 30), UDim2.fromOffset(12, 58), Color3.fromRGB(46, 170, 80), accept)
 	btn(f, "X", UDim2.fromOffset(30, 30), UDim2.new(1, -38, 0, 8), Color3.fromRGB(70, 74, 86), function()
-		if offerCard == f then
-			offerCard = nil
-		end
-		f:Destroy()
+		closeOffer(f)
 	end)
+	if keys then
+		local cap = label(f, "[BACKSPACE]", UDim2.fromOffset(60, 12), UDim2.new(1, -68, 0, 40), Color3.fromRGB(150, 155, 165), Enum.Font.GothamBold)
+		cap.TextXAlignment = Enum.TextXAlignment.Center
+	end
+	local modal = Instance.new("TextButton")
+	modal.Name = "MouseFree"
+	modal.Modal = true
+	modal.Text = ""
+	modal.BackgroundTransparency = 1
+	modal.Size = UDim2.fromOffset(1, 1)
+	modal.Selectable = false
+	modal.Parent = f
 	offerCard = f
+	ArenaMenus.offerOpen = true
+	ContextActionService:BindActionAtPriority(OFFER_KEYS, function(_n, state, input)
+		if state ~= Enum.UserInputState.Begin then
+			return Enum.ContextActionResult.Pass
+		end
+		if input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.KeypadEnter then
+			accept()
+		else
+			closeOffer(f)
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value + 10, Enum.KeyCode.Return, Enum.KeyCode.KeypadEnter, Enum.KeyCode.Backspace)
 	f.Position = UDim2.new(0.5, 0, -0.3, 0)
 	TweenService:Create(f, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0.21, 0) }):Play()
 	ArenaFx.sound("click", nil, 0.5, 1.2)
 	task.delay(T.OFFER_TIME, function()
 		if offerCard == f then
-			offerCard = nil
-			f:Destroy()
+			closeOffer(f)
 		end
 	end)
 end
