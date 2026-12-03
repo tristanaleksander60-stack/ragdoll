@@ -1,3 +1,14 @@
+# RAGDOLL FIGHTS leave read, 3 Dec 2026 (RagdollFights_v1, read-only, 214 players created 2-3 Dec)
+Session_v1 is NOT written in Arena mode (Main returns before SessionStats.start); Creator Hub funnels are
+RagdollFightsStart / RagdollFightsTime (ArenaCombat.FUNNELS). Numbers from the saved records:
+- playtime median 89 s (p25 49, p75 205, p90 465). Under 1 min 33 %, under 2 min 64 %, 10 min+ 6 %.
+- lesson done 85 %. Lesson leavers (15 %) stay a median 40 s.
+- at least one KO: only 45 %. 37 % never KO'd anyone AND were never knocked out: median 40 s
+  (of those, 48 finished the lesson and left 30-120 s later without a fight).
+- knocked out with zero KOs of their own: 17 %, median 91 s.
+- one KO or more: median 220 s; a finisher: 281 s. THE PIT played 0 %, paid 0 %, BONE CAM 19 %.
+Read: the leak is the minute right after the lesson (no fight found, or a loss first).
+
 # Funnels, 26 Nov 2026 (Creator Hub, last 1 day, data 26 Nov 08:00)
 
 ## The numbers
