@@ -1034,7 +1034,7 @@ function ArenaFx.ko(data: { [string]: any })
 		if me == attacker then
 			local cash = tonumber(data.cash) or 0
 			koCard("KNOCKOUT \u{00B7} " .. #bones .. " BONES", tostring(data.label or "") .. (if cash > 0 then "  +$" .. cash else ""), victim, bones, ids, log)
-			ArenaFx.banner("KNOCKOUT!", T.GOLD, 1)
+			-- (3 Dec, owner: "remove the knockout text that comes up on the screen") no KNOCKOUT! banner; the KO card stays
 		else
 			koCard("KNOCKED OUT BY " .. string.upper(tostring(data.an or "")), #bones .. " BONES \u{00B7} GET UP OR GET FINISHED", victim, bones, ids, log)
 		end
