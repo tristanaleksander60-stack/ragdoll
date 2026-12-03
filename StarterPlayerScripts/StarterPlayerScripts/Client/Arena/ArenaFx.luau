@@ -984,7 +984,7 @@ function ArenaFx.ko(data: { [string]: any })
 		hitLog[victim] = nil
 	end
 	if root then
-		ArenaFx.sound("bell", root, 0.7)
+		-- (3 Dec, owner: "remove the bell when you are knocked out") only the cracks now
 		for i = 1, math.min(#bones, 7) do
 			task.delay(0.15 + i * 0.08, ArenaFx.sound, "crack", root, 0.45)
 		end
