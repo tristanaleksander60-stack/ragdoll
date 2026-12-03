@@ -1928,7 +1928,21 @@ function ArenaCombat.attack(f: Fighter, kind: string, aim: Vector3?): boolean
 		(ArenaCombat.onAttack :: any)(f, move)
 	end
 	local token = f.token
-	task.delay(m.startup, function()
+	-- (3 Dec, owner: "make DODGE blink just as you are grabbed or slammed so you have a chance to dodge") a SLAM or
+	-- GRAB aimed at a player waits GRAB_WARN s more, and that player's DODGE button flashes ("Incoming"); a dodge in
+	-- that time (its i-frames, and the step out of reach) beats it
+	local startup = m.startup
+	local warnT = (T :: any).GRAB_WARN
+	if (move == "Slam" or move == "Grab") and type(warnT) == "number" and warnT > 0 then
+		local foe = findTarget(f, move, dir)
+		if foe and foe ~= f and foe.player then
+			startup += warnT
+			f.busyUntil += warnT
+			f.windUntil += warnT
+			ArenaCombat.send(foe.player :: Player, "Incoming", { a = f.model, m = move, t = startup })
+		end
+	end
+	task.delay(startup, function()
 		if f.token ~= token or f.state ~= "Ready" or not f.model.Parent then
 			return
 		end

@@ -130,6 +130,9 @@ T.DUCK_CAM_DROP = 1.7 -- studs the camera sinks while ducking (first person too:
 T.DUCK_CAM_TIME = 0.38 -- s the camera stays down
 T.DODGE_TIME = 0.45
 T.DODGE_IFRAMES = 0.4
+-- (3 Dec, owner) a SLAM or GRAB aimed at a player lands GRAB_WARN s later than its startup, and that player's DODGE
+-- flashes the moment it starts: time to dodge it (ArenaCombat "Incoming", ArenaClient). 0 = the old instant grab.
+T.GRAB_WARN = 0.3
 T.DODGE_COST = 3
 T.DODGE_COOLDOWN = 1.2
 T.WHIFF_RECOVERY = 0.5

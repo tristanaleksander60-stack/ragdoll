@@ -436,6 +436,17 @@ function ArenaClient.start()
 		end
 	end
 	h.Hit = onHit
+	-- (3 Dec) a SLAM or GRAB is coming at you: DODGE flashes, and "DODGE!" pops over the one grabbing
+	h.Incoming = function(a)
+		ArenaHud.nudge("DODGE")
+		local r = rootOf(a.a)
+		if r then
+			local UIS = game:GetService("UserInputService")
+			local key = if UIS.TouchEnabled and not UIS.KeyboardEnabled then "" elseif UIS.GamepadEnabled and not UIS.KeyboardEnabled then " [A]" else " [SPACE]"
+			ArenaFx.pop(r.Position + Vector3.new(0, 5, 0), "DODGE!" .. key, T.CYAN, 1.3)
+		end
+		ArenaFx.haptic(0.4, 60)
+	end
 	h.Knock = function(a)
 		if typeof(a.dv) == "Vector3" then
 			ArenaHud.knock(a.dv, tonumber(a.stun) or 0.2)
