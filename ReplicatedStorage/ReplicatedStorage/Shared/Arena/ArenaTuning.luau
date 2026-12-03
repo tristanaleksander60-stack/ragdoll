@@ -293,6 +293,18 @@ T.FIRST_KO_CASH = 100
 -- them (like THE PIT's challenger); the FIRST FIGHT auto fists-up raises their fists as it comes. Its hits do
 -- FIRST_FIGHT_TAKE x damage, so it almost never wins. It goes FIRST_FIGHT_AFTER s after their first KO (or after
 -- FIRST_FIGHT_TIME s, or when they leave), and never respawns. false = the court as before (no bot walks up).
+-- SERVER MERGE (3 Dec, owner: "no 2-3 players alone in a server"; Systems/Arena/ArenaMerge): a public server with
+-- MERGE_SMALL players or fewer for MERGE_AFTER s moves its free players (warned MERGE_WARN s first) to the fullest
+-- server of the same build that has at least MERGE_GAIN more players and keeps MERGE_ROOM slots free after the move.
+-- Busy players (lesson, THE PIT, down, hit within MERGE_CALM s) wait for the next check. false = off.
+T.SERVER_MERGE = true
+T.MERGE_SMALL = 3
+T.MERGE_AFTER = 45
+T.MERGE_GAIN = 3
+T.MERGE_ROOM = 4
+T.MERGE_WARN = 3
+T.MERGE_CALM = 8
+T.MERGE_TTL = 60
 T.FIRST_FIGHT = true
 T.FIRST_FIGHT_BOT = "RICO" -- the T.BOTS look it copies
 T.FIRST_FIGHT_NAME = "TOBY"

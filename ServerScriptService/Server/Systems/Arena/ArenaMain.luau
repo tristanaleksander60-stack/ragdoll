@@ -17,6 +17,7 @@ local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
 local ArenaBots = require(script.Parent:WaitForChild("ArenaBots"))
 local ArenaLesson = require(script.Parent:WaitForChild("ArenaLesson"))
 local ArenaVisits = require(script.Parent:WaitForChild("ArenaVisits"))
+local ArenaMerge = require(script.Parent:WaitForChild("ArenaMerge"))
 local ArenaShop = require(script.Parent:WaitForChild("ArenaShop"))
 local ArenaPayback = require(script.Parent:WaitForChild("ArenaPayback"))
 local ArenaBoneCam = require(script.Parent:WaitForChild("ArenaBoneCam"))
@@ -169,6 +170,8 @@ function ArenaMain.start()
 	end
 	-- (3 Dec) one row per visit (ArenaVisits_v1): Session_v1 was never written in Arena mode
 	ArenaVisits.start()
+	-- (3 Dec) small servers send their free players to the fullest server of the same build (ArenaMerge)
+	ArenaMerge.start()
 
 	remote.OnServerEvent:Connect(function(player: Player, kind: unknown, arg: unknown)
 		if type(kind) ~= "string" or not T.INTENTS[kind] or not allowed(player) then
