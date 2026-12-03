@@ -334,6 +334,13 @@ T.NEXT_STEP = true
 T.OFFER_GLOVES_MAX = 3
 T.PIT_OFFER_KOS = 3
 T.OFFER_TIME = 12
+-- COME BACK TOMORROW (3 Dec, GROWTH_PLAN #4): after the visit's TOMORROW_AFTER_GOALS-th goal the card claims today's
+-- login reward and shows tomorrow's (the button asks for notifications where Roblox allows it). ArenaNotify sends
+-- one ping NOTIFY_AFTER s after the visit (never before the next UTC day) with the Creator Hub string
+-- NOTIFY_MESSAGE_ID ("Your DAY {day} reward (${cash}) is ready! Keep your streak going."); "" = no pings.
+T.TOMORROW_AFTER_GOALS = 2
+T.NOTIFY_MESSAGE_ID = ""
+T.NOTIFY_AFTER = 20 * 3600
 T.GUIDE_BOT_MAX = 3 -- the marker picks bots up to this level
 T.ROOKIE_TIME = 3600 -- (2 Dec, owner) a cap only: the shield really ends on the rookie's first hit on a real player
 T.ROOKIE_MAX_LEVEL = 2

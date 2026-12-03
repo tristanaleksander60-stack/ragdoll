@@ -1205,18 +1205,37 @@ function ArenaMenus.offer(d: { [string]: any })
 	label(f, tostring(d.title or ""), UDim2.new(1, -60, 0, 30), UDim2.fromOffset(12, 6), T.GOLD).TextXAlignment = Enum.TextXAlignment.Left
 	local line = label(f, tostring(d.line or ""), UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 36), Color3.new(1, 1, 1), Enum.Font.GothamBold)
 	line.TextXAlignment = Enum.TextXAlignment.Left
+	-- (COME BACK TOMORROW) the button asks for notifications when Roblox allows the prompt for this player
+	local canPing = false
 	local function accept()
 		if offerCard ~= f then
 			return
 		end
-		if d.kind == "gloves" and type(d.id) == "string" then
+		if d.kind == "tomorrow" and canPing then
+			task.spawn(function()
+				pcall(function()
+					game:GetService("ExperienceNotificationService"):PromptOptIn()
+				end)
+			end)
+		elseif d.kind == "gloves" and type(d.id) == "string" then
 			ArenaMenus.ask("Buy", d.id)
 		elseif d.kind == "pit" then
 			ArenaMenus.ask("PitQueue", "1")
 		end
 		closeOffer(f)
 	end
-	btn(f, tostring(d.go or "GO") .. (if keys then "  [ENTER]" else ""), UDim2.fromOffset(if keys then 200 else 150, 30), UDim2.fromOffset(12, 58), Color3.fromRGB(46, 170, 80), accept)
+	local goB = btn(f, tostring(d.go or "GO") .. (if keys then "  [ENTER]" else ""), UDim2.fromOffset(if keys then 200 else 150, 30), UDim2.fromOffset(12, 58), Color3.fromRGB(46, 170, 80), accept)
+	if d.kind == "tomorrow" and d.notify then
+		task.spawn(function()
+			local ok, can = pcall(function()
+				return game:GetService("ExperienceNotificationService"):CanPromptOptInAsync()
+			end)
+			if ok and can == true and goB.Parent then
+				canPing = true
+				goB.Text = "\u{1F514} PING ME" .. (if keys then "  [ENTER]" else "")
+			end
+		end)
+	end
 	btn(f, "X", UDim2.fromOffset(30, 30), UDim2.new(1, -38, 0, 8), Color3.fromRGB(70, 74, 86), function()
 		closeOffer(f)
 	end)

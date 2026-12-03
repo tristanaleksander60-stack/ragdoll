@@ -12,6 +12,8 @@ local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
 local ArenaData = require(script.Parent:WaitForChild("ArenaData"))
 
 local ArenaGoals = {}
+-- (3 Dec, COME BACK TOMORROW) set by ArenaMain to ArenaShop.login: claims today's login reward if it is not claimed
+ArenaGoals.claimLogin = nil :: ((Player) -> ())?
 
 type State = { i: number, round: number, have: number }
 local state: { [Player]: State } = {}
@@ -45,6 +47,23 @@ local function offer(p: Player, kind: string)
 	if not o then
 		o = { gloveN = 0 }
 		offered[p] = o
+	end
+	if kind == "tomorrow" then
+		-- COME BACK TOMORROW (GROWTH_PLAN #4): today's login reward is claimed for them here (most never open
+		-- DAILY), then the card shows tomorrow's; the client turns the button into the notification opt-in when
+		-- Roblox allows the prompt (13+, not prompted in 30 days)
+		if o.tomorrow then
+			return
+		end
+		o.tomorrow = true
+		local claim = ArenaGoals.claimLogin
+		if claim then
+			pcall(claim, p)
+		end
+		local streak = (r.login and r.login.streak) or 0
+		local day = (streak % #T.LOGIN_REWARDS) + 1
+		ArenaCombat.send(p, "Offer", { kind = "tomorrow", title = "\u{1F4C5} COME BACK TOMORROW", line = "DAY " .. day .. " REWARD: $" .. T.LOGIN_REWARDS[day] .. " \u{00B7} keep your streak", go = "GOT IT", notify = true })
+		return
 	end
 	if kind == "pit" then
 		if o.pit or (r.rWins or 0) + (r.rLosses or 0) > 0 then
@@ -114,7 +133,18 @@ local function progress(p: Player, kind: string, n: number)
 	end
 	if s.have >= need then
 		ArenaCombat.reward(p, cash, T.XP_KO, "GOAL")
-		task.delay(2, offer, p, "gloves")
+		local o = offered[p]
+		if not o then
+			o = { gloveN = 0 }
+			offered[p] = o
+		end
+		o.goals = (o.goals or 0) + 1
+		-- (the visit's TOMORROW_AFTER_GOALS-th goal: the COME BACK TOMORROW card instead of a gloves card)
+		if o.goals == (T :: any).TOMORROW_AFTER_GOALS then
+			task.delay(2, offer, p, "tomorrow")
+		else
+			task.delay(2, offer, p, "gloves")
+		end
 		ArenaCombat.send(p, "Toast", { text = "GOAL DONE: " .. string.format(g.text, need) .. "  +$" .. cash, color = "FFC83D", big = true })
 		s.i += 1
 		if s.i > #T.GOALS then
