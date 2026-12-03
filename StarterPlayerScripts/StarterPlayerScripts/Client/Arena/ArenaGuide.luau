@@ -98,9 +98,8 @@ local function tick()
 	local me = player.Character
 	local root = me and me:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; checked next)
 	local head = target and target:FindFirstChild("Head") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; checked next)
-	if root and head and (head.Position - root.Position).Magnitude <= 12 then
-		ArenaHud.fistsUp()
-	end
+	-- (3 Dec, owner: fists stay down after the tutorial; TOBY walks up calm and the player chooses to hit him) no
+	-- automatic fists up near him any more
 	-- FIRST FIGHT TIPS: KICK, then DUCK, a word over the fighter and the phone button flashing, once each
 	if root and head and ArenaHud.isSquared() and (head.Position - root.Position).Magnitude <= 9 then
 		fightAt = fightAt or os.clock()

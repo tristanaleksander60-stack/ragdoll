@@ -442,6 +442,16 @@ local function pickTarget(f: Fighter): Fighter?
 	end
 	-- (FIRST FIGHT BOT) fights only the new player it was made for
 	if b.firstFor then
+		-- (3 Dec, owner: "if you hit him, there is a fight") a calm TOBY waits until his player lands or is blocked
+		-- on him (ArenaBots.onLanded sets aggro); only then he fights
+		if b.passive then
+			local a = b.aggro :: Fighter?
+			if a and a.player and a.player == (b.firstFor :: Fighter).player and b.aggroAt >= (b.passiveAt or 0) then
+				b.passive = false
+			else
+				return nil
+			end
+		end
 		return if validTarget(f, b.firstFor) then b.firstFor else nil
 	end
 	-- a bot that is hit always answers (10 s memory)
@@ -495,6 +505,27 @@ local function think(f: Fighter)
 	local target = pickTarget(f)
 	b.target = target
 	local h = f.humanoid
+	if not target and b.passive and b.firstFor then
+		-- TOBY, calm: walks up behind the new player, relaxed, stops FIRST_FIGHT_NEAR studs away and faces them
+		local a = b.firstFor :: Fighter
+		local apos = a.root.Position
+		local to = Vector3.new(apos.X - f.root.Position.X, 0, apos.Z - f.root.Position.Z)
+		local near = (T :: any).FIRST_FIGHT_NEAR or 5
+		if f.squared then
+			ArenaCombat.setSquared(f, false)
+		end
+		ArenaBots.face(f, apos)
+		h.WalkSpeed = 9
+		if to.Magnitude > 16 then
+			if not chase(f, apos - to.Unit * near, 1.5) then
+				h:MoveTo(apos - to.Unit * near)
+			end
+		elseif to.Magnitude > near + 1 then
+			clearPath(f)
+			h:MoveTo(apos - to.Unit * near)
+		end
+		return
+	end
 	if not target and b.assigned then
 		-- FIGHT ME: walk up relaxed to ~8 studs and wait; the player starts the fight (squares up or hits)
 		local a = b.assigned :: Fighter
@@ -779,7 +810,20 @@ function ArenaBots.firstFight(player: Player, done: () -> boolean)
 	local ahead = me.root.CFrame.LookVector
 	ahead = Vector3.new(ahead.X, 0, ahead.Z)
 	ahead = if ahead.Magnitude > 0.1 then ahead.Unit else Vector3.new(0, 0, -1)
-	local at = here + ahead * (T :: any).FIRST_FIGHT_DIST
+	-- (3 Dec, owner) he comes from BEHIND the new player; the first free side of behind, left, right, ahead (no wall
+	-- between them)
+	local dist = (T :: any).FIRST_FIGHT_DIST
+	local right = ahead:Cross(Vector3.yAxis)
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.FilterDescendantsInstances = { me.model }
+	local at = here + ahead * dist
+	for _, dir in { -ahead, -right, right, ahead } do
+		if not workspace:Raycast(here, dir * (dist + 2), rp) then
+			at = here + dir * dist
+			break
+		end
+	end
 	local f = ArenaBots.spawnBot(def, CFrame.lookAt(at, Vector3.new(here.X, at.Y, here.Z)), { firstFor = me })
 	if not f then
 		return
@@ -787,12 +831,31 @@ function ArenaBots.firstFight(player: Player, done: () -> boolean)
 	firstBots[player] = f
 	local t0 = now()
 	local doneAt: number? = nil
+	local fb = f.bot :: any
+	local lines = (T :: any).FIRST_FIGHT_SAY
+	if type(lines) == "table" and #lines > 0 then
+		fb.passive = true
+		fb.passiveAt = t0
+	end
+	local said = 0
+	local saidAt = 0
 	task.spawn(function()
 		while true do
 			task.wait(1)
 			local bot = f.bot :: any
 			if ArenaCombat.fighters[f.id] ~= f or not f.model.Parent then
 				break -- (finished: botGone takes the body away)
+			end
+			-- "Hey, you new here?" in Roblox's own chat bubble once he is close (or after 3 s), the next line if ignored
+			if bot.passive and f.state == "Ready" then
+				local foe = bot.firstFor :: Fighter
+				local close = foe and foe.root.Parent and (foe.root.Position - f.root.Position).Magnitude <= ((T :: any).FIRST_FIGHT_NEAR or 5) + 3
+				local wait = if said == 0 then 0 else (T :: any).FIRST_FIGHT_SAY_AGAIN or 12
+				if said < #lines and (close or now() - t0 > 3) and now() - saidAt >= wait then
+					said += 1
+					saidAt = now()
+					ArenaCombat.send(player, "Say", { a = f.model, t = lines[said] })
+				end
 			end
 			if player.Parent ~= Players or now() - t0 > (T :: any).FIRST_FIGHT_TIME then
 				ArenaCombat.unregister(f)

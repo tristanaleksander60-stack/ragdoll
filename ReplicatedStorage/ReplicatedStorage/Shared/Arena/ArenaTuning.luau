@@ -330,6 +330,13 @@ T.FIRST_FIGHT_DIST = 9
 T.FIRST_FIGHT_TAKE = 0.3
 T.FIRST_FIGHT_AFTER = 6
 T.FIRST_FIGHT_TIME = 120
+-- (3 Dec, owner: "spawn after the tutorial with fists down, an NPC comes up behind you and says 'Hey, you new here?'
+-- in the real Roblox text, and if you hit him there is a fight") TOBY spawns behind, walks up calm to
+-- FIRST_FIGHT_NEAR studs, says the first line in Roblox's chat bubble and the next ones FIRST_FIGHT_SAY_AGAIN s apart
+-- while ignored, and only fights once the player hits him. Empty list = the old TOBY who fights at once.
+T.FIRST_FIGHT_SAY = table.freeze({ "Hey, you new here?", "Go on, throw a punch!" })
+T.FIRST_FIGHT_SAY_AGAIN = 12
+T.FIRST_FIGHT_NEAR = 5
 -- GOALS (2 Dec, polish 4, minutes 3-10): after the FIRST FIGHT, one short goal at a time for this visit, always on
 -- screen with its reward ("LAND 15 HITS 7/15 · $40"); done pays and the next one starts. After the last one the
 -- list starts again with each `need` and `cash` doubled (then tripled ...). kind: hits (clean hits landed), kos,
