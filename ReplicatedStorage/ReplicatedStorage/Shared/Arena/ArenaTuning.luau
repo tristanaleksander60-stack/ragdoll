@@ -297,7 +297,7 @@ T.FIRST_KO_CASH = 100
 -- MERGE_SMALL players or fewer for MERGE_AFTER s moves its free players (warned MERGE_WARN s first) to the fullest
 -- server of the same build that has at least MERGE_GAIN more players and keeps MERGE_ROOM slots free after the move.
 -- Busy players (lesson, THE PIT, down, hit within MERGE_CALM s) wait for the next check. false = off.
-T.SERVER_MERGE = true
+T.SERVER_MERGE = false -- (3 Dec: off until Custom Matchmaking (Occupancy weight) is tried first; on only if small servers stay)
 T.MERGE_SMALL = 3
 T.MERGE_AFTER = 45
 T.MERGE_GAIN = 3
