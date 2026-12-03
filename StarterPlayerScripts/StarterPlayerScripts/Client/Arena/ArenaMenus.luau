@@ -1160,6 +1160,65 @@ function ArenaMenus.koFx(name: string?, victim: Model?)
 	end
 end
 
+-- NEXT STEP CARD (3 Dec, GROWTH_PLAN #3: minutes 2-10): one small card at the top middle (under the cash and goal
+-- bar; never over the joystick or the fight buttons), that offers the next thing at the moment it makes sense (the server picks the moment): "gloves" (first
+-- gloves you can afford: BUY + wear them in one tap) or "pit" (after your 3rd KO: a 1v1 in THE PIT, a fight is
+-- always found). One card at a time, X closes it, it goes by itself after OFFER_TIME s.
+local offerCard: Frame? = nil
+function ArenaMenus.offer(d: { [string]: any })
+	if offerCard then
+		offerCard:Destroy()
+		offerCard = nil
+	end
+	if not gui then
+		return
+	end
+	local f = Instance.new("Frame")
+	f.Name = "NextStep"
+	f.AnchorPoint = Vector2.new(0.5, 0)
+	f.Position = UDim2.new(0.5, 0, 0.21, 0)
+	f.Size = UDim2.fromOffset(300, 96)
+	f.BackgroundColor3 = T.INK
+	f.BackgroundTransparency = 0.05
+	f.Parent = gui
+	local cam = workspace.CurrentCamera
+	local sc = Instance.new("UIScale")
+	sc.Scale = math.clamp((if cam then cam.ViewportSize.Y else 720) / 720, 0.6, 1)
+	sc.Parent = f
+	corner(f, 14)
+	stroke(f, T.GOLD, 2)
+	label(f, tostring(d.title or ""), UDim2.new(1, -44, 0, 30), UDim2.fromOffset(12, 6), T.GOLD)
+	local line = label(f, tostring(d.line or ""), UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 36), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+	line.TextXAlignment = Enum.TextXAlignment.Left
+	btn(f, tostring(d.go or "GO"), UDim2.fromOffset(150, 30), UDim2.fromOffset(12, 58), Color3.fromRGB(46, 170, 80), function()
+		if d.kind == "gloves" and type(d.id) == "string" then
+			ArenaMenus.ask("Buy", d.id)
+		elseif d.kind == "pit" then
+			ArenaMenus.ask("PitQueue", "1")
+		end
+		if offerCard == f then
+			offerCard = nil
+		end
+		f:Destroy()
+	end)
+	btn(f, "X", UDim2.fromOffset(30, 30), UDim2.new(1, -38, 0, 8), Color3.fromRGB(70, 74, 86), function()
+		if offerCard == f then
+			offerCard = nil
+		end
+		f:Destroy()
+	end)
+	offerCard = f
+	f.Position = UDim2.new(0.5, 0, -0.3, 0)
+	TweenService:Create(f, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0.21, 0) }):Play()
+	ArenaFx.sound("click", nil, 0.5, 1.2)
+	task.delay(T.OFFER_TIME, function()
+		if offerCard == f then
+			offerCard = nil
+			f:Destroy()
+		end
+	end)
+end
+
 function ArenaMenus.start(parent: ScreenGui)
 	gui = parent
 	task.spawn(function()

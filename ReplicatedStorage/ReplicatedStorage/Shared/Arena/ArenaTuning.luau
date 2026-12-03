@@ -323,9 +323,17 @@ T.GOALS = table.freeze({
 	{ kind = "kos", need = 2, cash = 60, text = "KO %d FIGHTERS" },
 	{ kind = "slams", need = 1, cash = 60, text = "LAND %d SLAM" },
 	{ kind = "finish", need = 1, cash = 80, text = "FINISH %d FIGHTER" },
-	{ kind = "kos", need = 5, cash = 120, text = "KO %d FIGHTERS" },
+	{ kind = "kos", need = 4, cash = 120, text = "KO %d FIGHTERS" }, -- (3 Dec: 5 -> 4, a goal about every 90 s)
 	{ kind = "streak", need = 3, cash = 150, text = "GET A %d KO STREAK" },
 })
+-- NEXT STEP (3 Dec, GROWTH_PLAN #3: minutes 2-10; ArenaGoals + the card in ArenaMenus.offer): the first gloves are
+-- offered right after the first KO, again when a goal pays for a new pair (at most OFFER_GLOVES_MAX a visit), and
+-- THE PIT after the visit's PIT_OFFER_KOS-th KO (only to someone who never fought there). The card goes after
+-- OFFER_TIME s. false = no cards.
+T.NEXT_STEP = true
+T.OFFER_GLOVES_MAX = 3
+T.PIT_OFFER_KOS = 3
+T.OFFER_TIME = 12
 T.GUIDE_BOT_MAX = 3 -- the marker picks bots up to this level
 T.ROOKIE_TIME = 3600 -- (2 Dec, owner) a cap only: the shield really ends on the rookie's first hit on a real player
 T.ROOKIE_MAX_LEVEL = 2
@@ -665,6 +673,8 @@ T.SHOP = table.freeze({
 	-- a few minutes, then a long climb. (Existing ids and prices kept: owners keep what they have.)
 	{ id = "Tape", kind = "glove", name = "Tape", price = 0, rarity = "common", style = "wrap", color = Color3.fromHex("F2EEE3"), cuff = Color3.fromHex("E4DDCC"), trim = Color3.fromHex("C9BFA8"), material = Enum.Material.Fabric, line = "Wrapped and ready" },
 	{ id = "Street", kind = "glove", name = "Street", price = 100, rarity = "common", color = Color3.fromHex("2A2C33"), cuff = Color3.fromHex("F2EEE3"), trim = Color3.fromHex("F2EEE3"), material = Enum.Material.SmoothPlastic, line = "Black leather, white cuff" },
+	-- (3 Dec, GROWTH_PLAN #3) a second pair within reach after a few goals: the jump from 100 to 500 was too far
+	{ id = "Bubblegum", kind = "glove", name = "Bubblegum", price = 250, rarity = "common", color = Color3.fromHex("FF7AB8"), cuff = Color3.fromHex("FFFFFF"), trim = Color3.fromHex("FFD1E6"), material = Enum.Material.SmoothPlastic, line = "Pink, shiny, hits hard" },
 	{ id = "Red", kind = "glove", name = "Red", price = 500, rarity = "rare", color = Color3.fromHex("D92B2B"), cuff = Color3.fromHex("F5F1E8"), trim = Color3.fromHex("FFC83D"), material = Enum.Material.SmoothPlastic, line = "Classic red leather" },
 	{ id = "Blue", kind = "glove", name = "Blue Pro", price = 1000, rarity = "rare", color = Color3.fromHex("2456D6"), cuff = Color3.fromHex("10204F"), trim = Color3.fromHex("FFC83D"), material = Enum.Material.SmoothPlastic, line = "Pro fight night blue" },
 	{ id = "Ice", kind = "glove", name = "Ice", price = 1500, rarity = "epic", color = Color3.fromHex("9FEFFF"), cuff = Color3.fromHex("E8FBFF"), trim = Color3.fromHex("4FE3FF"), trimMat = Enum.Material.Neon, material = Enum.Material.Glass, glow = true, fx = "snow", line = "Cold, clear, mean" },

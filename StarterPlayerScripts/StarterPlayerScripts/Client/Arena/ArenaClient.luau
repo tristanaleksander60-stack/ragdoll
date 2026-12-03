@@ -384,6 +384,9 @@ function ArenaClient.start()
 	h.Cash = function(a)
 		ArenaHud.cash(tonumber(a.n) or 0, a.why)
 	end
+	h.Offer = function(a)
+		ArenaMenus.offer(a)
+	end
 	h.Goal = function(a)
 		ArenaGuide.setGoal(a)
 		ArenaHud.setGoal(a)

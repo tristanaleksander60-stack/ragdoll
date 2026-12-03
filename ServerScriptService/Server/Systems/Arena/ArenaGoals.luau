@@ -15,6 +15,52 @@ local ArenaGoals = {}
 
 type State = { i: number, round: number, have: number }
 local state: { [Player]: State } = {}
+-- (3 Dec, NEXT STEP) this visit's KOs and which offers were sent (GROWTH_PLAN #3)
+local visitKos: { [Player]: number } = {}
+local offered: { [Player]: { [string]: any } } = {}
+
+-- the cheapest glove the player does not own and can pay for now (nil = none)
+local function affordableGlove(r: any): any
+	local best = nil
+	for _, it in T.SHOP do
+		if it.kind == "glove" and it.price > 0 and it.price <= (r.cash or 0) and not (r.gloves and r.gloves[it.id]) then
+			if not best or it.price < best.price then
+				best = it
+			end
+		end
+	end
+	return best
+end
+
+-- NEXT STEP (3 Dec, GROWTH_PLAN #3: minutes 2-10): the card that offers the next thing once, at its moment:
+-- "gloves" right after the first real KO (lesson + first KO cash buys the first pair) and whenever a goal pays
+-- enough for a new pair (OFFER_GLOVES_MAX a visit); "pit" after the visit's PIT_OFFER_KOS-th KO for a player who
+-- never fought in THE PIT
+local function offer(p: Player, kind: string)
+	local r = ArenaData.get(p)
+	if p.Parent ~= Players or not r or not (T :: any).NEXT_STEP then
+		return
+	end
+	local o = offered[p]
+	if not o then
+		o = { gloveN = 0 }
+		offered[p] = o
+	end
+	if kind == "pit" then
+		if o.pit or (r.rWins or 0) + (r.rLosses or 0) > 0 then
+			return
+		end
+		o.pit = true
+		ArenaCombat.send(p, "Offer", { kind = "pit", title = "\u{1F94A} READY FOR THE PIT?", line = "1v1, best of 3. A fight is always found.", go = "FIGHT 1v1" })
+		return
+	end
+	local g = affordableGlove(r)
+	if not g or o.gloveN >= (T :: any).OFFER_GLOVES_MAX then
+		return
+	end
+	o.gloveN += 1
+	ArenaCombat.send(p, "Offer", { kind = "gloves", id = g.id, title = "\u{1F94A} NEW GLOVES: " .. string.upper(g.name), line = g.line .. " \u{00B7} $" .. g.price, go = "BUY + WEAR" })
+end
 
 local function current(s: State): (any, number, number)
 	local g = T.GOALS[s.i]
@@ -43,9 +89,18 @@ local function begin(p: Player)
 end
 
 local function progress(p: Player, kind: string, n: number)
+	if kind == "kos" then
+		visitKos[p] = (visitKos[p] or 0) + n
+		if visitKos[p] == (T :: any).PIT_OFFER_KOS then
+			task.delay(2.5, offer, p, "pit")
+		end
+	end
 	local s = state[p]
 	if not s then
 		begin(p) -- (the first real KO turns the goals on; that KO does not count for them)
+		if state[p] then
+			task.delay(2.5, offer, p, "gloves") -- (the FIRST KO bonus has just been paid)
+		end
 		return
 	end
 	local g, need, cash = current(s)
@@ -59,6 +114,7 @@ local function progress(p: Player, kind: string, n: number)
 	end
 	if s.have >= need then
 		ArenaCombat.reward(p, cash, T.XP_KO, "GOAL")
+		task.delay(2, offer, p, "gloves")
 		ArenaCombat.send(p, "Toast", { text = "GOAL DONE: " .. string.format(g.text, need) .. "  +$" .. cash, color = "FFC83D", big = true })
 		s.i += 1
 		if s.i > #T.GOALS then
@@ -89,6 +145,8 @@ function ArenaGoals.start()
 	end
 	Players.PlayerRemoving:Connect(function(p)
 		state[p] = nil
+		visitKos[p] = nil
+		offered[p] = nil
 	end)
 end
 
