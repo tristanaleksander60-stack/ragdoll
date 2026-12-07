@@ -678,6 +678,10 @@ local function wake(f: Fighter)
 			p.Anchored = false
 		end
 	end
+	-- (7 Dec, owner: "the physics got much worse"; measured: anchoring and letting go puts a part back on automatic
+	-- ownership, the nearest player's machine) the server takes the body back: every part of a player's body, the
+	-- root of a bot's (as ArenaCombat.registerBot set it). Before, a woken bot was simulated on a player's machine
+	-- while the server pushed it: hits jumped, bodies froze and snapped, and the bot walked on that machine after
 	if f.player then
 		for _, p in parts do
 			if p.Parent and not p.Anchored then
@@ -686,6 +690,10 @@ local function wake(f: Fighter)
 				end)
 			end
 		end
+	else
+		pcall(function()
+			f.root:SetNetworkOwner(nil)
+		end)
 	end
 end
 
@@ -821,6 +829,9 @@ local function limp(f: Fighter, on: boolean)
 			end)
 			ArenaCombat.send(p, "GetUp", nil)
 		else
+			pcall(function()
+				f.root:SetNetworkOwner(nil) -- (a bot stands up on the server, also after a REST)
+			end)
 			pcall(function()
 				h:ChangeState(Enum.HumanoidStateType.GettingUp)
 			end)
