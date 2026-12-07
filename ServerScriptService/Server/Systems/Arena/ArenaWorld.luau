@@ -1258,7 +1258,16 @@ function ArenaWorld.build(): Points
 		end
 	end
 	local function noStandIns()
-		if T.CITY_PERSIST and T.CITY_SMALL then
+		if (T :: any).CITY_PHONE_LITE then
+			-- (7 Dec PHONE LAG, replaces the Persistent below) every big piece streams whole; the root streams normally
+			for _, d in m:GetChildren() do
+				if d:IsA("Model") and #d:GetDescendants() >= 12 then
+					pcall(function()
+						d.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+					end)
+				end
+			end
+		elseif T.CITY_PERSIST and T.CITY_SMALL then
 			-- (7 Dec JOIN FIX: a game script may not write LevelOfDetail ("lacking capability PluginOrOpenCloud"): the write
 			-- threw, ArenaMain failed at boot and nothing was built, so a player fell from the sky. The stand-ins are switched
 			-- off in the place file's sources instead (ServerStorage, in Edit); here only the streaming mode, and never fatal.)
@@ -1284,10 +1293,14 @@ function ArenaWorld.build(): Points
 	m.ChildAdded:Connect(noVehicle)
 	-- (2 Dec, owner: "the best FPS on phones") small or see-through pieces cast no shadow (lines, curbs, props,
 	-- leaves, signs): the shadow pass was drawing ~12k parts; only big shapes keep theirs
+	local lite = (T :: any).CITY_PHONE_LITE == true
+	local minSide = if lite then ((T :: any).CITY_SHADOW_MIN or 10) else 4
 	local function lightShadow(d: Instance)
-		if d:IsA("BasePart") and d.CastShadow then
+		if lite and d:IsA("Light") then
+			(d :: any).Shadows = false
+		elseif d:IsA("BasePart") and d.CastShadow then
 			local s = d.Size
-			if math.max(s.X, s.Y, s.Z) < 4 or d.Transparency > 0.4 or s.Y < 0.6 then
+			if math.max(s.X, s.Y, s.Z) < minSide or d.Transparency > 0.4 or s.Y < 0.6 then
 				d.CastShadow = false
 			end
 		end

@@ -705,6 +705,21 @@ local function think(f: Fighter)
 				b.nextWander = 0
 			end
 		end
+		local idleFar = (T :: any).BOT_IDLE_FAR or 0
+		if roam and idleFar > 0 and t >= b.nextWander then
+			-- (7 Dec, phone lag) nobody near: no new walk, look again in 3 s
+			local near = false
+			for _, pl in Players:GetPlayers() do
+				local r = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if r and (r.Position - f.root.Position).Magnitude < idleFar then
+					near = true
+					break
+				end
+			end
+			if not near then
+				b.nextWander = t + 3
+			end
+		end
 		if t >= b.nextWander then
 			local home = (b.home :: CFrame).Position
 			local route = b.patrol

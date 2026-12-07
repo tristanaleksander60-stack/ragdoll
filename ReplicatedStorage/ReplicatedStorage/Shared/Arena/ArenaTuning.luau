@@ -1045,6 +1045,12 @@ T.CITY_SMALL = true
 -- round a little"): 1,600 of the bought houses' pieces asked Roblox for a rough far-away copy, shown until the real
 -- piece has streamed in. Now no copies, and the small city is sent whole behind the loading screen.
 T.CITY_PERSIST = true
+-- PHONE LAG (7 Dec, owner: "it lags EXTREMELY, mostly on phones"; measured: 8,903 city parts all Persistent, 23 lights
+-- with shadows, 4,032 shadow-casting parts). true REPLACES CITY_PERSIST's whole-city Persistent: each house streams as one
+-- piece (Atomic: never half a house, no rough copies since LevelOfDetail is off in the sources), so a phone low on memory
+-- may give far houses back. Lights cast no shadows, and only big shapes (any side >= CITY_SHADOW_MIN) cast one.
+T.CITY_PHONE_LITE = true
+T.CITY_SHADOW_MIN = 10
 -- shops along the ground floors (closed: nobody can walk in), filling every arcade, doorway and gap in the rows
 T.CITY_SHOPS = true
 -- ROAM (3 Dec, owner): street bots walk the whole city, each its own way and pace, round things (ArenaBots pickRoam):
@@ -1052,6 +1058,9 @@ T.CITY_SHOPS = true
 T.BOT_ROAM = true
 T.BOT_ROAM_MIN = 25
 T.BOT_ROAM_MAX = 170
+-- (7 Dec, phone lag) a roaming bot with no player within BOT_IDLE_FAR studs picks no new walk: it finishes the one it is
+-- on and stands. 0 = always roam.
+T.BOT_IDLE_FAR = 180
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was
