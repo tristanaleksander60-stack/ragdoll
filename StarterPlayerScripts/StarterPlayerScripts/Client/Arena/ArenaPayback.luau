@@ -48,6 +48,7 @@ end
 -- REMATCH (2 Dec, owner): a button under the RUN IT BACK banner while it shows: Y on a computer, SELECT on a pad (DPad Down is TAUNT),
 -- or a tap. It asks the server to invite the one who knocked you out; on ACCEPT both go to the quietest spot.
 local UserInputService = game:GetService("UserInputService")
+local ArenaSigns = require(script.Parent:WaitForChild("ArenaSigns"))
 local rematchBtn: TextButton? = nil
 local rematchFor = 0
 local function sendRematch()
@@ -59,7 +60,7 @@ local function sendRematch()
 	b.AutoButtonColor = false
 	local l = b:FindFirstChild("Word") :: TextLabel?
 	if l then
-		l.Text = "SENT \u{2713}"
+		l.Text = if ArenaSigns.on then "\u{2705}" else "SENT \u{2713}"
 	end
 	ArenaFx.sound("click", nil, 0.5)
 	ArenaHud.ask("Rematch", tostring(rematchFor)) -- (2 Dec fix: a bare number never reached the server: ArenaMain.cleanArg takes words only, so it said PLAYER NOT FOUND)
@@ -122,7 +123,7 @@ local function rematchButton(parent: Frame, uid: number)
 	w.TextScaled = true
 	w.TextXAlignment = Enum.TextXAlignment.Left
 	w.TextColor3 = Color3.new(1, 1, 1)
-	w.Text = "REMATCH"
+	w.Text = if ArenaSigns.on then "\u{2694}" else "REMATCH" -- (7 Dec: no words)
 	w.ZIndex = 24
 	w.Parent = b
 	b.Activated:Connect(sendRematch)
@@ -235,7 +236,7 @@ local function tick()
 	l.TextColor3 = Color3.new(1, 1, 1)
 	l.Font = Enum.Font.FredokaOne
 	l.TextScaled = true
-	l.Text = "\u{1F501} PAYBACK"
+	l.Text = if ArenaSigns.on then "\u{1F3AF}" else "\u{1F501} PAYBACK"
 	l.Parent = g
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0.4, 0)
@@ -260,6 +261,10 @@ function ArenaPayback.open(a: { [string]: any })
 			task.wait(0.25)
 		end
 		if targetId == id and id ~= 0 then
+			if ArenaSigns.on then
+				banner("\u{1F3AF} +$" .. tostring(a.cash or T.PAYBACK_CASH), "", 8, id) -- (the same target is over them)
+				return
+			end
 			banner("RUN IT BACK", "FINISH " .. string.upper(tostring(a.name or "")) .. " FOR +$" .. tostring(a.cash or T.PAYBACK_CASH), 8, id)
 		end
 	end)
@@ -268,7 +273,11 @@ end
 function ArenaPayback.done(a: { [string]: any })
 	targetId = 0
 	clearMarker()
-	banner("PAYBACK COMPLETE", "+$" .. tostring(a.cash or T.PAYBACK_CASH), 2.6)
+	if ArenaSigns.on then
+		banner("\u{2705} +$" .. tostring(a.cash or T.PAYBACK_CASH), "", 2.6)
+	else
+		banner("PAYBACK COMPLETE", "+$" .. tostring(a.cash or T.PAYBACK_CASH), 2.6)
+	end
 	ArenaFx.sound("bell", nil, 0.6)
 	task.delay(0.15, ArenaFx.sound, "cash", nil, 0.6)
 end

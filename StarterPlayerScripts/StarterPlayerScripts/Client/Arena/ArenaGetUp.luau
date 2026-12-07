@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaHud = require(script.Parent:WaitForChild("ArenaHud"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
+local ArenaSigns = require(script.Parent:WaitForChild("ArenaSigns"))
 
 local ArenaGetUp = {}
 
@@ -84,7 +85,7 @@ function ArenaGetUp.down(a: { [string]: any })
 	local w0 = word
 	if w0 then
 		if final then
-			w0.Text = "WASTED"
+			w0.Text = if ArenaSigns.on then "\u{1F480}" else "WASTED"
 			w0.Size = WASTED_SIZE
 			w0.TextTransparency = 1
 			TweenService:Create(w0, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
@@ -130,16 +131,16 @@ function ArenaGetUp.stomped(n: number, need: number, by: string?, hold: number)
 		w = nil
 	end
 	if w then
-		w.Text = "STOMPED " .. n .. "/" .. need .. "!"
+		local said = if ArenaSigns.on then ArenaSigns.dots(n, need) else "STOMPED " .. n .. "/" .. need .. "!"
+		w.Text = said
 		w.TextTransparency = 0
 		local sc = w:FindFirstChildOfClass("UIScale")
 		if sc then
 			sc.Scale = 1.8
 			TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		end
-		local stamp = n
 		task.delay(1.2, function()
-			if word == w and w.Text == "STOMPED " .. stamp .. "/" .. need .. "!" then
+			if word == w and w.Text == said then
 				TweenService:Create(w, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
 			end
 		end)
@@ -250,7 +251,7 @@ function ArenaGetUp.start(gui: ScreenGui)
 	l.Font = Enum.Font.LuckiestGuy
 	l.TextScaled = true
 	l.TextColor3 = Color3.fromRGB(10, 10, 12)
-	l.Text = "GET UP!"
+	l.Text = if ArenaSigns.on then "\u{2B06}" else "GET UP!"
 	l.Parent = b
 	local k = Instance.new("TextLabel")
 	k.Size = UDim2.new(1, -16, 0.22, 0)
@@ -261,6 +262,27 @@ function ArenaGetUp.start(gui: ScreenGui)
 	k.TextColor3 = Color3.fromRGB(10, 10, 12)
 	k.Text = if touch then "TAP FAST!" elseif padOnly then "SPAM \u{24B6}" else "SPAM SPACE / CLICK"
 	k.Parent = b
+	if ArenaSigns.on then
+		-- (7 Dec, owner: no text) the arrow says UP; a hand taps the button fast on a phone, the key is pressed fast on
+		-- a computer or a pad, so the eye sees "again and again"
+		if touch then
+			k.Visible = false
+			l.Size = UDim2.new(1, -16, 0.84, 0)
+			ArenaSigns.tapper(b)
+		else
+			l.Size = UDim2.new(1, -16, 0.5, 0)
+			k.Text = if padOnly then "\u{24B6}" else "SPACE"
+			k.AnchorPoint = Vector2.new(0.5, 0.5)
+			k.Size = UDim2.new(0.5, 0, 0.3, 0)
+			k.Position = UDim2.fromScale(0.5, 0.76)
+			k.BackgroundTransparency = 0
+			k.BackgroundColor3 = T.BONE
+			local kc = Instance.new("UICorner")
+			kc.CornerRadius = UDim.new(0.25, 0)
+			kc.Parent = k
+			TweenService:Create(k, TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.fromScale(0.5, 0.83), BackgroundColor3 = Color3.fromRGB(190, 184, 170) }):Play()
+		end
+	end
 	-- the time left before you get up by yourself
 	local track = Instance.new("Frame")
 	track.AnchorPoint = Vector2.new(0.5, 0)

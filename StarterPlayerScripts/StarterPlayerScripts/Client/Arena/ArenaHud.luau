@@ -24,6 +24,7 @@ local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
 local ArenaMenus = require(script.Parent:WaitForChild("ArenaMenus"))
 local ArenaPit = require(script.Parent:WaitForChild("ArenaPit"))
+local ArenaSigns = require(script.Parent:WaitForChild("ArenaSigns"))
 
 local ArenaHud = {}
 
@@ -193,6 +194,26 @@ local function button(parent: Instance, label: string, px: number, color: Color3
 	end
 	local l = text(b, label, UDim2.fromScale(0.84, 0.36), UDim2.fromScale(0.08, 0.32), Color3.new(1, 1, 1))
 	l.Name = "Label"
+	-- (7 Dec, owner: no text) the move's picture instead of its word; the hidden Label keeps the button's name
+	local sign = if ArenaSigns.on then ArenaSigns.MOVE[label] else nil
+	if sign then
+		l.Visible = false
+		if label == "PUNCH" and type((T.ART :: any).fist) == "number" then
+			local img = Instance.new("ImageLabel")
+			img.Name = "Sign"
+			img.AnchorPoint = Vector2.new(0.5, 0.5)
+			img.Position = UDim2.fromScale(0.5, 0.5)
+			img.Size = UDim2.fromScale(1.05, 1.05) -- (the art has a wide empty margin)
+			img.BackgroundTransparency = 1
+			img.ScaleType = Enum.ScaleType.Fit
+			img.Image = "rbxassetid://" .. (T.ART :: any).fist
+			img.Parent = b
+		else
+			local i = text(b, sign, UDim2.fromScale(0.6, 0.6), UDim2.fromScale(0.2, 0.2))
+			i.Name = "Sign"
+			i.TextStrokeTransparency = 1
+		end
+	end
 	local scale = Instance.new("UIScale")
 	scale.Parent = b
 	b.MouseButton1Down:Connect(function()
@@ -659,7 +680,10 @@ local function doAttack(kind: string)
 	end
 	local need = (T.MOVES :: any)[kind] and (T.MOVES :: any)[kind].stamina or 0
 	if need > 0 and stamina < need then
-		ArenaFx.pop(root.Position + Vector3.new(0, 3, 0), "TIRED", T.CYAN, 0.7)
+		-- (7 Dec, owner: no text) too tired: the stamina bar itself flashes red
+		stFill.BackgroundColor3 = T.RED
+		TweenService:Create(stFill, TweenInfo.new(0.5), { BackgroundColor3 = T.CYAN }):Play()
+		ArenaFx.haptic(0.2, 40)
 		return
 	end
 	-- a move's own cooldown (phase 2: HEAVY, GRAB, DROP KICK, TAUNT), predicted here, decided on the server
@@ -1192,8 +1216,8 @@ local function buildMenu()
 		local id = (T.ART :: any)[item[3]]
 		if type(id) == "number" and id > 0 then
 			local img = Instance.new("ImageLabel")
-			img.Size = UDim2.fromScale(0.96, 0.8)
-			img.Position = UDim2.fromScale(0.02, -0.08)
+			img.Size = if ArenaSigns.on then UDim2.fromScale(1, 1) else UDim2.fromScale(0.96, 0.8)
+			img.Position = if ArenaSigns.on then UDim2.new() else UDim2.fromScale(0.02, -0.08)
 			img.BackgroundTransparency = 1
 			img.ScaleType = Enum.ScaleType.Fit
 			img.Image = "rbxassetid://" .. id
@@ -1202,7 +1226,10 @@ local function buildMenu()
 			text(b, item[2], UDim2.fromScale(0.56, 0.5), UDim2.fromScale(0.22, 0.1))
 		end
 		-- (every button has its label, SETTINGS too, in the same place)
-		text(b, item[1], UDim2.fromScale(0.86, 0.22), UDim2.fromScale(0.07, 0.68), T.BONE)
+		-- (7 Dec, owner: no text) the picture alone, bigger
+		if not ArenaSigns.on then
+			text(b, item[1], UDim2.fromScale(0.86, 0.22), UDim2.fromScale(0.07, 0.68), T.BONE)
+		end
 		-- (2 Dec) its key, top right, on a keyboard (MENU_KEYS)
 		if not TOUCH then
 			for _, mk in MENU_KEYS do
@@ -1355,6 +1382,10 @@ local function buildFightPad()
 		local l = moreBtn:FindFirstChild("Label") :: TextLabel? -- lihfolk-ignore: findfirstchild-chain (a cast; l is checked next)
 		if l then
 			l.Text = if more.Visible then "LESS" else "MORE"
+			local sg = moreBtn:FindFirstChild("Sign") :: TextLabel?
+			if sg then
+				sg.Text = ArenaSigns.MOVE[l.Text]
+			end
 		end
 	end)
 	runBtn = button(gui, "RUN", 70, Color3.fromRGB(70, 74, 86))
@@ -1382,6 +1413,18 @@ local function buildLesson()
 	word.Name = "Word"
 	local glyph = text(lessonFrame, "", UDim2.fromScale(0.6, 0.2), UDim2.fromScale(0.2, 0.6), T.INK)
 	glyph.Name = "Glyph"
+	if ArenaSigns.on then
+		-- (7 Dec, owner: no text) the computer's input is a mouse whose button blinks (a click) or stays lit (hold)
+		for _, side in { "L", "R" } do
+			local ms = ArenaSigns.mouse(lessonFrame, side, 54)
+			ms.Name = "Mouse" .. side
+			ms.AnchorPoint = Vector2.new(0.5, 0)
+			ms.Position = UDim2.new(0.5, 0, 0.6, 0)
+			ms.Visible = false
+			local press = ms:FindFirstChild("Press") :: Frame
+			TweenService:Create(press, if side == "L" then TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, -1, true) else TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1, false, 1.6), { BackgroundColor3 = if side == "L" then T.BONE else T.GOLD }):Play()
+		end
+	end
 	local progress = text(lessonFrame, "", UDim2.fromScale(1, 0.14), UDim2.fromScale(0, 0.84), T.BONE)
 	progress.Name = "Progress"
 	lessonStep, lessonWord, lessonGlyph, lessonProgress = step, word, glyph, progress
@@ -1400,7 +1443,7 @@ local function buildLesson()
 	skip.TextScaled = true
 	-- (2 Dec, session time by device: the lesson locks the mouse in first person, so a computer could never click
 	-- SKIP, and a pad had no way to it at all) BACKSPACE on a keyboard, SELECT on a pad; the key is on the button
-	skip.Text = if TOUCH then "SKIP \u{23ED}" elseif PAD and not UserInputService.KeyboardEnabled then "SKIP \u{29C9}" else "SKIP [BACKSPACE]"
+	skip.Text = if ArenaSigns.on then (if TOUCH then "\u{23ED}" elseif PAD and not UserInputService.KeyboardEnabled then "\u{23ED} \u{29C9}" else "\u{23ED} BACKSPACE") elseif TOUCH then "SKIP \u{23ED}" elseif PAD and not UserInputService.KeyboardEnabled then "SKIP \u{29C9}" else "SKIP [BACKSPACE]"
 	skip.Visible = false
 	skip.Parent = gui
 	corner(skip, 0.3)
@@ -1467,7 +1510,8 @@ local KEY_ART: { [string]: { number } } = {
 local KEY_ART_H = 30
 
 local function keyItem(row: Instance, order: number, key: string, what: string)
-	local art = KEY_ART[key .. "|" .. what]
+	-- (7 Dec, owner: no text) the key and the move's picture (the owner's key art has the word painted in it)
+	local art = if ArenaSigns.on then nil else KEY_ART[key .. "|" .. what]
 	if art then
 		local img = Instance.new("ImageLabel")
 		img.LayoutOrder = order
@@ -1515,6 +1559,18 @@ local function keyItem(row: Instance, order: number, key: string, what: string)
 	cap.Parent = item
 	corner(cap, 0.2)
 	stroke(cap, T.INK, 2)
+	if ArenaSigns.on and (key == "LMB" or key == "RMB") then
+		-- a mouse with the button lit up
+		cap.Text = ""
+		cap.BackgroundTransparency = 1
+		cap.Size = UDim2.fromOffset(24, 26)
+		local cs = cap:FindFirstChildOfClass("UIStroke")
+		if cs then
+			cs.Enabled = false
+		end
+		local ms = ArenaSigns.mouse(cap, if key == "LMB" then "L" else "R", 26)
+		ms.Position = UDim2.fromOffset(3, 0)
+	end
 	local word = Instance.new("TextLabel")
 	word.LayoutOrder = 2
 	word.AutomaticSize = Enum.AutomaticSize.X
@@ -1525,7 +1581,8 @@ local function keyItem(row: Instance, order: number, key: string, what: string)
 	word.TextStrokeTransparency = 0
 	word.Font = Enum.Font.FredokaOne
 	word.TextSize = 17
-	word.Text = what
+	word.Text = if ArenaSigns.on then ArenaSigns.KEY[key] or "" else what
+	word.TextSize = if ArenaSigns.on then 22 else 17
 	word.Parent = item
 	local kind = KEY_KIND[what]
 	if kind then
@@ -1623,13 +1680,15 @@ function ArenaHud.build(): ScreenGui
 	local stBack, sf, sg = bar(0.945, 0.015, T.CYAN)
 	stFill = sf
 	sg.Visible = false
-	rankPill = text(gui, "ROOKIE", UDim2.fromScale(0.2, 0.035), UDim2.fromScale(0.04, 0.855), T.GOLD)
+	rankPill = text(gui, if ArenaSigns.on then "\u{1F6E1}" else "ROOKIE", UDim2.fromScale(0.2, 0.035), UDim2.fromScale(0.04, 0.855), T.GOLD)
 	rankPill.TextXAlignment = Enum.TextXAlignment.Left
 	hints = text(gui, "", UDim2.fromScale(0.3, 0.03), UDim2.fromScale(0.04, 0.82), T.BONE, Enum.Font.GothamBold)
 	hints.TextXAlignment = Enum.TextXAlignment.Left
 	-- (a keyboard gets the H CONTROLS key caps instead; this one line stays for a pad without a keyboard)
 	hints.Visible = not TOUCH and not UserInputService.KeyboardEnabled
-	hints.Text = "Y SLAM \u{00B7} X ELBOW \u{00B7} B KICK \u{00B7} R1 HEAVY \u{00B7} L1 GRAB \u{00B7} L2 BLOCK"
+	hints.Text = if ArenaSigns.on
+		then "R2 \u{1F44A}  L2 \u{1F6E1}  A \u{1F4A8}  B \u{1F9B5}  Y \u{1F4A5}  X \u{1F4AA}  R1 \u{26A1}  L1 \u{270B}"
+		else "Y SLAM \u{00B7} X ELBOW \u{00B7} B KICK \u{00B7} R1 HEAVY \u{00B7} L1 GRAB \u{00B7} L2 BLOCK"
 	buildControls()
 	cashLabel = text(gui, "\u{1F4B5} $0", UDim2.fromScale(0.3, 0.07), UDim2.fromScale(0.35, 0.02), Color3.new(1, 1, 1))
 	-- NEXT GLOVE (owner 2 Dec night: "something to grind for"): a slim bar under the cash, filled by your cash toward
@@ -2101,7 +2160,13 @@ function ArenaHud.toast(textValue: string, color: string?, big: boolean?)
 	if inLesson then
 		return -- (the lesson shows only its own instruction)
 	end
-	local e = { text = plain(textValue), color = if color then Color3.fromHex(color) else T.GOLD, big = big == true, at = os.clock() }
+	-- (7 Dec, owner: no text) one picture for what is about you, nothing for the rest (ArenaSigns.notice)
+	local said = if ArenaSigns.on then ArenaSigns.notice(textValue, color) else plain(textValue)
+	if ArenaSigns.on and string.find(string.upper(textValue), "NOT ENOUGH CASH", 1, true) then
+		cashLabel.TextColor3 = T.RED
+		TweenService:Create(cashLabel, TweenInfo.new(0.9), { TextColor3 = Color3.new(1, 1, 1) }):Play()
+	end
+	local e = { text = said, color = if color then Color3.fromHex(color) else T.GOLD, big = big == true, at = os.clock() }
 	if e.text == "" then
 		return
 	end
@@ -2139,7 +2204,7 @@ function ArenaHud.cash(n: number, why: string?)
 	if inLesson then
 		return
 	end
-	local l = text(gui, (if n >= 0 then "+$" else "-$") .. math.abs(n) .. (if why then "  " .. plain(why) else ""), UDim2.fromScale(0.3, 0.04), UDim2.fromScale(0.35, 0.09), if n >= 0 then Color3.fromRGB(110, 255, 120) else T.RED)
+	local l = text(gui, (if n >= 0 then "+$" else "-$") .. math.abs(n) .. (if why and not ArenaSigns.on then "  " .. plain(why) else ""), UDim2.fromScale(0.3, 0.04), UDim2.fromScale(0.35, 0.09), if n >= 0 then Color3.fromRGB(110, 255, 120) else T.RED)
 	-- (3 Dec: the theme's letters, a black outline)
 	l.Font = Enum.Font.LuckiestGuy
 	l.TextStrokeTransparency = 1
@@ -2180,7 +2245,7 @@ paintChip = function()
 	if showGlove and g then
 		text, k, color = g.text, g.k, g.color
 	elseif firstFight then
-		text, k, color = "FIRST FIGHT: KO A FIGHTER \u{00B7} +$" .. T.FIRST_KO_CASH, 0, T.GOLD
+		text, k, color = (if ArenaSigns.on then "\u{1F44A} \u{27A1} \u{1F4AB}  +$" else "FIRST FIGHT: KO A FIGHTER \u{00B7} +$") .. T.FIRST_KO_CASH, 0, T.GOLD
 	elseif visitOn then
 		local have, need = tonumber(visitGoal.have) or 0, math.max(1, tonumber(visitGoal.need) or 1)
 		text = tostring(visitGoal.text) .. "  " .. have .. "/" .. need .. " \u{00B7} +$" .. tostring(visitGoal.cash)
@@ -2243,7 +2308,7 @@ function ArenaHud.setProfile(p: { [string]: any })
 			local cash = tonumber(p.cash) or 0
 			local k = math.clamp(cash / nextG.price, 0, 1)
 			glove = {
-				text = if k >= 1 then (string.upper(nextG.name) .. " GLOVES \u{00B7} BUY NOW!") else ("NEXT: " .. string.upper(nextG.name) .. "  $" .. math.floor(cash) .. " / $" .. nextG.price),
+				text = if ArenaSigns.on then (if k >= 1 then "\u{1F94A} \u{2705}" else "\u{1F94A}  $" .. math.floor(cash) .. " / $" .. nextG.price) elseif k >= 1 then (string.upper(nextG.name) .. " GLOVES \u{00B7} BUY NOW!") else ("NEXT: " .. string.upper(nextG.name) .. "  $" .. math.floor(cash) .. " / $" .. nextG.price),
 				k = k,
 				color = if k >= 1 then T.GOLD else (T.RARITY[nextG.rarity] or T.CYAN),
 				buy = k >= 1,
@@ -2291,11 +2356,31 @@ local function renderLesson()
 		word.Text = tostring(d.word)
 		glyph.Text = tostring(d[dev] or d.pc)
 	end
+	if ArenaSigns.on then
+		-- (7 Dec, owner: no text) the move's picture on top; under it the input itself: a computer sees the mouse, a pad
+		-- its button, a phone a hand on the real button (lessonLook). The way to walk is an arrow over the coach.
+		local walk = word.Text == T.LESSON_MOVE.word
+		word.Text = ArenaSigns.MOVE[word.Text] or ""
+		local hold = d.allow == "BlockOn"
+		for _, side in { "L", "R" } do
+			local ms = lessonFrame:FindFirstChild("Mouse" .. side) :: Frame?
+			if ms then
+				ms.Visible = dev == "pc" and not walk and (side == "R") == hold
+			end
+		end
+		glyph.Visible = (dev == "pad") or (dev == "pc" and walk)
+		glyph.Text = if walk then (if dev == "pad" then "\u{1F579}" else "W A S D") elseif hold then "L2" else "R2"
+		ArenaSigns.arrow(if d.id == "Finish" then lessonCoach else nil)
+	end
 end
 
 -- Everything that is not the lesson goes away while it runs (and comes back after); Roblox's top bar stays.
 local function lessonLook()
 	local on = inLesson
+	if not on then
+		ArenaSigns.hand(nil)
+		ArenaSigns.arrow(nil)
+	end
 	menu.Visible = not on
 	hints.Visible = not on and not TOUCH and not UserInputService.KeyboardEnabled
 	renderControls()
@@ -2315,6 +2400,9 @@ local function lessonLook()
 				local l = b:FindFirstChild("Label") :: TextLabel?
 				local mine = l ~= nil and l.Text == btn
 				b.Visible = not on or mine
+				if on and mine then
+					ArenaSigns.hand(b, btn == "BLOCK")
+				end
 				local s = b:FindFirstChildOfClass("UIStroke")
 				if s then
 					s.Color = if on and mine then T.GOLD else T.BONE
@@ -2401,9 +2489,9 @@ function ArenaHud.lesson(d: { [string]: any })
 	local word = lessonWord
 	local glyph = lessonGlyph
 	local progress = lessonProgress
-	step.Text = "COACH BONES \u{00B7} " .. tostring(d.step) .. "/" .. tostring(d.total)
+	step.Text = if ArenaSigns.on then ArenaSigns.dots(tonumber(d.step) or 1, tonumber(d.total) or 3) else "COACH BONES \u{00B7} " .. tostring(d.step) .. "/" .. tostring(d.total)
 	local need = tonumber(d.need) or 1
-	progress.Text = if need > 1 then tostring(d.word) .. " " .. tostring(d.count or 0) .. "/" .. need else ""
+	progress.Text = if need > 1 and ArenaSigns.on then "" elseif need > 1 then tostring(d.word) .. " " .. tostring(d.count or 0) .. "/" .. need else ""
 	renderLesson()
 	local skip = gui:FindFirstChild("Skip") :: TextButton?
 	if skip then
@@ -2424,13 +2512,18 @@ end
 function ArenaHud.lessonCount(count: number, need: number)
 	local progress = lessonProgress
 	local word = if lessonData then tostring(lessonData.word) else ""
-	progress.Text = word .. " " .. count .. "/" .. need
+	if ArenaSigns.on then
+		-- (the mouse stands where the count was: the count goes on the top line's dots)
+		lessonStep.Text = ArenaSigns.dots(count, need)
+	else
+		progress.Text = word .. " " .. count .. "/" .. need
+	end
 	ArenaFx.sound("click", nil, 0.5)
 end
 
 function ArenaHud.lessonTick()
 	local word = lessonWord
-	word.Text = "\u{2713} " .. word.Text
+	word.Text = if ArenaSigns.on then "\u{2705}" else "\u{2713} " .. word.Text
 	ArenaFx.sound("click", nil, 0.6, 1.3)
 end
 
@@ -2650,9 +2743,9 @@ local function frame(dt: number)
 	local rookieEnd = tonumber(player:GetAttribute("RookieEnd")) or 0
 	local left = rookieEnd - workspace:GetServerTimeNow()
 	if left > 0 and not inLesson then
-		rankPill.Text = "ROOKIE \u{00B7} PROTECTED" -- (2 Dec: until your first hit on a real player, no timer)
+		rankPill.Text = if ArenaSigns.on then "\u{1F6E1}" else "ROOKIE \u{00B7} PROTECTED" -- (2 Dec: until your first hit on a real player, no timer)
 	else
-		rankPill.Text = "LV " .. level .. " \u{00B7} " .. rank
+		rankPill.Text = if ArenaSigns.on then "\u{2B50} " .. level else "LV " .. level .. " \u{00B7} " .. rank
 	end
 	if out then
 		return

@@ -34,6 +34,7 @@ ArenaBoneCam.ask = function(_kind: string, _arg: any?) end
 local player = Players.LocalPlayer
 local TOUCH = UserInputService.TouchEnabled and (not UserInputService.KeyboardEnabled or RunService:IsStudio()) -- (Studio's emulator: see ArenaHud)
 local RED = Color3.fromRGB(226, 32, 44)
+local SIGNS = (T :: any).NO_TEXT ~= false -- (7 Dec, owner: pictures, not words)
 
 local hudGui: ScreenGui
 local camGui: ScreenGui
@@ -175,17 +176,17 @@ end
 local function refreshShoot()
 	if recording then
 		shoot.BackgroundColor3 = Color3.new(1, 1, 1)
-		shootLabel.Text = "POST"
+		shootLabel.Text = if SIGNS then "\u{2B06}" else "POST"
 		shootLabel.TextColor3 = RED
-		shootSub.Text = if TOUCH then "TAP TO POST" else "CLICK TO POST"
+		shootSub.Text = if SIGNS then "" elseif TOUCH then "TAP TO POST" else "CLICK TO POST"
 		frameGlow.Color = RED
 		frameGlow.Transparency = 0.5
 	else
 		shoot.BackgroundColor3 = RED
-		shootLabel.Text = "REC"
+		shootLabel.Text = if SIGNS then "\u{25CF}" else "REC"
 		shootLabel.TextColor3 = Color3.new(1, 1, 1)
 		-- (2 Dec, owner: no "READY IN" text: the wait drains on the phone button itself)
-		shootSub.Text = if TOUCH then "TAP TO RECORD" else "CLICK TO RECORD"
+		shootSub.Text = if SIGNS then "" elseif TOUCH then "TAP TO RECORD" else "CLICK TO RECORD"
 		frameGlow.Color = Color3.new(1, 1, 1)
 		frameGlow.Transparency = 0.75
 	end
@@ -349,7 +350,7 @@ local function build()
 	bar.BackgroundTransparency = 0.25
 	bar.Parent = chrome
 	corner(bar, 0.5)
-	local title = text(bar, "\u{1F9B4} BONE CAM", UDim2.new(0.5, 0, 0.7, 0), UDim2.fromScale(0.05, 0.15), Color3.new(1, 1, 1))
+	local title = text(bar, if SIGNS then "\u{1F9B4}" else "\u{1F9B4} BONE CAM", UDim2.new(0.5, 0, 0.7, 0), UDim2.fromScale(0.05, 0.15), Color3.new(1, 1, 1))
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	clockLabel = text(bar, "", UDim2.new(0.25, 0, 0.6, 0), UDim2.fromScale(0.52, 0.2), Color3.fromRGB(200, 205, 215))
 	local bat = Instance.new("Frame")
@@ -383,7 +384,7 @@ local function build()
 	recDot.BackgroundColor3 = RED
 	recDot.Parent = recPill
 	corner(recDot, 1)
-	local recWord = text(recPill, "REC", UDim2.fromOffset(36, 20), UDim2.fromOffset(28, 5), Color3.new(1, 1, 1))
+	local recWord = text(recPill, if SIGNS then "" else "REC", UDim2.fromOffset(36, 20), UDim2.fromOffset(28, 5), Color3.new(1, 1, 1))
 	recWord.TextXAlignment = Enum.TextXAlignment.Left
 	recTime = text(recPill, "0:00 / 1:00", UDim2.fromOffset(84, 18), UDim2.fromOffset(66, 6), Color3.fromRGB(220, 224, 230))
 	recTime.TextXAlignment = Enum.TextXAlignment.Left
@@ -408,7 +409,7 @@ local function build()
 	views.Parent = chrome
 	corner(views, 0.5)
 	outline(views, Color3.new(1, 1, 1), 2)
-	viewsLabel = text(views, "\u{1F441} 0 LIVE", UDim2.new(1, -20, 0.7, 0), UDim2.fromScale(0.05, 0.15), Color3.new(1, 1, 1))
+	viewsLabel = text(views, if SIGNS then "\u{1F441} 0" else "\u{1F441} 0 LIVE", UDim2.new(1, -20, 0.7, 0), UDim2.fromScale(0.05, 0.15), Color3.new(1, 1, 1))
 	viewsLabel.TextXAlignment = Enum.TextXAlignment.Right
 	popups = Instance.new("Frame")
 	popups.AnchorPoint = Vector2.new(1, 0)
@@ -433,7 +434,7 @@ local function build()
 	corner(shoot, 1)
 	outline(shoot, Color3.new(1, 1, 1), 4)
 	pressable(shoot)
-	shootLabel = text(shoot, "REC", UDim2.fromScale(0.74, 0.38), UDim2.fromScale(0.13, 0.31), Color3.new(1, 1, 1))
+	shootLabel = text(shoot, if SIGNS then "\u{25CF}" else "REC", UDim2.fromScale(0.74, 0.38), UDim2.fromScale(0.13, 0.31), Color3.new(1, 1, 1))
 	shootSub = text(chrome, "", UDim2.fromOffset(150, 18), UDim2.new(1, -170, 1, -30), Color3.new(1, 1, 1))
 	shootSub.TextXAlignment = Enum.TextXAlignment.Right
 	shoot.Activated:Connect(shootPressed)
@@ -520,7 +521,7 @@ end
 
 local function popup(add: number, label: string)
 	-- (2 Dec, owner: no "+7 HIT", just the viewers it brought)
-	local l = text(popups, "+" .. add .. " VIEWERS", UDim2.fromOffset(280, 30), UDim2.new(), T.GOLD)
+	local l = text(popups, "+" .. add .. (if SIGNS then " \u{1F441}" else " VIEWERS"), UDim2.fromOffset(280, 30), UDim2.new(), T.GOLD)
 	local _ = label
 	l.TextXAlignment = Enum.TextXAlignment.Right
 	local sc = Instance.new("UIScale")
@@ -538,7 +539,7 @@ local function postedCard(views: number, cash: number, lines: { any }?)
 	local f = Instance.new("Frame")
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
 	f.Position = UDim2.fromScale(0.5, 0.42)
-	local n = if lines then math.min(#lines, 5) else 0
+	local n = if lines and not SIGNS then math.min(#lines, 5) else 0
 	f.Size = UDim2.fromOffset(460, 110 + n * 22)
 	f.BackgroundColor3 = T.INK
 	f.BackgroundTransparency = 0.05
@@ -561,8 +562,8 @@ local function postedCard(views: number, cash: number, lines: { any }?)
 	tile.Text = "\u{2B06}"
 	tile.Parent = f
 	corner(tile, 0.25)
-	text(f, "POSTED \u{00B7} " .. views .. " VIEWS", UDim2.fromOffset(340, 50), UDim2.fromOffset(110, 10), Color3.new(1, 1, 1))
-	text(f, if cash > 0 then "+$" .. cash else "NO VIEWS: FILM A FIGHT", UDim2.fromOffset(340, 38), UDim2.fromOffset(110, 62), Color3.fromRGB(110, 255, 120))
+	text(f, if SIGNS then "\u{1F441} " .. views else "POSTED \u{00B7} " .. views .. " VIEWS", UDim2.fromOffset(340, 50), UDim2.fromOffset(110, 10), Color3.new(1, 1, 1))
+	text(f, if cash > 0 then "+$" .. cash elseif SIGNS then "\u{1F4F1} \u{27A1} \u{1F44A}" else "NO VIEWS: FILM A FIGHT", UDim2.fromOffset(340, 38), UDim2.fromOffset(110, 62), Color3.fromRGB(110, 255, 120))
 	local sc = Instance.new("UIScale")
 	sc.Scale = 0.6
 	sc.Parent = f
@@ -577,7 +578,7 @@ end
 -- fades in and out by itself. A plain ask, no reward (Roblox rules), no button, nothing to close.
 local likeAsked = false
 local function likeAsk()
-	if likeAsked then
+	if likeAsked or SIGNS then -- (7 Dec, owner: no texts on the screen)
 		return
 	end
 	likeAsked = true
@@ -675,7 +676,7 @@ local function begin()
 	recording = true
 	asked = false
 	startedAt = os.clock()
-	viewsLabel.Text = "\u{1F441} 0 LIVE"
+	viewsLabel.Text = if SIGNS then "\u{1F441} 0" else "\u{1F441} 0 LIVE"
 	recPill.Visible = true
 	refreshShoot()
 	ArenaBoneCam.ask("CamZoom", zoom) -- (the server scores with the zoom you film at)
@@ -709,7 +710,7 @@ function ArenaBoneCam.handle(kind: string, a: { [string]: any })
 		end
 		refreshShoot()
 	elseif kind == "CamScore" then
-		viewsLabel.Text = "\u{1F441} " .. tostring(a.views or 0) .. " LIVE"
+		viewsLabel.Text = "\u{1F441} " .. tostring(a.views or 0) .. (if SIGNS then "" else " LIVE")
 		popup(tonumber(a.add) or 0, tostring(a.label or ""))
 	elseif kind == "CamPosted" then
 		finish()

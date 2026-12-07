@@ -73,9 +73,17 @@ local function offer(p: Player, kind: string)
 		if claim then
 			pcall(claim, p)
 		end
+		if not (T :: any).OFFER_CARDS then
+			return -- (7 Dec, owner: no cards; the day's reward is still claimed for them)
+		end
 		local streak = (r.login and r.login.streak) or 0
 		local day = (streak % #T.LOGIN_REWARDS) + 1
 		ArenaCombat.send(p, "Offer", { kind = "tomorrow", title = "\u{1F4C5} COME BACK TOMORROW", line = "DAY " .. day .. " REWARD: $" .. T.LOGIN_REWARDS[day] .. " \u{00B7} keep your streak", go = "GOT IT", notify = true })
+		return
+	end
+	-- (7 Dec, owner: "remove this pop-up [NEW GLOVES] and the one with the starter pack") no card ever comes up by itself;
+	-- the glove bar under the cash and the red (!) on BAG show it, the STARTER PACK stays in the SHOP
+	if not (T :: any).OFFER_CARDS then
 		return
 	end
 	if kind == "starter" then

@@ -19,6 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local T = require(Shared:WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local SledBones = require(Shared:WaitForChild("Sled"):WaitForChild("SledBones"))
+local ArenaSigns = require(script.Parent:WaitForChild("ArenaSigns"))
 
 local ArenaFx = {}
 
@@ -169,6 +170,10 @@ function ArenaFx.slowmo()
 end
 
 function ArenaFx.pop(pos: Vector3, text: string, color: Color3?, size: number?)
+	text = ArenaSigns.word(text) -- (7 Dec, owner: pictures, not words)
+	if text == "" then
+		return
+	end
 	local a = anchorAt(pos)
 	local g = Instance.new("BillboardGui")
 	g.Adornee = a
@@ -222,19 +227,23 @@ function ArenaFx.banner(text: string, color: Color3, seconds: number?)
 	if ArenaFx.quietKO() then
 		return
 	end
+	text = ArenaSigns.word(text)
+	if text == "" then
+		return
+	end
 	local l = Instance.new("TextLabel")
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
 	-- (2 Dec, owner: "texts take far too much room") a third of the old size, high up, out of the fight's way
 	-- (3 Dec, owner: "every notification in our theme") the theme's LuckiestGuy capitals with a thick black outline,
 	-- no emoji, a little smaller and higher
 	l.Position = UDim2.fromScale(0.5, 0.2)
-	l.Size = UDim2.fromScale(0.3, 0.055)
+	l.Size = UDim2.fromScale(0.3, if ArenaSigns.on then 0.11 else 0.055)
 	l.BackgroundTransparency = 1
 	l.Font = Enum.Font.LuckiestGuy
 	l.TextScaled = true
 	local clean = {}
 	for _, c in utf8.codes(text) do
-		if c < 0x2190 then
+		if ArenaSigns.on or c < 0x2190 then
 			table.insert(clean, utf8.char(c))
 		end
 	end
@@ -835,7 +844,8 @@ local function koCard(title: string, sub: string, victim: Model?, bones: { strin
 	-- (2 Dec, owner: "smaller on every device, not in the way, tall so you see the skeleton more than the text") a
 	-- narrow upright card at the left edge: the X-ray figure fills most of it, one gold line and the first bones
 	-- under it (was 560 x 200 at the bottom centre)
-	local W, H = 170, 268
+	-- (7 Dec, owner: no text) your money (or the stars when it was you), the figure, and how many bones
+	local W, H = 170, if ArenaSigns.on then 242 else 268
 	local HEAD = 30
 	local FIG_H = 170
 	local BLACK = Color3.fromRGB(10, 10, 12)
@@ -970,8 +980,16 @@ local function koCard(title: string, sub: string, victim: Model?, bones: { strin
 	for i = 1, math.min(2, #bones) do
 		table.insert(list, bones[i])
 	end
+	if ArenaSigns.on then
+		local cash = string.match(sub, "%+%$%d+")
+		tl.Text = cash or (if string.find(title, "^KNOCKED") then "\u{1F4AB}" else "\u{1F44A}")
+		tl.TextXAlignment = Enum.TextXAlignment.Center
+		sl.Text = "\u{1F9B4} x" .. #bones
+		sl.TextXAlignment = Enum.TextXAlignment.Center
+	end
 	local b = line("\u{1F9B4} " .. table.concat(list, " \u{00B7} ") .. (if #bones > 2 then " \u{00B7} +" .. (#bones - 2) else ""), HEAD + 14 + FIG_H + 26, 24, T.BONE, Enum.Font.FredokaOne)
 	b.TextWrapped = true
+	b.Visible = not ArenaSigns.on
 	f.Parent = gui
 	TweenService:Create(f, TweenInfo.new(0.28, Enum.EasingStyle.Back), { Position = UDim2.new(0.03, 0, 0.45, 0) }):Play()
 	task.delay(3.6, function()

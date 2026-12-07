@@ -353,6 +353,11 @@ T.GOALS = table.freeze({
 -- THE PIT after the visit's PIT_OFFER_KOS-th KO (only to someone who never fought there). The card goes after
 -- OFFER_TIME s. false = no cards.
 T.NEXT_STEP = true
+-- (7 Dec, owner) the cards themselves (new gloves, STARTER PACK, THE PIT, COME BACK TOMORROW) are off
+T.OFFER_CARDS = false
+-- SIGNS, NOT WORDS (7 Dec, owner: "everything must be understood without text"; Client/Arena/ArenaSigns): pictures,
+-- numbers and movement instead of every word that comes up on the fight screen. false = the words again.
+T.NO_TEXT = true
 T.OFFER_GLOVES_MAX = 1 -- (3 Dec, owner: the gloves card came again and again) was 3
 -- the same card (the STARTER PACK, THE PIT, one pair of gloves) again only after OFFER_AGAIN s, across visits
 T.OFFER_AGAIN = 3 * 86400

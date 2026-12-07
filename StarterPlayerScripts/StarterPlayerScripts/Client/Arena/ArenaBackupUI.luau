@@ -114,8 +114,14 @@ function ArenaBackupUI.show(a: any)
 		local e = label(iconBox, "\u{1F465}", UDim2.fromScale(0.8, 0.8), UDim2.fromScale(0.1, 0.1), Color3.new(1, 1, 1))
 		e.TextXAlignment = Enum.TextXAlignment.Center
 	end
-	label(card, "GET BACKUP", UDim2.fromScale(0.6, 0.2), UDim2.fromScale(0.35, 0.08), GOLD)
-	label(card, "+$" .. cash .. " EACH", UDim2.fromScale(0.5, 0.15), UDim2.fromScale(0.35, 0.3), Color3.new(1, 1, 1))
+	-- (7 Dec, owner: no words) two friends, the money, a green plus
+	local signs = (T :: any).NO_TEXT ~= false
+	if signs then
+		label(card, "+$" .. cash, UDim2.fromScale(0.55, 0.3), UDim2.fromScale(0.38, 0.12), GOLD)
+	else
+		label(card, "GET BACKUP", UDim2.fromScale(0.6, 0.2), UDim2.fromScale(0.35, 0.08), GOLD)
+		label(card, "+$" .. cash .. " EACH", UDim2.fromScale(0.5, 0.15), UDim2.fromScale(0.35, 0.3), Color3.new(1, 1, 1))
+	end
 	-- INVITE
 	local invite = Instance.new("TextButton")
 	invite.Name = "Invite"
@@ -127,7 +133,7 @@ function ArenaBackupUI.show(a: any)
 	invite.Parent = card
 	corner(invite, 0.18)
 	stroke(invite, GOLD, 3)
-	local il = label(invite, "INVITE", UDim2.fromScale(0.7, 0.5), UDim2.fromScale(0.15, 0.25), Color3.new(1, 1, 1))
+	local il = label(invite, if signs then "\u{1F465} +" else "INVITE", UDim2.fromScale(0.7, 0.5), UDim2.fromScale(0.15, 0.25), Color3.new(1, 1, 1))
 	il.TextXAlignment = Enum.TextXAlignment.Center
 	invite.Activated:Connect(function()
 		pcall(function()

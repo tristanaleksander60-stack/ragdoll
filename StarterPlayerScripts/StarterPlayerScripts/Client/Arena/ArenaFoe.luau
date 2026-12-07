@@ -114,7 +114,7 @@ function ArenaFoe.hit(att: Model?, vic: Model?, blocked: boolean)
 				counter.Visible = false
 			end
 			if combo >= 2 then
-				counter.Text = combo .. " HITS!"
+				counter.Text = (if (T :: any).NO_TEXT ~= false then "x" .. combo else combo .. " HITS!")
 				counter.TextColor3 = Color3.new(1, 1, 1):Lerp(T.GOLD, math.clamp((combo - 1) / 4, 0, 1))
 				counter.Visible = true
 				counterScale.Scale = 1.35 + math.min(combo, 8) * 0.04
@@ -208,7 +208,7 @@ function ArenaFoe.start(hud: ScreenGui)
 	koLabel.TextScaled = true
 	koLabel.TextColor3 = T.GOLD
 	koLabel.TextStrokeTransparency = 0
-	koLabel.Text = "KO!"
+	koLabel.Text = if (T :: any).NO_TEXT ~= false then "\u{1F4AB}" else "KO!"
 	koLabel.Rotation = -8
 	koLabel.ZIndex = 3
 	koLabel.Visible = false

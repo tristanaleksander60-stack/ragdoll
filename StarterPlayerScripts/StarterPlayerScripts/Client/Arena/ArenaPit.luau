@@ -313,7 +313,8 @@ local function scoreBar(score: { number }?, round: number?)
 	local l = bar:FindFirstChild("Text") :: TextLabel? -- lihfolk-ignore: findfirstchild-chain (a cast; l is checked next)
 	if l and score then
 		local mine, theirs = score[myTeam] or 0, score[3 - myTeam] or 0
-		l.Text = "ROUND " .. tostring(round or 1) .. "   YOU " .. mine .. " - " .. theirs .. " THEM"
+		-- (7 Dec, owner: no words) green = you, red = them
+		l.Text = if (T :: any).NO_TEXT ~= false then "\u{1F7E2} " .. mine .. "  -  " .. theirs .. " \u{1F534}" else "ROUND " .. tostring(round or 1) .. "   YOU " .. mine .. " - " .. theirs .. " THEM"
 	end
 end
 
