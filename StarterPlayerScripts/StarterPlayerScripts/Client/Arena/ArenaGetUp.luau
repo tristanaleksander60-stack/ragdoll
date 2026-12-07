@@ -238,7 +238,7 @@ function ArenaGetUp.start(gui: ScreenGui)
 	local swc = Instance.new("UIScale")
 	swc.Parent = sw
 	word = sw
-	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	local padOnly = UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled
 	local b = Instance.new("TextButton")
 	b.Name = "GetUpButton"

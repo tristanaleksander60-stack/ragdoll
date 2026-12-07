@@ -384,7 +384,7 @@ local function legRoom(r: Rig, pose: Pose): number
 end
 
 -- (3 Dec, LAG-FREE AT 20) how far fight poses reach, and the bodies behind the camera skipped
-local TOUCH = game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").KeyboardEnabled
+local TOUCH = game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").MouseEnabled
 local RANGE = (if TOUCH then (Tn :: any).ANIM_RANGE_TOUCH else (Tn :: any).ANIM_RANGE) or 160
 local function step(dt: number)
 	local cam = workspace.CurrentCamera

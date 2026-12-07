@@ -30,7 +30,7 @@ local target: Model? = nil
 -- (3 Dec, FIRST FIGHT TIPS) when the first fight began, and which tips were shown
 local fightAt: number? = nil
 local tipsDone: { [number]: boolean } = {}
-local TOUCH_TIP = game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").KeyboardEnabled
+local TOUCH_TIP = game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").MouseEnabled
 local PAD_TIP = game:GetService("UserInputService").GamepadEnabled and not game:GetService("UserInputService").KeyboardEnabled
 
 local function pickTarget(): Model?

@@ -7,7 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local ColdBreath = {}
 
-local PHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local PHONE = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 local RANGE = if PHONE then 45 else 70
 local MAX = if PHONE then 8 else 16
 

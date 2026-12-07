@@ -13,7 +13,9 @@ local UserInputService = game:GetService("UserInputService")
 
 local MobilePerf = {}
 
-local PHONE = UserInputService.TouchEnabled and (not UserInputService.KeyboardEnabled or RunService:IsStudio())
+local PHONE = UserInputService.TouchEnabled and (not UserInputService.MouseEnabled or RunService:IsStudio())
+-- (7 Dec: consoles used ~2.1 GB, an old Xbox can crash there) the same savings on a TV console (10-foot interface)
+local LITE = PHONE or game:GetService("GuiService"):IsTenFootInterface()
 local LIGHTS_ON = 8
 local TAG_RANGE = 70
 local SHADOW_MIN = 12
@@ -23,7 +25,7 @@ function MobilePerf.isPhone(): boolean
 end
 
 function MobilePerf.start()
-	if not PHONE then
+	if not LITE then
 		return
 	end
 	local function tame(c: Instance)

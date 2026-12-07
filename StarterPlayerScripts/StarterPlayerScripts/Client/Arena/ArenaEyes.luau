@@ -86,7 +86,7 @@ function ArenaEyes.knockedOut()
 		b.Parent = cam
 		blur = b
 	end
-	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local phone = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	local maxBlur = if phone then 14 else 22
 	local bl = b :: BlurEffect
 	bl.Size = maxBlur

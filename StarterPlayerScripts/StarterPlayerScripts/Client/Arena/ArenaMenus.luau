@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local ContextActionService = game:GetService("ContextActionService")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local GloveBuilder = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("GloveBuilder"))
@@ -96,6 +97,11 @@ end
 
 local function close()
 	if window then
+		-- (7 Dec, console) the pad's selection leaves with the window
+		local sel = GuiService.SelectedObject
+		if sel and sel:IsDescendantOf(window) then
+			GuiService.SelectedObject = nil
+		end
 		window:Destroy()
 	end
 	window = nil
@@ -276,7 +282,7 @@ local function frame(title: string, navWidth: number?): (Frame, ScrollingFrame, 
 	local vp = if cam then cam.ViewportSize else Vector2.new(1280, 720)
 	local small = vp.Y < 560 -- (a phone on its side)
 	local UIS = game:GetService("UserInputService")
-	local touch = UIS.TouchEnabled and not UIS.KeyboardEnabled
+	local touch = UIS.TouchEnabled and not UIS.MouseEnabled
 	local w = Instance.new("Frame")
 	w.Name = "ArenaWindow"
 	w.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1044,7 +1050,42 @@ function ArenaMenus.isOpen(name: string): boolean
 	return openName == name
 end
 
+-- (7 Dec, console: 45 % of new pad players left within a minute) a window that opens puts the pad's selection on its
+-- first button (top row first, left first; the X only when there is nothing else), and B closes the window
+local function padFocus()
+	local w = window
+	if not UserInputService.GamepadEnabled or not w or not w.Parent then
+		return
+	end
+	local cur = GuiService.SelectedObject
+	if cur and cur:IsDescendantOf(w) then
+		return -- (already in it: a redraw keeps the spot when it can)
+	end
+	local best: GuiObject? = nil
+	local by, bx = math.huge, math.huge
+	for _, d in w:GetDescendants() do
+		if d:IsA("GuiButton") and d.Selectable and d.Visible and d.Name ~= "Close" and d.AbsoluteSize.X > 4 then
+			local p = d.AbsolutePosition
+			if p.Y < by - 4 or (math.abs(p.Y - by) <= 4 and p.X < bx) then
+				best, by, bx = d, p.Y, p.X
+			end
+		end
+	end
+	GuiService.SelectedObject = best or w:FindFirstChild("Close", true) :: GuiObject?
+end
+ContextActionService:BindActionAtPriority("ArenaMenuBack", function(_n, state, _input)
+	if state ~= Enum.UserInputState.Begin then
+		return Enum.ContextActionResult.Pass
+	end
+	if window and window.Parent then
+		close()
+		return Enum.ContextActionResult.Sink
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.ContextActionPriority.High.Value + 11, Enum.KeyCode.ButtonB)
+
 function ArenaMenus.open(name: string)
+	task.delay(0.1, padFocus)
 	if openName == name then
 		close()
 		return
@@ -1434,7 +1475,7 @@ function ArenaMenus.offer(d: { [string]: any })
 			closeOffer(f)
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, Enum.ContextActionPriority.High.Value + 10, Enum.KeyCode.Return, Enum.KeyCode.KeypadEnter, Enum.KeyCode.Backspace)
+	end, false, Enum.ContextActionPriority.High.Value + 10, Enum.KeyCode.Return, Enum.KeyCode.KeypadEnter, Enum.KeyCode.Backspace, Enum.KeyCode.ButtonB) -- (7 Dec: pad B closes it too)
 	f.Position = UDim2.new(0.5, 0, -0.3, 0)
 	TweenService:Create(f, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0.21, 0) }):Play()
 	ArenaFx.sound("click", nil, 0.5, 1.2)

@@ -92,7 +92,7 @@ local SNOW_LAYERS = {
 }
 
 local function snow()
-	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local phone = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	local parts = {}
 	for _, L in SNOW_LAYERS do
 		local part = Instance.new("Part")
@@ -458,7 +458,7 @@ function ArenaClient.start()
 		local r = rootOf(a.a)
 		if r then
 			local UIS = game:GetService("UserInputService")
-			local key = if UIS.TouchEnabled and not UIS.KeyboardEnabled then "" elseif UIS.GamepadEnabled and not UIS.KeyboardEnabled then " [A]" else " [SPACE]"
+			local key = if UIS.TouchEnabled and not UIS.MouseEnabled then "" elseif UIS.GamepadEnabled and not UIS.KeyboardEnabled then " [A]" else " [SPACE]"
 			ArenaFx.pop(r.Position + Vector3.new(0, 5, 0), "DODGE!" .. key, T.CYAN, 1.3)
 		end
 		ArenaFx.haptic(0.4, 60)
@@ -795,7 +795,7 @@ function ArenaClient.start()
 	end
 	-- (3 Dec) the device, for the visit row (ArenaVisits): touch / pad / pc
 	local UIS = game:GetService("UserInputService")
-	remote:FireServer("Hello", if UIS.TouchEnabled and not UIS.KeyboardEnabled then "touch" elseif UIS.GamepadEnabled and not UIS.KeyboardEnabled then "pad" else "pc")
+	remote:FireServer("Hello", if UIS.TouchEnabled and not UIS.MouseEnabled then "touch" elseif UIS.GamepadEnabled and not UIS.KeyboardEnabled then "pad" else "pc")
 	-- (3 Dec, PERF for the visit row) at 45 s and then every 60 s: "<fps>_<memory MB>_<boot s>_<shop opens>", fps
 	-- averaged over the last 5 s, boot = the game's run time when this script said Hello (load + loading screen)
 	local boot = math.floor(time())

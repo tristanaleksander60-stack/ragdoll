@@ -78,7 +78,7 @@ end)
 
 local function rematchButton(parent: Frame, uid: number)
 	rematchFor = uid
-	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	local b = Instance.new("TextButton")
 	b.Name = "Rematch"
 	b.AnchorPoint = Vector2.new(0.5, 0)

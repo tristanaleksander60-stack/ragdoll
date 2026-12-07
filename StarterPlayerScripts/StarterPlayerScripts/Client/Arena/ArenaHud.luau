@@ -32,7 +32,7 @@ local ArenaHud = {}
 local player = Players.LocalPlayer
 -- (2 Dec: Studio's device emulator reports a keyboard too: there a touch screen counts as a phone, so the phone
 -- layout can be tested in Studio)
-local TOUCH = UserInputService.TouchEnabled and (not UserInputService.KeyboardEnabled or game:GetService("RunService"):IsStudio())
+local TOUCH = UserInputService.TouchEnabled and (not UserInputService.MouseEnabled or game:GetService("RunService"):IsStudio())
 local PAD = UserInputService.GamepadEnabled
 
 ArenaHud.ask = function(_kind: string, _arg: any?) end

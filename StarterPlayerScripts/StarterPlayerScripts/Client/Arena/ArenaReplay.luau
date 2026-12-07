@@ -44,7 +44,7 @@ type Track = { model: Model, parts: { BasePart }, times: { number }, poses: { { 
 type Copy = { model: Model, track: Track, parts: { BasePart }, body: number, owner: { number }, off: { CFrame } }
 
 local player = Players.LocalPlayer
-local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local phone = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 local HZ = if phone then 20 else 30
 local tracks: { [Model]: Track } = {}
 local playing = false

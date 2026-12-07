@@ -32,7 +32,7 @@ local ArenaBoneCam = {}
 ArenaBoneCam.ask = function(_kind: string, _arg: any?) end
 
 local player = Players.LocalPlayer
-local TOUCH = UserInputService.TouchEnabled and (not UserInputService.KeyboardEnabled or RunService:IsStudio()) -- (Studio's emulator: see ArenaHud)
+local TOUCH = UserInputService.TouchEnabled and (not UserInputService.MouseEnabled or RunService:IsStudio()) -- (Studio's emulator: see ArenaHud)
 local RED = Color3.fromRGB(226, 32, 44)
 local SIGNS = (T :: any).NO_TEXT ~= false -- (7 Dec, owner: pictures, not words)
 

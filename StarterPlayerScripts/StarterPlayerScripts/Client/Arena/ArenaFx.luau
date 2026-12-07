@@ -263,7 +263,7 @@ function ArenaFx.setKnocked(on: boolean)
 	myKoAt = os.clock()
 end
 function ArenaFx.quietKO(): boolean
-	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local phone = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	return phone and myKoChar ~= nil and myKoChar == player.Character and os.clock() - myKoAt < 8
 end
 
