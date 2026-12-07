@@ -350,6 +350,22 @@ T.PAYBACK_ON_DEATH = true
 -- one word banner at a time, PAYBACK / offer cards / GET BACKUP wait for each other. false = the old way
 T.NO_OVERLAP = true
 T.LOW_HP = table.freeze({ at = 0.3, speed = 0.85, blur = 5, pulse = 10, pulseChance = 0.4, pulseGap = 4, pulseTime = 0.5 })
+-- (7 Dec, owner: "far too many particles when you hit someone") HIT_SPARK replaces the fixed hit burst (12 / 22 sparks,
+-- 5-12 stars, a flash of 3): how many sparks and stars a light / heavy hit throws, their size (x) and the flash.
+-- nil = as before
+-- (7 Dec, owner: "the glove is absurd") GLOVE_FIT replaces the glove's 1.6 size top (tall avatar hands got balloons)
+-- and the white side badge (a button-like dot): `maxScale` = the most a glove grows with the hand, `badge` = keep the
+-- dot; `wrap` = the cuff wraps the real forearm's end (`wide` x its width, `over` studs up over the sleeve) instead of
+-- a thin can on the hand. nil = as before
+T.GLOVE_FIT = table.freeze({ maxScale = 1.15, badge = false, wrap = true, wide = 1.08, over = 0.4 })
+-- (7 Dec, owner: "the glove is absurd ... do it properly") GLOVE_MESH replaces the glove built from balls and
+-- cylinders with a real boxing-glove mesh (ReplicatedStorage.GloveMesh, saved in the place) in the glove's colour.
+-- `scale` = mesh size on a standard hand, `tilt` = degrees the mesh's own axis leans (measured), `up` = the glove's
+-- centre up the hand (x hand height, toward the wrist), `follow` = how far it moves onto the forearm's line, `palm` = how far toward
+-- the palm (x mesh thickness, the palm side is hollow), `fill` = size of the round fill that closes the open palm
+-- nil (or no template in the place) = the old build
+T.GLOVE_MESH = table.freeze({ scale = 0.62, tilt = 30, up = 0.35, follow = 0.6, palm = 0.18, fill = 2.5 })
+T.HIT_SPARK = table.freeze({ sparks = 4, sparksBig = 7, stars = 1, starsBig = 3, size = 0.6, flash = 1.2 })
 T.SLAM_LIE = 2.6 -- (7 Dec, owner: "longer before you get up after a slam"; 3 Dec: 1.6, before that 1.2)
 -- SLAM STOMP (3 Dec, owner: "you can stomp people who were slammed"): a stomp on a body lying from a slam (not OUT)
 -- does SLAM_STOMP_DAMAGE (x PLAYER_TAKE / BOT_TAKE as any hit), holds them down STOMP_HOLD s more (at most
@@ -393,6 +409,25 @@ T.FP_SQUAREUP = table.freeze({ spread = 12, down = 0.12, fwd = 0.1 })
 -- it slides out / home again (per second); `guard` studs more depth while blocking (the two gloves meet in the
 -- middle and would cover half the screen). nil = as before
 T.FP_FIT = table.freeze({ depth = 1.6, guard = 0.7, edge = 0.35, max = 3.5, drop = 0.45, out = 14, back = 2.5 })
+-- (7 Dec, owner: "1:1 like the SQUARE UP picture, get a grip") FIRST-PERSON GUARD, replaces T.FP_FIT and
+-- T.FP_SQUAREUP's spread for the arms (both stay only as the fallback with this nil). Each forearm is placed by the
+-- screen, the same on every avatar: `left` / `right` = where each fist sits (fractions of the screen's width u and
+-- height v, measured off the SQUARE UP picture), `depth` studs in front of the lens; `elbow` = from the fist toward
+-- the elbow (camera space, studs, left arm; the right is mirrored): the forearm comes in from the lower corner.
+-- `strike` = where a punch goes (u from the middle, v, depth, the straight arm's elbow), `block` = both fists in the
+-- middle, `roll` = degrees the fist turns about the forearm, `toReal` / `toPose` = how fast an arm blends to the real
+-- body for ELBOW / SLAM / GRAB / TAUNT and back (per second). nil = as before
+T.FP_GUARD_POSE = table.freeze({
+	left = { u = 0.24, v = 0.68 },
+	right = { u = 0.77, v = 0.75 },
+	depth = 3.0,
+	elbow = Vector3.new(-0.45, -0.7, 1.2),
+	strike = { u = 0.06, v = 0.52, depth = 4.2, elbow = Vector3.new(-0.35, -0.45, 1.2) },
+	block = { u = 0.08, v = 0.62, depth = 2.6, elbow = Vector3.new(-0.15, -1.3, 0.5) },
+	roll = 45,
+	toReal = 30,
+	toPose = 8,
+})
 -- (7 Dec, owner: "the gloves must be on the hands") gloves go on again when a hand part is swapped (the avatar's look
 -- loading late) or lost its glove, and the first-person copy is made again when the real gloves' pieces change
 T.GLOVE_GUARD = true

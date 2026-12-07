@@ -138,6 +138,9 @@ function ArenaFx.spark(pos: Vector3, big: boolean, color: Color3?)
 	end
 	sparksThisSecond += 1
 	local a = anchorAt(pos)
+	-- (7 Dec, owner: "far too many particles when you hit someone", T.HIT_SPARK; replaces the fixed 12-22 sparks, 5-12
+	-- stars and the bright flash) a hit is a small burst now
+	local hs = (T :: any).HIT_SPARK
 	-- (7 Dec, HIT2: SQUARE UP) a clean hit throws orange stars that hang in the air a moment
 	if (T :: any).HIT2 and not color then
 		color = Color3.fromRGB(255, 190, 110)
@@ -145,7 +148,7 @@ function ArenaFx.spark(pos: Vector3, big: boolean, color: Color3?)
 		st.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		st.Color = ColorSequence.new(Color3.fromRGB(255, 225, 170), Color3.fromRGB(255, 140, 50))
 		st.LightEmission = 1
-		st.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.12, if big then 1.5 else 0.9), NumberSequenceKeypoint.new(1, 0) })
+		st.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.12, (if big then 1.5 else 0.9) * (if hs then hs.size else 1)), NumberSequenceKeypoint.new(1, 0) })
 		st.Lifetime = NumberRange.new(0.45, 0.95)
 		st.Speed = NumberRange.new(5, if big then 16 else 10)
 		st.Drag = 4
@@ -154,23 +157,23 @@ function ArenaFx.spark(pos: Vector3, big: boolean, color: Color3?)
 		st.SpreadAngle = Vector2.new(180, 180)
 		st.Rate = 0
 		st.Parent = a
-		st:Emit(if UserInputService.TouchEnabled then (if big then 7 else 3) else (if big then 12 else 5))
+		st:Emit(if hs then (if big then hs.starsBig else hs.stars) elseif UserInputService.TouchEnabled then (if big then 7 else 3) else (if big then 12 else 5))
 	end
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	e.Color = ColorSequence.new(color or Color3.new(1, 1, 1))
 	e.LightEmission = 1
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, if big then 1.4 else 0.9), NumberSequenceKeypoint.new(1, 0) })
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, (if big then 1.4 else 0.9) * (if hs then hs.size else 1)), NumberSequenceKeypoint.new(1, 0) })
 	e.Lifetime = NumberRange.new(0.12, 0.25)
 	e.Speed = NumberRange.new(14, 26)
 	e.SpreadAngle = Vector2.new(180, 180)
 	e.Rate = 0
 	e.Parent = a
-	e:Emit(if big then 22 else 12)
+	e:Emit(if hs then (if big then hs.sparksBig else hs.sparks) elseif big then 22 else 12)
 	local flash = Instance.new("PointLight")
 	flash.Color = color or Color3.new(1, 1, 1)
 	flash.Range = if big then 10 else 6
-	flash.Brightness = 3
+	flash.Brightness = if hs then hs.flash else 3
 	flash.Parent = a
 	Debris:AddItem(a, if (T :: any).HIT2 then 1.1 else 0.5) -- (the stars live up to 0.95 s)
 	task.delay(0.06, function()

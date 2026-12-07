@@ -73,6 +73,7 @@ end
 local vm: Model? = nil
 local vmRoot: BasePart? = nil
 local pairs_: { { real: any, copy: Motor6D } } = {}
+local copyMotor: { [BasePart]: Motor6D } = {} -- (T.FP_GUARD_POSE: each copied part's joint to its parent part)
 local eyeY = 1.5
 local builtFor: Model? = nil
 local handColour: Color3? = nil
@@ -105,6 +106,7 @@ local function clear()
 	end
 	vm, vmRoot, builtFor, phoneCopy = nil, nil, nil, nil
 	table.clear(pairs_)
+	table.clear(copyMotor)
 end
 
 local function jointsOf(model: Model): { [string]: any }
@@ -208,6 +210,9 @@ local function build(c: Model)
 	for name, j in jointsOf(m) do
 		if j:IsA("Motor6D") and real[name] then
 			table.insert(pairs_, { real = real[name], copy = j })
+		end
+		if j:IsA("Motor6D") and j.Part1 then
+			copyMotor[j.Part1 :: BasePart] = j
 		end
 	end
 	eyeY = (head.Position.Y + head.Size.Y * 0.15) - root.Position.Y
@@ -427,6 +432,20 @@ local function applyReach(tNow: number)
 	reachOff[j] = want * k
 end
 
+-- FIRST-PERSON GUARD (7 Dec, owner: "1:1 like the SQUARE UP picture, get a grip"; T.FP_GUARD_POSE, replaces T.FP_FIT
+-- and T.FP_SQUAREUP's spread for the arms). The copied arms followed the real body's stance, and on many avatars that
+-- puts the fists beside the ears: off the screen, or (FP_FIT) two giant gloves in the middle. Now each forearm is
+-- placed by the SCREEN, the same on every avatar: the fist on its spot in a lower corner, the forearm coming in from
+-- that corner, thumb up. A punch carries that fist out to the middle of the picture (to the face when one is in reach,
+-- a hook swings round from the side) and back; BLOCK brings both fists together in the middle; a charged punch draws
+-- the right fist back and it trembles when full. Moves the stance pose cannot show (ELBOW, SLAM, GRAB, TAUNT) blend
+-- that arm back to the real body's for the move. Only the drawn forearm and fist move: the upper arm is never drawn.
+local STRIKE_SIDE: { [string]: string } = { Punch1 = "Left", Punch2 = "Right", Punch3 = "Left", Heavy = "Right" }
+local REAL_SIDES: { [string]: { string } } = { Elbow = { "Right" }, Slam = { "Left", "Right" }, Grab = { "Left", "Right" }, Taunt = { "Left", "Right" } }
+local strikes: { [string]: { t0: number, peak: number, t1: number, hook: boolean, heavy: boolean } } = {}
+local realUntil: { [string]: number } = { Left = 0, Right = 0 }
+local poseW: { [string]: number } = { Left = 1, Right = 1 }
+
 -- Your own strike starts (ArenaHud, the same frame as ArenaAnim.play): a small wind-up, then the throw timed to land
 -- with the move's active frames. First person only; nothing on screen in third person changes.
 -- LEG MOVES (3 Dec): the copy leans back for these so the leg shows (T.FP_LEG_*); `legShow` is the timing
@@ -447,6 +466,20 @@ local function legWeight(tNow: number): number
 end
 function ArenaViewmodel.swing(move: string, startup: number)
 	local c = player.Character
+	if (T :: any).FP_GUARD_POSE then
+		local mv = T.MOVES[move]
+		local t = os.clock()
+		local side = STRIKE_SIDE[move]
+		if side and mv then
+			strikes[side] = { t0 = t, peak = t + startup + mv.active * 0.5, t1 = t + startup + mv.active + mv.recovery * 0.9, hook = move == "Punch3", heavy = move == "Heavy" }
+		end
+		local real = REAL_SIDES[move]
+		if real then
+			for _, s in real do
+				realUntil[s] = t + (if mv then startup + mv.active + mv.recovery else 1.2)
+			end
+		end
+	end
 	local p = MOVE_CAM[move]
 	if not p or not c or not firstPerson(c) then
 		return
@@ -597,7 +630,8 @@ local function step()
 	-- (7 Dec, owner: "like SQUARE UP", T.FP_SQUAREUP) the arms turned out from the shoulders so the two fists sit
 	-- apart in the lower corners, the whole copy a little lower; every move still plays as the real body has it
 	local sq = (T :: any).FP_SQUAREUP
-	local spread = if sq then math.rad(sq.spread) * (1 - guard) else 0 -- (eased out with the block, no snap)
+	local gp = (T :: any).FP_GUARD_POSE
+	local spread = if sq and not gp then math.rad(sq.spread) * (1 - guard) else 0 -- (eased out with the block, no snap)
 	for _, p in pairs_ do
 		local real = p.real
 		if real.Parent then
@@ -618,7 +652,99 @@ local function step()
 	-- look until the nearest hand is at least `depth` in front and inside the picture's sides (and sinks a little). It
 	-- slides out fast and home slowly, so a punch still reaches out and the guard does not pump
 	local fit = (T :: any).FP_FIT
-	if fit then
+	if gp then
+		-- FIRST-PERSON GUARD (see STRIKE_SIDE above): every part's place this frame, solved down the copy's joints from
+		-- its root (the copy's parts are not moved by the joints until it draws)
+		local memo: { [BasePart]: CFrame } = {}
+		local function solve(part: BasePart): CFrame
+			local hit = memo[part]
+			if hit then
+				return hit
+			end
+			local mot = copyMotor[part]
+			local cf = if mot and mot.Part0 then solve(mot.Part0 :: BasePart) * mot.C0 * mot.Transform * mot.C1:Inverse() else part.CFrame
+			memo[part] = cf
+			return cf
+		end
+		local vsize = vf.AbsoluteSize
+		local aspect = if vsize.Y > 0 then vsize.X / vsize.Y else 16 / 9
+		local tanV = math.tan(math.rad(vc.FieldOfView / 2))
+		local tanH = tanV * aspect
+		-- the arms' frame: the camera, with the copy's sway and step bob
+		local view = vc.CFrame * CFrame.new(bobX, breathe - bobY, 0) * CFrame.fromEulerAnglesYXZ(lagP * 0.5, lagY * 0.6, lagY * 0.5)
+		local function spot(u: number, v: number, depth: number): Vector3
+			return Vector3.new((2 * u - 1) * tanH * depth, -(2 * v - 1) * tanV * depth, -depth)
+		end
+		local chargeAt = c:GetAttribute("ChargeAt")
+		local chargeK = if type(chargeAt) == "number" then math.clamp((workspace:GetServerTimeNow() - chargeAt) / ((T :: any).CHARGE_TIME or 1), 0, 1) else 0
+		for _, side in { "Left", "Right" } do
+			local sgn = if side == "Left" then -1 else 1
+			local fa = m:FindFirstChild(side .. "LowerArm")
+			local hand = m:FindFirstChild(side .. "Hand")
+			local elbow = if fa and fa:IsA("BasePart") then copyMotor[fa] else nil
+			local wrist = if hand and hand:IsA("BasePart") then copyMotor[hand] else nil
+			if not fa or not fa:IsA("BasePart") or not elbow or not elbow.Part0 or not wrist then
+				continue
+			end
+			-- how much of this arm is the screen pose (1) or the real body's (0, for ELBOW / SLAM / GRAB / TAUNT)
+			local wantW = if tNow < realUntil[side] then 0 else 1
+			poseW[side] += (wantW - poseW[side]) * (1 - math.exp(-dt * (if wantW < poseW[side] then gp.toReal else gp.toPose)))
+			local w = poseW[side]
+			if w < 0.001 then
+				continue
+			end
+			-- the guard spot, eased to the block spot; `back` = from the fist toward the elbow (camera space)
+			local g = if side == "Left" then gp.left else gp.right
+			local fist = spot(g.u, g.v, gp.depth)
+			local back = Vector3.new(-sgn * gp.elbow.X, gp.elbow.Y, gp.elbow.Z) -- (given for the left arm: mirrored for the right)
+			local b = gp.block
+			fist = fist:Lerp(spot(0.5 + sgn * b.u, b.v, b.depth), guard)
+			back = back:Lerp(Vector3.new(-sgn * b.elbow.X, b.elbow.Y, b.elbow.Z), guard)
+			-- the charged punch: the right fist draws back and down, and trembles when full
+			if side == "Right" and chargeK > 0 then
+				fist += Vector3.new(0.3, -0.2, 0.8) * chargeK
+				if chargeK >= 1 then
+					fist += Vector3.new(math.sin(tNow * 55), math.cos(tNow * 47), 0) * 0.04
+				end
+			end
+			-- a punch: out to the middle of the picture (to the face in reach) and back; a hook swings round from the side
+			local s = strikes[side]
+			if s and tNow >= s.t1 then
+				strikes[side] = nil
+			elseif s and tNow > s.t0 then
+				local k = if tNow < s.peak then (tNow - s.t0) / math.max(0.01, s.peak - s.t0) else 1 - (tNow - s.peak) / math.max(0.01, s.t1 - s.peak)
+				k = math.clamp(k, 0, 1)
+				k = k * k * (3 - 2 * k)
+				local st = gp.strike
+				local tgt = spot(0.5 + sgn * st.u, st.v, st.depth * (if s.heavy then 1.15 else 1))
+				local rr = reach
+				if rr and rr.head.Parent then
+					local f = view:PointToObjectSpace(rr.head.Position)
+					if f.Z < -1.5 then
+						tgt = f + Vector3.new(sgn * 0.2, -0.25, 0.5)
+					end
+				end
+				local arc = if s.hook then Vector3.new(sgn * 1.3, 0.3, 0.5) * math.sin(math.pi * k) else Vector3.zero
+				fist = fist:Lerp(tgt, k) + arc
+				back = back:Lerp(Vector3.new(-sgn * st.elbow.X, st.elbow.Y, st.elbow.Z), k)
+			end
+			-- (owner: "the arms sit twisted against the glove") the HAND is placed first: on the fist spot, its +Y (the
+			-- glove's cuff) along `back`, the knuckle pad (-Z) turned up, `roll` degrees about the arm. The wrist is
+			-- straightened (the real stance's bent wrist and this avatar's offset wrist made the forearm and the cuff point
+			-- different ways) and the forearm is hung off the hand, so forearm, cuff and glove always make one line
+			local yA = back.Unit
+			local zA = -(Vector3.yAxis - yA * Vector3.yAxis:Dot(yA))
+			zA = if zA.Magnitude > 0.01 then zA.Unit else Vector3.zAxis
+			local xA = yA:Cross(zA)
+			local handCF = view * CFrame.new(fist) * CFrame.fromMatrix(Vector3.zero, xA, yA, zA) * CFrame.Angles(0, math.rad(sgn * gp.roll), 0)
+			wrist.Transform = wrist.Transform:Lerp(CFrame.identity, w)
+			local armCF = handCF * wrist.C1 * wrist.Transform:Inverse() * wrist.C0:Inverse()
+			-- blended with the real body's forearm, and given to the elbow joint
+			local fCF = if w < 0.999 then solve(fa):Lerp(armCF, w) else armCF
+			elbow.Transform = (solve(elbow.Part0 :: BasePart) * elbow.C0):Inverse() * fCF * elbow.C1
+			memo[fa] = fCF
+		end
+	elseif fit then
 		local need = 0
 		local vsize = vf.AbsoluteSize
 		local aspect = if vsize.Y > 0 then vsize.X / vsize.Y else 16 / 9

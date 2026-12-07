@@ -25,8 +25,15 @@ local GuiService = game:GetService("GuiService")
 local LOCK = "ArenaIntroLock"
 local cover: ScreenGui? = nil
 local function controls(): any
+	-- (7 Dec playtest: this game has no PlayerModule (the engine runs the controls), and WaitForChild without a time
+	-- waited forever: lockInput never got past here, so neither the lock nor the "Intro" message to the server ran)
 	local ok, c = pcall(function()
-		local pm = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule") :: ModuleScript) :: any
+		local ps = Players.LocalPlayer:FindFirstChild("PlayerScripts")
+		local mod = ps and ps:FindFirstChild("PlayerModule")
+		if not mod or not mod:IsA("ModuleScript") then
+			return nil
+		end
+		local pm = require(mod) :: any
 		return pm:GetControls()
 	end)
 	return if ok then c else nil
