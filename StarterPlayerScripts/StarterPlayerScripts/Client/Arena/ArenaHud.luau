@@ -3265,7 +3265,12 @@ function ArenaHud.start()
 			-- (3 Dec, owner: "no free mouse while recording, you cannot turn the phone") with the phone up the mouse
 			-- turns the camera again, unless a menu window is open
 			local menu = ArenaMenus.anyOpen() or ArenaMenus.overlay or ArenaMenus.offerOpen
-			UserInputService.MouseBehavior = if ArenaHud.camRecording and not menu then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
+			-- (7 Dec, owner: "turn the camera with right click when the fists are down") forcing Default every frame
+			-- undid the camera's own lock while RMB is held, so the drag never turned it: held RMB keeps the mouse still
+			local rmb = (T :: any).CLICK_NO_FISTS and not menu and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+			UserInputService.MouseBehavior = if ArenaHud.camRecording and not menu then Enum.MouseBehavior.LockCenter
+				elseif rmb then Enum.MouseBehavior.LockCurrentPosition
+				else Enum.MouseBehavior.Default
 		end
 	end)
 	player.CharacterAdded:Connect(function()
