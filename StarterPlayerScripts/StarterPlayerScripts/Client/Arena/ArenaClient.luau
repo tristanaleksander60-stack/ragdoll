@@ -38,6 +38,7 @@ local ArenaClient = {}
 local player = Players.LocalPlayer
 local myFinishers = 0 -- (3 Dec) saved finishers from Profile, +1 on each of your own FINISHED (STOMP 1/3 only before)
 ArenaClient.handlers = {} :: { [string]: (any) -> () } -- shop, daily (blocks 5-6) add theirs
+local lastSwingAt = -1e9 -- (OFFER_CALM) when your own last strike was confirmed by the server
 
 -- SLAM CAM (2 Dec, owner): when you slam someone or get slammed, the camera cuts to a close side shot of the two
 -- (from the slammer's side, a little low) for the lift and the impact, then hands back (first person too)
@@ -399,8 +400,37 @@ function ArenaClient.start()
 	h.Cash = function(a)
 		ArenaHud.cash(tonumber(a.n) or 0, a.why)
 	end
+	-- (7 Dec, owner: "the STARTER PACK and buy-next-gloves cards only once you have not been in a fight for 3 s") these
+	-- cards wait until T.OFFER_CALM s have gone by with no swing of yours, no hit on you and you on your feet; a newer
+	-- card replaces a waiting one, and one still waiting after 5 minutes is dropped
+	local CALM_KINDS = { starter = true, gloves = true, shop = true }
+	local offerToken = 0
 	h.Offer = function(a)
-		ArenaMenus.offer(a)
+		offerToken += 1
+		local calm = (T :: any).OFFER_CALM or 0
+		if calm <= 0 or type(a) ~= "table" or not CALM_KINDS[a.kind] then
+			ArenaMenus.offer(a)
+			return
+		end
+		local mine = offerToken
+		task.spawn(function()
+			local quietSince = os.clock()
+			local lastHp: number? = nil
+			local gaveUp = os.clock() + 300
+			while offerToken == mine and os.clock() < gaveUp do
+				local c = player.Character
+				local hp = c and tonumber(c:GetAttribute("HP"))
+				if not c or c:GetAttribute("Out") == true or (hp and lastHp and hp < lastHp) or os.clock() - lastSwingAt < calm then
+					quietSince = os.clock()
+				end
+				lastHp = hp
+				if os.clock() - quietSince >= calm then
+					ArenaMenus.offer(a)
+					return
+				end
+				task.wait(0.1)
+			end
+		end)
 	end
 	h.Goal = function(a)
 		ArenaGuide.setGoal(a)
@@ -417,6 +447,7 @@ function ArenaClient.start()
 	end
 	h.Swing = function(a)
 		if a.a == player.Character then
+			lastSwingAt = os.clock()
 			ArenaHud.moveConfirmed(tostring(a.m))
 		end
 		if a.a ~= player.Character then

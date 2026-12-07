@@ -447,6 +447,9 @@ T.OFFER_CARDS = false
 -- (7 Dec, owner approved after "nobody opens the shop") the one card that still comes: right after the FIRST KO, once
 -- per player ever, "NEW GLOVES UNLOCKED" with OPEN SHOP (it opens the SHOP on GLOVES, buys nothing). false = none.
 T.FIRST_KO_SHOP_CARD = true
+-- (7 Dec, owner) the STARTER PACK, NEW GLOVES and OPEN SHOP cards wait until you have been out of a fight (no swing,
+-- no hit on you, on your feet) for OFFER_CALM s (ArenaClient). 0 = at once, as before.
+T.OFFER_CALM = 3
 -- SIGNS, NOT WORDS (7 Dec, owner: "everything must be understood without text"; Client/Arena/ArenaSigns): pictures,
 -- numbers and movement instead of every word that comes up on the fight screen. false = the words again.
 T.NO_TEXT = true
