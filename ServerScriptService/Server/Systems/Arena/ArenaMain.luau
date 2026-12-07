@@ -248,6 +248,14 @@ function ArenaMain.start()
 			end
 			return
 		end
+		-- (7 Dec, T.INTRO_LOCK) while the intro flies down to the body, nothing you send is used
+		if (T :: any).INTRO_LOCK then
+			local f = ArenaCombat.ofPlayer(player)
+			local until_ = f and (f :: any).introUntil
+			if until_ and until_ > os.clock() then
+				return
+			end
+		end
 		-- the lesson's strict gate: only the step's own action (no menus, no other moves)
 		if not ArenaLesson.allows(player, kind) then
 			return

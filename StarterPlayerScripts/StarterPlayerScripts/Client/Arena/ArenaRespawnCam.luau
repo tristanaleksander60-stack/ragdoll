@@ -17,8 +17,78 @@ local ArenaPayback = require(script.Parent:WaitForChild("ArenaPayback"))
 local Net = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Net")) :: any
 local remote = Net.event(Net.Names.Arena)
 
+-- (7 Dec, owner: "you cannot press any buttons or walk while you are in the air spawning") T.INTRO_LOCK: while the
+-- intro flies no walking (the controls are off), no keys, pad buttons or clicks reach the game (a high sink action
+-- and a see-through cover over every button); the server drops the intents too (ArenaMain)
+local CAS = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+local LOCK = "ArenaIntroLock"
+local cover: ScreenGui? = nil
+local function controls(): any
+	local ok, c = pcall(function()
+		local pm = require(Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule") :: ModuleScript) :: any
+		return pm:GetControls()
+	end)
+	return if ok then c else nil
+end
+local lockToken = 0
+local function lockInput(on: boolean)
+	if not (T :: any).INTRO_LOCK then
+		return
+	end
+	lockToken += 1
+	if on then
+		-- (never stuck: unlocked anyway after the longest intro)
+		local mine = lockToken
+		task.delay(((T :: any).INTRO_SHIELD_MAX or 10) + 2, function()
+			if lockToken == mine then
+				lockInput(false)
+			end
+		end)
+	end
+	local c = controls()
+	if c then
+		pcall(function()
+			if on then
+				c:Disable()
+			else
+				c:Enable()
+			end
+		end)
+	end
+	if on then
+		CAS:BindActionAtPriority(LOCK, function()
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value + 1000, Enum.UserInputType.Keyboard, Enum.UserInputType.MouseButton1, Enum.UserInputType.MouseButton2, Enum.UserInputType.Gamepad1)
+		GuiService.SelectedObject = nil
+		if not cover then
+			local g = Instance.new("ScreenGui")
+			g.Name = "IntroLock"
+			g.DisplayOrder = 1000
+			g.IgnoreGuiInset = true
+			g.ResetOnSpawn = false
+			local b = Instance.new("TextButton")
+			b.Size = UDim2.fromScale(1, 1)
+			b.BackgroundTransparency = 1
+			b.Text = ""
+			b.AutoButtonColor = false
+			b.Selectable = false
+			b.Parent = g
+			g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+			cover = g
+		end
+		(cover :: ScreenGui).Enabled = true
+	else
+		CAS:UnbindAction(LOCK)
+		if cover then
+			(cover :: ScreenGui).Enabled = false
+		end
+	end
+end
+
 -- (7 Dec, T.INTRO_SHIELD) tell the server the intro is flying (nobody can hit the body) or has landed
 local function shield(on: boolean)
+	lockInput(on)
 	if (T :: any).INTRO_SHIELD then
 		pcall(function()
 			remote:FireServer("Intro", on)

@@ -1147,6 +1147,9 @@ T.BOT_SLEEP_FAR = 230
 -- (ArenaMain "Intro"), at most INTRO_SHIELD_MAX s, once per body. false = the old way.
 T.INTRO_SHIELD = true
 T.INTRO_SHIELD_MAX = 10
+-- (7 Dec, owner: "no buttons and no walking while you are in the air spawning") while the GTA intro flies: no walking, no
+-- keys, pad buttons, clicks or taps (ArenaRespawnCam), and the server drops your intents (ArenaMain). false = free.
+T.INTRO_LOCK = true
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was
