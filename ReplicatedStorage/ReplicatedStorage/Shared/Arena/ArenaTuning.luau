@@ -193,6 +193,9 @@ T.RUN_SQUARED = 18
 T.WALK_STUNNED = 4
 T.AUTO_RELAX = 6 -- s with no attack given or taken
 T.CAMERA_OFFSET = Vector3.new(1.6, 0.4, 0)
+-- (7 Dec, owner: "PlayStation is zoomed all the way in"; a pad has no zoom wheel) studs the camera stays back on a
+-- controller with the fists down (ArenaHud; mouse and touch keep 6, they can zoom out themselves)
+T.PAD_CAM_MIN = 12
 
 -- Stamina (spec 1)
 T.STAMINA = 10

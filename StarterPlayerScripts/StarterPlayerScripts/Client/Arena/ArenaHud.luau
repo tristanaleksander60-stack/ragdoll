@@ -2727,8 +2727,11 @@ local function frame(dt: number)
 		toggleView()
 	end
 	-- fists down: the zoom stops short of first person
-	if not squared and not inLesson and player.CameraMinZoomDistance < 6 then
-		player.CameraMinZoomDistance = 6
+	-- (7 Dec, owner: "PlayStation is zoomed all the way in") a controller cannot zoom out like a mouse wheel or a pinch:
+	-- there the camera never comes nearer than T.PAD_CAM_MIN with the fists down
+	local relaxMin = if device() == "pad" then ((T :: any).PAD_CAM_MIN or 12) else 6
+	if not squared and not inLesson and player.CameraMinZoomDistance < relaxMin then
+		player.CameraMinZoomDistance = relaxMin
 	end
 	local out = isOut()
 	-- HP
