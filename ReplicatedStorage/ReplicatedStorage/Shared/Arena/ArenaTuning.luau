@@ -438,7 +438,10 @@ T.FP_GUARD_POSE = table.freeze({
 	depth = 3.0,
 	elbow = Vector3.new(-0.45, -0.7, 1.2),
 	strike = { u = 0.06, v = 0.52, depth = 4.2, elbow = Vector3.new(-0.35, -0.45, 1.2) },
-	block = { u = 0.16, v = 0.6, depth = 3.2, gap = 1.25, elbow = Vector3.new(-0.15, -0.8, 1.1) },
+	-- (7 Dec, owner: "blocking must be clearer in first person") the gloves come up big in front of the face, you
+	-- peek between them (was u 0.16, v 0.6, depth 3.2, gap 1.25: two small gloves low on the screen), and the screen
+	-- edges go a soft blue (tint = edge opacity at full block)
+	block = { u = 0.12, v = 0.5, depth = 2.4, gap = 0.8, elbow = Vector3.new(-0.15, -0.8, 1.1), tint = 0.45 },
 	roll = 45,
 	sleeve = 2.6,
 	toReal = 30,
@@ -837,13 +840,13 @@ T.LESSON_FIRST_PERSON = true -- the whole lesson in locked first person, own for
 -- person, you see your own fighter and gloves); first person only when the player picks it (V / R3 / the VIEW button).
 -- REPLACES the FIRST FIGHT's forced first person and the first fists-up's auto first person (ArenaHud). true = old way.
 T.FIRST_PERSON_AUTO = false
--- (7 Dec, owner) instead the VIEW button (the eye) blinks VIEW_HINT_BLINK s once a visit, the first time the fists are
--- up with nobody within VIEW_HINT_CALM studs (not in a fight)
-T.VIEW_HINT_BLINK = 8
-T.VIEW_HINT_CALM = 16
--- (7 Dec, owner: "you must not go into first person every time you press FISTS, only the first time") that first calm
--- time the view also goes to first person; after it, raising the fists never brings first person back by itself.
--- true = the fists remember first person (the old way).
+-- (7 Dec, owner: "no first person the first time you fight; the eye vibrates until you press it the first time")
+-- the VIEW button (the eye) blinks gold and buzzes from the first FISTS UP of a visit until it is pressed; the view
+-- never goes to first person by itself. VIEW_HINT_BLINK = 0: until pressed (replaces 8 s of blinking, after which the
+-- first calm fists-up also switched to first person). The eye only shows with the fists up (ArenaHud).
+T.VIEW_HINT_BLINK = 0
+-- FIRST_PERSON_REMEMBER: raising the fists never brings first person back by itself; true = the fists remember
+-- first person (the old way).
 T.FIRST_PERSON_REMEMBER = false
 
 -- Badges (owner's ids, checked by name with BadgeService on 1 Dec; 0 = not awarded yet)
@@ -1279,6 +1282,11 @@ T.INTRO_LOCK = true
 -- false = the old way.
 T.CALM_UI = true
 T.CALM_NO_FLIGHT = 3
+-- ASK FOR A LIKE (7 Dec, owner: "ask for a like when the player is happy; many dislikes and no likes because we never
+-- ask"): once a visit, on a happy moment (you FINISHED someone, PAYBACK DONE, a posted clip) at least minPlay s after
+-- joining, delay s later, a pill with a bobbing thumb for show s (ArenaLikeAsk). No reward. Replaces the BONE CAM's own
+-- ask (only after a posted clip, hidden by NO_TEXT). false = no ask.
+T.LIKE_ASK = table.freeze({ minPlay = 90, delay = 1.8, show = 7, text = "Having fun? Give THROW DOWN a LIKE!" })
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was

@@ -25,6 +25,7 @@ local UserInputService = game:GetService("UserInputService")
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaHud = require(script.Parent:WaitForChild("ArenaHud"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
+local ArenaLikeAsk = require(script.Parent:WaitForChild("ArenaLikeAsk"))
 local CooldownWipe = require(script.Parent:WaitForChild("CooldownWipe"))
 local camWipe: ((number) -> ())? = nil
 
@@ -575,48 +576,6 @@ local function postedCard(views: number, cash: number, lines: { any }?)
 	end)
 end
 
--- (2 Dec, owner: "ask subtly for a like after the player recorded their first fight") once a visit, after the
--- first post that filmed a real fight (views > 0), when the POSTED card is gone: a small pill low on the screen that
--- fades in and out by itself. A plain ask, no reward (Roblox rules), no button, nothing to close.
-local likeAsked = false
-local function likeAsk()
-	if likeAsked or SIGNS then -- (7 Dec, owner: no texts on the screen)
-		return
-	end
-	likeAsked = true
-	local l = Instance.new("TextLabel")
-	l.Name = "LikeAsk"
-	l.AnchorPoint = Vector2.new(0.5, 1)
-	l.Position = UDim2.new(0.5, 0, 0.8, 0)
-	l.Size = UDim2.fromOffset(360, 34)
-	l.BackgroundColor3 = T.INK
-	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.FredokaOne
-	l.TextScaled = true
-	l.TextColor3 = Color3.new(1, 1, 1)
-	l.TextTransparency = 1
-	l.Text = "\u{1F44D} Nice clip! If you like the game, a like helps us a lot"
-	l.Parent = camGui
-	corner(l, 0.5)
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 6)
-	pad.PaddingBottom = UDim.new(0, 6)
-	pad.PaddingLeft = UDim.new(0, 14)
-	pad.PaddingRight = UDim.new(0, 14)
-	pad.Parent = l
-	local cam = workspace.CurrentCamera
-	local sc = Instance.new("UIScale")
-	sc.Scale = math.clamp((if cam then cam.ViewportSize.X else 1280) * 0.8 / 360, 0.6, 1)
-	sc.Parent = l
-	TweenService:Create(l, TweenInfo.new(0.5), { BackgroundTransparency = 0.3, TextTransparency = 0 }):Play()
-	task.delay(5.5, function()
-		TweenService:Create(l, TweenInfo.new(0.6), { BackgroundTransparency = 1, TextTransparency = 1 }):Play()
-		task.delay(0.7, function()
-			l:Destroy()
-		end)
-	end)
-end
-
 ------------------------------------------------------------------------------------------------
 -- state changes (the server's word)
 
@@ -720,9 +679,9 @@ function ArenaBoneCam.handle(kind: string, a: { [string]: any })
 		if (tonumber(a.cash) or 0) > 0 then
 			ArenaFx.sound("cash", nil, 0.5)
 		end
-		if (tonumber(a.views) or 0) > 0 and not likeAsked then
+		if (tonumber(a.views) or 0) > 0 then
 			local n = if type(a.lines) == "table" then math.min(#a.lines, 5) else 0
-			task.delay(2.8 + n * 0.4 + 0.6, likeAsk) -- (after the POSTED card)
+			task.delay(2.8 + n * 0.4, ArenaLikeAsk.happy, "clip") -- (after the POSTED card; T.LIKE_ASK)
 		end
 	end
 end

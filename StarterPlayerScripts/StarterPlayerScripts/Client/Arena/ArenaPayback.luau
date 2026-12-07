@@ -330,7 +330,9 @@ function ArenaPayback.open(a: { [string]: any })
 			task.wait(0.25) -- (after the respawn camera has landed)
 		end
 		if serial == mine and targetId == id and id ~= 0 then
-			banner("PAYBACK +$" .. tostring(a.cash or 0), "FINISH " .. string.upper(tostring(a.name or "")), 8, id, RED)
+			-- (7 Dec, owner: "PAYBACK still shows twice") the word stays on the red marker over them; the banner only says
+			-- who and what it pays (was "PAYBACK +$" over "FINISH <name>")
+			banner("FINISH " .. string.upper(tostring(a.name or "")), "+$" .. tostring(a.cash or 0), 8, id, RED)
 		end
 	end)
 end

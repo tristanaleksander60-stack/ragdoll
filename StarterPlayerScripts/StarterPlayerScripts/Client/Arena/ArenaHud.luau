@@ -565,6 +565,10 @@ local function setSquaredLocal(on: boolean)
 	end
 	renderControls()
 	pcall(paintChip) -- (the next-goal bar hides with the fists up)
+	-- (7 Dec, owner: "the eye must not show when the fists are not up") VIEW only works with the fists up
+	if not inLesson then
+		viewChip.Visible = on
+	end
 	if not inLesson and toggleViewRef then
 		local tv = toggleViewRef
 		if not on and was and firstPerson then
@@ -998,9 +1002,12 @@ local function blinkView(seconds: number)
 	task.spawn(function()
 		local s = viewChip:FindFirstChildOfClass("UIStroke")
 		local sc = viewChip:FindFirstChildOfClass("UIScale")
-		local on = false
+		-- (7 Dec, owner: "the eye vibrates") gold on and off every 0.35 s, and a phone-like buzz: a fast wiggle for
+		-- 0.4 s in every 1.1 s
+		local t0 = os.clock()
 		while os.clock() < viewBlinkUntil and viewChip.Parent do
-			on = not on
+			local t = os.clock() - t0
+			local on = math.floor(t / 0.35) % 2 == 0
 			if s then
 				s.Color = if on then T.GOLD else T.BONE
 				s.Thickness = if on then 5 else 3
@@ -1009,8 +1016,10 @@ local function blinkView(seconds: number)
 			if sc then
 				sc.Scale = if on then 1.15 else 1
 			end
-			task.wait(0.35)
+			viewChip.Rotation = if t % 1.1 < 0.4 then math.sin(t * 60) * 12 else 0
+			task.wait()
 		end
+		viewChip.Rotation = 0
 		if s then
 			s.Color = T.BONE
 			s.Thickness = 3
@@ -1055,35 +1064,16 @@ local function toggleView()
 	renderControls()
 end
 toggleViewRef = toggleView
--- (7 Dec, owner: "the eye blinks the first time, when you are not in a fight") with FIRST_PERSON_AUTO off, the VIEW
--- button (the eye) blinks once a visit: the first time the fists are up with nobody within VIEW_HINT_CALM studs
+-- (7 Dec, owner: "no first person the first time you fight; the eye vibrates until you press it the first time")
+-- with FIRST_PERSON_AUTO off, the VIEW button (the eye) blinks and buzzes from the first FISTS UP of a visit until it
+-- is pressed (toggleView ends it); the view stays in third person. Replaces the calm-only blink that also switched
+-- the view to first person.
 local function viewHint()
-	task.spawn(function()
-		local t0 = os.clock()
-		while os.clock() - t0 < 180 do
-			task.wait(0.5)
-			local root = rootPart()
-			if root and squared and not inLesson and not firstPerson and viewChip.Visible and not isOut() then
-				local calm = true
-				for _, m in fighters() do
-					local r = m:FindFirstChild("HumanoidRootPart") :: BasePart?
-					if r and m:GetAttribute("Out") ~= true and (r.Position - root.Position).Magnitude < ((T :: any).VIEW_HINT_CALM or 16) then
-						calm = false
-						break
-					end
-				end
-				if calm then
-					-- (7 Dec, owner: "first person only the first time, where it blinks, so you can find your way back
-					-- out from there") this once the view goes to first person and the eye blinks: it is the way back
-					if not firstPerson and toggleViewRef then
-						toggleViewRef()
-					end
-					blinkView((T :: any).VIEW_HINT_BLINK or 8)
-					return
-				end
-			end
-		end
-	end)
+	if firstPerson then
+		return
+	end
+	local secs = tonumber((T :: any).VIEW_HINT_BLINK) or 0
+	blinkView(if secs > 0 then secs else math.huge)
 end
 autoFirstPerson = function()
 	if (T :: any).FIRST_PERSON_AUTO == false then
@@ -2006,6 +1996,7 @@ function ArenaHud.build(): ScreenGui
 	keyCap(fistsBtn, "1")
 	viewChip = button(gui, "1ST", 54, T.INK) -- (it names where it takes you)
 	viewChip.Position = UDim2.new(0.5, if TOUCH then 96 else 84, 0.9, 0)
+	viewChip.Visible = false -- (7 Dec: shown with the fists up, setSquaredLocal)
 	viewChip.Activated:Connect(function()
 		viewChosen = true
 		toggleView()
@@ -2669,7 +2660,7 @@ local function lessonLook()
 	menu.Visible = not on
 	hints.Visible = not on and not TOUCH and not UserInputService.KeyboardEnabled
 	renderControls()
-	viewChip.Visible = not on
+	viewChip.Visible = not on and squared -- (7 Dec: the eye only with the fists up)
 	cashLabel.Visible = not on and not phoneUp
 	rankPill.Visible = not on
 	toastList.Visible = not on

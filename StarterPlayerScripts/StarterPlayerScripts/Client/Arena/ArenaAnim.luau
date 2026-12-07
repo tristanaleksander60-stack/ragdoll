@@ -36,9 +36,13 @@ local KNEES_MOVING: Pose = {
 -- a slight crouch; nobody can mistake it for the stance
 -- (7 Dec, owner: "when you block the hands must be in front, not only the legs change") measured on the rig: the old
 -- angles put the fists 1.45 studs out beside the ears. Now they stand 0.3 studs from the middle, 1.1 in front of the face.
+-- (7 Dec, owner: "blocking must not look like praying in third person") the two gloves met in one blob in front of
+-- the face. Now a boxer's high guard, solved on the rig: each glove 0.71 studs off the middle at brow height, 1.0 in
+-- front (the eyes peek between them), elbows tucked 0.41 off the middle in front of the ribs, the wrists turned so
+-- the glove's back faces the foe (was shoulders 76/±26/∓44, elbows 98, no wrist).
 local GUARD: Pose = {
-	RightShoulder = { 76, 26, -44 }, RightElbow = { 98, 0, 0 },
-	LeftShoulder = { 76, -26, 44 }, LeftElbow = { 98, 0, 0 },
+	RightShoulder = { 82, 20, -68 }, RightElbow = { 108, 0, 0 }, RightWrist = { 0, -60, 0 },
+	LeftShoulder = { 82, -20, 68 }, LeftElbow = { 108, 0, 0 }, LeftWrist = { 0, 60, 0 },
 	Neck = { -10, 0, 0 }, Waist = { -8, 0, 0 },
 }
 local WINDUP: Pose = {

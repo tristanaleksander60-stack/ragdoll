@@ -37,6 +37,7 @@ local PITCH_FOLLOW = 0.55
 -- camera: you "flew" whenever you were in first person. The copy now lives in a ViewportFrame's WorldModel, a world
 -- of its own drawn over the screen with a camera that copies yours every frame: it can never touch, push or stand
 -- on anything, and it never clips into a wall either.
+local blockEdges: { Frame } = {}
 local vpGui: ScreenGui? = nil
 local vpFrame: ViewportFrame? = nil
 local vpWorld: WorldModel? = nil
@@ -66,6 +67,25 @@ local function viewport(): (ViewportFrame, WorldModel, Camera)
 	local c = Instance.new("Camera")
 	c.Parent = f
 	f.CurrentCamera = c
+	-- (7 Dec, FP_GUARD_POSE.block.tint) the BLOCK edges: soft blue from the screen's sides while you block
+	table.clear(blockEdges)
+	for _, e in { { Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5), UDim2.fromScale(0.25, 1), 0 }, { Vector2.new(1, 0.5), UDim2.fromScale(1, 0.5), UDim2.fromScale(0.25, 1), 180 }, { Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0), UDim2.fromScale(1, 0.22), 90 }, { Vector2.new(0.5, 1), UDim2.fromScale(0.5, 1), UDim2.fromScale(1, 0.22), -90 } } do
+		local ef = Instance.new("Frame")
+		ef.AnchorPoint = e[1] :: Vector2
+		ef.Position = e[2] :: UDim2
+		ef.Size = e[3] :: UDim2
+		ef.BackgroundColor3 = Color3.fromRGB(60, 170, 255)
+		ef.BorderSizePixel = 0
+		ef.BackgroundTransparency = 1
+		ef.Active = false
+		ef.ZIndex = 2
+		local gr = Instance.new("UIGradient")
+		gr.Rotation = e[4] :: number
+		gr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+		gr.Parent = ef
+		ef.Parent = g
+		table.insert(blockEdges, ef)
+	end
 	vpGui, vpFrame, vpWorld, vpCam = g, f, w, c
 	return f, w, c
 end
@@ -647,6 +667,11 @@ local function step()
 	-- view; while blocking the copy slides down and forward so the two raised fists stand in the lower middle
 	local blocking = ArenaAnim.localBlocking or c:GetAttribute("Blocking") == true
 	guard += ((if blocking then 1 else 0) - guard) * (1 - math.exp(-dt * 18))
+	local gpb = (T :: any).FP_GUARD_POSE
+	local tint = if gpb and gpb.block.tint then gpb.block.tint * guard else 0
+	for _, ef in blockEdges do
+		ef.BackgroundTransparency = 1 - tint
+	end
 	local gy, gz = -T.FP_GUARD_DROP * guard, -T.FP_GUARD_FWD * guard
 	local sqDown = (T :: any).FP_SQUAREUP
 	if sqDown then

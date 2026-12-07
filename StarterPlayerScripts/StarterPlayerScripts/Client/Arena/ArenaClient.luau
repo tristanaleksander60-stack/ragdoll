@@ -28,6 +28,7 @@ local ArenaTagScale = require(script.Parent:WaitForChild("ArenaTagScale"))
 local ArenaRespawnCam = require(script.Parent:WaitForChild("ArenaRespawnCam"))
 local ArenaGetUp = require(script.Parent:WaitForChild("ArenaGetUp"))
 local ArenaCalm = require(script.Parent:WaitForChild("ArenaCalm"))
+local ArenaLikeAsk = require(script.Parent:WaitForChild("ArenaLikeAsk"))
 local ArenaStompCam = require(script.Parent:WaitForChild("ArenaStompCam"))
 local ArenaSlamGrip = require(script.Parent:WaitForChild("ArenaSlamGrip"))
 local ArenaSlamCam = require(script.Parent:WaitForChild("ArenaSlamCam"))
@@ -387,7 +388,7 @@ function ArenaClient.start()
 	ArenaSocial.start(gui)
 	ArenaPit.start(gui)
 	-- (the extras must never stop the fight's own input from binding below: each starts on its own)
-	for name, start in { ArenaGuide = ArenaGuide.start, ArenaFoe = ArenaFoe.start, ArenaRocked = ArenaRocked.start, ArenaTagScale = ArenaTagScale.start, ArenaRespawnCam = ArenaRespawnCam.start, ArenaGetUp = ArenaGetUp.start, ArenaKoLook = ArenaKoLook.start, ArenaReplay = ArenaReplay.start, ArenaCalm = ArenaCalm.start } :: { [string]: (ScreenGui) -> () } do
+	for name, start in { ArenaGuide = ArenaGuide.start, ArenaFoe = ArenaFoe.start, ArenaRocked = ArenaRocked.start, ArenaTagScale = ArenaTagScale.start, ArenaRespawnCam = ArenaRespawnCam.start, ArenaGetUp = ArenaGetUp.start, ArenaKoLook = ArenaKoLook.start, ArenaReplay = ArenaReplay.start, ArenaCalm = ArenaCalm.start, ArenaLikeAsk = ArenaLikeAsk.start } :: { [string]: (ScreenGui) -> () } do
 		local ok, err = pcall(start, gui)
 		if not ok then
 			warn("[ArenaClient] " .. name .. " " .. tostring(err))
@@ -660,6 +661,7 @@ function ArenaClient.start()
 		if a.a == me then
 			myFinishers += 1
 			ArenaFx.banner("FINISHED!", T.GOLD, 1.2)
+			ArenaLikeAsk.happy("finish") -- (T.LIKE_ASK: a happy moment)
 			ArenaFx.shake(0.4, 0.2)
 			pcall(ArenaStompCam.play, a.v, true) -- (first person: see it in third, no HUD)
 			ArenaKoLook.impact(T.FINISH_IMPACT)
@@ -762,6 +764,7 @@ function ArenaClient.start()
 	end
 	h.PaybackDone = function(a)
 		ArenaPayback.done(a)
+		ArenaLikeAsk.happy("payback")
 	end
 	h.PaybackEnd = function(_a)
 		ArenaPayback.stop()
