@@ -3,8 +3,11 @@
 -- they stand again (get-up or a new body, within PAYBACK_WAIT s): "RUN IT BACK · FINISH A FOR +$50" for
 -- PAYBACK_TIME s. Finishing A (the stomp on A while A is OUT) pays PAYBACK_CASH on top of the normal finish reward
 -- (no double cash), tells B "PAYBACK COMPLETE" and the server "B GOT PAYBACK ON A". One objective per victim at a
--- time; a victim/attacker pair gets a new one only after PAYBACK_PAIR_COOLDOWN s (no farming); never for a KO
--- without a player attacker, a self-KO, the lesson or a bot; cancelled when the target leaves.
+-- time; a victim/attacker pair gets a new one only after PAYBACK_PAIR_COOLDOWN s (no farming); never for a self-KO or
+-- the lesson; cancelled when the target leaves.
+-- (7 Dec, owner) A STREET BOT is a target too (T.PAYBACK_BOTS, PAYBACK_BOT_CASH, no pause between two): it is known by its
+-- name, so the same bot in a new body is still the one. And just before a new body the victim is told where the
+-- target is ("PaybackAim"): the respawn camera starts there.
 -- ArenaMain chains the hooks (onKO, onFinish).
 
 local Players = game:GetService("Players")
@@ -16,10 +19,11 @@ local ArenaCombat = require(script.Parent:WaitForChild("ArenaCombat"))
 local ArenaPayback = {}
 
 type Fighter = ArenaCombat.Fighter
-type Objective = { target: Player, untilT: number }
+type Target = Player | string -- (a string = a street bot, its body's name)
+type Objective = { target: Target, untilT: number }
 
 local active: { [Player]: Objective } = {}
-local waiting: { [Player]: Player } = {} -- victim -> attacker, until the victim stands again
+local waiting: { [Player]: Target } = {} -- victim -> attacker, until the victim stands again
 local pairAt: { [string]: number } = {}
 
 ArenaPayback.onClaim = nil :: ((pos: Vector3) -> ())? -- BONE CAM scores it
@@ -28,8 +32,33 @@ local function now(): number
 	return os.clock()
 end
 
-local function pairKey(victim: Player, attacker: Player): string
-	return victim.UserId .. ":" .. attacker.UserId
+local function pairKey(victim: Player, attacker: Target): string
+	return victim.UserId .. ":" .. (if type(attacker) == "string" then attacker else tostring((attacker :: Player).UserId))
+end
+
+-- who this fighter is as a target; nil = never one (the lesson's coach, the PIT's own bots)
+local function targetOf(f: Fighter): Target?
+	if f.player then
+		return f.player
+	end
+	local b = f.bot :: any
+	if not T.PAYBACK_BOTS or not b or f.coachOf or b.coach or b.pitFor then
+		return nil
+	end
+	return f.model.Name
+end
+
+-- the target's body right now (nil between two bodies)
+local function bodyOf(t: Target): Fighter?
+	if type(t) ~= "string" then
+		return ArenaCombat.ofPlayer(t :: Player)
+	end
+	for _, f in ArenaCombat.fighters do
+		if f.bot and f.model.Name == t and f.model.Parent then
+			return f
+		end
+	end
+	return nil
 end
 
 local function nameOf(p: Player): string
@@ -37,21 +66,40 @@ local function nameOf(p: Player): string
 	return if f then f.name else p.DisplayName
 end
 
-local function open(victim: Player, attacker: Player)
-	if victim.Parent ~= Players or attacker.Parent ~= Players then
+local function open(victim: Player, attacker: Target)
+	if victim.Parent ~= Players then
 		return
 	end
-	pairAt[pairKey(victim, attacker)] = now()
-	active[victim] = { target = attacker, untilT = now() + T.PAYBACK_TIME }
-	ArenaCombat.send(victim, "Payback", { id = attacker.UserId, name = nameOf(attacker), cash = T.PAYBACK_CASH, t = T.PAYBACK_TIME })
+	if type(attacker) == "string" then
+		active[victim] = { target = attacker, untilT = now() + T.PAYBACK_TIME }
+		ArenaCombat.send(victim, "Payback", { id = 0, bot = attacker, name = attacker, cash = T.PAYBACK_BOT_CASH, t = T.PAYBACK_TIME })
+		return
+	end
+	local p = attacker :: Player
+	if p.Parent ~= Players then
+		return
+	end
+	pairAt[pairKey(victim, p)] = now()
+	active[victim] = { target = p, untilT = now() + T.PAYBACK_TIME }
+	ArenaCombat.send(victim, "Payback", { id = p.UserId, name = nameOf(p), cash = T.PAYBACK_CASH, t = T.PAYBACK_TIME })
+end
+
+-- a new body comes: where the one to pay back is now
+function ArenaPayback.beforeRespawn(victim: Player)
+	local o = active[victim]
+	local t = waiting[victim] or (if o and now() < o.untilT then o.target else nil)
+	local f = t and bodyOf(t)
+	if t and f then
+		ArenaCombat.send(victim, "PaybackAim", { p = f.root.Position, id = if type(t) == "string" then 0 else (t :: Player).UserId, bot = if type(t) == "string" then t else nil })
+	end
 end
 
 function ArenaPayback.onKO(att: Fighter?, vic: Fighter, _move: string)
-	if not att or not att.player or not vic.player or att == vic or vic.coachOf or vic.student or att.student then
+	if not att or not vic.player or att == vic or vic.coachOf or vic.student or att.student then
 		return
 	end
-	local victim, attacker = vic.player :: Player, att.player :: Player
-	if victim == attacker then
+	local victim, attacker = vic.player :: Player, targetOf(att) :: any
+	if not attacker or victim == attacker then
 		return
 	end
 	local o = active[victim]
@@ -83,17 +131,24 @@ function ArenaPayback.onKO(att: Fighter?, vic: Fighter, _move: string)
 end
 
 function ArenaPayback.onFinish(att: Fighter, vic: Fighter)
-	if not att.player or not vic.player then
+	if not att.player then
 		return
 	end
 	local p = att.player :: Player
 	local o = active[p]
-	if not o or o.target ~= vic.player then
+	if not o or o.target ~= targetOf(vic) then
 		return
 	end
 	active[p] = nil
 	if now() > o.untilT then
 		ArenaCombat.send(p, "PaybackEnd", {})
+		return
+	end
+	if not vic.player then
+		-- (a bot: the money and the sign, no notice to the whole server)
+		ArenaCombat.reward(p, T.PAYBACK_BOT_CASH, 0, "PAYBACK")
+		ArenaCombat.send(p, "PaybackDone", { cash = T.PAYBACK_BOT_CASH, name = vic.name })
+		ArenaCombat.event(p, "ArenaPayback", T.PAYBACK_BOT_CASH, nil)
 		return
 	end
 	pairAt[pairKey(p, vic.player :: Player)] = now()

@@ -29,6 +29,7 @@ local ArenaGetUp = require(script.Parent:WaitForChild("ArenaGetUp"))
 local ArenaStompCam = require(script.Parent:WaitForChild("ArenaStompCam"))
 local ArenaSlamCam = require(script.Parent:WaitForChild("ArenaSlamCam"))
 local ArenaKoLook = require(script.Parent:WaitForChild("ArenaKoLook"))
+local ArenaReplay = require(script.Parent:WaitForChild("ArenaReplay"))
 local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
 
 local ArenaClient = {}
@@ -375,7 +376,7 @@ function ArenaClient.start()
 	ArenaSocial.start(gui)
 	ArenaPit.start(gui)
 	-- (the extras must never stop the fight's own input from binding below: each starts on its own)
-	for name, start in { ArenaGuide = ArenaGuide.start, ArenaFoe = ArenaFoe.start, ArenaRocked = ArenaRocked.start, ArenaTagScale = ArenaTagScale.start, ArenaRespawnCam = ArenaRespawnCam.start, ArenaGetUp = ArenaGetUp.start, ArenaKoLook = ArenaKoLook.start } :: { [string]: (ScreenGui) -> () } do
+	for name, start in { ArenaGuide = ArenaGuide.start, ArenaFoe = ArenaFoe.start, ArenaRocked = ArenaRocked.start, ArenaTagScale = ArenaTagScale.start, ArenaRespawnCam = ArenaRespawnCam.start, ArenaGetUp = ArenaGetUp.start, ArenaKoLook = ArenaKoLook.start, ArenaReplay = ArenaReplay.start } :: { [string]: (ScreenGui) -> () } do
 		local ok, err = pcall(start, gui)
 		if not ok then
 			warn("[ArenaClient] " .. name .. " " .. tostring(err))
@@ -474,6 +475,7 @@ function ArenaClient.start()
 			else
 				pcall(ArenaEyes.knockedOut) -- (your eyes shut and open again on the ground)
 			end
+			ArenaReplay.ko(a.a, tostring(a.m))
 			ArenaFx.setKnocked(true)
 		elseif (T :: any).KO2 and a.a ~= nil and a.a == player.Character then
 			ArenaKoLook.impact(T.KO_IMPACT_ATT)
@@ -594,6 +596,7 @@ function ArenaClient.start()
 			ArenaKoLook.finished()
 			ArenaSlamCam.finished()
 			ArenaGetUp.finished()
+			ArenaReplay.finished(a.a)
 			ArenaFx.shake(0.6, 0.3)
 			ArenaFx.haptic(1, 220)
 			ArenaFx.banner("FINISHED BY " .. string.upper(tostring(a.an or "")), T.RED, 1.4)
@@ -678,6 +681,9 @@ function ArenaClient.start()
 	end
 	h.Payback = function(a)
 		ArenaPayback.open(a)
+	end
+	h.PaybackAim = function(a)
+		ArenaPayback.aim(a)
 	end
 	h.PaybackDone = function(a)
 		ArenaPayback.done(a)

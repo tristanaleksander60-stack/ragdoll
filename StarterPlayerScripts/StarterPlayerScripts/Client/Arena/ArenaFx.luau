@@ -32,7 +32,31 @@ local rng = Random.new()
 local sparksThisSecond = 0
 local SPARK_BUDGET = if UserInputService.TouchEnabled then 10 else 24
 
-function ArenaFx.sound(kind: string, at: Instance?, volume: number?, pitch: number?)
+-- THE WORLD GOES DULL while you are down (7 Dec, T.KO2, SQUARE UP): every fight sound runs through one group; `muffle` takes
+-- its highs away and brings them back. `dry` = your own head's sounds (the heart, the replay), never muffled.
+local sfx = Instance.new("SoundGroup")
+sfx.Name = "ArenaSfx"
+local dull = Instance.new("EqualizerSoundEffect")
+dull.HighGain, dull.MidGain, dull.LowGain = 0, 0, 0
+dull.Enabled = false
+dull.Parent = sfx
+sfx.Parent = SoundService
+local dullRun = 0
+function ArenaFx.muffle(on: boolean, seconds: number)
+	dullRun += 1
+	local mine = dullRun
+	dull.Enabled = true
+	TweenService:Create(dull, TweenInfo.new(seconds), { HighGain = if on then -40 else 0, MidGain = if on then -14 else 0 }):Play()
+	if not on then
+		task.delay(seconds + 0.05, function()
+			if dullRun == mine then
+				dull.Enabled = false
+			end
+		end)
+	end
+end
+
+function ArenaFx.sound(kind: string, at: Instance?, volume: number?, pitch: number?, dry: boolean?)
 	local ids = (T.SOUNDS :: any)[kind] :: { number }?
 	if not ids or #ids == 0 then
 		return
@@ -62,6 +86,9 @@ function ArenaFx.sound(kind: string, at: Instance?, volume: number?, pitch: numb
 				TweenService:Create(s, TweenInfo.new(0.08), { Volume = 0 }):Play()
 			end
 		end)
+	end
+	if not dry then
+		s.SoundGroup = sfx
 	end
 	s.Parent = if at then at else SoundService
 	s:Play()

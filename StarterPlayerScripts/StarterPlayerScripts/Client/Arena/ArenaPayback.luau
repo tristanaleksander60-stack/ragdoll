@@ -20,7 +20,9 @@ local ArenaPayback = {}
 
 local player = Players.LocalPlayer
 local gui: ScreenGui
-local targetId = 0
+local targetId = 0 -- the player's UserId, -1 = a street bot (targetBot), 0 = nobody
+local targetBot = "" -- the bot's body name (a new body has the same)
+local serial = 0
 local untilT = 0
 local marker: BillboardGui? = nil
 local losRay = RaycastParams.new()
@@ -148,7 +150,7 @@ local function banner(head: string, sub: string, seconds: number, rematchUid: nu
 	local scale = Instance.new("UIScale")
 	scale.Scale = 1.5
 	scale.Parent = f
-	if rematchUid and rematchUid ~= 0 then
+	if rematchUid and rematchUid > 0 then -- (a bot needs no invitation)
 		rematchButton(f, rematchUid)
 	end
 	f.Parent = gui
@@ -178,9 +180,41 @@ local function clearMarker()
 	ArenaHud.prefer = nil
 end
 
+local function bodyOf(id: number, bot: string): Model?
+	if id > 0 then
+		local p = Players:GetPlayerByUserId(id)
+		return p and p.Character
+	end
+	local bots = workspace:FindFirstChild("ArenaBots")
+	local b = bots and bots:FindFirstChild(bot)
+	return if b and b:IsA("Model") then b else nil
+end
 local function targetModel(): Model?
-	local p = Players:GetPlayerByUserId(targetId)
-	return p and p.Character
+	return bodyOf(targetId, targetBot)
+end
+
+-- THE RESPAWN CAMERA starts over the target (7 Dec, owner; ArenaRespawnCam asks): where they were when the server sent
+-- the new body, and where they are now as long as their body is on this screen
+local aimed: { p: Vector3, id: number, bot: string, at: number }? = nil
+function ArenaPayback.aim(a: { [string]: any })
+	if typeof(a.p) == "Vector3" then
+		aimed = { p = a.p, id = tonumber(a.id) or 0, bot = tostring(a.bot or ""), at = os.clock() }
+	end
+end
+function ArenaPayback.takeAim(): (() -> Vector3)?
+	local a = aimed
+	aimed = nil
+	if not a or os.clock() - a.at > 8 then
+		return nil
+	end
+	return function(): Vector3
+		local m = bodyOf(a.id, a.bot)
+		local r = m and m:FindFirstChild("HumanoidRootPart")
+		if r and r:IsA("BasePart") then
+			a.p = r.Position
+		end
+		return a.p
+	end
 end
 
 -- The marker follows the target's current body (a new body after a respawn gets it again).
@@ -252,15 +286,23 @@ end
 
 function ArenaPayback.open(a: { [string]: any })
 	targetId = tonumber(a.id) or 0
+	targetBot = tostring(a.bot or "")
+	if targetId == 0 and targetBot ~= "" then
+		targetId = -1
+	end
+	serial += 1
 	untilT = os.clock() + (tonumber(a.t) or T.PAYBACK_TIME)
 	clearMarker()
-	local id = targetId
+	local id, mine = targetId, serial
 	task.spawn(function()
 		-- (a phone shows it once you are up: nothing in the middle of the screen while knocked out)
 		while ArenaFx.quietKO() do
 			task.wait(0.25)
 		end
-		if targetId == id and id ~= 0 then
+		while player:GetAttribute("IntroCam") == true do
+			task.wait(0.25) -- (after the respawn camera has landed)
+		end
+		if serial == mine and targetId == id and id ~= 0 then
 			if ArenaSigns.on then
 				banner("\u{1F3AF} +$" .. tostring(a.cash or T.PAYBACK_CASH), "", 8, id) -- (the same target is over them)
 				return

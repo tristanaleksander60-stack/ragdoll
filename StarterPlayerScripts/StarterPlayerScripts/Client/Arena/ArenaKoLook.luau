@@ -31,6 +31,8 @@ local tweens: { Tween } = {}
 local run = 0
 local koChar: Model? = nil -- the body this screen's grey belongs to
 local koAt = 0
+local beatAt = 0 -- the next heartbeat
+local resting = true -- (the heart beats: not during the replay)
 
 local function tween(o: Instance, seconds: number, goal: { [string]: any })
 	local tw = TweenService:Create(o, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), goal)
@@ -113,6 +115,11 @@ function ArenaKoLook.ko()
 	koAt = os.clock()
 	local me = take()
 	impactFrame()
+	-- a deep hit in your own head, then the world goes dull and you hear your heart
+	resting = true
+	beatAt = koAt + 0.5
+	ArenaFx.sound("slam", nil, 0.7, 0.55, true)
+	ArenaFx.muffle(true, 0.25)
 	task.delay(T.KO_IMPACT, function()
 		if run ~= me then
 			return
@@ -147,6 +154,30 @@ function ArenaKoLook.finished()
 	end)
 end
 
+-- THE REPLAY (ArenaReplay) borrows the picture: plain colour with soft dark edges, the still in black and white, and back
+-- to the grey for the rest of the time down
+function ArenaKoLook.replay()
+	if gui then
+		take()
+		resting = false
+		look(0.05, 0.06, 0, WHITE)
+		rim(Color3.new(0, 0, 0), 0.4);
+		(grain :: ImageLabel).ImageTransparency = 0.95
+	end
+end
+function ArenaKoLook.still()
+	if gui then
+		take()
+		impactFrame()
+	end
+end
+function ArenaKoLook.grey()
+	if gui and koChar then
+		take()
+		toGrey(0.2)
+	end
+end
+
 -- You did it: a short impact frame and straight back to colour. (Never over your own grey.)
 function ArenaKoLook.impact(seconds: number)
 	if not gui or koChar then
@@ -170,6 +201,14 @@ local function watch()
 	if player.Character ~= c or not c.Parent or (os.clock() - koAt > 0.4 and c:GetAttribute("Out") ~= true) then
 		koChar = nil
 		toColour(0.35, take())
+		ArenaFx.muffle(false, 0.5)
+		return
+	end
+	local t = os.clock()
+	if resting and t >= beatAt then
+		beatAt = t + 0.95
+		ArenaFx.sound("body", nil, 0.42, 0.5, true)
+		task.delay(0.24, ArenaFx.sound, "body", nil, 0.26, 0.45, true)
 	end
 end
 

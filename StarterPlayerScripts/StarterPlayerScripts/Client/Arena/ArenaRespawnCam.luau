@@ -3,13 +3,18 @@
 -- cuts down in flashes to where you stand, so you can see where PAYBACK is"). After a real death (the old body went
 -- while it was still OUT) the camera starts high over your spawn looking straight down, then
 -- cuts closer in three hard steps with a white flash and a whoosh, drifting slowly while it holds, and hands the
--- camera back. Every join plays it once too (after the loading screen). The PAYBACK marker draws on top (AlwaysOnTop), so it shows from up there. Cheap: one render bind.
+-- camera back. (7 Dec, owner) With someone to PAY BACK it starts over THEM: T.PAYBACK_AIM s sinking towards the target from
+-- above, then the first cut to high over your own spawn; their sign stays on top through all of it. Every join plays it once too (after the loading screen). The PAYBACK marker draws on top (AlwaysOnTop), so it shows from up there. Cheap: one render bind.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
+local ArenaPayback = require(script.Parent:WaitForChild("ArenaPayback"))
+local ArenaSigns = require(script.Parent:WaitForChild("ArenaSigns"))
 
 local ArenaRespawnCam = {}
 
@@ -17,6 +22,7 @@ local player = Players.LocalPlayer
 local STEPS = { { h = 280, hold = 0.7 }, { h = 120, hold = 0.5 }, { h = 45, hold = 0.45 }, { h = 16, hold = 0.35 } }
 local flash: Frame? = nil
 local running = 0
+local sign: Part? = nil -- over the one to pay back, while a flight runs
 
 local function blink()
 	local f = flash
@@ -26,6 +32,46 @@ local function blink()
 	f.BackgroundTransparency = 0.15
 	TweenService:Create(f, TweenInfo.new(0.18), { BackgroundTransparency = 1 }):Play()
 	ArenaFx.sound("whoosh", nil, 0.35, 0.7)
+end
+
+-- the sign over the one to pay back, through the whole flight
+local function aimSign(): (Part, UIScale)
+	local p = Instance.new("Part")
+	p.Name = "PaybackAim"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = Vector3.one
+	local g = Instance.new("BillboardGui")
+	g.Size = UDim2.fromOffset(84, 84)
+	g.AlwaysOnTop = true
+	g.LightInfluence = 0
+	g.Adornee = p
+	g.Parent = p
+	local l = Instance.new("TextLabel")
+	l.AnchorPoint = Vector2.new(0.5, 0.5)
+	l.Position = UDim2.fromScale(0.5, 0.5)
+	l.Size = UDim2.fromScale(0.74, 0.74)
+	l.BackgroundColor3 = T.RED
+	l.TextColor3 = Color3.new(1, 1, 1)
+	l.Font = Enum.Font.FredokaOne
+	l.TextScaled = true
+	l.Text = if ArenaSigns.on then "\u{1F3AF}" else "PAYBACK"
+	l.Parent = g
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(1, 0)
+	c.Parent = l
+	local st = Instance.new("UIStroke")
+	st.Color = T.INK
+	st.Thickness = 3
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = l
+	local s = Instance.new("UIScale")
+	s.Parent = l
+	p.Parent = workspace
+	return p, s
 end
 
 local function play(char: Model)
@@ -52,14 +98,49 @@ local function play(char: Model)
 	local t0 = os.clock()
 	local step = 1
 	local stepAt = t0
+	local target = ArenaPayback.takeAim()
+	local aiming = target ~= nil
+	local pulse: UIScale? = nil
+	local function unsign()
+		if sign then
+			(sign :: Part):Destroy()
+			sign = nil
+		end
+	end
+	unsign()
+	if target then
+		sign, pulse = aimSign()
+	end
 	blink()
+	RunService:UnbindFromRenderStep("ArenaRespawnCam") -- (a flight still running: this one takes over)
 	RunService:BindToRenderStep("ArenaRespawnCam", Enum.RenderPriority.Camera.Value + 1, function()
 		if me ~= running or not root.Parent then
-			RunService:UnbindFromRenderStep("ArenaRespawnCam")
-			player:SetAttribute("IntroCam", nil)
+			if me == running then
+				RunService:UnbindFromRenderStep("ArenaRespawnCam")
+				player:SetAttribute("IntroCam", nil)
+				unsign()
+			end
 			return
 		end
 		hideBody(step < #STEPS)
+		if target and sign then
+			local at = target();
+			(sign :: Part).Position = at + Vector3.new(0, 4, 0);
+			(pulse :: UIScale).Scale = 1 + 0.14 * math.sin((os.clock() - t0) * 9)
+			if aiming then
+				local k = (os.clock() - t0) / T.PAYBACK_AIM
+				if k < 1 then
+					-- from high up down towards them, nearly straight from above
+					local e = 1 - (1 - k) * (1 - k)
+					local h = 120 - 78 * e
+					cam.CFrame = CFrame.lookAt(at + Vector3.new(0, h, h * 0.28), at)
+					return
+				end
+				aiming = false
+				stepAt = os.clock()
+				blink()
+			end
+		end
 		local s = STEPS[step]
 		local held = os.clock() - stepAt
 		if held >= s.hold then
@@ -67,6 +148,7 @@ local function play(char: Model)
 			stepAt = os.clock()
 			if step > #STEPS then
 				RunService:UnbindFromRenderStep("ArenaRespawnCam")
+				unsign()
 				hideBody(false)
 				player:SetAttribute("IntroCam", nil)
 				cam.CameraType = Enum.CameraType.Custom

@@ -456,7 +456,7 @@ local function nearOutBody(): boolean
 	end
 	for _, m in fighters() do
 		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; r is checked next)
-		if r and m:GetAttribute("Out") == true and (r.Position - root.Position).Magnitude <= T.MOVES.Stomp.range + 1 then
+		if r and m:GetAttribute("Out") == true and m:GetAttribute("Done") ~= true and (r.Position - root.Position).Magnitude <= T.MOVES.Stomp.range + 1 then
 			return true
 		end
 	end

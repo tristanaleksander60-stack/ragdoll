@@ -308,6 +308,12 @@ T.SLAM_IFRAMES = 0.8
 -- Finish (spec 4.4)
 T.FINISH_BOUNCE = 20
 T.FINISH_RESPAWN = 1.5
+-- REPLAY (7 Dec, docs/SQUAREUP_PLAN.md part C): a finished PLAYER sees what happened (ArenaReplay, about 3.3 s) before the new
+-- body; REPLAY_RESPAWN s from the finish to it, or at once when they tap to skip (not before REPLAY_SKIP s). false = no
+-- replay, FINISH_RESPAWN for everyone.
+T.REPLAY = true
+T.REPLAY_RESPAWN = 3.7
+T.REPLAY_SKIP = 0.9
 -- STOMP x3 (2 Dec, owner): stomps on one down before it is a FINISH; each earlier stomp holds the body down this much more
 T.STOMPS_TO_FINISH = if T.FINISH2 then 1 else 3
 T.STOMP_HOLD = 0.5
@@ -325,7 +331,7 @@ T.FP_LEG_UP = 0.35
 T.FP_GUARD_FWD = 0.6
 -- LONG ARMS (2 Dec, owner): every fighter's upper and lower arms are this many times their length (1 = off)
 T.ARM_LENGTH = 1.3
-T.SPAWN_SHIELD = 3
+T.SPAWN_SHIELD = 4.7 -- (7 Dec: was 3; the respawn camera is PAYBACK_AIM s longer)
 -- SPREAD SPAWNS (owner 2 Dec: "spawn on the basketball court and the other court, spread over them"): every spawn
 -- and respawn uses spots spread over the basketball court and the plaza court; a spot with no fighter within
 -- SPAWN_CLEAR studs wins (random among those), else the emptiest; never the same spot twice in a row for one player.
@@ -733,6 +739,7 @@ T.INTENTS = table.freeze({
 	Invite = true, Answer = true, Party = true, PartyAnswer = true, PartyLeave = true, PartyKick = true,
 	Rematch = true, RematchAnswer = true, -- (2 Dec: REMATCH from the RUN IT BACK banner)
 	Mash = true, -- (2 Dec: GET UP, spammed while knocked out)
+	SkipReplay = true, -- (7 Dec: the new body now, not at the end of the replay)
 	PitQueue = true, PitLeave = true, PitVote = true, Login = true, Setting = true, Who = true, Board = true, Phone = true,
 })
 
@@ -747,6 +754,12 @@ T.SLAM_SHAKE_NEAR = 0.45 -- at 0 studs, falling to 0 at SLAM_FX_RANGE
 T.PAYBACK_CASH = 50
 T.PAYBACK_TIME = 120 -- s the objective lasts once you are back on your feet
 T.PAYBACK_WAIT = 20 -- s after the KO to wait for the victim to stand again (get-up or respawn)
+-- (7 Dec, owner: "PAYBACK on the NPCs too") a street bot that knocks you out is a target like a player, for
+-- PAYBACK_BOT_CASH and with no pause between two (a bot KO itself pays more, so there is nothing to farm)
+T.PAYBACK_BOTS = true
+T.PAYBACK_BOT_CASH = 25
+-- (7 Dec, owner: "when you respawn you first see where PAYBACK is from above, then the normal GTA intro") s over the target
+T.PAYBACK_AIM = 1.7
 T.PAYBACK_PAIR_COOLDOWN = 300 -- s before the same victim gets an objective on the same attacker again
 
 -- BONE CAM (ARENA_SPEC 8 + V2 spec 4): the server scores what is in the recorder's view

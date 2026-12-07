@@ -1165,6 +1165,9 @@ local function getUp(f: Fighter, hp: number?, iframes: number?)
 	limp(f, false)
 	f.state = "Ready"
 	f.slamDown = nil
+	if f.model:GetAttribute("Done") then
+		f.model:SetAttribute("Done", nil)
+	end
 	if hp then
 		f.hp = hp
 	end
@@ -1416,11 +1419,15 @@ function ArenaCombat.mash(player: Player)
 end
 
 -- A fighter respawns: players get a new body, bots go to ArenaBots.
+ArenaCombat.beforeRespawn = nil :: ((player: Player) -> ())? -- PAYBACK says where its target is (the respawn camera)
 local function respawn(f: Fighter)
 	f.token += 1
 	if f.player then
 		local p = f.player :: Player
 		if p.Parent == Players then
+			if ArenaCombat.beforeRespawn then
+				pcall(ArenaCombat.beforeRespawn :: any, p)
+			end
 			p:SetAttribute("WasKilled", true) -- (ArenaBackup: this new body follows a real death)
 			p:LoadCharacter()
 		end
@@ -1432,6 +1439,16 @@ local function respawn(f: Fighter)
 	end
 end
 ArenaCombat.respawn = respawn
+
+-- REPLAY: a finished player tapped to skip it: the new body now
+function ArenaCombat.skipReplay(player: Player)
+	local f = ArenaCombat.ofPlayer(player)
+	local at = f and (f :: any).finishedAt
+	if f and at and f.state == "Down" and now() - at >= T.REPLAY_SKIP then
+		(f :: any).finishedAt = nil
+		respawn(f)
+	end
+end
 
 -- (2 Dec, owner: "NPCs much easier to kill without it looking like they play badly") a street bot hit by a real
 -- player takes T.BOT_TAKE x the damage: it still blocks, dodges and swings as before, it just goes down sooner.
@@ -1527,6 +1544,7 @@ local function finish(att: Fighter, vic: Fighter)
 	end
 	vic.token += 1
 	vic.state = "Down"
+	vic.model:SetAttribute("Done", true) -- (the clients: nothing left to stomp here)
 	jolt(vic, 1)
 	ArenaCombat.broadcast("Finish", { a = att.model, v = vic.model, an = att.name, vn = vic.name })
 	if att.player and not vic.coachOf then
@@ -1547,8 +1565,10 @@ local function finish(att: Fighter, vic: Fighter)
 	if vic.coachOf then
 		return -- the lesson stands the coach up itself
 	end
-	task.delay(T.FINISH_RESPAWN, function()
-		if vic.state == "Down" then
+	local token = vic.token;
+	(vic :: any).finishedAt = now()
+	task.delay(if T.REPLAY and vic.player then T.REPLAY_RESPAWN else T.FINISH_RESPAWN, function()
+		if vic.state == "Down" and vic.token == token then
 			respawn(vic)
 		end
 	end)

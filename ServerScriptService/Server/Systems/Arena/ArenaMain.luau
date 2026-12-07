@@ -106,6 +106,7 @@ local function wire()
 	ArenaPayback.onClaim = function(pos)
 		ArenaBoneCam.event(pos, "payback")
 	end
+	ArenaCombat.beforeRespawn = ArenaPayback.beforeRespawn
 	ArenaCombat.onWall = ArenaBoneCam.onWall
 	-- who may hit whom, beyond the combat's own rules: BONE CAM immunity, THE PIT, PARTY friends
 	ArenaCombat.extraBlock = function(att, vic)
@@ -189,6 +190,9 @@ function ArenaMain.start()
 	end
 	ArenaMain.extra.Mash = function(p)
 		ArenaCombat.mash(p)
+	end
+	ArenaMain.extra.SkipReplay = function(p)
+		ArenaCombat.skipReplay(p)
 	end
 	-- chained hooks set by the modules above: a new body goes back into its Pit match; a new season's reward
 	local shopSpawn = ArenaCombat.onSpawn

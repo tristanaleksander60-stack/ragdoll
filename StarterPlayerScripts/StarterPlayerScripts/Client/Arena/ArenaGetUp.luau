@@ -172,6 +172,9 @@ function ArenaGetUp.finished()
 	if btn then
 		(btn :: TextButton).Visible = false
 	end
+	if (T :: any).REPLAY and own then
+		(own :: ScreenGui).Enabled = false -- (the replay has the screen)
+	end
 	ContextActionService:UnbindAction("ArenaGetUp")
 end
 
