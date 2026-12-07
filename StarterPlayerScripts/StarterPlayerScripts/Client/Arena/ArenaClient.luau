@@ -568,7 +568,10 @@ function ArenaClient.start()
 			if me ~= nil and a.a == me then
 				ArenaHud.hold(T.SLAM_RISE + T.SLAM_DROP + T.SLAM_KNEEL)
 			end
-			if me ~= nil and (a.a == me or a.v == me) then
+			-- (7 Dec, owner: "only the one being slammed sees it in third person, except in the tutorial",
+			-- T.SLAM_CAM_VICTIM; replaces the side shot on both fighters' screens) the slammer keeps first person
+			local cut = a.v == me or (a.a == me and (not (T :: any).SLAM_CAM_VICTIM or ArenaHud.isLesson()))
+			if me ~= nil and cut then
 				ArenaSlamCam.slam(a.a, a.v)
 			end
 			local vr = rootOf(a.v)

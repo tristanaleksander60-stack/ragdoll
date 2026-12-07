@@ -195,12 +195,6 @@ function GloveBuilder.build(hand: BasePart, g: any, left: boolean, fx: boolean):
 		w.C0 = offset
 		w.Parent = glove
 		glove.Parent = m
-		-- the mesh is open between the thumb and the fist (the curled fingers): a round fill in the glove's colour
-		-- closes it, so from behind the glove reads as one padded fist and the hand never shows through
-		if gm.fill then
-			local side = if left then 1 else -1
-			piece(m, hand, "Fill", Vector3.new(S.X, S.Y * 0.8, S.Z) * gm.fill, CFrame.new(side * S.X * 0.15, -S.Y * 0.05, 0), main, mat, true)
-		end
 		if g.bones then
 			for i = -1.5, 1.5 do
 				piece(m, hand, "Bone", Vector3.new(S.X * 0.32, S.Y * 0.44, S.Z * 0.3), CFrame.new(i * S.X * 0.4, -S.Y * 0.14, -S.Z * 1.2), trim, if trimMat == Enum.Material.Neon then Enum.Material.Neon else Enum.Material.Marble, true)

@@ -215,6 +215,25 @@ local function build(c: Model)
 			copyMotor[j.Part1 :: BasePart] = j
 		end
 	end
+	-- (7 Dec, owner: "why can I see the arm flying", T.FP_GUARD_POSE.sleeve) in the screen guard the forearm's elbow end
+	-- could show in the picture (on wide screens, or when the arms lag a fast look down): the copy's forearms are made
+	-- `sleeve` times longer toward the elbow (the wrist end stays at the glove, both joints keep their distance), so the
+	-- sleeve always runs out of the picture
+	local gpose = (T :: any).FP_GUARD_POSE
+	if gpose and gpose.sleeve and gpose.sleeve > 1 then
+		for _, side in { "Left", "Right" } do
+			local fa = m:FindFirstChild(side .. "LowerArm")
+			local hand = m:FindFirstChild(side .. "Hand")
+			local el = if fa and fa:IsA("BasePart") then copyMotor[fa] else nil
+			local wr = if hand and hand:IsA("BasePart") then copyMotor[hand] else nil
+			if fa and fa:IsA("BasePart") and el and wr and wr.Part0 == fa then
+				local d = (gpose.sleeve - 1) * fa.Size.Y / 2
+				fa.Size = Vector3.new(fa.Size.X, fa.Size.Y * gpose.sleeve, fa.Size.Z)
+				el.C1 = CFrame.new(0, -d, 0) * el.C1
+				wr.C0 = CFrame.new(0, -d, 0) * wr.C0
+			end
+		end
+	end
 	eyeY = (head.Position.Y + head.Size.Y * 0.15) - root.Position.Y
 	vm = m
 	vmRoot = m:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; step() checks it)
