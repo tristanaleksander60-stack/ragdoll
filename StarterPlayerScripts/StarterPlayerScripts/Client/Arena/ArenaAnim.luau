@@ -73,7 +73,19 @@ ArenaAnim.KEYS = {
 	-- (2 Dec, owner: "take hold of the hips and smash them down") a dip with both hands low and forward onto the
 	-- other's hips, the lift (knees drive, arms up to head height, leaning back under the weight), then the smash: arms
 	-- driven down, the body folding over, deep knees. The held body follows the hands (ArenaCombat SLAM_GRIP_*).
-	Slam = { { t = 0, p = STANCE }, { t = 0.18, p = { RightShoulder = { 58, 0, -18 }, RightElbow = { 24, 0, 0 }, LeftShoulder = { 58, 0, 18 }, LeftElbow = { 24, 0, 0 }, Waist = { 24, 0, 0 }, Neck = { -10, 0, 0 }, RightHip = { 40, 0, 0 }, RightKnee = { -64, 0, 0 }, LeftHip = { 38, 0, 0 }, LeftKnee = { -62, 0, 0 }, Root = { 0, 0, 0, -0.7 } } }, { t = 0.42, p = { RightShoulder = { 118, 0, -16 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 118, 0, 16 }, LeftElbow = { 30, 0, 0 }, Waist = { -14, 0, 0 }, Neck = { -12, 0, 0 } } }, { t = 0.56, p = { RightShoulder = { 30, 0, -12 }, RightElbow = { 12, 0, 0 }, LeftShoulder = { 30, 0, 12 }, LeftElbow = { 12, 0, 0 }, Waist = { 36, 0, 0 }, Neck = { 18, 0, 0 }, RightHip = { 60, 0, 0 }, RightKnee = { -90, 0, 0 }, LeftHip = { 56, 0, 0 }, LeftKnee = { -86, 0, 0 }, Root = { 0, 0, 0, -1 } } }, { t = 0.70, p = merge(STANCE, { Waist = { -12, 0, 0 }, RightHip = { 30, 0, 0 }, RightKnee = { -48, 0, 0 }, LeftHip = { 28, 0, 0 }, LeftKnee = { -46, 0, 0 }, Root = { 0, 0, 0, -0.55 } }) }, { t = 0.92, p = STANCE } },
+	SlamOld = { { t = 0, p = STANCE }, { t = 0.18, p = { RightShoulder = { 58, 0, -18 }, RightElbow = { 24, 0, 0 }, LeftShoulder = { 58, 0, 18 }, LeftElbow = { 24, 0, 0 }, Waist = { 24, 0, 0 }, Neck = { -10, 0, 0 }, RightHip = { 40, 0, 0 }, RightKnee = { -64, 0, 0 }, LeftHip = { 38, 0, 0 }, LeftKnee = { -62, 0, 0 }, Root = { 0, 0, 0, -0.7 } } }, { t = 0.42, p = { RightShoulder = { 118, 0, -16 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 118, 0, 16 }, LeftElbow = { 30, 0, 0 }, Waist = { -14, 0, 0 }, Neck = { -12, 0, 0 } } }, { t = 0.56, p = { RightShoulder = { 30, 0, -12 }, RightElbow = { 12, 0, 0 }, LeftShoulder = { 30, 0, 12 }, LeftElbow = { 12, 0, 0 }, Waist = { 36, 0, 0 }, Neck = { 18, 0, 0 }, RightHip = { 60, 0, 0 }, RightKnee = { -90, 0, 0 }, LeftHip = { 56, 0, 0 }, LeftKnee = { -86, 0, 0 }, Root = { 0, 0, 0, -1 } } }, { t = 0.70, p = merge(STANCE, { Waist = { -12, 0, 0 }, RightHip = { 30, 0, 0 }, RightKnee = { -48, 0, 0 }, LeftHip = { 28, 0, 0 }, LeftKnee = { -46, 0, 0 }, Root = { 0, 0, 0, -0.55 } }) }, { t = 0.92, p = STANCE } },
+	-- SLAM2 (7 Dec): the press is only the REACH (both hands out low, held until it catches or misses); SlamLift starts for
+	-- everyone when the server says it caught: under the hips, up over the head (SLAM_RISE), then down with the whole
+	-- body onto one knee (SLAM_DROP), held a beat. (Waist: minus = forward.)
+	Slam = { { t = 0, p = STANCE }, { t = 0.12, p = { RightShoulder = { 62, 0, -16 }, RightElbow = { 18, 0, 0 }, LeftShoulder = { 62, 0, 16 }, LeftElbow = { 18, 0, 0 }, Waist = { -20, 0, 0 }, Neck = { 14, 0, 0 }, RightHip = { 46, 0, 0 }, RightKnee = { -58, 0, 0 }, LeftHip = { 42, 0, 0 }, LeftKnee = { -56, 0, 0 }, Root = { 0, 0, 0, -0.5 } } }, { t = 0.5, p = { RightShoulder = { 66, 0, -14 }, RightElbow = { 14, 0, 0 }, LeftShoulder = { 66, 0, 14 }, LeftElbow = { 14, 0, 0 }, Waist = { -22, 0, 0 }, Neck = { 14, 0, 0 }, RightHip = { 46, 0, 0 }, RightKnee = { -58, 0, 0 }, LeftHip = { 42, 0, 0 }, LeftKnee = { -56, 0, 0 }, Root = { 0, 0, 0, -0.5 } } }, { t = 0.8, p = STANCE } },
+	SlamLift = {
+		{ t = 0, p = { RightShoulder = { 60, 0, -14 }, RightElbow = { 14, 0, 0 }, LeftShoulder = { 60, 0, 14 }, LeftElbow = { 14, 0, 0 }, Waist = { -22, 0, 0 }, Neck = { 14, 0, 0 }, RightHip = { 50, 0, 0 }, RightKnee = { -66, 0, 0 }, LeftHip = { 46, 0, 0 }, LeftKnee = { -62, 0, 0 }, Root = { 0, 0, 0, -0.6 } } },
+		{ t = 0.28, p = { RightShoulder = { 108, 0, -14 }, RightElbow = { 34, 0, 0 }, LeftShoulder = { 108, 0, 14 }, LeftElbow = { 34, 0, 0 }, Waist = { 6, 0, 0 }, Neck = { 12, 0, 0 }, RightHip = { 18, 0, 0 }, RightKnee = { -28, 0, 0 }, LeftHip = { 16, 0, 0 }, LeftKnee = { -26, 0, 0 }, Root = { 0, 0, 0, 0 } } },
+		{ t = 0.58, p = { RightShoulder = { 168, 0, -10 }, RightElbow = { 14, 0, 0 }, LeftShoulder = { 168, 0, 10 }, LeftElbow = { 14, 0, 0 }, Waist = { 12, 0, 0 }, Neck = { 16, 0, 0 }, RightHip = { -6, 0, 0 }, RightKnee = { -6, 0, 0 }, LeftHip = { 8, 0, 0 }, LeftKnee = { -10, 0, 0 }, Root = { 0, 0, 0, 0 } } },
+		{ t = 0.82, p = { RightShoulder = { 58, 0, -12 }, RightElbow = { 8, 0, 0 }, LeftShoulder = { 58, 0, 12 }, LeftElbow = { 8, 0, 0 }, Waist = { -38, 0, 0 }, Neck = { 10, 0, 0 }, RightHip = { -4, 0, 0 }, RightKnee = { -92, 0, 0 }, RightAnkle = { -30, 0, 0 }, LeftHip = { 88, 0, 0 }, LeftKnee = { -90, 0, 0 }, Root = { 0, 0, 0, -1.3 } } },
+		{ t = 1.14, p = { RightShoulder = { 50, 0, -14 }, RightElbow = { 16, 0, 0 }, LeftShoulder = { 50, 0, 14 }, LeftElbow = { 16, 0, 0 }, Waist = { -30, 0, 0 }, Neck = { 8, 0, 0 }, RightHip = { -2, 0, 0 }, RightKnee = { -90, 0, 0 }, RightAnkle = { -28, 0, 0 }, LeftHip = { 86, 0, 0 }, LeftKnee = { -88, 0, 0 }, Root = { 0, 0, 0, -1.3 } } },
+		{ t = 1.4, p = STANCE },
+	},
 	-- STOMP (the finisher): the knee lifted as high as it goes, arms up, then driven straight down with the whole body
 	-- dropping onto it and the head down at the body
 	Stomp = { { t = 0, p = STANCE }, { t = 0.16, p = merge(STANCE, { RightHip = { 112, 0, 0 }, RightKnee = { -112, 0, 0 }, Waist = { -8, 0, 0 }, Neck = { 10, 0, 0 }, RightShoulder = { 70, 0, -40 }, LeftShoulder = { 70, 0, 40 } }) }, { t = 0.25, p = merge(STANCE, { RightHip = { 8, 0, 0 }, RightKnee = { -6, 0, 0 }, LeftHip = { 30, 0, 0 }, LeftKnee = { -44, 0, 0 }, Waist = { 24, 0, 0 }, Neck = { 28, 0, 0 }, Root = { 0, 0, 0, -0.5 } }) }, { t = 0.40, p = merge(STANCE, { RightHip = { 10, 0, 0 }, RightKnee = { -10, 0, 0 }, LeftHip = { 28, 0, 0 }, LeftKnee = { -40, 0, 0 }, Waist = { 20, 0, 0 }, Neck = { 24, 0, 0 }, Root = { 0, 0, 0, -0.45 } }) }, { t = 0.70, p = STANCE } },
@@ -83,6 +95,11 @@ ArenaAnim.KEYS = {
 	-- (2 Dec, owner) FLINCH: a landed punch or kick doubles the body over (waist folds forward, head down, the arms
 	-- pulled in to the gut, knees give), held a beat and back up, so you SEE the hit land, not only the HP
 	Flinch = { { t = 0, p = STANCE }, { t = 0.07, p = merge(STANCE, { Waist = { 42, 0, 0 }, Neck = { 22, 0, 0 }, RightShoulder = { 26, 0, -24 }, RightElbow = { 112, 0, 0 }, LeftShoulder = { 30, 0, 24 }, LeftElbow = { 108, 0, 0 }, RightHip = { 34, 0, 0 }, RightKnee = { -48, 0, 0 }, LeftHip = { 30, 0, 0 }, LeftKnee = { -44, 0, 0 }, Root = { 0, 0, 0, -0.45 } }) }, { t = 0.3, p = merge(STANCE, { Waist = { 36, 0, 0 }, Neck = { 18, 0, 0 }, RightShoulder = { 30, 0, -22 }, RightElbow = { 108, 0, 0 }, LeftShoulder = { 34, 0, 22 }, LeftElbow = { 104, 0, 0 }, RightHip = { 28, 0, 0 }, RightKnee = { -40, 0, 0 }, LeftHip = { 26, 0, 0 }, LeftKnee = { -38, 0, 0 }, Root = { 0, 0, 0, -0.35 } }) }, { t = 0.58, p = STANCE } },
+	-- HIT2 (7 Dec): a hit to the HEAD turns the body with it, the guard opens and the knees give (the head itself is the
+	-- spring, ArenaAnim.hit); L = turned to their own left, R = right. A hit to the BODY folds it forward over the foot.
+	FlinchL = { { t = 0, p = STANCE }, { t = 0.06, p = merge(STANCE, { Waist = { 12, 20, 6 }, RightShoulder = { 46, 0, -34 }, RightElbow = { 92, 0, 0 }, LeftShoulder = { 40, 0, 40 }, LeftElbow = { 84, 0, 0 }, RightHip = { 10, 0, 0 }, RightKnee = { -30, 0, 0 }, LeftHip = { 22, 0, 0 }, LeftKnee = { -34, 0, 0 } }) }, { t = 0.2, p = merge(STANCE, { Waist = { 9, 15, 4 }, RightShoulder = { 52, 0, -30 }, RightElbow = { 100, 0, 0 }, LeftShoulder = { 48, 0, 34 }, LeftElbow = { 94, 0, 0 }, RightHip = { 10, 0, 0 }, RightKnee = { -26, 0, 0 }, LeftHip = { 20, 0, 0 }, LeftKnee = { -30, 0, 0 } }) }, { t = 0.44, p = STANCE } },
+	FlinchR = { { t = 0, p = STANCE }, { t = 0.06, p = merge(STANCE, { Waist = { 12, -24, -6 }, RightShoulder = { 40, 0, -40 }, RightElbow = { 84, 0, 0 }, LeftShoulder = { 46, 0, 34 }, LeftElbow = { 92, 0, 0 }, RightHip = { 22, 0, 0 }, RightKnee = { -34, 0, 0 }, LeftHip = { 10, 0, 0 }, LeftKnee = { -30, 0, 0 } }) }, { t = 0.2, p = merge(STANCE, { Waist = { 9, -18, -4 }, RightShoulder = { 48, 0, -34 }, RightElbow = { 94, 0, 0 }, LeftShoulder = { 52, 0, 30 }, LeftElbow = { 100, 0, 0 }, RightHip = { 20, 0, 0 }, RightKnee = { -30, 0, 0 }, LeftHip = { 10, 0, 0 }, LeftKnee = { -26, 0, 0 } }) }, { t = 0.44, p = STANCE } },
+	FlinchBody = { { t = 0, p = STANCE }, { t = 0.07, p = merge(STANCE, { Waist = { -40, 0, 0 }, Neck = { -18, 0, 0 }, RightShoulder = { 26, 0, -24 }, RightElbow = { 112, 0, 0 }, LeftShoulder = { 30, 0, 24 }, LeftElbow = { 108, 0, 0 }, RightHip = { 44, 0, 0 }, RightKnee = { -50, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -46, 0, 0 }, Root = { 0, 0, 0, -0.35 } }) }, { t = 0.3, p = merge(STANCE, { Waist = { -32, 0, 0 }, Neck = { -14, 0, 0 }, RightShoulder = { 30, 0, -22 }, RightElbow = { 108, 0, 0 }, LeftShoulder = { 34, 0, 22 }, LeftElbow = { 104, 0, 0 }, RightHip = { 36, 0, 0 }, RightKnee = { -42, 0, 0 }, LeftHip = { 32, 0, 0 }, LeftKnee = { -38, 0, 0 }, Root = { 0, 0, 0, -0.3 } }) }, { t = 0.58, p = STANCE } },
 	-- the get-up after OUT (V2 spec 1): from a low crouch, a hand on the knee, up into the stance
 	GetUp = { { t = 0, p = merge(STANCE, { Waist = { 45, 0, 0 }, Neck = { 10, 0, 0 }, RightHip = { 95, 0, 0 }, RightKnee = { -120, 0, 0 }, LeftHip = { 60, 0, 0 }, LeftKnee = { -110, 0, 0 }, RightShoulder = { 20, 0, -15 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { 25, 0, 15 }, LeftElbow = { 30, 0, 0 }, Root = { 0, 0, 0, -1.3 } }) }, { t = 0.3, p = merge(STANCE, { Waist = { 25, 0, 0 }, RightHip = { 55, 0, 0 }, RightKnee = { -75, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -70, 0, 0 }, Root = { 0, 0, 0, -0.6 } }) }, { t = 0.65, p = STANCE } },
 	Parry = { { t = 0, p = GUARD }, { t = 0.08, p = merge(GUARD, { RightShoulder = { 110, 0, -10 }, LeftShoulder = { 110, 0, 10 }, RightElbow = { 60, 0, 0 }, LeftElbow = { 60, 0, 0 } }) }, { t = 0.3, p = STANCE } },
@@ -197,6 +214,9 @@ function ArenaAnim.play(model: Model?, move: string)
 	if not model then
 		return
 	end
+	if move == "Slam" and not (Tn :: any).SLAM2 then
+		move = "SlamOld"
+	end
 	local r = rigOf(model)
 	if r and ArenaAnim.KEYS[move] then
 		r.move = move
@@ -228,7 +248,9 @@ function ArenaAnim.hitStop(model: Model?, move: string)
 end
 
 -- The hit reaction: the head and waist snap away from `dir` (world, the hit's travel) and spring back.
-function ArenaAnim.hit(model: Model?, dir: Vector3, heavy: number)
+-- HIT2: to the head, `move` says which side the fist came from (+ = the head turns to their own left) and how far (deg).
+local HEAD_TURN = { Punch1 = 14, Punch2 = -32, Punch3 = 58, Elbow = -54, Heavy = -48 } :: { [string]: number }
+function ArenaAnim.hit(model: Model?, dir: Vector3, heavy: number, move: string?)
 	local r = model and rigOf(model)
 	if not r then
 		return
@@ -250,6 +272,18 @@ function ArenaAnim.hit(model: Model?, dir: Vector3, heavy: number)
 	r.windupUntil = 0
 	-- (2 Dec, owner) and the body doubles over (FLINCH)
 	r.move = "Flinch"
+	if (Tn :: any).HIT2 then
+		local head = if move then HEAD_TURN[move] else nil
+		if head then
+			-- (seen from the front; a hit from behind turns the head the other way)
+			local s = if l.Z >= 0 then head else -head
+			r.spring.neck = Vector3.new(pitch * (26 + 14 * heavy), s, s * 0.45)
+			r.spring.waist = Vector3.new(pitch * 6, s * 0.2, 0)
+			r.move = if s >= 0 then "FlinchL" else "FlinchR"
+		else
+			r.move = "FlinchBody"
+		end
+	end
 	r.moveAt = os.clock()
 	r.frozen = 0
 end

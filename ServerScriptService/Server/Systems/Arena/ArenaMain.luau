@@ -137,7 +137,7 @@ function ArenaMain.start()
 		end
 	end
 	-- (3 Dec, LAG-FREE AT 20) the fight's own effects go to the players near them and to the two in it (T.NET_RANGE)
-	local NEAR = { Swing = true, Windup = true, Dodge = true, Hit = true, Pop = true, Wall = true, Stomp = true, Stirring = true, GetUp = true, Perfect = true, Slam = true, Finish = true }
+	local NEAR = { Swing = true, Windup = true, Dodge = true, Hit = true, Pop = true, Wall = true, Stomp = true, Stirring = true, GetUp = true, Perfect = true, Slam = true, Finish = true, Floored = true }
 	local function spot(v: any): Vector3?
 		if typeof(v) == "Vector3" then
 			return v

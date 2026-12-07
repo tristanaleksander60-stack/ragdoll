@@ -110,6 +110,24 @@ function ArenaFx.spark(pos: Vector3, big: boolean, color: Color3?)
 	end
 	sparksThisSecond += 1
 	local a = anchorAt(pos)
+	-- (7 Dec, HIT2: SQUARE UP) a clean hit throws orange stars that hang in the air a moment
+	if (T :: any).HIT2 and not color then
+		color = Color3.fromRGB(255, 190, 110)
+		local st = Instance.new("ParticleEmitter")
+		st.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		st.Color = ColorSequence.new(Color3.fromRGB(255, 225, 170), Color3.fromRGB(255, 140, 50))
+		st.LightEmission = 1
+		st.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.12, if big then 1.5 else 0.9), NumberSequenceKeypoint.new(1, 0) })
+		st.Lifetime = NumberRange.new(0.45, 0.95)
+		st.Speed = NumberRange.new(5, if big then 16 else 10)
+		st.Drag = 4
+		st.Acceleration = Vector3.new(0, -5, 0)
+		st.Rotation = NumberRange.new(0, 90)
+		st.SpreadAngle = Vector2.new(180, 180)
+		st.Rate = 0
+		st.Parent = a
+		st:Emit(if UserInputService.TouchEnabled then (if big then 7 else 3) else (if big then 12 else 5))
+	end
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	e.Color = ColorSequence.new(color or Color3.new(1, 1, 1))
@@ -126,7 +144,7 @@ function ArenaFx.spark(pos: Vector3, big: boolean, color: Color3?)
 	flash.Range = if big then 10 else 6
 	flash.Brightness = 3
 	flash.Parent = a
-	Debris:AddItem(a, 0.5)
+	Debris:AddItem(a, if (T :: any).HIT2 then 1.1 else 0.5) -- (the stars live up to 0.95 s)
 	task.delay(0.06, function()
 		flash:Destroy()
 	end)
@@ -268,7 +286,24 @@ function ArenaFx.banner(text: string, color: Color3, seconds: number?)
 end
 
 local vignette: Frame? = nil
+-- HIT2: soft edges round the whole screen (four gradient frames, off between uses): warm red when you are hit, dark on a
+-- DROP KICK
+local softEdges: { Frame } = {}
+local function edgeFlash(color: Color3, alpha: number, seconds: number)
+	for _, f in softEdges do
+		f.BackgroundColor3 = color
+		f.BackgroundTransparency = 1 - alpha
+		TweenService:Create(f, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 }):Play()
+	end
+end
+function ArenaFx.dark(seconds: number)
+	edgeFlash(Color3.new(0, 0, 0), 0.75 * ArenaFx.settings.flashes, seconds)
+end
 function ArenaFx.hurt(strength: number)
+	if (T :: any).HIT2 and #softEdges > 0 then
+		edgeFlash(Color3.fromRGB(150, 38, 20), math.clamp(strength * 0.7, 0.2, 0.7), 0.4)
+		return
+	end
 	local v = vignette
 	if not v then
 		return
@@ -1279,6 +1314,25 @@ function ArenaFx.start(parent: ScreenGui)
 	g.Parent = v
 	v.Parent = gui
 	vignette = v
+	if (T :: any).HIT2 then
+		for _, d in { { 0.5, 0, 1, 0.28, 90 }, { 0.5, 1, 1, 0.28, -90 }, { 0, 0.5, 0.2, 1, 0 }, { 1, 0.5, 0.2, 1, 180 } } do
+			local f = Instance.new("Frame")
+			f.Name = "SoftEdge"
+			f.AnchorPoint = Vector2.new(d[1], d[2])
+			f.Position = UDim2.fromScale(d[1], d[2])
+			f.Size = UDim2.fromScale(d[3], d[4])
+			f.BackgroundTransparency = 1
+			f.BorderSizePixel = 0
+			f.Active = false
+			f.ZIndex = 1
+			local eg = Instance.new("UIGradient")
+			eg.Rotation = d[5]
+			eg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.4, 0.6), NumberSequenceKeypoint.new(1, 1) })
+			eg.Parent = f
+			f.Parent = gui
+			table.insert(softEdges, f)
+		end
+	end
 	task.spawn(function()
 		while true do
 			task.wait(1)

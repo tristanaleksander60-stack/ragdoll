@@ -22,17 +22,19 @@ export type Move = {
 -- cooldown (`cd`, s) by its power: jab and cross none (spam them, but they are weak), the hook (only as the 3rd hit of
 -- a fast L-R-L combo) 0.8, elbow 1.5, kick 2.5, heavy 4, grab 5, slam 6, drop kick 8. Good players save the big
 -- ones for the opening (after a parry, a whiff, a guard break) instead of throwing them on cooldown.
+-- (7 Dec, HIT2: SQUARE UP, a hit staggers and a KO drops, nobody flies) the pushes are smaller. Before: kb hook 14,
+-- elbow 10, kick 22, heavy 26; KO speed out/outUp jab 16/6, hook 26/10, elbow 22/8, kick 34/12, heavy 30/10, drop kick 40/14.
 T.MOVES = table.freeze({
-	Punch1 = { startup = 0.10, active = 0.08, recovery = 0.12, range = 5.5, damage = 6, stamina = 0, hitstun = 0.20, kb = 4, up = 0, out = 16, outUp = 6, spin = 0, bones = { 1, 2 }, label = "JAB" },
-	Punch2 = { startup = 0.10, active = 0.08, recovery = 0.14, range = 5.5, damage = 7, stamina = 0, hitstun = 0.22, kb = 5, up = 0, out = 16, outUp = 6, spin = 0, bones = { 1, 2 }, label = "CROSS" },
-	Punch3 = { startup = 0.16, active = 0.10, recovery = 0.30, range = 6, damage = 11, stamina = 0, hitstun = 0.35, kb = 14, up = 6, out = 26, outUp = 10, spin = 4, bones = { 2, 3 }, label = "HOOK", cd = 0.8 },
-	Elbow = { startup = 0.14, active = 0.08, recovery = 0.35, range = 4, damage = 14, stamina = 1, hitstun = 0.40, kb = 10, up = 0, out = 22, outUp = 8, spin = 2, bones = { 2, 3 }, label = "ELBOW", cd = 1.5 },
-	Kick = { startup = 0.30, active = 0.10, recovery = 0.40, range = 7, damage = 16, stamina = 2, hitstun = 0.45, kb = 22, up = 4, out = 34, outUp = 12, spin = 3, bones = { 3, 5 }, label = "KICK", cd = 2.5 },
+	Punch1 = { startup = 0.10, active = 0.08, recovery = 0.12, range = 5.5, damage = 6, stamina = 0, hitstun = 0.20, kb = 4, up = 0, out = 10, outUp = 3, spin = 0, bones = { 1, 2 }, label = "JAB" },
+	Punch2 = { startup = 0.10, active = 0.08, recovery = 0.14, range = 5.5, damage = 7, stamina = 0, hitstun = 0.22, kb = 4, up = 0, out = 10, outUp = 3, spin = 0, bones = { 1, 2 }, label = "CROSS" },
+	Punch3 = { startup = 0.16, active = 0.10, recovery = 0.30, range = 6, damage = 11, stamina = 0, hitstun = 0.35, kb = 9, up = 3, out = 15, outUp = 5, spin = 4, bones = { 2, 3 }, label = "HOOK", cd = 0.8 },
+	Elbow = { startup = 0.14, active = 0.08, recovery = 0.35, range = 4, damage = 14, stamina = 1, hitstun = 0.40, kb = 6, up = 0, out = 13, outUp = 4, spin = 2, bones = { 2, 3 }, label = "ELBOW", cd = 1.5 },
+	Kick = { startup = 0.30, active = 0.10, recovery = 0.40, range = 7, damage = 16, stamina = 2, hitstun = 0.45, kb = 14, up = 2, out = 20, outUp = 6, spin = 3, bones = { 3, 5 }, label = "KICK", cd = 2.5 },
 	Slam = { startup = 0.12, active = 0.2, recovery = 0.55, range = 5.5, damage = 22, stamina = 3, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 4, 7 }, label = "SLAM", cd = 4 }, -- (2 Dec, owner: "make slams much easier": was startup 0.2, active 0.15, range 4.5, cd 6)
 	Stomp = { startup = 0.25, active = 0.10, recovery = 0.35, range = 6.5, damage = 0, stamina = 0, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 0, 0 }, label = "FINISH" },
 	-- phase 2 moves (`cd` = own cooldown in s; `lunge` = the attacker flies forward at this speed)
-	Heavy = { startup = 0.34, active = 0.10, recovery = 0.45, range = 6, damage = 18, stamina = 2, hitstun = 0.5, kb = 26, up = 6, out = 30, outUp = 10, spin = 3, bones = { 3, 5 }, label = "HEAVY", cd = 4 },
-	DropKick = { startup = 0.30, active = 0.12, recovery = 0.75, range = 7.5, damage = 20, stamina = 3, hitstun = 0.5, kb = 34, up = 10, out = 40, outUp = 14, spin = 4, bones = { 3, 6 }, label = "DROP KICK", cd = 8, lunge = 26 },
+	Heavy = { startup = 0.34, active = 0.10, recovery = 0.45, range = 6, damage = 18, stamina = 2, hitstun = 0.5, kb = 16, up = 4, out = 18, outUp = 6, spin = 3, bones = { 3, 5 }, label = "HEAVY", cd = 4 },
+	DropKick = { startup = 0.30, active = 0.12, recovery = 0.75, range = 7.5, damage = 20, stamina = 3, hitstun = 0.5, kb = 34, up = 10, out = 24, outUp = 8, spin = 4, bones = { 3, 6 }, label = "DROP KICK", cd = 8, lunge = 26 },
 	Grab = { startup = 0.18, active = 0.12, recovery = 0.5, range = 4, damage = 10, stamina = 2, hitstun = 0, kb = 0, up = 0, out = 18, outUp = 8, spin = 2, bones = { 2, 4 }, label = "THROW", cd = 5 },
 	Taunt = { startup = 0.2, active = 0, recovery = 0.9, range = 0, damage = 0, stamina = 0, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 0, 0 }, label = "TAUNT", cd = 4 },
 } :: { [string]: Move })
@@ -237,6 +239,33 @@ T.MASH_MIN = 1.6
 T.SECOND_WIND_HP = 0.25
 T.SECOND_WIND_WARN = 1.6
 T.MAX_RAGDOLLS = 12
+
+-- THE BODY, THE HITS AND THE SLAM LIKE SQUARE UP (7 Dec, the owner's GO on docs/SQUAREUP_PLAN.md part A; the times are
+-- read frame by frame from a video). Each part has its switch; false = as before.
+-- RAG2: a body that is down is loose (the joints' strength RAG_TONE, was 3000 = a stiff doll). The struck part takes
+-- RAG_STRUCK x the push, it tips over with the hit (RAG_TIP rad/s) and rolls onto its back (RAG_SETTLE_*: s before it
+-- starts, s it may take, rad/s). RAG_JOLT = studs/s the limbs jump when the body is stomped or slammed.
+T.RAG2 = true
+T.RAG_TONE = 0
+T.RAG_STRUCK = 1.6
+T.RAG_TIP = 5
+T.RAG_SETTLE_AFTER = 0.45
+T.RAG_SETTLE_TIME = 1.6
+T.RAG_SETTLE_SPIN = 5
+T.RAG_JOLT = 12
+-- HIT2: the head snaps to the side the fist came from, orange star sparks, warm red edges when you are hit, dark edges
+-- on a DROP KICK; a clean DROP KICK puts them on the floor for DROP_LIE s
+T.HIT2 = true
+T.DROP_LIE = 1.6
+-- SLAM2: SLAM_RISE s up over the head (SLAM_OVER studs over the slammer's root, SLAM_OVER_OUT in front), SLAM_DROP s down
+-- to the floor SLAM_LAND_OUT in front, then SLAM_KNEEL s on one knee. A low side camera for both, then over the body.
+T.SLAM2 = true
+T.SLAM_RISE = 0.62
+T.SLAM_DROP = 0.2
+T.SLAM_OVER = 4.1
+T.SLAM_OVER_OUT = 0.9
+T.SLAM_LAND_OUT = 3.2
+T.SLAM_KNEEL = 0.4
 
 -- Slam (spec 4.3)
 T.SLAM_HOLD = 0.25
@@ -836,7 +865,7 @@ T.THROW_FORWARD = 40
 T.THROW_UP = 18
 -- WALL BOUNCE: a hard hit that sends the body into a wall within this many studs
 T.WALL_CHECK = 6
-T.WALL_MIN_KB = 14
+T.WALL_MIN_KB = 9 -- (7 Dec: 14 with the old, bigger pushes; the same strikes reach it)
 
 -- BONE CAM (phase 6 additions)
 T.CAM_QUIET = 2 -- s without dealing or taking damage before a recording can start (and only relaxed)

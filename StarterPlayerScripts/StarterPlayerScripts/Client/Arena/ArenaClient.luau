@@ -27,6 +27,7 @@ local ArenaTagScale = require(script.Parent:WaitForChild("ArenaTagScale"))
 local ArenaRespawnCam = require(script.Parent:WaitForChild("ArenaRespawnCam"))
 local ArenaGetUp = require(script.Parent:WaitForChild("ArenaGetUp"))
 local ArenaStompCam = require(script.Parent:WaitForChild("ArenaStompCam"))
+local ArenaSlamCam = require(script.Parent:WaitForChild("ArenaSlamCam"))
 local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
 
 local ArenaClient = {}
@@ -312,7 +313,10 @@ local function onHit(d: { [string]: any })
 		end
 	end
 	if not d.b then
-		ArenaAnim.hit(vic, dir, heavy)
+		ArenaAnim.hit(vic, dir, heavy, move)
+		if (T :: any).HIT2 and move == "DropKick" and (att == me or vic == me) then
+			ArenaFx.dark(0.35)
+		end
 	end
 	-- a HEAVY/DROP KICK sounds deeper and lands bigger than a KICK (phase 2)
 	-- (2 Dec sound pass, the game's own sounds only) each strike its own pitch (jab bright, cross, hook and kick
@@ -477,10 +481,26 @@ function ArenaClient.start()
 		require(script.Parent:WaitForChild("ArenaBackupUI")).show(a)
 	end
 	h.Slam = function(a)
-		if a.a ~= player.Character then
-			ArenaAnim.play(a.a, "Slam")
-		end
 		local me = player.Character
+		if (T :: any).SLAM2 and a.g ~= true then
+			-- SLAM2 (7 Dec): the lift starts for everyone now that it caught; both fighters see it from the low side
+			ArenaAnim.play(a.a, "SlamLift")
+			if me ~= nil and a.a == me then
+				ArenaHud.hold(T.SLAM_RISE + T.SLAM_DROP + T.SLAM_KNEEL)
+			end
+			if me ~= nil and (a.a == me or a.v == me) then
+				ArenaSlamCam.slam(a.a, a.v)
+			end
+			local vr = rootOf(a.v)
+			if vr then
+				ArenaFx.sound("whoosh", vr, 0.4, 0.85)
+				task.delay(T.SLAM_RISE, ArenaFx.sound, "whoosh", vr, 0.6, 0.6)
+			end
+			return
+		end
+		if a.a ~= player.Character then
+			ArenaAnim.play(a.a, if a.g == true then "Grab" else "Slam")
+		end
 		-- (2 Dec, owner) the side shot is the SLAMMED one's view; the slammer keeps their own camera (except in the
 		-- tutorial, where it shows what a slam does)
 		if me ~= nil and (a.v == me or (a.a == me and ArenaHud.isLesson())) and typeof(a.a) == "Instance" and typeof(a.v) == "Instance" then
@@ -490,6 +510,19 @@ function ArenaClient.start()
 		if r then
 			ArenaFx.sound("whoosh", r, 0.5, 0.7)
 		end
+	end
+	-- HIT2: a DROP KICK put someone on the floor: the thud and dust when the body comes down; your own body from above
+	h.Floored = function(a)
+		if a.v ~= nil and a.v == player.Character then
+			ArenaSlamCam.floored()
+		end
+		task.delay(0.4, function()
+			local r = rootOf(a.v)
+			if r then
+				ArenaFx.dustRing(r.Position + Vector3.new(0, 1.8, 0)) -- (the ring is drawn under a standing root)
+				ArenaFx.sound("body", r, 0.7, 0.75)
+			end
+		end)
 	end
 	h.SlamLand = function(a)
 		if typeof(a.p) ~= "Vector3" then

@@ -1,4 +1,12 @@
-# Fight feel like SQUARE UP (plan, 7 Dec 2026). NOT STARTED: waits for the owner's GO
+# Fight feel like SQUARE UP (plan, 7 Dec 2026)
+
+**Status 7 Dec:** the owner said "GO, start med A". Part A (RAG2, HIT2, SLAM2) is built and in Studio; every changed file compiles and matches by hash. NOT play-tested: the owner tests A before B starts.
+
+What part A does differently from the plan below:
+- The knees and elbows were fine: the rigs' own sockets have correct limits and friction. The likely cause of the stiff body is that a knocked-out body kept its joints' turning strength (AnimationConstraint MaxTorque 3000). It is now T.RAG_TONE (0). Read from the docs, not proven by a physics test.
+- Bodies stay server-owned. Client ownership (smoother on phones) was not done: too risky without a Play test.
+- Torso weight and ground friction are unchanged; the hit-stop is the one that was there.
+- Never run workspace:StepPhysics in this Studio: the call timed out and Studio came back with a new id.
 
 Owner: "Alt gameplay skal opgraderes, vi skal have nøjagtig samme physics som SQUARE UP. Gå i dybden med KO og Finish, Slør osv."
 
@@ -33,7 +41,7 @@ Owner: "Alt gameplay skal opgraderes, vi skal have nøjagtig samme physics som S
 - Punches in a string: about 0.3-0.4 s apart.
 
 ## Ours today
-- Ragdoll (ArenaCombat 552-690): every joint is a ball socket (knees and elbows bend the wrong way), no friction in the joints, server-owned (choppy on a phone), every part gets the same speed, and after 1 s a body that sits is snapped flat with PivotTo.
+- (before part A) Ragdoll (ArenaCombat 552-690): the joints keep their full turning strength when the body is down, server-owned (choppy on a phone), every part gets the same speed, and after 1 s a body that sits is snapped flat with PivotTo.
 - KO launch 16-40 studs/s + 6-14 up: the body flies; theirs drops.
 - The KO look: -0.4 saturation and FOV -10 for 0.6 s. Down: full grey, eyelids and blur for 2.3 s (ArenaEyes). No freeze, no grain, no replay.
 - Finish: 3 stomps, up to 5 s + hold. Slam: hold 0.25 s. StompCam: side shot 0.7/1.5 s, first person only.

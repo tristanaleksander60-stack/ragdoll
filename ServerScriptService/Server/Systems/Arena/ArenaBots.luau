@@ -629,6 +629,12 @@ local function think(f: Fighter)
 	if f.stunUntil > t then
 		return
 	end
+	-- (SLAM2) it stands still while it lifts and smashes someone
+	if ((f :: any).holdUntil or 0) > t then
+		f.humanoid:Move(Vector3.zero)
+		f.humanoid:MoveTo(f.root.Position)
+		return
+	end
 	if b.blockUntil > 0 and t >= b.blockUntil then
 		b.blockUntil = 0
 		ArenaCombat.setBlock(f, false)

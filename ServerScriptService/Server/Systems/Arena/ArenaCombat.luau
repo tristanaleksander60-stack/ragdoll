@@ -584,7 +584,7 @@ local function prepRig(f: Fighter)
 	local acs = {}
 	for _, d in f.model:GetDescendants() do
 		if d:IsA("AnimationConstraint") and d.Name ~= "Root" then
-			table.insert(acs, { c = d, k = d.IsKinematic, f = d.MaxForce })
+			table.insert(acs, { c = d, k = d.IsKinematic, f = d.MaxForce, q = d.MaxTorque })
 		end
 	end
 	(f :: any).acs = acs
@@ -619,9 +619,15 @@ local function limp(f: Fighter, on: boolean)
 		for _, s in f.sockets do
 			s.Enabled = true
 		end
+		-- (7 Dec, RAG2) THE STIFF BODY: the joints were let go but kept their full turning strength (MaxTorque 3000), so a
+		-- knocked out body held its last pose like a doll. Without it only the rig's own limits (knees and elbows one
+		-- way, hips, neck) and their friction are left: the body goes loose
 		for _, a in (f :: any).acs or {} do
 			a.c.IsKinematic = false
 			a.c.MaxForce = 0
+			if T.RAG2 then
+				a.c.MaxTorque = T.RAG_TONE
+			end
 		end
 		for p in f.collide do
 			if p.Parent and p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and not p:FindFirstAncestorOfClass("Accessory") then
@@ -629,6 +635,16 @@ local function limp(f: Fighter, on: boolean)
 			end
 		end
 		f.root.CanCollide = false
+		if T.RAG2 and f.player then
+			-- (every limb is its own body now: the server has them all, not only the root)
+			for p in f.collide do
+				if p.Parent and not p.Anchored then
+					pcall(function()
+						p:SetNetworkOwner(nil)
+					end)
+				end
+			end
+		end
 	else
 		for _, s in f.sockets do
 			s.Enabled = false
@@ -636,6 +652,7 @@ local function limp(f: Fighter, on: boolean)
 		for _, a in (f :: any).acs or {} do
 			a.c.IsKinematic = a.k
 			a.c.MaxForce = a.f
+			a.c.MaxTorque = a.q
 		end
 		for _, m in f.motors do
 			m.Enabled = true
@@ -686,6 +703,82 @@ local function pushAll(f: Fighter, v: Vector3, spin: Vector3?)
 			if spin then
 				d.AssemblyAngularVelocity = spin
 			end
+		end
+	end
+end
+
+-- RAG2 (7 Dec, the owner's reference SQUARE UP: a body DROPS where it was hit, it does not fly). The part that was hit
+-- takes most of the push, the chest follows, the legs hardly: the body tips over the way the hit went.
+local PUSH_SHARE = {
+	Head = 1, UpperTorso = 1, LowerTorso = 0.75, HumanoidRootPart = 0.75,
+	LeftUpperArm = 0.9, RightUpperArm = 0.9, LeftLowerArm = 0.9, RightLowerArm = 0.9, LeftHand = 0.9, RightHand = 0.9,
+	LeftUpperLeg = 0.4, RightUpperLeg = 0.4, LeftLowerLeg = 0.15, RightLowerLeg = 0.15, LeftFoot = 0.1, RightFoot = 0.1,
+} :: { [string]: number }
+local STRUCK = {
+	Punch1 = "Head", Punch2 = "Head", Punch3 = "Head", Elbow = "Head", Heavy = "Head", Kick = "UpperTorso", DropKick = "UpperTorso",
+} :: { [string]: string }
+local function koPush(f: Fighter, move: string, dir: Vector3)
+	local m = T.MOVES[move]
+	local push = dir * m.out + Vector3.new(0, m.outUp, 0)
+	local struck = STRUCK[move]
+	local tip = Vector3.yAxis:Cross(dir) * T.RAG_TIP
+	-- a hook and an elbow come in from the side: the chest turns with them
+	local turn = Vector3.new(0, if move == "Punch3" then -m.spin else m.spin, 0)
+	for p in f.collide do
+		if p.Parent and not p.Anchored then
+			local share = PUSH_SHARE[p.Name]
+			if share then
+				p.AssemblyLinearVelocity = push * (if p.Name == struck then T.RAG_STRUCK else share)
+				if p.Name == "Head" or p.Name == "UpperTorso" or p.Name == "LowerTorso" then
+					p.AssemblyAngularVelocity = tip + turn
+				end
+			end
+		end
+	end
+end
+
+-- ...and it comes to rest on its back: a body still upright is tipped over backwards, one on its face or side rolls
+-- round its own length. A push of the turning speed a few times a second, never a jump of the body (the old path moved
+-- the whole body with PivotTo after 1 s). Ends when the chest looks up.
+local function settle(f: Fighter)
+	local token = f.token
+	local ut = f.model:FindFirstChild("UpperTorso")
+	local lt = f.model:FindFirstChild("LowerTorso")
+	if not ut or not ut:IsA("BasePart") or not lt or not lt:IsA("BasePart") then
+		return
+	end
+	task.delay(T.RAG_SETTLE_AFTER, function()
+		local tEnd = now() + T.RAG_SETTLE_TIME
+		while now() < tEnd and f.limp and f.token == token and f.model.Parent do
+			local cf = ut.CFrame
+			local look, up = cf.LookVector, cf.UpVector
+			if look.Y > 0.7 then
+				return
+			end
+			local spin: Vector3
+			if up.Y > 0.5 then
+				spin = cf.RightVector * T.RAG_SETTLE_SPIN -- (backwards)
+			else
+				spin = up * (if up:Cross(look).Y >= 0 then T.RAG_SETTLE_SPIN else -T.RAG_SETTLE_SPIN)
+			end
+			ut.AssemblyAngularVelocity = spin
+			lt.AssemblyAngularVelocity = spin
+			task.wait(0.06)
+		end
+	end)
+end
+
+-- A stomp on a lying body: the chest is driven down, the head, hands and feet jump (the old path pushed all of it down)
+local function jolt(f: Fighter, k: number)
+	if not T.RAG2 then
+		pushAll(f, Vector3.new(0, -T.FINISH_BOUNCE * k, 0), nil)
+		return
+	end
+	for p in f.collide do
+		local share = PUSH_SHARE[p.Name]
+		if share and p.Parent and not p.Anchored then
+			local chest = p.Name == "UpperTorso" or p.Name == "LowerTorso" or p.Name == "HumanoidRootPart"
+			p.AssemblyLinearVelocity = Vector3.new(0, if chest then -T.FINISH_BOUNCE * 0.5 * k else T.RAG_JOLT * k, 0)
 		end
 	end
 end
@@ -1107,13 +1200,18 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3,
 	vic.outUntil = now() + outTime
 	limp(vic, true)
 	local m = T.MOVES[move]
-	if m.out > 0 then
+	if T.RAG2 then
+		if m.out > 0 then
+			koPush(vic, move, dir)
+		end
+		settle(vic)
+	elseif m.out > 0 then
 		local spin = if m.spin > 0 then Vector3.new(0, m.spin, 0) else nil
 		pushAll(vic, dir * m.out + Vector3.new(0, m.outUp, 0), spin)
 	end
 	-- (2 Dec, owner: "when you are killed you lie FLAT on the ground") the body topples over backwards, and if it
-	-- still sits or stands a second later it is laid flat on its back where it is
-	do
+	-- still sits or stands a second later it is laid flat on its back where it is (RAG2 replaces it: settle)
+	if not T.RAG2 then
 		local right = vic.root.CFrame.RightVector
 		for _, n in { "UpperTorso", "LowerTorso", "Head", "Torso" } do
 			local p = vic.model:FindFirstChild(n)
@@ -1370,7 +1468,7 @@ local function slamStomp(att: Fighter, vic: Fighter)
 	vic.hp = math.max(0, vic.hp - dmg)
 	vic.lastDamageAt = now()
 	vic.lastHitBy, vic.lastHitAt = att, now()
-	pushAll(vic, Vector3.new(0, -T.FINISH_BOUNCE * 0.6, 0), nil)
+	jolt(vic, 0.6)
 	if att.player then
 		ArenaCombat.reward(att.player :: Player, 0, T.XP_HIT, nil)
 	end
@@ -1392,6 +1490,22 @@ local function slamStomp(att: Fighter, vic: Fighter)
 	setAttr(vic)
 end
 
+-- On the floor for `seconds` with life left, then up again where they lie (a SLAM, a DROP KICK): they can be STOMPED
+local function lieDown(vic: Fighter, seconds: number)
+	vic.state = "Down"
+	vic.slamDown = (T :: any).SLAM_STOMP == true and not vic.coachOf and not vic.student
+	vic.slamUpAt = now() + seconds
+	vic.slamStomps = 0
+	setAttr(vic)
+	ArenaCombat.refreshTag(vic)
+	local token = vic.token
+	task.delay(seconds, function()
+		if vic.token == token and vic.state == "Down" then
+			getUp(vic, nil, T.SLAM_IFRAMES)
+		end
+	end)
+end
+
 local function finish(att: Fighter, vic: Fighter)
 	if vic.state == "Down" and vic.slamDown == true then
 		slamStomp(att, vic)
@@ -1406,14 +1520,14 @@ local function finish(att: Fighter, vic: Fighter)
 	vic.stomps += 1
 	local need = if vic.coachOf then 1 else T.STOMPS_TO_FINISH
 	if vic.stomps < need then
-		pushAll(vic, Vector3.new(0, -T.FINISH_BOUNCE * 0.6, 0), nil)
+		jolt(vic, 0.6)
 		vic.outUntil = math.max(vic.outUntil, math.min(vic.outAt + T.OUT_TIME + T.STOMP_HOLD * need, vic.outUntil + T.STOMP_HOLD))
 		ArenaCombat.broadcast("Stomp", { a = att.model, v = vic.model, an = att.name, n = vic.stomps, need = need })
 		return
 	end
 	vic.token += 1
 	vic.state = "Down"
-	pushAll(vic, Vector3.new(0, -T.FINISH_BOUNCE, 0), nil)
+	jolt(vic, 1)
 	ArenaCombat.broadcast("Finish", { a = att.model, v = vic.model, an = att.name, vn = vic.name })
 	if att.player and not vic.coachOf then
 		local p = att.player :: Player
@@ -1641,6 +1755,15 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 	elseif kdChance > 0 and rng:NextNumber() < kdChance then
 		pop(vic.root.Position + Vector3.new(0, 4, 0), "KNOCKED DOWN!", "FFC83D")
 		knockOut(att, vic, move, dir, true)
+	elseif T.HIT2 and move == "DropKick" and not blocked then
+		-- (HIT2, 7 Dec: SQUARE UP) a clean DROP KICK puts them on the floor for DROP_LIE s
+		vic.token += 1
+		vic.blocking = false
+		limp(vic, true)
+		koPush(vic, move, dir)
+		settle(vic)
+		lieDown(vic, T.DROP_LIE)
+		ArenaCombat.broadcast("Floored", { a = att.model, v = vic.model })
 	else
 		local kb = (if blocked then m.kb * 0.4 else m.kb) * knockMult * (if sp and not blocked then sp.kb else 1)
 		knock(vic, dir * kb + Vector3.new(0, if blocked then 0 else m.up * (if sp then sp.up else 1), 0), stun)
@@ -1685,7 +1808,13 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 	end
 	limp(vic, true)
 	setAttr(vic)
-	ArenaCombat.broadcast("Slam", { a = att.model, v = vic.model })
+	local big = T.SLAM2 and not throw
+	local slamTime = T.SLAM_RISE + T.SLAM_DROP
+	if big then
+		att.busyUntil = math.max(att.busyUntil, t + slamTime + T.SLAM_KNEEL);
+		(att :: any).holdUntil = t + slamTime + T.SLAM_KNEEL
+	end
+	ArenaCombat.broadcast("Slam", { a = att.model, v = vic.model, g = throw == true })
 	-- (2 Dec, owner: "the one being slammed flails their arms") the server takes every limb (each one its own body
 	-- while limp) and whips the arms round, alternating, through the lift and the fall; the get-up hands the body
 	-- back to its player (limp off)
@@ -1706,7 +1835,7 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 			end
 		end
 		local sign = 1
-		local tEnd = now() + 0.95
+		local tEnd = now() + (if big then slamTime else 0.95)
 		while now() < tEnd and vic.token == token and vic.state == "Grabbed" and vic.model.Parent do
 			sign = -sign
 			for i, p in arms do
@@ -1738,7 +1867,87 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 	turn.Parent = vic.root
 	local hold = if throw then T.THROW_HOLD else T.SLAM_HOLD + T.SLAM_LIFT
 	local t0 = now()
-	while now() - t0 < hold and att.model.Parent and vic.model.Parent do
+	-- SLAM2 (7 Dec, SQUARE UP: 0.85 s from the grab to the ground): up over the head lying flat in the hands, then driven
+	-- down in front of the slammer, who goes down on one knee with it. The body is carried all the way to the floor, so
+	-- it always lands on its back; the blow (damage, dust, cracks) comes when it is there, not on a fixed clock
+	local dropped = false
+	local hipBase: number? = nil
+	if big then
+		-- (on the way up the loose arms and legs must not shove the slammer about: they collide again on the way down)
+		local solid = false
+		local function limbs(on: boolean)
+			solid = on
+			for p in vic.collide do
+				if p.Parent and p.Name ~= "HumanoidRootPart" and not p:FindFirstAncestorOfClass("Accessory") then
+					p.CanCollide = on
+				end
+			end
+		end
+		limbs(false)
+		local floorParams = RaycastParams.new()
+		floorParams.FilterType = Enum.RaycastFilterType.Exclude
+		floorParams.FilterDescendantsInstances = { att.model, vic.model, workspace:FindFirstChild("ArenaBots") or att.model }
+		while now() - t0 < slamTime and vic.model.Parent do
+			if not att.model.Parent or att.state ~= "Ready" then
+				dropped = true -- (the slammer was knocked down with them in the air)
+				break
+			end
+			local dt = now() - t0
+			local out, high, tip, low
+			if dt < T.SLAM_RISE then
+				local k = dt / T.SLAM_RISE
+				k = k * k * (3 - 2 * k)
+				out = T.SLAM_GRIP_OUT + (T.SLAM_OVER_OUT - T.SLAM_GRIP_OUT) * k
+				high = T.SLAM_GRIP_LOW + (T.SLAM_OVER - T.SLAM_GRIP_LOW) * k
+				tip = 90 * k
+				low = 0
+			else
+				if not solid then
+					limbs(true)
+				end
+				local k = math.clamp((dt - T.SLAM_RISE) / T.SLAM_DROP, 0, 1)
+				low = k * k
+				out = T.SLAM_OVER_OUT + (T.SLAM_LAND_OUT - T.SLAM_OVER_OUT) * k
+				high = T.SLAM_OVER
+				tip = 90
+				align.Responsiveness = 200
+				turn.Responsiveness = 200
+				-- (a bot's own hips go down with the kneel; a player's do on their screen, ArenaAnim)
+				if att.bot and not hipBase then
+					local base = att.humanoid.HipHeight
+					hipBase = base
+					att.humanoid.HipHeight = math.max(0.5, base - 1.3)
+					task.delay(T.SLAM_DROP + T.SLAM_KNEEL, function()
+						if att.model.Parent then
+							att.humanoid.HipHeight = base
+						end
+					end)
+				end
+			end
+			local at = (att.root.CFrame * CFrame.new(0, high, -out)).Position
+			if low > 0 then
+				local hit = workspace:Raycast(at + Vector3.new(0, 1, 0), Vector3.new(0, -16, 0), floorParams)
+				local floorY = (if hit then hit.Position.Y else att.root.Position.Y - 3) + 0.7
+				at = Vector3.new(at.X, at.Y + (floorY - at.Y) * low, at.Z)
+			end
+			align.Position = at
+			local face = att.root.Position
+			local flatFace = Vector3.new(face.X, at.Y, face.Z)
+			if (flatFace - at).Magnitude > 0.05 then
+				turn.CFrame = CFrame.lookAt(at, flatFace).Rotation * CFrame.Angles(math.rad(tip), 0, 0)
+			end
+			RunService.Heartbeat:Wait()
+		end
+		if not solid then
+			limbs(true)
+		end
+		-- (the last bit of the way: the body is a frame or two behind the hands)
+		local tLand = now() + 0.1
+		while not dropped and now() < tLand and vic.model.Parent and vic.root.Position.Y > align.Position.Y + 0.5 do
+			RunService.Heartbeat:Wait()
+		end
+	end
+	while not big and now() - t0 < hold and att.model.Parent and vic.model.Parent do
 		local k = math.clamp((now() - t0) / hold, 0, 1)
 		local at = (att.root.CFrame * CFrame.new(0, T.SLAM_GRIP_LOW + k * (T.SLAM_GRIP_HIGH - T.SLAM_GRIP_LOW), -T.SLAM_GRIP_OUT)).Position
 		align.Position = at
@@ -1752,9 +1961,18 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 	if not vic.model.Parent then
 		return
 	end
+	if dropped then
+		pushAll(vic, Vector3.zero, nil)
+		settle(vic)
+		lieDown(vic, 1)
+		return
+	end
 	local fwd = flat(att.root.CFrame.LookVector)
 	local side = att.root.CFrame.RightVector
-	if throw then
+	if big then
+		-- the blow: the chest stops dead, the head, arms and legs whip up and fall loose
+		jolt(vic, 0.7)
+	elseif throw then
 		pushAll(vic, fwd * T.THROW_FORWARD + Vector3.new(0, T.THROW_UP, 0), side * (T.SLAM_SPIN * 0.5))
 	else
 		-- (it faces the slammer: its own right is the slammer's left, so -side keeps it tipping onto its back)
@@ -1801,10 +2019,11 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 	-- the impact, to every screen: who slammed whom and whether it was the KO (the clients scale it by distance;
 	-- `pl` = a player was in it, so the server-wide "A SLAMMED B!" shows)
 	local slamKO = false
-	task.delay(0.28, function()
+	task.delay(if big then 0 else 0.28, function()
 		if vic.model.Parent then
 			ArenaCombat.broadcast("SlamLand", {
-				p = vic.root.Position, v = vic.model, a = att.model, an = att.name, vn = vic.name,
+				p = vic.root.Position + Vector3.new(0, if big then 1.8 else 0, 0), -- (the rings are drawn 2.4 under a standing root)
+				v = vic.model, a = att.model, an = att.name, vn = vic.name,
 				ko = slamKO, pl = (att.player ~= nil or vic.player ~= nil) and not vic.coachOf and not vic.student, small = throw == true,
 			})
 		end
@@ -1829,18 +2048,10 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 		vic.state = "Ready" -- (knockOut wants a body that is not Out yet)
 		knockOut(att, vic, moveName, fwd)
 	else
-		vic.state = "Down"
-		vic.slamDown = (T :: any).SLAM_STOMP == true and not vic.coachOf and not vic.student
-		vic.slamUpAt = now() + T.SLAM_LIE
-		vic.slamStomps = 0
-		setAttr(vic)
-		ArenaCombat.refreshTag(vic)
-		local token = vic.token
-		task.delay(T.SLAM_LIE, function()
-			if vic.token == token and vic.state == "Down" then
-				getUp(vic, nil, T.SLAM_IFRAMES)
-			end
-		end)
+		if T.RAG2 then
+			settle(vic)
+		end
+		lieDown(vic, T.SLAM_LIE)
 	end
 end
 

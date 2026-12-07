@@ -84,6 +84,7 @@ local wantFirst = false
 local toggleViewRef: (() -> ())? = nil
 local busyUntil = 0
 local stunUntil = 0
+local holdUntil = 0 -- (SLAM2) you are lifting and smashing someone: you stand still, facing them
 local lastDodge = -10
 local combo = 0
 local lastHand = "R" -- (2 Dec) the hand of the last punch: the next one is the other
@@ -2581,6 +2582,12 @@ function ArenaHud.knock(dv: Vector3, stun: number)
 	end
 end
 
+-- SLAM2: your grab caught: `seconds` in which you neither walk, turn nor strike
+function ArenaHud.hold(seconds: number)
+	holdUntil = os.clock() + seconds
+	busyUntil = math.max(busyUntil, holdUntil)
+end
+
 function ArenaHud.getUp()
 	local h = humanoid()
 	if h then
@@ -2781,9 +2788,15 @@ local function frame(dt: number)
 		running = false
 		speed = if lessonData and lessonData.id == "Finish" and coachFar() then T.WALK_SQUARED else 0
 	end
+	local holding = t < holdUntil
+	if holding then
+		speed = 0
+	end
 	h.WalkSpeed = speed
 	h:SetStateEnabled(Enum.HumanoidStateType.Jumping, not squared and not inLesson)
-	if squared then
+	if holding then
+		h.AutoRotate = false -- (the camera is on the side shot: it must not turn the body)
+	elseif squared then
 		h.AutoRotate = false
 		-- (2 Dec, owner) aim assist turns your body to the fighter nearest your crosshair; where you look otherwise
 		local look = flatLook()
