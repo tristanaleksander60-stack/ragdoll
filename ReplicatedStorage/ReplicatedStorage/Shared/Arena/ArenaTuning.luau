@@ -1041,6 +1041,8 @@ T.HP_BAR_CLEAN = true
 -- (7 Dec, owner) a left / right click with the fists down shakes the FISTS button instead of raising the fists
 -- (replaces the click's auto FISTS UP; keys, pad and phone buttons still raise them). false = the old way
 T.CLICK_NO_FISTS = true
+-- (7 Dec, owner) the STOMP CAM's third-person cut-away when you stomp (ArenaStompCam) is off: you stay in your own view
+T.STOMP_CAM = false
 T.BOARD_REFRESH = 60 -- (3 Dec) was 120
 T.BOARD_WRITE = 120 -- (3 Dec) was 300; and on leaving (ArenaBoard)
 

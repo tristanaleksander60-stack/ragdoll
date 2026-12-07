@@ -6,7 +6,10 @@
 -- camera and every HUD come back as they were. A new stomp during a shot starts a fresh one. Third person: nothing.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 
 local ArenaStompCam = {}
 
@@ -61,6 +64,10 @@ end
 
 -- you stomped `victim` (final = it finished them)
 function ArenaStompCam.play(victim: any, final: boolean)
+	-- (7 Dec, owner: "you must not see the stomp in third person") T.STOMP_CAM = false: no cut-away, you stay in first person
+	if (T :: any).STOMP_CAM == false then
+		return
+	end
 	local cam = workspace.CurrentCamera
 	local me = rootOf(player.Character)
 	local vr = rootOf(victim)
