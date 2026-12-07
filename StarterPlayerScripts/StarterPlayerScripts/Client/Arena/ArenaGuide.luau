@@ -127,7 +127,7 @@ end
 function ArenaGuide.setProfile(p: { [string]: any })
 	active = p.lesson == true and p.firstKo == false
 	local was = nextFoe
-	nextFoe = p.lesson == true and p.firstKo == true and (tonumber(p.kos) or 0) < (T :: any).NEXT_FOE_KOS
+	nextFoe = (T :: any).NEXT_FOE_ARROW ~= false and p.lesson == true and p.firstKo == true and (tonumber(p.kos) or 0) < (T :: any).NEXT_FOE_KOS
 	if was and not nextFoe then
 		ArenaSigns.arrow(nil)
 	end

@@ -498,6 +498,8 @@ T.NOTIFY_AFTER = 20 * 3600
 -- the first KO a gold arrow hangs over the next easy fighter until you have NEXT_FOE_KOS KOs, and a hand taps BAG while
 -- you can afford your first gloves (ArenaGuide, ArenaHud). 0 = neither.
 T.NEXT_FOE_KOS = 5
+-- (7 Dec, owner: "remove the arrow over the ragdolls") false = no gold arrow over the next fighter (the BAG hand stays)
+T.NEXT_FOE_ARROW = false
 T.GUIDE_BOT_MAX = 3 -- the marker picks bots up to this level
 T.ROOKIE_TIME = 3600 -- (2 Dec, owner) a cap only: the shield really ends on the rookie's first hit on a real player
 T.ROOKIE_MAX_LEVEL = 2
