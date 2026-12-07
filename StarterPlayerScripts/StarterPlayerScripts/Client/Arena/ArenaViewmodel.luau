@@ -90,6 +90,7 @@ local function gloveCount(c: Model): number
 	return n
 end
 local phoneCopy: Instance? = nil
+local fitBack = 0 -- (T.FP_FIT: how far the copy is moved back this frame, smoothed)
 -- (2 Dec combat pass) the arms' life: they trail the camera a little on a turn (sway), breathe, bob with the steps;
 -- and the camera's directional impact on a confirmed hit (a damped spring, a few degrees, never a long shake)
 local swayYaw, swayPitch = 0, 0
@@ -611,6 +612,32 @@ local function step()
 		end
 	end
 	applyReach(tNow)
+	-- (7 Dec playtest, owner: "you cannot see your fists", T.FP_FIT; replaces trusting the fixed BACK alone) on some
+	-- avatars (offset arm joints, long arms) the guard puts both fists beside the ears: at the eye or behind it, off
+	-- the screen. The copy now measures where its two hands land in front of the lens and slides forward along the
+	-- look until the nearest hand is at least `depth` in front and inside the picture's sides (and sinks a little). It
+	-- slides out fast and home slowly, so a punch still reaches out and the guard does not pump
+	local fit = (T :: any).FP_FIT
+	if fit then
+		local need = 0
+		local vsize = vf.AbsoluteSize
+		local aspect = if vsize.Y > 0 then vsize.X / vsize.Y else 16 / 9
+		local tanH = math.tan(math.rad(vc.FieldOfView / 2)) * aspect
+		for _, name in { "LeftHand", "RightHand" } do
+			local h = m:FindFirstChild(name)
+			if h and h:IsA("BasePart") then
+				local q = cam.CFrame:PointToObjectSpace(h.Position)
+				local want = math.max(fit.depth + (fit.guard or 0) * guard, (math.abs(q.X) + fit.edge) / math.max(tanH, 0.2))
+				need = math.max(need, q.Z + want)
+			end
+		end
+		need = math.clamp(need, 0, fit.max) * (1 - lw)
+		local rate = if need > fitBack then fit.out else fit.back
+		fitBack += (need - fitBack) * (1 - math.exp(-dt * rate))
+		if fitBack > 0.001 then
+			r.CFrame += cam.CFrame.LookVector * fitBack - cam.CFrame.UpVector * (fit.drop * math.clamp(fitBack, 0, 1))
+		end
+	end
 	syncPhone(c)
 end
 

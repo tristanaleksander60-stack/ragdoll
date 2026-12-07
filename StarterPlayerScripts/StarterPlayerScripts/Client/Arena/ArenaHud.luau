@@ -1671,8 +1671,9 @@ local function buildLesson()
 	corner(glyph, 0.3)
 	local skip = Instance.new("TextButton")
 	skip.Name = "Skip"
-	skip.AnchorPoint = Vector2.new(1, 0)
-	skip.Position = UDim2.new(1, -16, 0, 70)
+	-- (7 Dec playtest: the Roblox player list opens over the top right and hid SKIP) top left, under the Roblox buttons
+	skip.AnchorPoint = Vector2.new(0, 0)
+	skip.Position = UDim2.new(0, 16, 0, 70)
 	skip.Size = UDim2.fromOffset(if TOUCH then 110 else 190, 44)
 	skip.BackgroundColor3 = T.INK
 	skip.TextColor3 = Color3.new(1, 1, 1)

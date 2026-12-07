@@ -386,6 +386,13 @@ T.FP_GUARD_FWD = 0.5
 -- (the fists apart, in the lower corners) and the copy sits `down` studs lower and `fwd` studs nearer the lens (bigger
 -- fists); not while blocking (FP_GUARD keeps the block in the middle). nil = as before
 T.FP_SQUAREUP = table.freeze({ spread = 12, down = 0.12, fwd = 0.1 })
+-- (7 Dec playtest, owner: "you cannot see your fists") FIRST-PERSON FIT, replaces trusting the viewmodel's fixed BACK
+-- alone: on avatars whose guard puts the fists beside the ears (behind the lens), the arm copy slides forward along
+-- the look until the nearest hand is `depth` studs in front of the lens and `edge` studs inside the picture's side
+-- (at most `max` studs), and sinks up to `drop` studs so the fists sit low like SQUARE UP. `out` / `back` = how fast
+-- it slides out / home again (per second); `guard` studs more depth while blocking (the two gloves meet in the
+-- middle and would cover half the screen). nil = as before
+T.FP_FIT = table.freeze({ depth = 1.6, guard = 0.7, edge = 0.35, max = 3.5, drop = 0.45, out = 14, back = 2.5 })
 -- (7 Dec, owner: "the gloves must be on the hands") gloves go on again when a hand part is swapped (the avatar's look
 -- loading late) or lost its glove, and the first-person copy is made again when the real gloves' pieces change
 T.GLOVE_GUARD = true
