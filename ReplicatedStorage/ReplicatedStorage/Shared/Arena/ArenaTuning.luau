@@ -359,12 +359,13 @@ T.LOW_HP = table.freeze({ at = 0.3, speed = 0.85, blur = 5, pulse = 10, pulseCha
 -- a thin can on the hand. nil = as before
 T.GLOVE_FIT = table.freeze({ maxScale = 1.15, badge = false, wrap = true, wide = 1.08, over = 0.4 })
 -- (7 Dec, owner: "the glove is absurd ... do it properly") GLOVE_MESH replaces the glove built from balls and
--- cylinders with a real boxing-glove mesh (ReplicatedStorage.GloveMesh, saved in the place) in the glove's colour.
--- `scale` = mesh size on a standard hand, `tilt` = degrees the mesh's own axis leans (measured), `up` = the glove's
--- centre up the hand (x hand height, toward the wrist), `follow` = how far it moves onto the forearm's line, `palm` = how far toward
--- the palm (x mesh thickness, the palm side is hollow)
--- nil (or no template in the place) = the old build
-T.GLOVE_MESH = table.freeze({ scale = 0.62, tilt = 30, up = 0.35, follow = 0.6, palm = 0.18 })
+-- cylinders with a real pair of boxing-glove meshes (ReplicatedStorage.GloveMesh.Left / .Right, saved in the place) in
+-- the glove's colour; the hand inside is hidden. `height` = the glove's height on a standard hand (studs), `up` = the
+-- glove's centre up the hand when it has no forearm (x hand height, toward the wrist), `follow` = how far it moves onto the forearm's line,
+-- `cuff` = where the meshes' cuff sits off their middle (x the glove's size; X toward the back of the hand, Z back).
+-- `over` = how far the glove's top goes in under the sleeve (x the glove's height; only the narrow cuff ring).
+-- nil (or no templates in the place) = the old build
+T.GLOVE_MESH = table.freeze({ height = 1.65, up = 0.3, over = 0.18, follow = 1, cuff = Vector3.new(0.2, 0, 0.16) })
 -- (7 Dec, owner: "only the one being slammed sees it in third person, except in the tutorial") SLAM_CAM_VICTIM replaces
 -- the SLAM2 side shot on both screens: only the slammed one's screen cuts to it (and the slammer's in the lesson).
 -- nil = both, as before

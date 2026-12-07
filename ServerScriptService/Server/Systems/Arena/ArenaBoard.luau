@@ -305,6 +305,12 @@ local function figureFor(e: { [string]: any }): Model?
 		if gl then
 			gl:Destroy()
 		end
+		-- (the mesh glove hid the hand: shown again)
+		local hand = model:FindFirstChild(string.sub(name, 6))
+		local tr0 = hand and hand:GetAttribute("HandTr")
+		if hand and hand:IsA("BasePart") and type(tr0) == "number" then
+			hand.Transparency = tr0
+		end
 	end
 	local h = model:FindFirstChildOfClass("Humanoid")
 	if h then

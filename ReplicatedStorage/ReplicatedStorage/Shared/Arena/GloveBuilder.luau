@@ -100,10 +100,11 @@ local function aura(p: BasePart, kind: string, trim: Color3)
 	e.Parent = p
 end
 
--- the glove mesh template (T.GLOVE_MESH): ReplicatedStorage.GloveMesh.Glove, or nil when this place has none
-function GloveBuilder.template(): MeshPart?
+-- the glove mesh template (T.GLOVE_MESH) for one hand: ReplicatedStorage.GloveMesh.Left / .Right, or nil when this
+-- place has none
+function GloveBuilder.template(left: boolean): MeshPart?
 	local f = game:GetService("ReplicatedStorage"):FindFirstChild("GloveMesh")
-	local p = f and f:FindFirstChild("Glove")
+	local p = f and f:FindFirstChild(if left then "Left" else "Right")
 	return if p and p:IsA("MeshPart") then p else nil
 end
 
@@ -112,6 +113,11 @@ end
 function GloveBuilder.build(hand: BasePart, g: any, left: boolean, fx: boolean): Model
 	local m = Instance.new("Model")
 	m.Name = "Glove" .. hand.Name
+	-- (the mesh glove hides the hand, below; any other glove shows it again)
+	local tr0 = hand:GetAttribute("HandTr")
+	if type(tr0) == "number" then
+		hand.Transparency = tr0
+	end
 	-- (7 Dec, owner: "the gloves look flat to other players") many avatar bodies have flat hands (a few tenths thin),
 	-- and every glove piece was sized from the hand: the glove is now built on one round standard hand (the shop icon's),
 	-- scaled only by how tall the hand is, so every body gets the same full glove
@@ -137,27 +143,20 @@ function GloveBuilder.build(hand: BasePart, g: any, left: boolean, fx: boolean):
 		return m
 	end
 	-- (7 Dec, owner: "the glove is absurd ... do it properly", T.GLOVE_MESH; replaces the glove built from balls and
-	-- cylinders) a real boxing-glove mesh (ReplicatedStorage.GloveMesh, Creator Store 7710659019, checked: one MeshPart,
-	-- no scripts), in the glove's colour: the fist round the hand, the cuff pulled over the forearm's end. Measured on the
-	-- mesh: the fist end points +X, the cuff -X, the glove's axis leans 30 degrees up toward +Y, the thumb is on top.
-	-- Without the template (an old server) the old build below runs.
-	local tmpl = if (T :: any).GLOVE_MESH then GloveBuilder.template() else nil
+	-- cylinders) a real pair of boxing-glove meshes (ReplicatedStorage.GloveMesh.Left / .Right, Creator Store
+	-- 104293852227657 / 102603319898968, one MeshPart each, no scripts; they replace the single left mesh 7710659019,
+	-- owner: "the right glove faces the wrong way"), in the glove's colour: the fist round the hand, the cuff pulled over
+	-- the forearm's end. Measured on the meshes: the cuff is +Y, the fingers -Y, the left one's palm -X and thumb +Z
+	-- (the right one mirrored), so a half turn about Y lays each on its own hand (palm toward the body, thumb forward).
+	-- Without the templates (an old server) the old build below runs.
+	local tmpl = if (T :: any).GLOVE_MESH then GloveBuilder.template(left) else nil
 	if tmpl then
 		local gm = (T :: any).GLOVE_MESH
-		local k = gm.scale * S.Y / 0.54
-		local tilt = math.rad(gm.tilt)
-		local a = Vector3.new(math.cos(tilt), math.sin(tilt), 0) -- (the mesh: cuff -> fist)
-		local t = Vector3.new(-math.sin(tilt), math.cos(tilt), 0) -- (the mesh: the thumb side)
-		local meshFrame = CFrame.fromMatrix(Vector3.zero, a, t, a:Cross(t))
-		local ah = Vector3.new(0, -1, 0) -- (the hand: the fingers point -Y)
-		-- the mesh's palm (+Z) goes on the hand's palm (+X on the left hand, -X on the right) so the smooth back of the
-		-- glove is where the back of the hand is; the mesh is one (left) glove and a rotation cannot mirror it, so on
-		-- the right hand the thumb lies on the little-finger side, which only shows from below
-		local th = Vector3.new(0, 0, if left then -1 else 1)
-		local handFrame = CFrame.fromMatrix(Vector3.zero, ah, th, ah:Cross(th))
-		local rot = handFrame * meshFrame:Inverse()
-		-- where: the fist over the hand, moved part way toward the forearm's line (on many avatars it sits behind the hand)
+		local k = gm.height * (S.Y / 0.54) / tmpl.Size.Y
+		local rot = CFrame.Angles(0, math.pi, 0)
+		-- where: the cuff on the forearm's line (on many avatars the forearm sits behind the hand)
 		local shift = Vector3.zero
+		local armEnd: number? = nil -- (where the forearm ends, up the hand)
 		local arm = if hand.Parent then hand.Parent:FindFirstChild((if left then "Left" else "Right") .. "LowerArm") else nil
 		if arm and arm:IsA("BasePart") and hand.Parent then
 			for _, d in (hand.Parent :: Instance):GetDescendants() do
@@ -168,6 +167,7 @@ function GloveBuilder.build(hand: BasePart, g: any, left: boolean, fx: boolean):
 					if c0 and c1 then
 						local armIn = (c1 * c0:Inverse()).Position
 						shift = Vector3.new(math.clamp(armIn.X, -0.4, 0.4), 0, math.clamp(armIn.Z, -0.4, 0.4)) * gm.follow
+						armEnd = armIn.Y - (arm :: BasePart).Size.Y / 2
 					end
 					break
 				end
@@ -185,9 +185,14 @@ function GloveBuilder.build(hand: BasePart, g: any, left: boolean, fx: boolean):
 		glove.CanTouch = false
 		glove.CastShadow = false
 		glove:SetAttribute("GlovePart", true)
-		-- the palm side of the mesh is hollow (the curled fingers): moved toward it so the hand stays inside
-		local palm = Vector3.new((if left then 1 else -1) * (gm.palm or 0) * glove.Size.Z, 0, 0)
-		local offset = CFrame.new(Vector3.new(0, gm.up * S.Y, 0) + shift + palm) * rot
+		-- the meshes' cuff sits off their middle, toward the back of the hand (measured: `cuff` x the glove's size):
+		-- moved back so the cuff is on the forearm's line and the fist bulges out on the palm side, as on a real fist
+		local cuffOff = Vector3.new((if left then -1 else 1) * gm.cuff.X * glove.Size.X, 0, gm.cuff.Z * glove.Size.Z)
+		-- (owner: "the sleeve shows through the glove") the meshes' cuff is narrower than most sleeves, so only the cuff
+		-- may go in under the sleeve: the glove's top sits `over` (x its height) past the forearm's end (on many
+		-- avatars the forearm reaches down to the middle of the hand); without a forearm, `up` x the hand's height
+		local y = if armEnd then armEnd + gm.over * glove.Size.Y - glove.Size.Y / 2 else gm.up * S.Y
+		local offset = CFrame.new(Vector3.new(0, y, 0) + shift - cuffOff) * rot
 		glove.CFrame = hand.CFrame * offset
 		local w = Instance.new("Weld")
 		w.Part0 = hand
@@ -195,6 +200,12 @@ function GloveBuilder.build(hand: BasePart, g: any, left: boolean, fx: boolean):
 		w.C0 = offset
 		w.Parent = glove
 		glove.Parent = m
+		-- (7 Dec, owner: "something white sticks through, maybe the hand") the glove is open at the palm like a real
+		-- one, and the hand's corners showed in the opening: the hand inside is hidden (its old look kept in HandTr)
+		if hand:GetAttribute("HandTr") == nil then
+			hand:SetAttribute("HandTr", hand.Transparency)
+		end
+		hand.Transparency = 1
 		if g.bones then
 			for i = -1.5, 1.5 do
 				piece(m, hand, "Bone", Vector3.new(S.X * 0.32, S.Y * 0.44, S.Z * 0.3), CFrame.new(i * S.X * 0.4, -S.Y * 0.14, -S.Z * 1.2), trim, if trimMat == Enum.Material.Neon then Enum.Material.Neon else Enum.Material.Marble, true)
