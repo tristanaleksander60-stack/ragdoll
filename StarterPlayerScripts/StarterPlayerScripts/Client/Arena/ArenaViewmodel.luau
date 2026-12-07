@@ -596,7 +596,7 @@ local function step()
 	-- (7 Dec, owner: "like SQUARE UP", T.FP_SQUAREUP) the arms turned out from the shoulders so the two fists sit
 	-- apart in the lower corners, the whole copy a little lower; every move still plays as the real body has it
 	local sq = (T :: any).FP_SQUAREUP
-	local spread = if sq and not blocking then math.rad(sq.spread) else 0
+	local spread = if sq then math.rad(sq.spread) * (1 - guard) else 0 -- (eased out with the block, no snap)
 	for _, p in pairs_ do
 		local real = p.real
 		if real.Parent then

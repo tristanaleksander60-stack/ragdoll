@@ -10,6 +10,9 @@
 local ArenaLayout = {}
 
 local held: { [string]: { [string]: number } } = {}
+-- (review fix) which Instance holds each key now: an old card that leaves (a deferred AncestryChanged) must not free
+-- the zone for the new card that took its key
+local owner: { [string]: Instance? } = {}
 
 local function zone(name: string): { [string]: number }
 	local z = held[name]
@@ -23,9 +26,11 @@ end
 -- hold `zone` under `key` for `seconds` (nil = until free), or for as long as `inst` is in the game
 function ArenaLayout.hold(name: string, key: string, seconds: number?, inst: Instance?)
 	zone(name)[key] = os.clock() + (seconds or math.huge)
+	local id = name .. "/" .. key
+	owner[id] = inst
 	if inst then
 		inst.AncestryChanged:Connect(function(_, parent)
-			if parent == nil then
+			if parent == nil and owner[id] == inst then
 				ArenaLayout.free(name, key)
 			end
 		end)
@@ -34,6 +39,7 @@ end
 
 function ArenaLayout.free(name: string, key: string)
 	zone(name)[key] = nil
+	owner[name .. "/" .. key] = nil
 end
 
 -- true while anyone but `except` holds the zone

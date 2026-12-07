@@ -147,9 +147,10 @@ local function banner(head: string, sub: string, seconds: number, rematchUid: nu
 		old:Destroy()
 		ArenaLayout.free("top", "payback")
 	end
+	-- (review fix: it skipped the word banners and sat on top of them; they last about a second, so it waits for them)
 	ArenaLayout.whenFree("top", function()
 		showBanner(head, sub, seconds, rematchUid, color)
-	end, 10, "banner")
+	end, 10)
 end
 function showBanner(head: string, sub: string, seconds: number, rematchUid: number?, color: Color3?)
 	local f = Instance.new("Frame")

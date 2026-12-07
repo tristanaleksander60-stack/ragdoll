@@ -123,6 +123,14 @@ function ArenaPayback.onKO(att: Fighter?, vic: Fighter, _move: string)
 		task.wait(1)
 		while now() - t0 < T.PAYBACK_WAIT and waiting[victim] == attacker and victim.Parent == Players do
 			local f = ArenaCombat.ofPlayer(victim)
+			if onDeath and f and f.state == "Ready" and f.model == koBody then
+				-- (review fix) they got up from the KO without dying: no PAYBACK for this one at all (it used to stay
+				-- open PAYBACK_WAIT s, so a death by anything else in that time still opened it)
+				if waiting[victim] == attacker then
+					waiting[victim] = nil
+				end
+				return
+			end
 			if f and f.state == "Ready" and (not onDeath or f.model ~= koBody) then
 				waiting[victim] = nil
 				open(victim, attacker)
