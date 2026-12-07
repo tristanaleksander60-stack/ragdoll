@@ -155,7 +155,15 @@ local function advance(l: Lesson)
 	l.nextMove = now() + 1.2
 	l.koDone = false
 	if l.step > #T.LESSON_STEPS then
-		done(l, false)
+		-- (7 Dec, SLAM end) the slam lands, then a moment to see him lie there before the camera goes back to third
+		local last = T.LESSON_STEPS[#T.LESSON_STEPS]
+		if last.id == "Slam" then
+			task.delay(1.2, function()
+				done(l, false)
+			end)
+		else
+			done(l, false)
+		end
 		return
 	end
 	tell(l)

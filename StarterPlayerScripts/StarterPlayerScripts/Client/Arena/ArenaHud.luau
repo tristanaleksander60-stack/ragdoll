@@ -2998,6 +2998,11 @@ local function frame(dt: number)
 			if r and r:IsA("BasePart") then
 				local eye = cam.CFrame.Position
 				local to = r.Position + Vector3.new(0, if coach:GetAttribute("Out") == true then 0 else 0.6, 0)
+				-- (7 Dec, owner: "the slam looks odd in the tutorial, maybe the lock") in the SLAM step the view holds still
+				-- once he is grabbed, instead of swinging up over your head and down to your feet with his chest
+				if coachAim and lessonData and lessonData.id == "Slam" and coach:GetAttribute("Out") == true then
+					to = coachAim
+				end
 				local was = coachAim or (eye + cam.CFrame.LookVector * (to - eye).Magnitude)
 				local aim = was:Lerp(to, 1 - math.exp(-dt * 14))
 				coachAim = aim
