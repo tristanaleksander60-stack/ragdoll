@@ -2528,14 +2528,24 @@ local function renderLesson()
 		local walk = word.Text == T.LESSON_MOVE.word
 		word.Text = ArenaSigns.MOVE[word.Text] or ""
 		local hold = d.allow == "BlockOn"
+		-- (7 Dec, owner: "on a computer it shows the wrong button") only PUNCH and BLOCK are mouse buttons; any other
+		-- step (the SLAM) shows its own key, Q on a computer and Y on a pad, from the step's pc / pad text
+		local onMouse = d.allow == "Punch" or hold
+		local function key(s: any, fallback: string): string
+			local k = if type(s) == "string" then string.match(s, "^%[%s*(.-)%s*%]$") else nil
+			return k or fallback
+		end
 		for _, side in { "L", "R" } do
 			local ms = lessonFrame:FindFirstChild("Mouse" .. side) :: Frame?
 			if ms then
-				ms.Visible = dev == "pc" and not walk and (side == "R") == hold
+				ms.Visible = dev == "pc" and not walk and onMouse and (side == "R") == hold
 			end
 		end
-		glyph.Visible = (dev == "pad") or (dev == "pc" and walk)
-		glyph.Text = if walk then (if dev == "pad" then "\u{1F579}" else "W A S D") elseif hold then "L2" else "R2"
+		glyph.Visible = (dev == "pad") or (dev == "pc" and (walk or not onMouse))
+		glyph.Text = if walk then (if dev == "pad" then "\u{1F579}" else "W A S D")
+			elseif not onMouse then key(if dev == "pad" then d.pad else d.pc, "?")
+			elseif hold then "L2"
+			else "R2"
 		ArenaSigns.arrow(if d.id == "Finish" then lessonCoach else nil)
 	end
 end

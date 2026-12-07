@@ -707,7 +707,7 @@ T.LESSON_STEPS = table.freeze({
 	{ id = "Punch", word = "PUNCH", allow = "Punch", btn = "PUNCH", dist = 4.6, pc = "[ LMB ]", pad = "[ R2 ]", phone = "TAP PUNCH", need = 1 },
 	{ id = "Block", word = "BLOCK", allow = "BlockOn", btn = "BLOCK", dist = 4.6, pc = "[ HOLD RMB ]", pad = "[ HOLD L2 ]", phone = "HOLD BLOCK", need = 1 },
 	if T.LESSON_SLAM_END
-		then { id = "Slam", word = "SLAM HIM", allow = "Slam", btn = "SLAM", dist = 3.5, pc = "[ Q ]", pad = "[ Y ]", phone = "TAP SLAM" }
+		then { id = "Slam", word = "SLAM", allow = "Slam", btn = "SLAM", dist = 3.5, pc = "[ Q ]", pad = "[ Y ]", phone = "TAP SLAM" }
 		else { id = "Finish", word = "FINISH", allow = "Punch", btn = "PUNCH", dist = 3.5, pc = "[ LMB ON TARGET ]", pad = "[ R2 ON TARGET ]", phone = "TAP PUNCH ON TARGET" },
 })
 -- FIRST FIGHT TIPS (3 Dec): s after the fight with the FIRST FIGHT bot starts, one word over it and the button (phone)
