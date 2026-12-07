@@ -1,6 +1,6 @@
-# Ragdoll Havoc (Roblox ragdoll game)
+# THROW DOWN (Roblox ragdoll fighting game; was Ragdoll Fights / Anatomy / Havoc until 7 Dec 2026)
 
-Studio place "[💥] Ragdoll Havoc", placeId 126037745825106, universe 10774775314. Branch `release`. Talk to the owner in **Danish, short and plain**.
+Studio place "THROW DOWN", placeId 126037745825106, universe 10774775314. Branch `release`. Talk to the owner in **Danish, short and plain**.
 
 ## How every session runs
 - **The owner types `/klar`** (or runs `/loop 1m /klar`). Read `docs/RUN.md` first: THE ORDER (top to bottom, only the NOW item until its DONE LIST is ticked), THE 6 RULES and the INBOX. Follow `.claude/commands/klar.md`. Never stop, never wait for the owner. After each item, the gate and one line "Klar: tryk Alt+P". The details for each item are in `docs/ANATOMY_PLAN.md`; the leader's reference pictures are in `art/reference/`. Old plans (`docs/RUN_ARCHIVE_29NOV.md`, OVERVIEW, NOW, V8/V9 plans) are history: grep them, never work from them.

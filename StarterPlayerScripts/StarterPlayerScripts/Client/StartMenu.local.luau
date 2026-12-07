@@ -78,7 +78,7 @@ title.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
 title.TextScaled = true
 title.TextColor3 = Color3.new(1, 1, 1)
 title.TextStrokeTransparency = 0.6
-title.Text = if type(Config.GameName) == "string" then Config.GameName else "Ragdoll Anatomy"
+title.Text = if type(Config.GameName) == "string" then Config.GameName else "THROW DOWN"
 title.Parent = back
 
 local row = Instance.new("Frame")

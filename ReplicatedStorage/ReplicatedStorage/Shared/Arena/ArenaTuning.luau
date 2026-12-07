@@ -358,6 +358,17 @@ T.OFFER_CARDS = false
 -- SIGNS, NOT WORDS (7 Dec, owner: "everything must be understood without text"; Client/Arena/ArenaSigns): pictures,
 -- numbers and movement instead of every word that comes up on the fight screen. false = the words again.
 T.NO_TEXT = true
+-- THE GAME'S NAME (7 Dec, owner: "THROW DOWN is the new name"), where players see it. The saved data keeps its old
+-- names (RagdollFights_v1 ...): a new store name would wipe every player.
+T.GAME_NAME = "THROW DOWN"
+-- FLAT CLOTHES ON THE BOTS (7 Dec, owner approved, for phone fps): no layered 3D jackets and trousers (each is a mesh
+-- bent round the body every frame); a classic shirt and pants instead. Hats, hair, chains and shades stay. A bot
+-- without its own shirt takes one of these pairs (they are the other bots' own). false = the 3D clothes again.
+T.BOT_FLAT = true
+T.BOT_FLAT_SETS = table.freeze({
+	{ 398633584, 398633812 }, { 398634295, 398634487 }, { 382538059, 382537806 }, { 4047884046, 398635338 },
+	{ 144076358, 382538503 }, { 144076436, 144076760 }, { 607785314, 382537569 },
+})
 T.OFFER_GLOVES_MAX = 1 -- (3 Dec, owner: the gloves card came again and again) was 3
 -- the same card (the STARTER PACK, THE PIT, one pair of gloves) again only after OFFER_AGAIN s, across visits
 T.OFFER_AGAIN = 3 * 86400
@@ -375,6 +386,10 @@ T.STARTER_OFFER_KOS = 2
 T.STARTER_OFFER_DELAY = 8
 T.NOTIFY_MESSAGE_ID = ""
 T.NOTIFY_AFTER = 20 * 3600
+-- WHAT NOW? (7 Dec, 591 visits 4-7 Dec: 73 % of new players get a KO, at 42 s, but only 32 % are there after 3 min): after
+-- the first KO a gold arrow hangs over the next easy fighter until you have NEXT_FOE_KOS KOs, and a hand taps BAG while
+-- you can afford your first gloves (ArenaGuide, ArenaHud). 0 = neither.
+T.NEXT_FOE_KOS = 5
 T.GUIDE_BOT_MAX = 3 -- the marker picks bots up to this level
 T.ROOKIE_TIME = 3600 -- (2 Dec, owner) a cap only: the shield really ends on the rookie's first hit on a real player
 T.ROOKIE_MAX_LEVEL = 2
@@ -807,6 +822,7 @@ T.GIFTS = table.freeze({
 	{ at = 25, cash = 400, item = "BoneBurst", label = "BONE BURST KO FX" },
 })
 T.CODES = table.freeze({
+	THROWDOWN = { cash = 500 }, -- (7 Dec: the new name; the old code below still works)
 	RAGDOLLFIGHTS = { cash = 500 },
 	BONES = { cash = 250 },
 	GROUPFIGHT = { cash = 1000, group = true },

@@ -30,6 +30,26 @@ ArenaSigns.KEY = {
 	N = "\u{1F381}", P = "\u{1F465}", U = "\u{1F94A}", L = "\u{2699}",
 } :: { [string]: string }
 
+-- THE MENUS (7 Dec): a window's title, its tabs, and what an item does. The names stay; the preview (tap the picture)
+-- and the Robux cards keep their one line of words, so nobody buys the wrong thing.
+ArenaSigns.MENU = {
+	SHOP = "\u{1F6D2}", BAG = "\u{1F392}", DAILY = "\u{1F381}", SETTINGS = "\u{2699}", CONTROLS = "\u{1F3AE}", PARTY = "\u{1F465}", ["THE PIT"] = "\u{1F94A} \u{1F3C6}",
+	["ONE LIFE"] = "\u{2764}", PASSES = "\u{2B50}", CASH = "\u{1F4B5}",
+	STYLES = "\u{1F94B}", HANDS = "\u{1F94A}", ["KO FX"] = "\u{1F4A5}", TRAITS = "\u{1F4AA}", ROBUX = "\u{E002}", MINE = "\u{2705}",
+	["MASTER VOLUME"] = "\u{1F50A}", ["SOUND EFFECTS"] = "\u{1F44A} \u{1F50A}", ["CAMERA SHAKE"] = "\u{1F4F3}",
+	SENSITIVITY = "\u{1F5B1}", ["UI SCALE"] = "\u{1F50D}", ["SCREEN FLASHES"] = "\u{26A1}",
+} :: { [string]: string }
+function ArenaSigns.menu(title: string): string
+	return if ArenaSigns.on then ArenaSigns.MENU[string.upper(title)] or title else title
+end
+-- (the numbers are ArenaTuning's `mods` and `perk`)
+ArenaSigns.ITEM = {
+	Boxer = "\u{1F44A}+8%  \u{1F9B5}-8%", Kicker = "\u{1F9B5}+10%  \u{1F44A}-5%", Bruiser = "\u{26A1}+10%  \u{1F6E1}+15%  \u{1F44A}-5%",
+	Ghost = "\u{1F4A8}+20%  \u{26A1}-5%",
+	PerkPower = "\u{1F44A}+5%", PerkCrit = "\u{1F3B2}6%  \u{1F4A5}x1.5", PerkKnock = "\u{1F3B2}8%  \u{1F4A8}x1.5", PerkGuard = "\u{1F6E1}+25%",
+	PerkSurvive = "\u{1F480} \u{27A1} \u{2764}1", PerkRecover = "\u{2764} \u{23E9}",
+} :: { [string]: string }
+
 -- "2 of 3" as dots
 function ArenaSigns.dots(n: number, of: number): string
 	n = math.clamp(math.floor(n), 0, of)
@@ -220,7 +240,7 @@ end
 
 -- A BOUNCING ARROW over the one to go to (the lesson's last step). nil takes it away.
 local arrow: BillboardGui? = nil
-function ArenaSigns.arrow(model: Model?)
+function ArenaSigns.arrow(model: Model?, up: number?)
 	local part = model and (model:FindFirstChild("UpperTorso") or model:FindFirstChild("HumanoidRootPart"))
 	local old = arrow
 	if old and old.Parent and old.Adornee == part then
@@ -237,7 +257,8 @@ function ArenaSigns.arrow(model: Model?)
 	g.Name = "SignArrow"
 	g.Adornee = part
 	g.Size = UDim2.fromScale(2.4, 2.4)
-	g.StudsOffsetWorldSpace = Vector3.new(0, 3.2, 0)
+	local high = up or 2.2 -- (over a name plate it hangs higher)
+	g.StudsOffsetWorldSpace = Vector3.new(0, high + 1, 0)
 	g.AlwaysOnTop = true
 	g.LightInfluence = 0
 	g.ResetOnSpawn = false
@@ -250,7 +271,7 @@ function ArenaSigns.arrow(model: Model?)
 	l.Parent = g
 	local pg = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	g.Parent = pg
-	TweenService:Create(g, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, -1, true), { StudsOffsetWorldSpace = Vector3.new(0, 2.2, 0) }):Play()
+	TweenService:Create(g, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, -1, true), { StudsOffsetWorldSpace = Vector3.new(0, high, 0) }):Play()
 	arrow = g
 end
 

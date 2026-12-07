@@ -58,7 +58,7 @@ end
 -- (23 Nov 2026, owner: "GOING BACK TO SOLO comes up when you join"): the way on to your own server at a join is one
 -- loading screen: the same look as ReplicatedFirst's FirstCover, here and through the teleport.
 local function joinScreen(): ScreenGui
-	local g = blackScreen("Ragdoll Anatomy")
+	local g = blackScreen("THROW DOWN")
 	g.Name = "FirstCover"
 	g.DisplayOrder = 200
 	local f = g:FindFirstChildOfClass("Frame") :: Frame

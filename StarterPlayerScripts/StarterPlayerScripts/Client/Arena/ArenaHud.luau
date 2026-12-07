@@ -1723,7 +1723,7 @@ function ArenaHud.build(): ScreenGui
 			ArenaHud.onMenu("BAG") -- (the cash shop: 2 Dec, the BAG sells for cash)
 		end)
 		goalChip = g
-		-- (the glove and the goal take turns: repaint twice a second)
+		-- (fists, the lesson and the phone hide it: repaint twice a second)
 		task.spawn(function()
 			while g.Parent do
 				task.wait(0.5)
@@ -2224,8 +2224,8 @@ end
 
 -- ONE NEXT-GOAL BAR (2 Dec, owner: "remove the extra LAND 15 HITS and put it in the same progress line as the
 -- street gloves, so all your next goals are in one place"): the bar under the cash shows, in this order, the FIRST
--- FIGHT (until the first real KO), else the visit's goal (ArenaGoals) with its progress; a glove you can afford now
--- takes turns with it (4 s each); with no goal it shows the next glove's cash bar as before.
+-- FIGHT (until the first real KO), else the visit's goal (ArenaGoals) with its progress; with no goal it shows the
+-- next glove's cash bar.
 local glove: { text: string, k: number, color: Color3, buy: boolean }? = nil
 local visitGoal: { [string]: any } = { on = false }
 paintChip = function()
@@ -2241,7 +2241,9 @@ paintChip = function()
 	-- ArenaGoals still counts it and pays it with its banner
 	local visitOn = visitGoal.on == true and (T :: any).GOAL_BAR_VISIT == true
 	local goalOn = firstFight or visitOn
-	local showGlove = g ~= nil and (not goalOn or (g.buy and math.floor(os.clock() / 4) % 2 == 1))
+	-- (7 Dec, owner: "it changes between the two without me doing anything") one goal at a time, never by the clock:
+	-- the first fight until its KO, then the next glove. Gloves you can afford meanwhile show as the (!) on BAG.
+	local showGlove = g ~= nil and not goalOn
 	if showGlove and g then
 		text, k, color = g.text, g.k, g.color
 	elseif firstFight then
@@ -2308,7 +2310,7 @@ function ArenaHud.setProfile(p: { [string]: any })
 			local cash = tonumber(p.cash) or 0
 			local k = math.clamp(cash / nextG.price, 0, 1)
 			glove = {
-				text = if ArenaSigns.on then (if k >= 1 then "\u{1F94A} \u{2705}" else "\u{1F94A}  $" .. math.floor(cash) .. " / $" .. nextG.price) elseif k >= 1 then (string.upper(nextG.name) .. " GLOVES \u{00B7} BUY NOW!") else ("NEXT: " .. string.upper(nextG.name) .. "  $" .. math.floor(cash) .. " / $" .. nextG.price),
+				text = if ArenaSigns.on then (if k >= 1 then "\u{1F392} \u{27A1} \u{1F94A}" else "\u{1F94A}  $" .. math.floor(cash) .. " / $" .. nextG.price) elseif k >= 1 then (string.upper(nextG.name) .. " GLOVES \u{00B7} BUY NOW!") else ("NEXT: " .. string.upper(nextG.name) .. "  $" .. math.floor(cash) .. " / $" .. nextG.price),
 				k = k,
 				color = if k >= 1 then T.GOLD else (T.RARITY[nextG.rarity] or T.CYAN),
 				buy = k >= 1,
@@ -2323,7 +2325,12 @@ function ArenaHud.setProfile(p: { [string]: any })
 		local menuF = gui:FindFirstChild("Menu")
 		local bagTile = menuF and menuF:FindFirstChild("BAG") :: GuiObject? -- lihfolk-ignore: findfirstchild-chain (nil-safe `and`)
 		if bagTile then
-			ArenaMenus.alert(bagTile, glove ~= nil and glove.buy == true and nOwned <= 1)
+			local first = glove ~= nil and glove.buy == true and nOwned <= 1
+			ArenaMenus.alert(bagTile, first)
+			if not inLesson then
+				-- (7 Dec, T.NEXT_FOE_KOS) the first gloves after the first KO: a hand taps BAG until they are bought
+				ArenaSigns.hand(if first and not firstFight and (T :: any).NEXT_FOE_KOS > 0 then bagTile else nil)
+			end
 		end
 		paintChip()
 	end

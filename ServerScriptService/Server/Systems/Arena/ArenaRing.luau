@@ -50,9 +50,17 @@ local function inside(pos: Vector3): boolean
 	return math.abs(d.X) <= half and math.abs(d.Z) <= half and d.Y > -2 and d.Y < 12
 end
 
+local SIGNS = (T :: any).NO_TEXT ~= false -- (7 Dec, owner: pictures, not words)
 local function status()
 	local l = statusLabel
 	if not l then
+		return
+	end
+	if SIGNS then
+		-- free: a glove; one is waiting: his name and a glove to answer; a fight: the two names
+		l.Text = if state == "wait" and a then string.upper(a.name) .. " \u{2694} \u{2753}"
+			elseif state == "fight" and a and b then string.upper(a.name) .. " \u{2694} " .. string.upper(b.name)
+			else "\u{1F94A}"
 		return
 	end
 	if state == "idle" then
@@ -123,7 +131,7 @@ local function close(winner: any, loser: any, why: string?)
 	end
 	local l = statusLabel
 	if l then
-		l.Text = if winner then string.upper(winner.name) .. " WINS!" else "\u{1F94A} BOXING RING"
+		l.Text = if winner then (if SIGNS then "\u{1F3C6} " .. string.upper(winner.name) else string.upper(winner.name) .. " WINS!") elseif SIGNS then "\u{1F94A}" else "\u{1F94A} BOXING RING"
 	end
 	task.spawn(function()
 		local t0 = now()
@@ -341,20 +349,20 @@ local function build()
 		top.Font = Enum.Font.LuckiestGuy
 		top.TextScaled = true
 		top.TextColor3 = Color3.fromRGB(255, 200, 61)
-		top.Text = "\u{1F94A} BOXING RING"
+		top.Text = if SIGNS then "\u{1F94A} \u{2694} \u{1F94A}" else "\u{1F94A} BOXING RING"
 		top.Parent = g
 		local low = top:Clone()
 		low.Position = UDim2.new(0, 10, 0.5, 0)
 		low.Size = UDim2.new(1, -20, 0.42, 0)
 		low.TextColor3 = Color3.fromRGB(110, 230, 110)
-		low.Text = "WINNER: 2x KO MONEY \u{1F4B5}"
+		low.Text = if SIGNS then "\u{1F3C6} = 2x \u{1F4B5}" else "WINNER: 2x KO MONEY \u{1F4B5}"
 		low.Parent = g
 	end
 	-- the ring's state, over the middle of it
 	local anchor = part(m, "StatusAnchor", Vector3.new(0.2, 0.2, 0.2), CFrame.new(at.X, ground + h + 9, at.Z), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false)
 	anchor.Transparency = 1
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(420, 44)
+	bb.Size = if SIGNS then UDim2.fromOffset(240, 44) else UDim2.fromOffset(420, 44) -- (never wider than a phone)
 	bb.AlwaysOnTop = false
 	bb.MaxDistance = 220
 	bb.LightInfluence = 0

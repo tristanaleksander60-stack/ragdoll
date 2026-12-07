@@ -133,7 +133,7 @@ local function offerCapture(capture: any)
 			if share then
 				pcall(function()
 					CaptureService:PromptShareCapture(capture, "clip", function()
-						Toast.show("Shared! Your friends get an invite to Ragdoll Anatomy")
+						Toast.show("Shared! Your friends get an invite to THROW DOWN")
 					end, function() end)
 				end)
 			end

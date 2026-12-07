@@ -53,3 +53,12 @@ Every signal Roblox uses is bad, so Roblox tests the game, sees the numbers, and
 ## 5. How to read it (cheap, no polling)
 Run `tools/ArenaVisitReport.luau` once in Studio Edit (execute_luau), then read `_G.ArenaVisitReport` once when
 it says done. Compare "new_touch" first (phones are most players). Never tune on fewer than ~200 new visits.
+
+## 6. Read of 7 Dec 2026 (591 visits, 4-7 Dec, all on live v1614; nothing newer was published)
+- New players (357): median 109 s, KO 73 % (first at 42 s), 3 min+ 32 %, 5 min+ 18 %. **The biggest loss is after the
+  first KO**, not before it. New on phones (228): median 132 s, KO 78 %, 3 min+ 36 %.
+- The lesson is not finished by 7 % on phones, 19 % on a pad (84) and 33 % on a computer (only 40 players).
+- Phones: lowest fps 37 in the middle, 22 % of new phone players under 30.
+- SHOP opened 4-6 %, Robux prompts 1 %, 0 sales.
+- Built for it, not published yet: T.NEXT_FOE_KOS (arrow + hand), T.BOT_FLAT and fewer phone shadows, signs not words.
+  Read again after ~200 new visits on the next version.

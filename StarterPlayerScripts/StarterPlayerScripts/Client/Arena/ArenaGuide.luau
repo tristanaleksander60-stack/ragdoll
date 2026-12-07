@@ -13,11 +13,13 @@ local ArenaFoe = require(script.Parent:WaitForChild("ArenaFoe"))
 local ArenaTagScale = require(script.Parent:WaitForChild("ArenaTagScale"))
 local ArenaHud = require(script.Parent:WaitForChild("ArenaHud"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
+local ArenaSigns = require(script.Parent:WaitForChild("ArenaSigns"))
 
 local ArenaGuide = {}
 
 local player = Players.LocalPlayer
 local active = false
+local nextFoe = false -- (7 Dec, T.NEXT_FOE_KOS: the arrow over the next easy fighter)
 local chip: Frame? = nil
 local chipText: TextLabel? = nil
 local chipFill: Frame? = nil
@@ -90,6 +92,12 @@ local function tick()
 	end
 	if not on then
 		clearMarker()
+		if nextFoe then
+			-- (fists up = in a fight: no arrow)
+			local foe = if ArenaHud.isSquared() then nil else pickTarget()
+			target = foe
+			ArenaSigns.arrow(foe, 4.5)
+		end
 		return
 	end
 	-- (2 Dec, owner: "remove the FIGHT HIM tag completely") no marker over the bot any more; the target is still picked
@@ -118,6 +126,11 @@ end
 
 function ArenaGuide.setProfile(p: { [string]: any })
 	active = p.lesson == true and p.firstKo == false
+	local was = nextFoe
+	nextFoe = p.lesson == true and p.firstKo == true and (tonumber(p.kos) or 0) < (T :: any).NEXT_FOE_KOS
+	if was and not nextFoe then
+		ArenaSigns.arrow(nil)
+	end
 	tick()
 end
 

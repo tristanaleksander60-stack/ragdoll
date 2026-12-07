@@ -4,6 +4,7 @@
 --   lights   only the LIGHTS_ON nearest lamps are lit, re-picked once a second
 --   bloom    off (a full-screen pass)
 --   tags     the overhead plates show to TAG_RANGE studs
+--   shadows  (7 Dec) only city pieces SHADOW_MIN studs or bigger cast one; lamps cast none
 
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
@@ -15,6 +16,7 @@ local MobilePerf = {}
 local PHONE = UserInputService.TouchEnabled and (not UserInputService.KeyboardEnabled or RunService:IsStudio())
 local LIGHTS_ON = 8
 local TAG_RANGE = 70
+local SHADOW_MIN = 12
 
 function MobilePerf.isPhone(): boolean
 	return PHONE
@@ -34,28 +36,40 @@ function MobilePerf.start()
 	end
 	Lighting.ChildAdded:Connect(tame)
 	task.spawn(function()
-		local lights: { Light } = {}
-		local scanned = 0
-		while true do
-			local t = os.clock()
-			-- (the lamp list is rebuilt now and then: the city streams in)
-			if t - scanned > 10 then
-				scanned = t
-				lights = {}
-				local world = workspace:FindFirstChild("ArenaWorld")
-				if world then
-					for _, d in world:GetDescendants() do
-						if d:IsA("Light") then
-							table.insert(lights, d)
-						end
-					end
+		-- (7 Dec: each piece is looked at once, as it streams in; it was a walk through all 60,000 city instances
+		-- every 10 s, a hitch on a phone)
+		local lights: { [Light]: boolean } = {}
+		local function piece(d: Instance)
+			if d:IsA("BasePart") then
+				if d.CastShadow and math.max(d.Size.X, d.Size.Y, d.Size.Z) < SHADOW_MIN then
+					d.CastShadow = false
+				end
+			elseif d:IsA("Light") then
+				lights[d] = true
+				d.Shadows = false
+			end
+		end
+		local world = workspace:WaitForChild("ArenaWorld", 60)
+		if world then
+			world.DescendantAdded:Connect(piece)
+			world.DescendantRemoving:Connect(function(d)
+				if d:IsA("Light") then
+					lights[d] = nil
+				end
+			end)
+			for i, d in world:GetDescendants() do
+				piece(d)
+				if i % 2000 == 0 then
+					task.wait() -- (a slice a frame, no hitch)
 				end
 			end
+		end
+		while true do
 			local cam = workspace.CurrentCamera
 			if cam then
 				local at = cam.CFrame.Position
 				local ranked = {}
-				for _, l in lights do
+				for l in lights do
 					local p = l.Parent
 					if p and p:IsA("BasePart") then
 						table.insert(ranked, { l = l, d = (p.Position - at).Magnitude })

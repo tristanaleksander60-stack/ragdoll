@@ -49,12 +49,13 @@ Add a line to `Codes.LIST` with:
 
 Then publish. A code with `live = false` stays hidden.
 
-## RAGDOLL FIGHTS (Arena) codes
+## THROW DOWN (Arena) codes
 In `Shared/Arena/ArenaTuning.luau` `T.CODES`, once per account.
 
 | Code | Gives |
 |---|---|
-| `RAGDOLLFIGHTS` | $500 |
+| `THROWDOWN` | $500 (7 Dec, the new name) |
+| `RAGDOLLFIGHTS` | $500 (the old name, still works) |
 | `BONES` | $250 |
 | `GROUPFIGHT` | $1,000 (group members) |
 | `HOMERUN` | **SECRET** (3 Dec, owner): THE BAT free for one life. Do not post it with the others. |

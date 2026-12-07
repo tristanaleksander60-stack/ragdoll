@@ -1,3 +1,46 @@
+# THROW DOWN store page (7 Dec 2026; use this one, everything below is history)
+
+## Title
+`THROW DOWN 🥊`
+
+## Description (under 1000 characters)
+🥊 Square up and THROW DOWN!
+
+👊 Punch, block, dodge, kick, elbow and SLAM. Real ragdoll bodies fly with every hit.
+🦴 X-RAY KO: see the bones you broke.
+👟 STOMP x3 to finish them before they get up.
+🥊 THE BOXING RING: step in, and the winner gets 2x KO money.
+⚔️ THE PIT: ranked 1v1, 2v2 and 3v3.
+🥋 5 fighting styles, each with its own special move.
+🧤 Gloves, KO effects and traits to unlock as you climb.
+👑 Take the BELT: only one per server.
+📱 BONE CAM: film your best knockouts.
+🎁 Gifts while you play and a daily streak.
+
+🎟️ CODES: THROWDOWN · BONES
+
+🎮 PC · Phone · Tablet · Console
+
+## Pictures to make (ForgeGUI; one look for all: thick black outline, gold + red, winter street at dusk)
+Our own game only: no real people, brands, logos or other games' characters. No blood. Show only what is in the game.
+1. **Icon, 1024x1024:** one Roblox fighter's face and a huge red boxing glove coming straight at you, gold impact star
+   behind it, no words (the name is under it on Roblox). Must read at 64 px.
+2. **Thumbnail, 1920x1080, KO:** a red glove lands, the other fighter flies back as a ragdoll, cyan X-ray bones in the
+   body. Words: THROW DOWN.
+3. **Thumbnail, 1920x1080, THE RING:** two fighters in the boxing ring at the snowy crossing, a crowd round the ropes,
+   "2x" on a cash stack.
+4. **Thumbnail, 1920x1080, GLOVES:** the 12-glove ladder from tape to Bone King, the last ones glowing.
+
+## Button pictures to make (ForgeGUI; 512x512 transparent PNG, same style as fightui/28_hud_fist.png)
+Moves: block, dodge, kick, slam, elbow, heavy, grab, drop kick, taunt, run, more, view. Menu: shop, bag, daily, party,
+pit, settings. Tabs: one life, passes, cash, styles, hands, KO effects, traits, mine.
+First ONE sample (the kick button) for the owner to approve, then the rest. They go into `T.ART`.
+
+## Old badge text to change on the Creator Hub (owner)
+Badge "Welcome": `You joined THROW DOWN. Let the fight begin!`
+
+---
+
 # RAGDOLL FIGHTS store text v2 (2 Dec 2026; every line is true for the current build)
 
 ## Description (under 1000 characters)

@@ -16,6 +16,8 @@ local UserInputService = game:GetService("UserInputService")
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local GloveBuilder = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("GloveBuilder"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
+local ArenaSigns = require(script.Parent:WaitForChild("ArenaSigns"))
+local SIGNS = ArenaSigns.on -- (7 Dec, owner: the menus almost without text)
 
 local ArenaMenus = {}
 
@@ -137,12 +139,12 @@ local function card(parent: Instance, item: any, order: number)
 		corner(bg, 14)
 	end
 	local pic = Instance.new("ImageButton")
-	pic.Size = UDim2.fromOffset(74, 74)
-	pic.Position = UDim2.new(0.5, -37, 0, 12)
+	pic.Size = if SIGNS then UDim2.fromOffset(92, 92) else UDim2.fromOffset(74, 74)
+	pic.Position = if SIGNS then UDim2.new(0.5, -46, 0, 8) else UDim2.new(0.5, -37, 0, 12)
 	pic.BackgroundColor3 = if item.kind == "glove" then (T.RARITY[item.rarity] or T.BONE):Lerp(Color3.fromRGB(20, 22, 30), 0.55) else Color3.fromRGB(40, 44, 56)
 	pic.AutoButtonColor = true
 	pic.Parent = f
-	corner(pic, 37)
+	corner(pic, 46)
 	local img = if item.kind == "glove" then nil else art(item.id)
 	if item.kind == "glove" then
 		-- (2 Dec night) the real 3D glove you get, on a disc in its rarity colour
@@ -162,8 +164,17 @@ local function card(parent: Instance, item: any, order: number)
 	if item.rarity == "legendary" then
 		label(f, "\u{1F451}", UDim2.fromOffset(26, 26), UDim2.new(1, -30, 0, 4))
 	end
-	label(f, string.upper(item.name), UDim2.new(1, -12, 0, 26), UDim2.fromOffset(6, 92))
-	label(f, item.line, UDim2.new(1, -12, 0, 18), UDim2.fromOffset(6, 120), Color3.fromRGB(190, 195, 205), Enum.Font.Gotham)
+	if SIGNS then
+		-- a big picture, the name, what it does in signs
+		label(f, string.upper(item.name), UDim2.new(1, -12, 0, 18), UDim2.fromOffset(6, 103))
+		local does = ArenaSigns.ITEM[item.id]
+		if does and (item.kind == "style" or item.kind == "perk") then
+			label(f, does, UDim2.new(1, -12, 0, 18), UDim2.fromOffset(6, 122), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+		end
+	else
+		label(f, string.upper(item.name), UDim2.new(1, -12, 0, 26), UDim2.fromOffset(6, 92))
+		label(f, item.line, UDim2.new(1, -12, 0, 18), UDim2.fromOffset(6, 120), Color3.fromRGB(190, 195, 205), Enum.Font.Gotham)
+	end
 	local mine = ownedOf(item.kind)
 	local owns = type(mine) == "table" and mine[item.id] == true or (item.kind == "style" and item.price == 0)
 	local using = inUse(item)
@@ -176,6 +187,16 @@ local function card(parent: Instance, item: any, order: number)
 		text, color = "GROUP", Color3.fromRGB(90, 94, 104)
 	else
 		text, color = "$" .. tostring(item.price), Color3.fromHex("D9A21E")
+	end
+	if SIGNS then
+		-- worn / on = a green tick, yours but off = an empty box to tap, else the price
+		if using then
+			text, color = "\u{2705}", Color3.fromRGB(60, 170, 90)
+		elseif owns then
+			text, color = "\u{2B1C}", Color3.fromRGB(70, 74, 86)
+		elseif item.price < 0 then
+			text = "\u{1F465}"
+		end
 	end
 	btn(f, text, UDim2.new(1, -20, 0, 36), UDim2.new(0, 10, 1, -46), color, function()
 		-- (a perk toggles; anything else in use does nothing)
@@ -335,7 +356,7 @@ local function frame(title: string, navWidth: number?): (Frame, ScrollingFrame, 
 	head.Position = UDim2.fromOffset(EDGE.side, EDGE.top)
 	head.Size = UDim2.new(1, -2 * EDGE.side, 0, HEAD_H)
 	head.Parent = w
-	local t = label(head, string.upper(title), UDim2.new(1, -70, 0, 36), UDim2.fromOffset(2, 8), WIN_BLACK, Enum.Font.LuckiestGuy)
+	local t = label(head, ArenaSigns.menu(string.upper(title)), UDim2.new(1, -70, 0, 36), UDim2.fromOffset(2, 8), WIN_BLACK, Enum.Font.LuckiestGuy)
 	t.Name = "Title"
 	t.TextXAlignment = Enum.TextXAlignment.Left
 	t.Rotation = -1.5
@@ -508,7 +529,7 @@ local function robuxCard(body: GuiObject, order: number, icon: string, title: st
 		stroke(rb, Color3.fromRGB(110, 70, 10), 2)
 	end
 	local soon = id == 0
-	local text = if owned then "OWNED" elseif soon then "SOON" else (ROBUX .. " " .. robux)
+	local text = if owned then (if SIGNS then "\u{2705}" else "OWNED") elseif soon then (if SIGNS then "\u{1F512}" else "SOON") else (ROBUX .. " " .. robux)
 	local color = if owned or soon then Color3.fromRGB(90, 94, 104) else Color3.fromRGB(46, 178, 72)
 	local b = btn(f, text, UDim2.new(1, -20, 0, 40), UDim2.new(0, 10, 1, -50), color, function()
 		if not owned and not soon then
@@ -528,7 +549,7 @@ local function shop()
 	local cashL = label(nav :: ScrollingFrame, "\u{1F4B5} $" .. tostring(profile.cash or 0), UDim2.new(1, -8, 0, 30), UDim2.new(), T.GOLD)
 	cashL.LayoutOrder = 0
 	for i, t in { "ONE LIFE", "PASSES", "CASH" } do
-		local b = btn(nav :: ScrollingFrame, t, UDim2.new(1, -8, 0, 40), UDim2.new(), if tab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
+		local b = btn(nav :: ScrollingFrame, ArenaSigns.menu(t), UDim2.new(1, -8, 0, 40), UDim2.new(), if tab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
 			tab = t
 			shop()
 		end)
@@ -583,7 +604,7 @@ local function boughtCard(body: GuiObject, order: number, icon: string, title: s
 	label(f, title, UDim2.new(1, -12, 0, 24), UDim2.fromOffset(6, 78), Color3.new(1, 1, 1))
 	local l = label(f, line, UDim2.new(1, -12, 0, 34), UDim2.fromOffset(6, 104), Color3.fromRGB(235, 215, 200), Enum.Font.GothamBold)
 	l.TextWrapped = true
-	local tag = label(f, status, UDim2.new(1, -20, 0, 32), UDim2.new(0, 10, 1, -42), Color3.new(1, 1, 1))
+	local tag = label(f, if SIGNS then (if live then "\u{2705}" else "\u{2714}") else status, UDim2.new(1, -20, 0, 32), UDim2.new(0, 10, 1, -42), Color3.new(1, 1, 1))
 	tag.BackgroundTransparency = 0
 	tag.BackgroundColor3 = if live then Color3.fromRGB(46, 178, 72) else Color3.fromRGB(60, 62, 72)
 	corner(tag, 8)
@@ -622,7 +643,7 @@ local function bag()
 	local _, body, nav = frame("BAG", 112)
 	openName = "BAG"
 	for i, t in { "STYLES", "HANDS", "KO FX", "TRAITS", "ROBUX", "MINE" } do
-		local b = btn(nav :: ScrollingFrame, t, UDim2.new(1, -8, 0, 40), UDim2.new(), if bagTab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
+		local b = btn(nav :: ScrollingFrame, ArenaSigns.menu(t), UDim2.new(1, -8, 0, 40), UDim2.new(), if bagTab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
 			bagTab = t
 			bag()
 		end)
@@ -631,7 +652,7 @@ local function bag()
 	grid(body)
 	if bagTab == "ROBUX" then
 		if boughtCards(body, 0) == 0 then
-			local e = label(body, "Nothing bought yet. Look in the SHOP!", UDim2.new(1, -10, 0, 40), UDim2.new(), Color3.fromRGB(200, 200, 210))
+			local e = label(body, if SIGNS then "\u{1F6D2} \u{2753}" else "Nothing bought yet. Look in the SHOP!", UDim2.new(1, -10, 0, 40), UDim2.new(), Color3.fromRGB(200, 200, 210))
 			e.LayoutOrder = 1
 		end
 		return
@@ -671,15 +692,15 @@ local function dailyWindow()
 	local left = math.max(0, (tonumber(daily.left) or 0) - (os.clock() - dailyAt))
 	local done = (tonumber(daily.left) or 0) < 0
 	label(g, "\u{1F381}", UDim2.fromOffset(80, 80), UDim2.fromOffset(14, 15))
-	label(g, if done then "ALL GIFTS OPENED TODAY" else ("GIFT " .. tostring(daily.index) .. "/" .. tostring(daily.total) .. ": " .. tostring(daily.label)), UDim2.new(1, -290, 0, 36), UDim2.fromOffset(104, 16), Color3.new(1, 1, 1)).TextXAlignment = Enum.TextXAlignment.Left
+	label(g, if SIGNS then (if done then "\u{2705}" else ArenaSigns.dots((tonumber(daily.index) or 1) - 1, tonumber(daily.total) or 1) .. "  " .. tostring(daily.label)) elseif done then "ALL GIFTS OPENED TODAY" else ("GIFT " .. tostring(daily.index) .. "/" .. tostring(daily.total) .. ": " .. tostring(daily.label)), UDim2.new(1, -290, 0, 36), UDim2.fromOffset(104, 16), Color3.new(1, 1, 1)).TextXAlignment = Enum.TextXAlignment.Left
 	if not done then
 		if left <= 0 then
-			btn(g, "CLAIM", UDim2.fromOffset(160, 48), UDim2.new(1, -176, 0.5, -24), Color3.fromRGB(60, 170, 90), function()
+			btn(g, if SIGNS then "\u{1F381} \u{2B07}" else "CLAIM", UDim2.fromOffset(160, 48), UDim2.new(1, -176, 0.5, -24), Color3.fromRGB(60, 170, 90), function()
 				ArenaMenus.ask("Claim", nil)
 				close()
 			end)
 		else
-			label(g, string.format("READY IN %d:%02d", math.floor(left / 60), math.floor(left % 60)), UDim2.new(0.5, 0, 0, 30), UDim2.fromOffset(104, 60), T.GOLD).TextXAlignment = Enum.TextXAlignment.Left
+			label(g, string.format(if SIGNS then "\u{23F3} %d:%02d" else "READY IN %d:%02d", math.floor(left / 60), math.floor(left % 60)), UDim2.new(0.5, 0, 0, 30), UDim2.fromOffset(104, 60), T.GOLD).TextXAlignment = Enum.TextXAlignment.Left
 		end
 	end
 	-- the daily login streak (phase 9): seven days in a row, day 7 is the milestone
@@ -691,7 +712,7 @@ local function dailyWindow()
 	ls.Parent = body
 	corner(ls, 14)
 	stroke(ls, if daily.loginReady then Color3.fromRGB(110, 255, 120) else T.GOLD, 2)
-	label(ls, if daily.loginReady then ("DAILY STREAK \u{00B7} DAY " .. streak .. " READY") else ("DAILY STREAK \u{00B7} DAY " .. streak .. " CLAIMED \u{00B7} COME BACK TOMORROW"), UDim2.new(1, -160, 0, 28), UDim2.fromOffset(16, 8), Color3.new(1, 1, 1)).TextXAlignment = Enum.TextXAlignment.Left
+	label(ls, if SIGNS then "\u{1F4C5} " .. streak .. (if daily.loginReady then "" else "  \u{2705}") elseif daily.loginReady then ("DAILY STREAK \u{00B7} DAY " .. streak .. " READY") else ("DAILY STREAK \u{00B7} DAY " .. streak .. " CLAIMED \u{00B7} COME BACK TOMORROW"), UDim2.new(1, -160, 0, 28), UDim2.fromOffset(16, 8), Color3.new(1, 1, 1)).TextXAlignment = Enum.TextXAlignment.Left
 	-- (2 Dec: CLAIMED green with a tick, TODAY gold, LOCKED dark with grey text)
 	for d = 1, #rewards do
 		local cell = Instance.new("Frame")
@@ -703,11 +724,11 @@ local function dailyWindow()
 		cell.Parent = ls
 		corner(cell, 10)
 		local locked = not got and not now
-		label(cell, (if got then "\u{2714} " elseif d == #rewards then "\u{1F451} " else "") .. "DAY " .. d, UDim2.new(1, -6, 0.4, 0), UDim2.fromOffset(3, 4), if now then T.INK elseif locked then Color3.fromRGB(150, 155, 165) else Color3.new(1, 1, 1))
+		label(cell, (if got then "\u{2714} " elseif d == #rewards then "\u{1F451} " else "") .. (if SIGNS then "" else "DAY ") .. d, UDim2.new(1, -6, 0.4, 0), UDim2.fromOffset(3, 4), if now then T.INK elseif locked then Color3.fromRGB(150, 155, 165) else Color3.new(1, 1, 1))
 		label(cell, "$" .. tostring(rewards[d]), UDim2.new(1, -6, 0.4, 0), UDim2.new(0, 3, 0.5, 0), if now then T.INK elseif locked then Color3.fromRGB(150, 155, 165) else T.GOLD)
 	end
 	if daily.loginReady then
-		btn(ls, "CLAIM", UDim2.fromOffset(120, 32), UDim2.new(1, -132, 0, 6), Color3.fromRGB(60, 170, 90), function()
+		btn(ls, if SIGNS then "\u{1F4B5} \u{2B07}" else "CLAIM", UDim2.fromOffset(120, 32), UDim2.new(1, -132, 0, 6), Color3.fromRGB(60, 170, 90), function()
 			ArenaMenus.ask("Login", nil)
 			ArenaFx.banner("DAY " .. streak .. "!", T.GOLD, 1)
 		end)
@@ -722,11 +743,11 @@ local function dailyWindow()
 		corner(ad, 14)
 		stroke(ad, T.RED, 2)
 		label(ad, "\u{1F384}", UDim2.fromOffset(60, 60), UDim2.fromOffset(12, 10))
-		label(ad, "ADVENT DOOR " .. door .. " \u{00B7} $" .. tostring(daily.adventCash or 0), UDim2.new(1, -250, 0, 34), UDim2.fromOffset(84, 22)).TextXAlignment = Enum.TextXAlignment.Left
+		label(ad, (if SIGNS then "\u{1F6AA} " .. door .. "  $" else "ADVENT DOOR " .. door .. " \u{00B7} $") .. tostring(daily.adventCash or 0), UDim2.new(1, -250, 0, 34), UDim2.fromOffset(84, 22)).TextXAlignment = Enum.TextXAlignment.Left
 		if daily.adventDone then
-			label(ad, "OPENED", UDim2.fromOffset(140, 30), UDim2.new(1, -156, 0.5, -15), Color3.fromRGB(150, 155, 165))
+			label(ad, if SIGNS then "\u{2705}" else "OPENED", UDim2.fromOffset(140, 30), UDim2.new(1, -156, 0.5, -15), Color3.fromRGB(150, 155, 165))
 		else
-			btn(ad, "OPEN", UDim2.fromOffset(140, 46), UDim2.new(1, -156, 0.5, -23), T.RED, function()
+			btn(ad, if SIGNS then "\u{1F6AA} \u{2B07}" else "OPEN", UDim2.fromOffset(140, 46), UDim2.new(1, -156, 0.5, -23), T.RED, function()
 				ArenaMenus.ask("Advent", nil)
 			end)
 		end
@@ -739,8 +760,8 @@ local function dailyWindow()
 		c.Parent = body
 		corner(c, 14)
 		stroke(c, Color3.fromRGB(60, 170, 90), 2)
-		label(c, "JOIN THE GROUP \u{00B7} FREE CANDY GLOVES + $500", UDim2.new(1, -190, 0, 34), UDim2.fromOffset(16, 28)).TextXAlignment = Enum.TextXAlignment.Left
-		btn(c, "JOIN", UDim2.fromOffset(140, 46), UDim2.new(1, -156, 0.5, -23), Color3.fromRGB(60, 170, 90), function()
+		label(c, if SIGNS then "\u{1F465} \u{27A1} \u{1F36C}\u{1F94A} + $500" else "JOIN THE GROUP \u{00B7} FREE CANDY GLOVES + $500", UDim2.new(1, -190, 0, 34), UDim2.fromOffset(16, 28)).TextXAlignment = Enum.TextXAlignment.Left
+		btn(c, if SIGNS then "\u{1F465} +" else "JOIN", UDim2.fromOffset(140, 46), UDim2.new(1, -156, 0.5, -23), Color3.fromRGB(60, 170, 90), function()
 			-- (the prompt yields until it closes; the server then checks the membership and pays once)
 			pcall(function()
 				game:GetService("GroupService"):PromptJoinAsync(T.GROUP_ID)
@@ -760,21 +781,23 @@ local function dailyWindow()
 	box.Position = UDim2.fromOffset(16, 17)
 	box.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
 	box.TextColor3 = Color3.new(1, 1, 1)
-	box.PlaceholderText = "ENTER CODE"
+	box.PlaceholderText = if SIGNS then "A B C 1 2 3" else "ENTER CODE"
 	box.Font = Enum.Font.FredokaOne
 	box.TextScaled = true
 	box.ClearTextOnFocus = false
 	box.Text = ""
 	box.Parent = k
 	corner(box, 10)
-	btn(k, "REDEEM", UDim2.fromOffset(140, 46), UDim2.new(1, -156, 0, 17), Color3.fromHex("D9A21E"), function()
+	btn(k, if SIGNS then "\u{2714}" else "REDEEM", UDim2.fromOffset(140, 46), UDim2.new(1, -156, 0, 17), Color3.fromHex("D9A21E"), function()
 		local code = string.gsub(box.Text, "[^%w]", "")
 		if #code > 0 and #code <= 32 then
 			ArenaMenus.ask("Code", string.upper(code))
 		end
 		box.Text = ""
 	end)
-	label(body, "Like and favorite the game for more updates!", UDim2.new(1, -10, 0, 22), UDim2.new(), Color3.fromRGB(170, 175, 185), Enum.Font.Gotham)
+	if not SIGNS then
+		label(body, "Like and favorite the game for more updates!", UDim2.new(1, -10, 0, 22), UDim2.new(), Color3.fromRGB(170, 175, 185), Enum.Font.Gotham)
+	end
 	local _ = w
 end
 
@@ -842,7 +865,7 @@ local function settingsWindow(scrollY: number?)
 		r.Parent = body
 		corner(r, 12)
 		-- (2 Dec: four columns that never meet: the name, the track, the value, then - and +, all 40 px)
-		label(r, name, UDim2.new(0.36, -16, 0, 28), UDim2.fromOffset(14, 13)).TextXAlignment = Enum.TextXAlignment.Left
+		label(r, ArenaSigns.menu(name), UDim2.new(0.36, -16, 0, 28), UDim2.fromOffset(14, 13)).TextXAlignment = Enum.TextXAlignment.Left
 		local v = settingValue(key)
 		local track = Instance.new("Frame")
 		track.Size = UDim2.new(0.64, -196, 0, 12)
@@ -874,7 +897,9 @@ local function settingsWindow(scrollY: number?)
 			step(10)
 		end)
 	end
-	label(body, "No background music in RAGDOLL FIGHTS \u{00B7} Roblox's own menu (Esc) has graphics and camera mode", UDim2.new(1, -10, 0, 18), UDim2.new(), Color3.fromRGB(150, 155, 165), Enum.Font.Gotham).LayoutOrder = 99
+	if not SIGNS then
+		label(body, "No background music in " .. T.GAME_NAME .. " \u{00B7} Roblox's own menu (Esc) has graphics and camera mode", UDim2.new(1, -10, 0, 18), UDim2.new(), Color3.fromRGB(150, 155, 165), Enum.Font.Gotham).LayoutOrder = 99
+	end
 end
 
 -- CONTROLS (H / Select): every action on this device
@@ -894,6 +919,17 @@ local function controlsWindow()
 		{ "PARTY", "P", "MENU", "PARTY" }, { "PLAYER LIST", "CLICK A NAME", "SELECT + A", "TAP A NAME" },
 	}
 	local head = { "ACTION", "PC", "CONTROLLER", "PHONE" }
+	if SIGNS then
+		-- the same pictures as the buttons; the keys keep their names
+		head = { "", "\u{1F4BB}", "\u{1F3AE}", "\u{1F4F1}" }
+		for _, r in rows do
+			local sign = ArenaSigns.KEY[r[2]] or (if r[1] == "PLAYER LIST" then "\u{1F4CB}" else r[1])
+			local more = string.find(r[4], "MORE", 1, true) ~= nil
+			r[1] = sign
+			r[4] = if r[4] == "-" then "-" else (if more then "\u{2795} " else "") .. sign
+			r[2] = if r[2] == "CLICK A NAME" then "\u{1F5B1}" else r[2]
+		end
+	end
 	for i, r in { head, table.unpack(rows) } do
 		local f = Instance.new("Frame")
 		f.Size = UDim2.new(1, -10, 0, 26)

@@ -258,8 +258,21 @@ function ArenaBots.makeRig(def: any, at: CFrame): Model
 	-- (2 Dec) the street outfit: layered 3D clothes + hat/hair/chain/shades, as real players wear (ArenaTuning `wear`)
 	if look and look.wear then
 		local acc = {}
+		local flat = (T :: any).BOT_FLAT == true
+		if flat and desc.Shirt == 0 then
+			local sets = (T :: any).BOT_FLAT_SETS
+			local n = 0
+			for i = 1, #tostring(def.name) do
+				n += string.byte(tostring(def.name), i)
+			end
+			local set = sets[n % #sets + 1]
+			desc.Shirt, desc.Pants = set[1], set[2]
+		end
 		for _, it in look.wear do
 			local order = LAYER_ORDER[it[2]]
+			if flat and order then
+				continue -- (T.BOT_FLAT: the classic shirt and pants instead)
+			end
 			table.insert(acc, { AssetId = it[1], AccessoryType = (Enum.AccessoryType :: any)[it[2]], IsLayered = order ~= nil, Order = order })
 		end
 		pcall(function()

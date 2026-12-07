@@ -138,7 +138,7 @@ function ArenaBackupUI.show(a: any)
 	invite.Activated:Connect(function()
 		pcall(function()
 			local options = Instance.new("ExperienceInviteOptions")
-			options.PromptMessage = "Get backup in RAGDOLL FIGHTS!"
+			options.PromptMessage = "Get backup in " .. T.GAME_NAME .. "!"
 			options.LaunchData = tostring(player.UserId) -- (the server pays this player when a friend joins with it)
 			if SocialService:CanSendGameInviteAsync(player) then
 				SocialService:PromptGameInvite(player, options)
