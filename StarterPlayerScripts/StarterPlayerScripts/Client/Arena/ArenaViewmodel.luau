@@ -213,6 +213,11 @@ local function firstPerson(c: Model): boolean
 	if not cam or not head or not head:IsA("BasePart") then
 		return false
 	end
+	-- (7 Dec, owner: "the slam still looks odd in the tutorial") a cut-away shot (the slam's side camera, the KO camera)
+	-- is never first person: the lesson's locked first person kept the fists floating over the slam shot
+	if cam.CameraType == Enum.CameraType.Scriptable and (cam.CFrame.Position - head.Position).Magnitude >= 1.6 then
+		return false
+	end
 	return (cam.CFrame.Position - head.Position).Magnitude < 1.6 or player.CameraMode == Enum.CameraMode.LockFirstPerson
 end
 
