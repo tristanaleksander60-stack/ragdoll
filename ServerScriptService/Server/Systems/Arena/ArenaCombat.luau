@@ -103,6 +103,9 @@ ArenaCombat.onAttack = nil :: ((f: Fighter, move: string) -> ())?
 ArenaCombat.botGone = nil :: ((f: Fighter) -> ())?
 ArenaCombat.placeSpawn = nil :: ((player: Player, character: Model) -> boolean)?
 ArenaCombat.cashMult = nil :: ((player: Player) -> number)?
+-- (7 Dec, economy) set by ArenaShop: give a glove for free (first KO); by ArenaVisits: cash earned outside reward()
+ArenaCombat.giveGlove = nil :: ((player: Player, id: string) -> ())?
+ArenaCombat.onCash = nil :: ((player: Player, n: number) -> ())?
 ArenaCombat.fxOf = nil :: ((player: Player) -> string?)?
 ArenaCombat.onSpawn = nil :: ((player: Player, character: Model) -> ())?
 -- Other systems that forbid a hit (PARTY friends, THE PIT, BONE CAM): "" = allowed, else the reason.
@@ -242,13 +245,36 @@ function ArenaCombat.reward(player: Player, cash: number, xp: number, why: strin
 		r.cash = math.max(0, r.cash + math.floor(cash))
 		r.xp += math.floor(xp)
 	end)
+	if cash > 0 and ArenaCombat.onCash then
+		(ArenaCombat.onCash :: any)(player, math.floor(cash))
+	end
 	local r = ArenaData.get(player)
 	if cash ~= 0 and why then
 		ArenaCombat.send(player, "Cash", { n = math.floor(cash), why = why })
 	end
 	if r and T.level(r.xp) > before then
 		local lv = T.level(r.xp)
-		ArenaCombat.send(player, "Toast", { text = "LEVEL " .. lv .. " \u{00B7} " .. T.rank(lv), color = "FFC83D" })
+		local per = (T :: any).LEVEL_CASH :: number?
+		if per then
+			-- (7 Dec, economy #2) every level pays, a rank level (a new name) RANK_CASH_MULT x, with a gold flash
+			local isRank = false
+			for _, rk in T.RANKS do
+				if rk.min == lv then
+					isRank = true
+				end
+			end
+			local pay = per * lv * (if isRank then ((T :: any).RANK_CASH_MULT or 1) else 1)
+			ArenaData.edit(player, function(rec)
+				rec.cash += pay
+			end)
+			if ArenaCombat.onCash then
+				(ArenaCombat.onCash :: any)(player, pay)
+			end
+			ArenaCombat.send(player, "Cash", { n = pay, why = "LEVEL " .. lv })
+			ArenaCombat.send(player, "LevelUp", { lv = lv, rank = T.rank(lv), big = isRank })
+		else
+			ArenaCombat.send(player, "Toast", { text = "LEVEL " .. lv .. " \u{00B7} " .. T.rank(lv), color = "FFC83D" })
+		end
 	end
 	ArenaCombat.profile(player)
 end
@@ -1505,7 +1531,13 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3,
 				end)
 				ArenaCombat.reward(p, T.FIRST_KO_CASH, 0, "FIRST KO!")
 				ArenaVisits.mark(p, "tFirstKo")
-				ArenaCombat.send(p, "Toast", { text = "FIRST KO! NEW GLOVES IN THE SHOP \u{1F94A}", color = "FFC83D", big = true })
+				-- (7 Dec, economy #1) the first gloves are a gift: owned, on your hands, a big notice (ArenaShop.give)
+				local gift = (T :: any).FIRST_KO_GLOVES
+				if gift and ArenaCombat.giveGlove then
+					(ArenaCombat.giveGlove :: any)(p, gift)
+				else
+					ArenaCombat.send(p, "Toast", { text = "FIRST KO! NEW GLOVES IN THE SHOP \u{1F94A}", color = "FFC83D", big = true })
+				end
 			end
 		end
 		if not vic.coachOf and not pit and ArenaCombat.onGoal then

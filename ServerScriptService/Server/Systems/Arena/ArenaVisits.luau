@@ -9,6 +9,7 @@
 --   (this visit), xp, paid (Robux buys this visit), owner (the creator; reports leave it out)
 --   (3 Dec, growth read) fps (lowest 5 s average seen), mem (highest MB), boot (s to the client's Hello), shop (SHOP
 --   opens), prompts / bought (Robux prompts shown / bought, from MarketplaceService), tLesson / tFirstKo (s from join)
+--   (7 Dec, economy) earned (cash from play this visit) / spent (cash spent in the shop this visit)
 
 local DataStoreService = game:GetService("DataStoreService")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -26,12 +27,12 @@ local DEVICES = { touch = true, pc = true, pad = true }
 type Snap = { joined: number, kos: number, outs: number, fin: number, pit: number, xp: number, paid: number, lesson: boolean, firstKo: boolean }
 local snaps: { [Player]: Snap } = {}
 local devices: { [Player]: string } = {}
-type Extra = { fps: number?, mem: number?, boot: number?, shop: number, prompts: number, bought: number, tLesson: number?, tFirstKo: number?, net: number? }
+type Extra = { fps: number?, mem: number?, boot: number?, shop: number, prompts: number, bought: number, tLesson: number?, tFirstKo: number?, net: number?, earned: number, spent: number }
 local extras: { [Player]: Extra } = {}
 local function extraOf(player: Player): Extra
 	local e = extras[player]
 	if not e then
-		e = { shop = 0, prompts = 0, bought = 0 }
+		e = { shop = 0, prompts = 0, bought = 0, earned = 0, spent = 0 }
 		extras[player] = e
 	end
 	return e
@@ -57,6 +58,16 @@ function ArenaVisits.perf(player: Player, s: unknown)
 	e.mem = if e.mem then math.max(e.mem :: number, mem) else mem
 	e.boot = e.boot or math.min(tonumber(b) :: number, 9999)
 	e.shop = math.max(e.shop, math.min(tonumber(sh) :: number, 999))
+end
+
+-- (7 Dec, economy #5, T.VISIT_CASH) cash earned in play (n > 0) and spent in the shop (n < 0) this visit
+function ArenaVisits.cash(player: Player, n: number)
+	local e = extraOf(player)
+	if n > 0 then
+		e.earned += math.floor(n)
+	elseif n < 0 then
+		e.spent += math.floor(-n)
+	end
 end
 
 -- a moment of this visit, the first time only ("tLesson", "tFirstKo"): seconds from join
@@ -99,7 +110,7 @@ local function write(player: Player)
 	snaps[player] = nil
 	local dev = devices[player]
 	devices[player] = nil
-	local e = extras[player] or { shop = 0, prompts = 0, bought = 0 }
+	local e = extras[player] or { shop = 0, prompts = 0, bought = 0, earned = 0, spent = 0 }
 	extras[player] = nil
 	local r = ArenaData.get(player)
 	if not s or not r or not store then
@@ -113,6 +124,7 @@ local function write(player: Player)
 		xp = now.xp - s.xp, paid = now.paid - s.paid, owner = player.UserId == game.CreatorId or nil,
 		fps = e.fps, mem = e.mem, boot = e.boot, shop = e.shop, prompts = e.prompts, bought = e.bought,
 		tLesson = e.tLesson, tFirstKo = e.tFirstKo, net = e.net,
+		earned = e.earned, spent = e.spent,
 	}
 	local key = string.format("%s_%d_%d", os.date("!%Y%m%d%H", s.joined), player.UserId, s.joined)
 	local ds = store :: DataStore

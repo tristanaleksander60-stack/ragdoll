@@ -436,6 +436,29 @@ function ArenaClient.start()
 		ArenaGuide.setGoal(a)
 		ArenaHud.setGoal(a)
 	end
+	-- (7 Dec, economy #1 / #2) big gold notices in the middle: one after the other, never on top of each other
+	local centerFree = 0
+	local function bigGold(text: string, seconds: number)
+		local t = os.clock()
+		local at = math.max(t, centerFree)
+		centerFree = at + seconds
+		task.delay(at - t, function()
+			ArenaFx.center(text, Color3.fromHex("FFC83D"), seconds)
+			ArenaFx.sound("bell", nil, 0.5, 1.2)
+			ArenaFx.sound("cash", nil, 0.7)
+		end)
+	end
+	h.NewGloves = function(a)
+		bigGold("NEW GLOVES! " .. tostring(a.name), 3)
+	end
+	h.LevelUp = function(a)
+		local lv = tonumber(a.lv) or 0
+		if a.big == true then
+			bigGold("LEVEL " .. lv .. "! " .. tostring(a.rank) .. " RANK", 3.5)
+		else
+			bigGold("LEVEL " .. lv .. "!", 2.2)
+		end
+	end
 	h.Toast = function(a)
 		-- (3 Dec: a big one is the gold notice, not a banner over the middle of the screen)
 		ArenaHud.toast(tostring(a.text), a.color, a.big == true)

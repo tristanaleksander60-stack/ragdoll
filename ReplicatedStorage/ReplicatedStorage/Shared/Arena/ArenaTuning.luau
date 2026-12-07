@@ -395,6 +395,11 @@ T.LESSON_CASH = 50
 -- (2 Dec, first two minutes) after the lesson a new player gets one clear goal, FIRST FIGHT: knock out a fighter (a
 -- marker shows the nearest easy bot, ArenaGuide); the first KO pays FIRST_KO_CASH (lesson 50 + this = Street gloves)
 T.FIRST_KO_CASH = 100
+-- (7 Dec, economy #1) the first real KO also GIVES these gloves (owned, put on, a big NEW GLOVES! notice); the cash is
+-- still paid, so the shop's next glove is closer. nil = the old way (the toast only points at the shop)
+T.FIRST_KO_GLOVES = "Street"
+-- (7 Dec, economy #5) each visit row (ArenaVisits) also keeps the cash earned in play and spent in the shop
+T.VISIT_CASH = true
 -- FIRST FIGHT GREETER (3 Dec, leave read: only 45 % of new players ever got a KO, 37 % never fought at all and left
 -- ~40 s after the lesson; owner: the nearest bot comes up and says hi, fights only if you hit him). Right after CLASS
 -- OVER, for a player without `firstKo`, the nearest free street bot within FIRST_FIGHT_REACH studs walks up calm and
@@ -429,8 +434,10 @@ T.FIRST_FIGHT_NEAR = 8 -- (7 Dec: was 5; so close his chat bubble sat behind the
 -- screen with its reward ("LAND 15 HITS 7/15 · $40"); done pays and the next one starts. After the last one the
 -- list starts again with each `need` and `cash` doubled (then tripled ...). kind: hits (clean hits landed), kos,
 -- slams (slams landed), finish (finishers), streak (KOs in a row this life). Not saved: every visit starts at 1.
+-- (7 Dec, economy #4) the first goal needs FIRST_GOAL_HITS hits (was 15: done sooner). nil = 15
+T.FIRST_GOAL_HITS = 10 :: number?
 T.GOALS = table.freeze({
-	{ kind = "hits", need = 15, cash = 40, text = "LAND %d HITS" },
+	{ kind = "hits", need = T.FIRST_GOAL_HITS or 15, cash = 40, text = "LAND %d HITS" },
 	{ kind = "kos", need = 2, cash = 60, text = "KO %d FIGHTERS" },
 	{ kind = "slams", need = 1, cash = 60, text = "LAND %d SLAM" },
 	{ kind = "finish", need = 1, cash = 80, text = "FINISH %d FIGHTER" },
@@ -499,6 +506,11 @@ T.LEAVE_CREDIT = 5 -- s: a leaver's last hitter within this gets the KO (cash x0
 function T.level(xp: number): number
 	return math.floor(math.sqrt(math.max(0, xp) / 25)) + 1
 end
+
+-- (7 Dec, economy #2) a level-up pays LEVEL_CASH x the new level, a rank level (RANKS min: 3, 6, 10, 15, 20) pays
+-- RANK_CASH_MULT x that, with a gold flash in the middle of the screen. nil = the old way (only a toast, no cash)
+T.LEVEL_CASH = 20 :: number?
+T.RANK_CASH_MULT = 5
 
 T.RANKS = table.freeze({
 	{ min = 20, name = "LEGEND" },
@@ -938,7 +950,16 @@ function T.shopItem(key: any): any
 	end
 	return T.SHOP_BY_ID[key]
 end
+-- (7 Dec, economy #3) PRICE_LADDER2: a smoother glove ladder, each step about 1.6-1.8x the last (was 1000, 3000,
+-- 5000, 8000, 20000, 35000, 60000 from Blue up: the jump after Ice took an hour). Owned gloves stay owned. nil = old
+T.PRICE_LADDER2 = table.freeze({
+	Street = 100, Bubblegum = 250, Red = 500, Blue = 900, Ice = 1500, Toxic = 2500, Lava = 4000, Gold = 6500,
+	XRay = 11000, Galaxy = 20000, BoneKing = 40000,
+}) :: { [string]: number }?
 for _, item in T.SHOP do
+	if T.PRICE_LADDER2 and item.kind == "glove" and (T.PRICE_LADDER2 :: any)[item.id] then
+		item.price = (T.PRICE_LADDER2 :: any)[item.id]
+	end
 	T.SHOP_BY_KIND[item.kind] = T.SHOP_BY_KIND[item.kind] or {}
 	T.SHOP_BY_KIND[item.kind][item.id] = item
 	T.SHOP_BY_ID[item.id] = item

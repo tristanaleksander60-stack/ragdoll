@@ -208,6 +208,9 @@ function ArenaMain.start()
 	end
 	-- (3 Dec) one row per visit (ArenaVisits_v1): Session_v1 was never written in Arena mode
 	ArenaVisits.start()
+	if (T :: any).VISIT_CASH then
+		ArenaCombat.onCash = ArenaVisits.cash -- (7 Dec, economy #5) cash earned / spent per visit row
+	end
 	-- (3 Dec) small servers send their free players to the fullest server of the same build (ArenaMerge)
 	ArenaMerge.start()
 	-- (3 Dec) COME BACK TOMORROW: one experience notification when tomorrow's login reward opens (ArenaNotify)

@@ -242,10 +242,31 @@ function ArenaShop.buy(player: Player, id: any)
 		end
 	end)
 	ArenaCombat.send(player, "Cash", { n = -item.price, why = item.name })
+	if ArenaCombat.onCash then
+		(ArenaCombat.onCash :: any)(player, -item.price)
+	end
 	ArenaCombat.send(player, "Toast", { text = "YOU GOT " .. string.upper(item.name), color = "FFC83D" })
 	ArenaCombat.event(player, "ArenaBuy", item.price, item.id)
 	ArenaShop.dress(player)
 	push(player)
+end
+
+-- (7 Dec, economy #1) a glove for free: owned and put on, with a big NEW GLOVES! notice (the first KO's gift)
+function ArenaShop.give(player: Player, id: string)
+	local g = T.GLOVE_BY_ID[id]
+	local r = ArenaData.get(player)
+	if not g or not r then
+		return
+	end
+	ArenaData.edit(player, function(rec)
+		rec.gloves[id] = true
+		if rec.glove == nil or rec.glove == "Tape" then
+			rec.glove = id -- (gloves you already wear stay on)
+		end
+	end)
+	ArenaShop.dress(player)
+	push(player)
+	ArenaCombat.send(player, "NewGloves", { id = id, name = string.upper(g.name) })
 end
 
 function ArenaShop.equip(player: Player, id: any)
@@ -522,6 +543,8 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 		ArenaShop.login(p)
 	end
 	extra.Setting = ArenaShop.setting
+	-- (7 Dec, economy #1, T.FIRST_KO_GLOVES) the first KO's free gloves
+	ArenaCombat.giveGlove = ArenaShop.give
 	ArenaCombat.cashMult = function(player: Player): number
 		return (if vip[player] then T.VIP_CASH else 1) * (if hasPass(player, "DoubleCash") then T.DOUBLE_CASH else 1)
 	end
