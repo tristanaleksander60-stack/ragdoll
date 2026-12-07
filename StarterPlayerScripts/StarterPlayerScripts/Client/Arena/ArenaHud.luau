@@ -530,7 +530,7 @@ local function setSquaredLocal(on: boolean)
 				tv()
 				wantFirst = true
 			end)
-		elseif on and not was and wantFirst and not firstPerson then
+		elseif on and not was and wantFirst and not firstPerson and (T :: any).FIRST_PERSON_REMEMBER ~= false then
 			task.defer(tv)
 		end
 	end
@@ -995,6 +995,11 @@ local function viewHint()
 					end
 				end
 				if calm then
+					-- (7 Dec, owner: "first person only the first time, where it blinks, so you can find your way back
+					-- out from there") this once the view goes to first person and the eye blinks: it is the way back
+					if not firstPerson and toggleViewRef then
+						toggleViewRef()
+					end
 					blinkView((T :: any).VIEW_HINT_BLINK or 8)
 					return
 				end

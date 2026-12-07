@@ -720,6 +720,10 @@ T.FIRST_PERSON_AUTO = false
 -- up with nobody within VIEW_HINT_CALM studs (not in a fight)
 T.VIEW_HINT_BLINK = 8
 T.VIEW_HINT_CALM = 16
+-- (7 Dec, owner: "you must not go into first person every time you press FISTS, only the first time") that first calm
+-- time the view also goes to first person; after it, raising the fists never brings first person back by itself.
+-- true = the fists remember first person (the old way).
+T.FIRST_PERSON_REMEMBER = false
 
 -- Badges (owner's ids, checked by name with BadgeService on 1 Dec; 0 = not awarded yet)
 T.BADGES = table.freeze({
