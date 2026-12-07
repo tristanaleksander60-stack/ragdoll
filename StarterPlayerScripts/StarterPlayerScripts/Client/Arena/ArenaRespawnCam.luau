@@ -14,6 +14,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 local ArenaPayback = require(script.Parent:WaitForChild("ArenaPayback"))
+local Net = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Net")) :: any
+local remote = Net.event(Net.Names.Arena)
+
+-- (7 Dec, T.INTRO_SHIELD) tell the server the intro is flying (nobody can hit the body) or has landed
+local function shield(on: boolean)
+	if (T :: any).INTRO_SHIELD then
+		pcall(function()
+			remote:FireServer("Intro", on)
+		end)
+	end
+end
 
 local ArenaRespawnCam = {}
 
@@ -87,6 +98,7 @@ local function play(char: Model)
 		return
 	end
 	task.wait(0.1) -- (the body is placed at its spawn first)
+	shield(true)
 	cam.CameraType = Enum.CameraType.Scriptable
 	-- (2 Dec, owner: "you first see your arms and skin once you have landed from the GTA intro") your own body (and
 	-- the first-person arms, ArenaViewmodel reads "IntroCam") stays hidden on this screen until the last cut
@@ -122,6 +134,7 @@ local function play(char: Model)
 				RunService:UnbindFromRenderStep("ArenaRespawnCam")
 				player:SetAttribute("IntroCam", nil)
 				unsign()
+				shield(false)
 			end
 			return
 		end
@@ -154,6 +167,7 @@ local function play(char: Model)
 				unsign()
 				hideBody(false)
 				player:SetAttribute("IntroCam", nil)
+				shield(false)
 				cam.CameraType = Enum.CameraType.Custom
 				if hum then
 					cam.CameraSubject = hum
@@ -200,6 +214,20 @@ function ArenaRespawnCam.start(gui: ScreenGui)
 	end)
 	-- (2 Dec, owner: "you spawn with the GTA intro when you join, the 2nd time too, etc.") every join plays it once
 	-- on your first body, after the loading screen (ReplicatedFirst/FirstCover sets "Loaded") has faded
+	-- (7 Dec, T.INTRO_SHIELD, owner: "no drop from the sky in the tutorial, you are just there; only after it the GTA
+	-- spawn") in the lesson (the server's "InLesson") no intro: it plays once on the first body after the lesson
+	local useLesson = (T :: any).INTRO_SHIELD == true
+	local afterLesson = false
+	local function inLesson(): boolean
+		if not useLesson then
+			return false
+		end
+		local t0 = os.clock()
+		while player:GetAttribute("InLesson") == nil and os.clock() - t0 < 8 do
+			task.wait(0.1)
+		end
+		return player:GetAttribute("InLesson") == true
+	end
 	local joined = false
 	local function join(char: Model)
 		if joined then
@@ -207,6 +235,10 @@ function ArenaRespawnCam.start(gui: ScreenGui)
 		end
 		joined = true
 		task.spawn(function()
+			if inLesson() then
+				afterLesson = true
+				return
+			end
 			local t0 = os.clock()
 			while player:GetAttribute("Loaded") ~= true and os.clock() - t0 < 15 do
 				task.wait(0.1)
@@ -219,9 +251,16 @@ function ArenaRespawnCam.start(gui: ScreenGui)
 	player.CharacterAdded:Connect(function(char)
 		if not joined then
 			join(char)
-		elseif died then
-			died = false
-			task.spawn(play, char)
+		elseif afterLesson or died then
+			task.spawn(function()
+				task.wait(0.2) -- (the server's "InLesson" for this body arrives first)
+				if inLesson() then
+					died = false
+					return
+				end
+				afterLesson, died = false, false
+				play(char)
+			end)
 		end
 	end)
 	if player.Character then

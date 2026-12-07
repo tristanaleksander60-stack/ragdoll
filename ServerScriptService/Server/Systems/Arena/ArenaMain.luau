@@ -228,6 +228,25 @@ function ArenaMain.start()
 		elseif kind == "Skip" then
 			ArenaLesson.skip(player)
 			return
+		elseif kind == "Intro" then
+			-- (7 Dec, T.INTRO_SHIELD) nobody can hit you while the GTA intro flies down to your body: i-frames from
+			-- the start (true) to the end (false), at most INTRO_SHIELD_MAX s and once per body, never in the lesson
+			local f = ArenaCombat.ofPlayer(player)
+			if (T :: any).INTRO_SHIELD and f and f.model == player.Character and player:GetAttribute("InLesson") ~= true then
+				local fa = f :: any
+				local t = os.clock()
+				if a == true and fa.introBody ~= f.model then
+					fa.introBody = f.model
+					fa.introUntil = t + ((T :: any).INTRO_SHIELD_MAX or 10)
+					f.iframesUntil = math.max(f.iframesUntil, fa.introUntil)
+				elseif a == false and fa.introUntil and fa.introUntil > t then
+					if f.iframesUntil <= fa.introUntil then
+						f.iframesUntil = t + 0.5 -- (a breath after landing)
+					end
+					fa.introUntil = nil
+				end
+			end
+			return
 		end
 		-- the lesson's strict gate: only the step's own action (no menus, no other moves)
 		if not ArenaLesson.allows(player, kind) then

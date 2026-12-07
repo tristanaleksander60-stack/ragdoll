@@ -111,6 +111,7 @@ local function done(l: Lesson, skipped: boolean)
 		if p.Parent ~= Players then
 			return
 		end
+		p:SetAttribute("InLesson", false) -- (7 Dec: the next body plays the GTA intro)
 		ArenaCombat.toBlock(p)
 		-- (FIRST FIGHT BOT, 3 Dec) an easy bot walks up and starts the first real fight at once
 		task.delay((T :: any).FIRST_FIGHT_DELAY or 3, function()
@@ -317,6 +318,7 @@ function ArenaLesson.placeSpawn(player: Player, character: Model): boolean
 	end
 	local r = ArenaData.get(player)
 	if not r or r.lesson then
+		player:SetAttribute("InLesson", false) -- (7 Dec: the client's GTA intro waits for this)
 		return false
 	end
 	local l = lessons[player]
@@ -328,8 +330,10 @@ function ArenaLesson.placeSpawn(player: Player, character: Model): boolean
 	end
 	local lesson = l :: Lesson
 	if lesson.ended then
+		player:SetAttribute("InLesson", false)
 		return false
 	end
+	player:SetAttribute("InLesson", true) -- (7 Dec: no GTA intro in the lesson)
 	character:PivotTo(points.lessonSlots[lesson.slot].player)
 	if not lesson.coach or not lesson.coach.model.Parent then
 		spawnCoach(lesson)

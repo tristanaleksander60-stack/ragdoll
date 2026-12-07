@@ -760,6 +760,7 @@ T.INTENTS = table.freeze({
 	Rematch = true, RematchAnswer = true, -- (2 Dec: REMATCH from the RUN IT BACK banner)
 	Mash = true, -- (2 Dec: GET UP, spammed while knocked out)
 	PitQueue = true, PitLeave = true, PitVote = true, Login = true, Setting = true, Who = true, Board = true, Phone = true,
+	Intro = true, -- (7 Dec: the GTA intro is flying, arg true/false; ArenaMain INTRO_SHIELD)
 })
 
 -- SLAM spectacle (V2 spec 2): the local emphasis and who sees/hears it
@@ -1061,6 +1062,12 @@ T.BOT_ROAM_MAX = 170
 -- (7 Dec, phone lag) a roaming bot with no player within BOT_IDLE_FAR studs picks no new walk: it finishes the one it is
 -- on and stands. 0 = always roam.
 T.BOT_IDLE_FAR = 180
+-- THE INTRO (7 Dec, owner: "no drop from the sky in the tutorial, you are just there; only after it the GTA spawn as
+-- normal, and nobody can hit you while you are on your way down to your body"): the lesson spawns with no intro
+-- (player attribute "InLesson"), the intro plays once on the body after it, and while it flies the body has i-frames
+-- (ArenaMain "Intro"), at most INTRO_SHIELD_MAX s, once per body. false = the old way.
+T.INTRO_SHIELD = true
+T.INTRO_SHIELD_MAX = 10
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was
