@@ -2347,6 +2347,12 @@ function ArenaCombat.attack(f: Fighter, kind: string, aim: Vector3?): boolean
 	if STOMPS[kind] and nearestOut(f) then
 		kind = "Punch"
 	end
+	-- (7 Dec, T.SLAM_NEEDS_FISTS, owner: "only SLAM with your fists up, not just by the key") a player's SLAM / GRAB
+	-- with the fists down is refused (no more raising the fists and grabbing in the same press); the lesson is exempt
+	local nf = (T :: any).SLAM_NEEDS_FISTS
+	if nf and nf[kind] and f.player and not f.squared and f.player:GetAttribute("InLesson") ~= true then
+		return false
+	end
 	if kind == "Punch" then
 		local body = nearestOut(f)
 		if body then

@@ -758,6 +758,18 @@ local function doAttack(kind: string)
 	if kind ~= "Punch" and kind ~= "Taunt" and kind ~= "Charge" and nearOutBody() then
 		kind = "Punch"
 	end
+	-- (7 Dec, T.SLAM_NEEDS_FISTS, owner: "only SLAM with your fists up, not just by the key") with the fists down a
+	-- SLAM / GRAB does nothing (the server refuses it too); the FISTS button pulses to show the way
+	local nf = (T :: any).SLAM_NEEDS_FISTS
+	if nf and nf[kind] and not squared and not inLesson then
+		ArenaFx.haptic(0.2, 40)
+		local sc = fistsBtn:FindFirstChildOfClass("UIScale")
+		if sc then
+			sc.Scale = 1.25
+			TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
+		return
+	end
 	if t < busyUntil then
 		if busyUntil - t <= T.INPUT_BUFFER then
 			queued = kind

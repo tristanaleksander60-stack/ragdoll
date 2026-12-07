@@ -1287,6 +1287,11 @@ T.CALM_NO_FLIGHT = 3
 -- joining, delay s later, a pill with a bobbing thumb for show s (ArenaLikeAsk). No reward. Replaces the BONE CAM's own
 -- ask (only after a posted clip, hidden by NO_TEXT). false = no ask.
 T.LIKE_ASK = table.freeze({ minPlay = 90, delay = 1.8, show = 7, text = "Having fun? Give THROW DOWN a LIKE!" })
+-- (7 Dec, owner: "you may only SLAM someone with your fists up, not just by the key; you could cheat because the other
+-- one cannot hit you") a SLAM or GRAB pressed with the fists down does nothing (client and server); raise the fists
+-- first. Replaces the old way, where any move raised the fists by itself in the same press. The lesson is exempt;
+-- a press near someone lying OUT is still a STOMP. Bots are not checked. false = the old way.
+T.SLAM_NEEDS_FISTS = table.freeze({ Slam = true, Grab = true })
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was
