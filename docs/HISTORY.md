@@ -413,3 +413,4 @@ Phases 0-4b, A-M, N1-N5, N7 (graphics accepted as is), M1-M8 done. M9 was under 
 - 2 Dec: HUD build crashed (ArenaPit.queuedNow above `local pitInfo`, nil global) so no keys/clicks bound, lesson unplayable on PC. loadstring only checks syntax: grep new functions for upvalues declared below them, and read the Studio console after the owner tests.
 - 7 Dec: a game script may NOT write Model.LevelOfDetail (needs PluginOrOpenCloud): it killed ArenaMain at boot (players fell from the sky). Set it in Edit on the ServerStorage sources instead.
 - 7 Dec: phone lag: the small city (8,903 parts) was all Persistent; T.CITY_PHONE_LITE makes each house Atomic, no light shadows, shadow only on shapes >= CITY_SHADOW_MIN; BOT_IDLE_FAR stops far bots roaming.
+- 7 Dec: 'touch' means TouchEnabled and not MouseEnabled (was not KeyboardEnabled), so ArenaVisits 'touch'/'pc' counts shift a little from this day; consoles (IsTenFootInterface) get MobilePerf too.
