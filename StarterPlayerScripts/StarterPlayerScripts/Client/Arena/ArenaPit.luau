@@ -153,7 +153,7 @@ local function pitWindow()
 			if i > 10 then
 				break
 			end
-			local row = ui.label(b, i .. ". " .. tostring(r.name) .. " \u{00B7} " .. tostring(r[spec[3] :: string]) .. (spec[4] :: string), UDim2.new(1, -16, 0, 20), UDim2.fromOffset(8, 38 + (i - 1) * 21), if i == 1 then T.GOLD else Color3.new(1, 1, 1), Enum.Font.GothamBold)
+			local row = ui.label(b, i .. ". " .. tostring(r.name) .. " \u{00B7} " .. (if type(r.txt) == "string" then r.txt else tostring(r[spec[3] :: string]) .. (spec[4] :: string)), UDim2.new(1, -16, 0, 20), UDim2.fromOffset(8, 38 + (i - 1) * 21), if i == 1 then T.GOLD else Color3.new(1, 1, 1), Enum.Font.GothamBold)
 			row.TextXAlignment = Enum.TextXAlignment.Left
 		end
 	end

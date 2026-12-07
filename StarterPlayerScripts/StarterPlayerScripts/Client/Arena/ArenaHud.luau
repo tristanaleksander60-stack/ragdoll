@@ -98,6 +98,7 @@ local spentAt = -10 -- when a press here last showed its stamina cost
 local runSent = false -- the run state the server knows
 local hp = T.HP
 local ghostHp = T.HP
+local shownHp = T.HP -- (T.HP_BAR_CLEAN: the red's shown level, sliding to hp)
 local level = 1
 local rank = "ROOKIE"
 local lastTargetModel: Model? = nil
@@ -1304,6 +1305,51 @@ local function bar(y: number, h: number, color: Color3): (Frame, Frame, Frame)
 		sep.Parent = back
 	end
 	return back, fill, ghost
+end
+
+-- (7 Dec, T.HP_BAR_CLEAN replaces sizing the fill) the fill stays full size (round ends kept) and a UIGradient cuts
+-- it at `frac` in a straight line; `tip` adds a light edge so the end reads as the bar's level, not a cut
+local function cleanFill(f: Frame, frac: number, tip: boolean)
+	frac = math.clamp(frac, 0, 1)
+	f.Size = UDim2.fromScale(1, 1)
+	local g = f:FindFirstChild("Cut") :: UIGradient?
+	if not g then
+		local ng = Instance.new("UIGradient")
+		ng.Name = "Cut"
+		ng.Parent = f
+		g = ng
+	end
+	local gg = g :: UIGradient
+	local edge = f:FindFirstChild("Tip") :: Frame?
+	if tip and not edge then
+		local e = Instance.new("Frame")
+		e.Name = "Tip"
+		e.AnchorPoint = Vector2.new(1, 0)
+		e.Size = UDim2.new(0, 3, 1, 0)
+		e.BackgroundColor3 = Color3.new(1, 1, 1)
+		e.BackgroundTransparency = 0.45
+		e.BorderSizePixel = 0
+		e.ZIndex = 2
+		e.Parent = f
+		edge = e
+	end
+	if edge then
+		edge.Visible = frac > 0.01 and frac < 0.995
+		edge.Position = UDim2.fromScale(frac, 0)
+	end
+	if frac >= 0.999 then
+		gg.Transparency = NumberSequence.new(0)
+	elseif frac <= 0.001 then
+		gg.Transparency = NumberSequence.new(1)
+	else
+		local a = math.max(0.0005, frac - 0.0005)
+		gg.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(a, 0),
+			NumberSequenceKeypoint.new(math.min(0.9995, frac + 0.0005), 1),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+	end
 end
 
 local function buildMenu()
@@ -2912,8 +2958,19 @@ local function frame(dt: number)
 	end
 	hp = newHp
 	ghostHp = if ghostHp > hp then math.max(hp, ghostHp - 40 * dt) else hp
-	hpFill.Size = UDim2.fromScale(math.clamp(hp / T.HP, 0, 1), 1)
-	hpGhost.Size = UDim2.fromScale(math.clamp(ghostHp / T.HP, 0, 1), 1)
+	if (T :: any).HP_BAR_CLEAN then
+		-- (7 Dec, owner: "the red must not just cut off like that on a phone") the red slides down and ends in a
+		-- straight edge with a light tip, the bar's round ends kept (it was a rounded blob cut mid-segment)
+		shownHp += (hp - shownHp) * math.min(1, dt * 14)
+		if math.abs(hp - shownHp) < 0.05 then
+			shownHp = hp
+		end
+		cleanFill(hpFill, shownHp / T.HP, true)
+		cleanFill(hpGhost, ghostHp / T.HP, false)
+	else
+		hpFill.Size = UDim2.fromScale(math.clamp(hp / T.HP, 0, 1), 1)
+		hpGhost.Size = UDim2.fromScale(math.clamp(ghostHp / T.HP, 0, 1), 1)
+	end
 	-- stamina: the server's number is the only truth (it drains the run and the block and refills). A move or a
 	-- dodge pressed here shows its cost at once; within 0.4 s the server's number takes over again. (Phase 1 fix:
 	-- the run used to drain only here, so the bar stayed low whenever the server's number did not change.)
@@ -3159,6 +3216,7 @@ function ArenaHud.start()
 		running = false
 		hp = T.HP
 		ghostHp = T.HP
+		shownHp = T.HP
 		setSquaredLocal(false)
 		ArenaAnim.localSquared = nil
 		if inLesson then

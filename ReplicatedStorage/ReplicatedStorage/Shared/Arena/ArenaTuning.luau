@@ -1033,6 +1033,11 @@ T.CAM_CASH_MAX = 60 -- cash per post at most
 
 -- PROFILE / BOARDS (phase 4)
 T.BOARD_STORE = "RagdollFights_KOs_v1" -- OrderedDataStore of all-time KOs
+-- (7 Dec, owner) TOP FIGHTERS ranks by LEVEL (XP in its own store) instead of the KOs above; false = by KOs again
+T.BOARD_BY_LEVEL = true
+T.BOARD_LEVEL_STORE = "RagdollFights_XP_v1"
+-- (7 Dec, owner) the HP bar's red ends in a straight lit edge and slides down (ArenaHud cleanFill); false = old sizing
+T.HP_BAR_CLEAN = true
 T.BOARD_REFRESH = 60 -- (3 Dec) was 120
 T.BOARD_WRITE = 120 -- (3 Dec) was 300; and on leaving (ArenaBoard)
 

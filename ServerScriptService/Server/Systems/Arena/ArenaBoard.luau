@@ -22,6 +22,16 @@ local top: { { name: string, kos: number, userId: number? } } = {}
 local store: OrderedDataStore? = nil
 local names: { [string]: string } = {} -- (user id -> name, asked once)
 
+-- (7 Dec, owner: "rank the board by level") T.BOARD_BY_LEVEL replaces the all-time KOs: the board's score is the XP
+-- (the level comes from it; XP also breaks ties) in its own store T.BOARD_LEVEL_STORE. The field stays `kos` (= score).
+local BY_LEVEL = (T :: any).BOARD_BY_LEVEL == true
+local function score(r: any): number
+	return if BY_LEVEL then (r.xp or 0) else (r.kos or 0)
+end
+local function scoreText(n: number): string
+	return if BY_LEVEL then "LEVEL " .. T.level(n) else tostring(n) .. " KOs"
+end
+
 local function addTime(p: Player)
 	local t0 = since[p]
 	if not t0 then
@@ -42,7 +52,7 @@ function ArenaBoard.send(p: Player)
 	local list = merged()
 	local ten = {}
 	for i = 1, math.min(10, #list) do
-		ten[i] = list[i]
+		ten[i] = { name = list[i].name, kos = list[i].kos, userId = list[i].userId, txt = scoreText(list[i].kos or 0) }
 	end
 	ArenaCombat.send(p, "Board", { top = ten })
 end
@@ -316,12 +326,14 @@ local function stand(i: number, e: { [string]: any }?)
 	if slot.stats then
 		local line = ""
 		if e then
-			line = tostring(e.kos or 0) .. " KOs"
+			line = scoreText(e.kos or 0)
 			-- (a player on this server: their level, finishes and best streak too)
 			local p = if e.userId then Players:GetPlayerByUserId(e.userId) else nil
 			local r = if p then ArenaData.get(p) else nil
 			if r then
-				line = "LV " .. tostring(T.level(r.xp)) .. " \u{00B7} " .. line .. " \u{00B7} " .. tostring(r.finishers or 0) .. " FINISHES"
+				line = if BY_LEVEL
+					then "LEVEL " .. tostring(T.level(r.xp)) .. " \u{00B7} " .. tostring(r.kos or 0) .. " KOs"
+					else "LV " .. tostring(T.level(r.xp)) .. " \u{00B7} " .. line .. " \u{00B7} " .. tostring(r.finishers or 0) .. " FINISHES"
 			end
 		end
 		(slot.stats :: TextLabel).Text = line
@@ -379,7 +391,7 @@ function merged(): { any }
 	end
 	for _, p in Players:GetPlayers() do
 		local r = ArenaData.get(p)
-		local kos = if r then r.kos else 0
+		local kos = if r then score(r) else 0
 		if kos > 0 then
 			local e = byId[p.UserId]
 			if e then
@@ -408,9 +420,9 @@ local function paintBoard()
 				local kos = 0
 				if f.player then
 					local r = ArenaData.get(f.player :: Player)
-					kos = if r then r.kos else 0
+					kos = if r then score(r) else 0
 				else
-					kos = (f :: any).streak or 0
+					kos = if BY_LEVEL then 25 * ((f.level or 1) - 1) ^ 2 else (f :: any).streak or 0
 				end
 				table.insert(live, { name = f.name, kos = kos, userId = if f.player then (f.player :: Player).UserId else nil, model = if f.player then nil else f.model })
 			end
@@ -430,7 +442,7 @@ end
 
 function ArenaBoard.start()
 	pcall(function()
-		store = DataStoreService:GetOrderedDataStore(T.BOARD_STORE)
+		store = DataStoreService:GetOrderedDataStore(if BY_LEVEL then (T :: any).BOARD_LEVEL_STORE else T.BOARD_STORE)
 	end)
 	task.delay(4, function()
 		pcall(buildPodium)
@@ -464,8 +476,8 @@ function ArenaBoard.start()
 		since[p] = nil
 		-- (3 Dec) their KOs go on the board as they leave (they used to be lost if they left between writes)
 		local r = ArenaData.get(p)
-		if store and not RunService:IsStudio() and r and r.kos > 0 and written[p] ~= r.kos then
-			local s, uid, kos = store :: OrderedDataStore, p.UserId, r.kos
+		if store and not RunService:IsStudio() and r and score(r) > 0 and written[p] ~= score(r) then
+			local s, uid, kos = store :: OrderedDataStore, p.UserId, math.floor(score(r))
 			task.spawn(function()
 				pcall(function()
 					s:SetAsync(tostring(uid), kos)
@@ -487,9 +499,9 @@ function ArenaBoard.start()
 				last = os.clock()
 				for p in since do
 					local r = ArenaData.get(p)
-					if r and ArenaData.isLoaded(p) and written[p] ~= r.kos and r.kos > 0 then
-						written[p] = r.kos
-						local kos = r.kos
+					if r and ArenaData.isLoaded(p) and written[p] ~= score(r) and score(r) > 0 then
+						written[p] = score(r)
+						local kos = math.floor(score(r))
 						local s = store :: OrderedDataStore
 						task.spawn(function()
 							local ok = pcall(function()

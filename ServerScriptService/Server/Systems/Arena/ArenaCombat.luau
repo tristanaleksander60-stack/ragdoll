@@ -2652,6 +2652,13 @@ local function leaderstats(player: Player)
 	lv.Name = "Level"
 	lv.Value = 1
 	lv.Parent = ls
+	-- (7 Dec, owner: "rank the leaderboard by level") the player list sorts by its primary stat; it showed Cash first
+	if (T :: any).BOARD_BY_LEVEL then
+		local primary = Instance.new("BoolValue")
+		primary.Name = "IsPrimary"
+		primary.Value = true
+		primary.Parent = lv
+	end
 	local cash = Instance.new("IntValue")
 	cash.Name = "Cash"
 	cash.Parent = ls
