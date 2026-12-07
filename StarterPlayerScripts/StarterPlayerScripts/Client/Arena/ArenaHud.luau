@@ -137,7 +137,8 @@ local function device(): string
 	elseif last == Enum.UserInputType.Keyboard or string.find(last.Name, "Mouse") then
 		return "pc"
 	end
-	return if TOUCH then "phone" elseif PAD and not UserInputService.KeyboardEnabled then "pad" else "pc"
+	-- (7 Dec) no input yet: a TV console is a pad even with a keyboard plugged in
+	return if TOUCH then "phone" elseif game:GetService("GuiService"):IsTenFootInterface() or (PAD and not UserInputService.KeyboardEnabled) then "pad" else "pc"
 end
 
 ------------------------------------------------------------------------------------------------
@@ -977,7 +978,7 @@ local function toggleView()
 end
 toggleViewRef = toggleView
 autoFirstPerson = function()
-	if firstPerson or inLesson then
+	if firstPerson or inLesson or (T :: any).FIRST_PERSON_AUTO == false then
 		return
 	end
 	toggleView()
@@ -2722,7 +2723,7 @@ local function frame(dt: number)
 	if serverSquared ~= squared and os.clock() - predictedAt > 0.4 then
 		setSquaredLocal(serverSquared)
 	end
-	if firstFight and squared and not firstPerson and not inLesson and not viewChosen then
+	if firstFight and squared and not firstPerson and not inLesson and not viewChosen and (T :: any).FIRST_PERSON_AUTO ~= false then
 		toggleView()
 	end
 	-- fists down: the zoom stops short of first person

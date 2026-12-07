@@ -1383,6 +1383,10 @@ local offerCard: Frame? = nil
 ArenaMenus.offerOpen = false
 local OFFER_KEYS = "ArenaOfferKeys"
 local function closeOffer(f: Frame)
+	local sel = GuiService.SelectedObject
+	if sel and sel:IsDescendantOf(f) then
+		GuiService.SelectedObject = nil
+	end
 	if offerCard == f then
 		offerCard = nil
 		ArenaMenus.offerOpen = false
@@ -1433,6 +1437,11 @@ function ArenaMenus.offer(d: { [string]: any })
 			ArenaMenus.ask("Buy", d.id)
 		elseif d.kind == "pit" then
 			ArenaMenus.ask("PitQueue", "1")
+		elseif d.kind == "shop" then
+			closeOffer(f)
+			tab = "GLOVES"
+			ArenaMenus.open("SHOP")
+			return
 		end
 		closeOffer(f)
 	end
@@ -1465,6 +1474,9 @@ function ArenaMenus.offer(d: { [string]: any })
 	modal.Parent = f
 	offerCard = f
 	ArenaMenus.offerOpen = true
+	if UserInputService.GamepadEnabled then
+		GuiService.SelectedObject = goB -- (7 Dec, console: A takes the card's button, B closes it)
+	end
 	ContextActionService:BindActionAtPriority(OFFER_KEYS, function(_n, state, input)
 		if state ~= Enum.UserInputState.Begin then
 			return Enum.ContextActionResult.Pass

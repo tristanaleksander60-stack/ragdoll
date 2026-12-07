@@ -414,6 +414,9 @@ T.GOALS = table.freeze({
 T.NEXT_STEP = true
 -- (7 Dec, owner) the cards themselves (new gloves, STARTER PACK, THE PIT, COME BACK TOMORROW) are off
 T.OFFER_CARDS = false
+-- (7 Dec, owner approved after "nobody opens the shop") the one card that still comes: right after the FIRST KO, once
+-- per player ever, "NEW GLOVES UNLOCKED" with OPEN SHOP (it opens the SHOP on GLOVES, buys nothing). false = none.
+T.FIRST_KO_SHOP_CARD = true
 -- SIGNS, NOT WORDS (7 Dec, owner: "everything must be understood without text"; Client/Arena/ArenaSigns): pictures,
 -- numbers and movement instead of every word that comes up on the fight screen. false = the words again.
 T.NO_TEXT = true
@@ -695,6 +698,10 @@ T.LESSON_WINDUP_PUNCH = 0.6
 T.LESSON_WINDUP_KICK = 0.8
 T.LESSON_OUT = 8
 T.LESSON_FIRST_PERSON = true -- the whole lesson in locked first person, own forearms and fists showing (patch 1)
+-- (7 Dec, owner: "nobody opens the shop", 4 of 241 visits) false = after the lesson the camera stays behind you (third
+-- person, you see your own fighter and gloves); first person only when the player picks it (V / R3 / the VIEW button).
+-- REPLACES the FIRST FIGHT's forced first person and the first fists-up's auto first person (ArenaHud). true = old way.
+T.FIRST_PERSON_AUTO = false
 
 -- Badges (owner's ids, checked by name with BadgeService on 1 Dec; 0 = not awarded yet)
 T.BADGES = table.freeze({

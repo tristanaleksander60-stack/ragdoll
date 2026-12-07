@@ -81,6 +81,17 @@ local function offer(p: Player, kind: string)
 		ArenaCombat.send(p, "Offer", { kind = "tomorrow", title = "\u{1F4C5} COME BACK TOMORROW", line = "DAY " .. day .. " REWARD: $" .. T.LOGIN_REWARDS[day] .. " \u{00B7} keep your streak", go = "GOT IT", notify = true })
 		return
 	end
+	if kind == "firstShop" then
+		-- (7 Dec, T.FIRST_KO_SHOP_CARD, owner: "nobody opens the shop"; 4 of 241 visits) one card, once per player ever,
+		-- right after the first KO: you can afford gloves now, the button opens the SHOP (it buys nothing by itself)
+		if type(r.offers) == "table" and r.offers.firstShop ~= nil then
+			return
+		end
+		markShown(r, "firstShop")
+		local g = affordableGlove(r)
+		ArenaCombat.send(p, "Offer", { kind = "shop", title = "\u{1F94A} NEW GLOVES UNLOCKED", line = if g then (string.upper(g.name) .. " \u{00B7} $" .. g.price .. " \u{00B7} you can buy them now") else "Spend your cash in the SHOP", go = "OPEN SHOP" })
+		return
+	end
 	-- (7 Dec, owner: "remove this pop-up [NEW GLOVES] and the one with the starter pack") no card ever comes up by itself;
 	-- the glove bar under the cash and the red (!) on BAG show it, the STARTER PACK stays in the SHOP
 	if not (T :: any).OFFER_CARDS then
@@ -156,7 +167,7 @@ local function progress(p: Player, kind: string, n: number)
 	if not s then
 		begin(p) -- (the first real KO turns the goals on; that KO does not count for them)
 		if state[p] then
-			task.delay(2.5, offer, p, "gloves") -- (the FIRST KO bonus has just been paid)
+			task.delay(2.5, offer, p, if (T :: any).FIRST_KO_SHOP_CARD then "firstShop" else "gloves") -- (the FIRST KO bonus has just been paid)
 		end
 		return
 	end
