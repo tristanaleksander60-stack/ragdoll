@@ -1259,13 +1259,12 @@ function ArenaWorld.build(): Points
 	end
 	local function noStandIns()
 		if T.CITY_PERSIST and T.CITY_SMALL then
-			for _, d in m:GetDescendants() do
-				if d:IsA("Model") then
-					d.LevelOfDetail = Enum.ModelLevelOfDetail.Disabled
-				end
-			end
-			m.LevelOfDetail = Enum.ModelLevelOfDetail.Disabled
-			m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+			-- (7 Dec JOIN FIX: a game script may not write LevelOfDetail ("lacking capability PluginOrOpenCloud"): the write
+			-- threw, ArenaMain failed at boot and nothing was built, so a player fell from the sky. The stand-ins are switched
+			-- off in the place file's sources instead (ServerStorage, in Edit); here only the streaming mode, and never fatal.)
+			pcall(function()
+				m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+			end)
 		end
 	end
 	noStandIns()
