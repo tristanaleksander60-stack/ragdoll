@@ -977,8 +977,39 @@ local function toggleView()
 	renderControls()
 end
 toggleViewRef = toggleView
+-- (7 Dec, owner: "the eye blinks the first time, when you are not in a fight") with FIRST_PERSON_AUTO off, the VIEW
+-- button (the eye) blinks once a visit: the first time the fists are up with nobody within VIEW_HINT_CALM studs
+local function viewHint()
+	task.spawn(function()
+		local t0 = os.clock()
+		while os.clock() - t0 < 180 do
+			task.wait(0.5)
+			local root = rootPart()
+			if root and squared and not inLesson and not firstPerson and viewChip.Visible and not isOut() then
+				local calm = true
+				for _, m in fighters() do
+					local r = m:FindFirstChild("HumanoidRootPart") :: BasePart?
+					if r and m:GetAttribute("Out") ~= true and (r.Position - root.Position).Magnitude < ((T :: any).VIEW_HINT_CALM or 16) then
+						calm = false
+						break
+					end
+				end
+				if calm then
+					blinkView((T :: any).VIEW_HINT_BLINK or 8)
+					return
+				end
+			end
+		end
+	end)
+end
 autoFirstPerson = function()
-	if firstPerson or inLesson or (T :: any).FIRST_PERSON_AUTO == false then
+	if (T :: any).FIRST_PERSON_AUTO == false then
+		if not inLesson then
+			viewHint()
+		end
+		return
+	end
+	if firstPerson or inLesson then
 		return
 	end
 	toggleView()
@@ -2215,6 +2246,14 @@ end
 function ArenaHud.toast(textValue: string, color: string?, big: boolean?)
 	if inLesson then
 		return -- (the lesson shows only its own instruction)
+	end
+	-- (7 Dec, owner) NOT ENOUGH CASH in the middle of the screen, above the menus (the corner news was hidden behind them)
+	if string.find(string.upper(textValue), "NOT ENOUGH CASH", 1, true) then
+		cashLabel.TextColor3 = T.RED
+		TweenService:Create(cashLabel, TweenInfo.new(0.9), { TextColor3 = Color3.new(1, 1, 1) }):Play()
+		ArenaFx.center(textValue, T.RED, 1.6)
+		ArenaFx.sound("click", nil, 0.5, 0.7)
+		return
 	end
 	-- (7 Dec, owner: notices in words again, like SQUARE UP) the news at the top right, also while you fight
 	if ArenaFeed.on then

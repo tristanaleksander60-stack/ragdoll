@@ -146,7 +146,9 @@ local function setZoom(w: string)
 	zoom = w
 	local cam = workspace.CurrentCamera
 	if cam and phoneOn then
-		TweenService:Create(cam, TweenInfo.new(0.15), { FieldOfView = (T.CAM_FOV :: any)[w] }):Play()
+		-- (7 Dec, owner: "less zoom on phones while recording, so you see clearly") a phone films wider (CAM_FOV_TOUCH)
+		local fovs = if TOUCH and (T :: any).CAM_FOV_TOUCH then (T :: any).CAM_FOV_TOUCH else T.CAM_FOV
+		TweenService:Create(cam, TweenInfo.new(0.15), { FieldOfView = fovs[w] or (T.CAM_FOV :: any)[w] }):Play()
 	end
 	for k, b in zoomChips do
 		local on = k == w

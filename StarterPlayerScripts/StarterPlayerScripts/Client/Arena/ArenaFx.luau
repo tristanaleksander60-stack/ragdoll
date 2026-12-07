@@ -312,6 +312,65 @@ function ArenaFx.banner(text: string, color: Color3, seconds: number?)
 	end)
 end
 
+-- (7 Dec, owner: "NOT ENOUGH CASH must come up in the middle of the screen, it cannot be seen behind the menus") a
+-- word on a dark plate in the very middle, on its own screen above every menu window (DisplayOrder 60)
+local centerGui: ScreenGui? = nil
+function ArenaFx.center(text: string, color: Color3, seconds: number?)
+	local pg = player:FindFirstChildOfClass("PlayerGui")
+	if not pg then
+		return
+	end
+	local g = centerGui
+	if not g or not g.Parent then
+		local ng = Instance.new("ScreenGui")
+		ng.Name = "CenterNotice"
+		ng.ResetOnSpawn = false
+		ng.IgnoreGuiInset = true
+		ng.DisplayOrder = 60
+		ng.Parent = pg
+		centerGui = ng
+		g = ng
+	end
+	local sg = g :: ScreenGui
+	sg:ClearAllChildren()
+	local plate = Instance.new("Frame")
+	plate.AnchorPoint = Vector2.new(0.5, 0.5)
+	plate.Position = UDim2.fromScale(0.5, 0.5)
+	plate.Size = UDim2.fromScale(0.42, 0.1)
+	plate.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
+	plate.BackgroundTransparency = 0.15
+	plate.Parent = sg
+	local ar = Instance.new("UIAspectRatioConstraint")
+	ar.AspectRatio = 6
+	ar.Parent = plate
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.25, 0)
+	c.Parent = plate
+	local st = Instance.new("UIStroke")
+	st.Color = color
+	st.Thickness = 3
+	st.Parent = plate
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.fromScale(0.92, 0.7)
+	l.AnchorPoint = Vector2.new(0.5, 0.5)
+	l.Position = UDim2.fromScale(0.5, 0.5)
+	l.Font = Enum.Font.LuckiestGuy
+	l.TextScaled = true
+	l.TextColor3 = color
+	l.Text = string.upper(text)
+	l.Parent = plate
+	local sc = Instance.new("UIScale")
+	sc.Scale = 1.3
+	sc.Parent = plate
+	TweenService:Create(sc, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	task.delay(seconds or 1.6, function()
+		if plate.Parent then
+			plate:Destroy()
+		end
+	end)
+end
+
 local vignette: Frame? = nil
 -- HIT2: soft edges round the whole screen (four gradient frames, off between uses): warm red when you are hit, dark on a
 -- DROP KICK

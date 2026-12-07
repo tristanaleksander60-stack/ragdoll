@@ -103,7 +103,11 @@ end
 function GloveBuilder.build(hand: BasePart, g: any, left: boolean, fx: boolean): Model
 	local m = Instance.new("Model")
 	m.Name = "Glove" .. hand.Name
-	local S = hand.Size
+	-- (7 Dec, owner: "the gloves look flat to other players") many avatar bodies have flat hands (a few tenths thin),
+	-- and every glove piece was sized from the hand: the glove is now built on one round standard hand (the shop icon's),
+	-- scaled only by how tall the hand is, so every body gets the same full glove
+	local HS = hand.Size
+	local S = Vector3.new(0.4, 0.54, 0.42) * math.clamp(HS.Y / 0.54, 0.75, 1.6)
 	local thumbSide = if left then 1 else -1
 	local main: Color3 = g.color
 	local cuff: Color3 = g.cuff or g.color

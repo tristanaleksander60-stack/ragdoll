@@ -223,9 +223,9 @@ local function card(parent: Instance, item: any, order: number)
 			return
 		end
 		if owns then
-			ArenaMenus.ask("Equip", item.id)
+			ArenaMenus.ask("Equip", T.shopKey(item))
 		else
-			ArenaMenus.ask("Buy", item.id)
+			ArenaMenus.ask("Buy", T.shopKey(item))
 		end
 	end)
 end
@@ -1434,7 +1434,7 @@ function ArenaMenus.offer(d: { [string]: any })
 		elseif d.kind == "starter" and d.id == T.STARTER.id then
 			MarketplaceService:PromptProductPurchase(player, T.STARTER.id)
 		elseif d.kind == "gloves" and type(d.id) == "string" then
-			ArenaMenus.ask("Buy", d.id)
+			ArenaMenus.ask("Buy", "glove_" .. d.id)
 		elseif d.kind == "pit" then
 			ArenaMenus.ask("PitQueue", "1")
 		elseif d.kind == "shop" then

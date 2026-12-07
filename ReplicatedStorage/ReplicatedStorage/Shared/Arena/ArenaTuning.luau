@@ -716,6 +716,10 @@ T.LESSON_FIRST_PERSON = true -- the whole lesson in locked first person, own for
 -- person, you see your own fighter and gloves); first person only when the player picks it (V / R3 / the VIEW button).
 -- REPLACES the FIRST FIGHT's forced first person and the first fists-up's auto first person (ArenaHud). true = old way.
 T.FIRST_PERSON_AUTO = false
+-- (7 Dec, owner) instead the VIEW button (the eye) blinks VIEW_HINT_BLINK s once a visit, the first time the fists are
+-- up with nobody within VIEW_HINT_CALM studs (not in a fight)
+T.VIEW_HINT_BLINK = 8
+T.VIEW_HINT_CALM = 16
 
 -- Badges (owner's ids, checked by name with BadgeService on 1 Dec; 0 = not awarded yet)
 T.BADGES = table.freeze({
@@ -820,6 +824,8 @@ T.CAM_MAX = 60 -- s per recording
 T.CAM_COOLDOWN = 2 -- s between posts (2 Dec, owner: short; the phone button is locked and shows the clock wipe)
 T.CAM_RANGE = 60 -- studs from the recorder's head
 T.CAM_FOV = table.freeze({ ["1"] = 70, ["2"] = 45, ["3"] = 30 })
+-- (7 Dec, owner: "less zoom on the phone while recording, so you can see clearly") the same 1x/2x/3x on a phone, wider
+T.CAM_FOV_TOUCH = table.freeze({ ["1"] = 90, ["2"] = 62, ["3"] = 42 })
 T.CAM_ASPECT = 1.78 -- the view's width / height for the frustum check
 T.CAM_POINTS = table.freeze({
 	hit = 5, heavy = 15, parry = 20, dodge = 15, combo = 20, wall = 30, brawl = 35,
@@ -886,7 +892,26 @@ T.SHOP = table.freeze({
 T.PERK_SLOTS = 2
 T.SHOP_BY_ID = {} :: { [string]: any }
 T.GLOVE_BY_ID = {} :: { [string]: any }
+-- (7 Dec: the Street GLOVES could not be bought, "Street" is also the free STYLE and SHOP_BY_ID kept only one) the
+-- menus send "<kind>_<id>" (glove_Street, style_Street); T.shopItem reads that, or a bare id as before
+T.SHOP_BY_KIND = {} :: { [string]: { [string]: any } }
+function T.shopKey(item: any): string
+	return item.kind .. "_" .. item.id
+end
+function T.shopItem(key: any): any
+	if type(key) ~= "string" then
+		return nil
+	end
+	local kind, id = string.match(key, "^(%l+)_(.+)$")
+	local byKind = kind and T.SHOP_BY_KIND[kind]
+	if byKind and byKind[id] then
+		return byKind[id]
+	end
+	return T.SHOP_BY_ID[key]
+end
 for _, item in T.SHOP do
+	T.SHOP_BY_KIND[item.kind] = T.SHOP_BY_KIND[item.kind] or {}
+	T.SHOP_BY_KIND[item.kind][item.id] = item
 	T.SHOP_BY_ID[item.id] = item
 	if item.kind == "glove" then
 		T.GLOVE_BY_ID[item.id] = item

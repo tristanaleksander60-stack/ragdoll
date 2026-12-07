@@ -212,7 +212,7 @@ function ArenaShop.buy(player: Player, id: any)
 	if type(id) ~= "string" then
 		return
 	end
-	local item = T.SHOP_BY_ID[id]
+	local item = (T :: any).shopItem(id)
 	local r = ArenaData.get(player)
 	if not item or not r or item.price < 0 then
 		return
@@ -252,7 +252,7 @@ function ArenaShop.equip(player: Player, id: any)
 	if type(id) ~= "string" then
 		return
 	end
-	local item = T.SHOP_BY_ID[id]
+	local item = (T :: any).shopItem(id)
 	local r = ArenaData.get(player)
 	if not item or not r or not owned(r, item.kind)[item.id] then
 		return

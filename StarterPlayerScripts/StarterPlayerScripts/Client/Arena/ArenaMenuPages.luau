@@ -114,11 +114,11 @@ local function itemCard(ctx: Ctx, item: any): Kit.Card
 	local press: (() -> ())? = nil
 	if owns and (not using or item.kind == "perk") then
 		press = function()
-			ctx.ask("Equip", item.id)
+			ctx.ask("Equip", T.shopKey(item))
 		end
 	elseif not owns and item.price >= 0 then
 		press = function()
-			ctx.ask("Buy", item.id)
+			ctx.ask("Buy", T.shopKey(item))
 		end
 	end
 	return {
