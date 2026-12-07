@@ -749,7 +749,7 @@ local function think(f: Fighter)
 			h.WalkSpeed = T.WALK_SQUARED
 			if dist > 3.5 then
 				h:MoveTo(tpos - dir * 2.5)
-			elseif t >= b.nextAttack then
+			elseif t >= b.nextAttack and (not target.player or t - target.outAt >= T.BOT_FINISH_WAIT) then
 				b.nextAttack = t + 1
 				ArenaCombat.attack(f, "Punch", dir)
 			end

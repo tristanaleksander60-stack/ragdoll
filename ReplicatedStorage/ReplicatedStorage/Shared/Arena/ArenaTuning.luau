@@ -208,7 +208,14 @@ T.REGEN = 4
 T.REGEN_AFTER = 5
 
 -- OUT and get-up (spec 4.1)
-T.OUT_TIME = 5
+-- FINISH2 (7 Dec, the owner's GO on docs/SQUAREUP_PLAN.md part B): ONE stomp finishes (was 3) and a body nobody finishes
+-- is up again soon: a player who mashes GET UP after MASH_MIN s (about 2 s with the rise), one who does not after
+-- OUT_TIME s (was 5), a bot after OUT_BOT s (a little longer, so a new player has time to walk in and stomp). A bot
+-- waits BOT_FINISH_WAIT s before it stomps a player, so mashing still saves you from bots. false = 3 stomps, as before.
+T.FINISH2 = true
+T.OUT_TIME = if T.FINISH2 then 3 else 5
+T.OUT_BOT = if T.FINISH2 then 4 else 5
+T.BOT_FINISH_WAIT = if T.FINISH2 then 1.8 else 0
 T.GETUP_HP = 40
 T.GETUP_IFRAMES = 1.5
 -- SECOND WIND (2 Dec, owner: "30 % chance you wake up again with a quarter of your life"): a knocked-out PLAYER
@@ -235,7 +242,7 @@ T.KD_LIVES = 1
 -- after the KO. Only a player who can still get up gets the button (not the last down of a life).
 T.MASH_STEP = 0.18
 T.MASH_GAP = 0.06
-T.MASH_MIN = 1.6
+T.MASH_MIN = if T.FINISH2 then 1.8 else 1.6
 T.SECOND_WIND_HP = 0.25
 T.SECOND_WIND_WARN = 1.6
 T.MAX_RAGDOLLS = 12
@@ -266,6 +273,15 @@ T.SLAM_OVER = 4.1
 T.SLAM_OVER_OUT = 0.9
 T.SLAM_LAND_OUT = 3.2
 T.SLAM_KNEEL = 0.4
+-- KO2 (7 Dec, part B): your own KO is a picture (ArenaKoLook): KO_IMPACT s of hard black and white with film grain, a blink
+-- of colour, KO_DRAIN s down to a warm grey with brown-red edges, and the camera straight over your body
+-- (ArenaSlamCam.knocked) until you stand or get a new one. A finish on you = FINISH_IMPACT s of black and white again; the
+-- one who did it gets KO_IMPACT_ATT s. Replaces the black eyelids (ArenaEyes), OutGrey and the blue KO tint (false = those).
+T.KO2 = true
+T.KO_IMPACT = 0.28
+T.KO_DRAIN = 0.2
+T.KO_IMPACT_ATT = 0.12
+T.FINISH_IMPACT = 0.15
 
 -- Slam (spec 4.3)
 T.SLAM_HOLD = 0.25
@@ -293,7 +309,7 @@ T.SLAM_IFRAMES = 0.8
 T.FINISH_BOUNCE = 20
 T.FINISH_RESPAWN = 1.5
 -- STOMP x3 (2 Dec, owner): stomps on one down before it is a FINISH; each earlier stomp holds the body down this much more
-T.STOMPS_TO_FINISH = 3
+T.STOMPS_TO_FINISH = if T.FINISH2 then 1 else 3
 T.STOMP_HOLD = 0.5
 -- first-person BLOCK (2 Dec): how far the arm copy slides down and forward while blocking, so the raised fists show
 -- the FOE BAR at the top while trading hits (ArenaFoe): off (2 Dec, owner); the hit counter stays

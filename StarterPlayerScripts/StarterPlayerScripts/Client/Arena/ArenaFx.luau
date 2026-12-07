@@ -1069,15 +1069,19 @@ function ArenaFx.ko(data: { [string]: any })
 	xray(victim, bones, 2.5)
 	ArenaFx.shake(0.45, 0.3)
 	-- the slow-mo feel: a short cool tint and a FOV punch (the physics keeps its speed)
-	local cc = Instance.new("ColorCorrectionEffect")
-	cc.TintColor = Color3.fromRGB(190, 225, 255)
-	cc.Saturation = -0.4
-	cc.Contrast = 0.2
-	cc.Parent = Lighting
-	TweenService:Create(cc, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Saturation = 0, Contrast = 0, TintColor = Color3.new(1, 1, 1) }):Play()
-	Debris:AddItem(cc, 0.65)
+	-- (KO2: the picture is ArenaKoLook's; only the one who did it keeps the FOV punch)
+	local ko2 = (T :: any).KO2 == true
+	if not ko2 then
+		local cc = Instance.new("ColorCorrectionEffect")
+		cc.TintColor = Color3.fromRGB(190, 225, 255)
+		cc.Saturation = -0.4
+		cc.Contrast = 0.2
+		cc.Parent = Lighting
+		TweenService:Create(cc, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Saturation = 0, Contrast = 0, TintColor = Color3.new(1, 1, 1) }):Play()
+		Debris:AddItem(cc, 0.65)
+	end
 	local cam = workspace.CurrentCamera
-	if cam then
+	if cam and (not ko2 or me == attacker) then
 		local fov = cam.FieldOfView
 		cam.FieldOfView = fov - 10
 		TweenService:Create(cam, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { FieldOfView = fov }):Play()
@@ -1274,14 +1278,19 @@ function ArenaFx.slamLand(d: { [string]: any })
 	end
 	if isAtt then
 		ArenaFx.shake(T.SLAM_SHAKE_ATTACKER, 0.3)
-		flash(Color3.new(1, 1, 1), 0.45, 0.18)
+		if not (d.ko and (T :: any).KO2) then -- (a KO has its own impact frame, ArenaKoLook)
+			flash(Color3.new(1, 1, 1), 0.45, 0.18)
+		end
 		ArenaFx.banner(if d.ko then "SLAM KO!" else "SLAM!", T.GOLD, 1)
 		ArenaFx.haptic(0.8, 160)
 	elseif isVic then
 		ArenaFx.shake(T.SLAM_SHAKE_VICTIM, 0.35)
+		ArenaFx.haptic(1, 260)
+		if d.ko and (T :: any).KO2 then
+			return -- (the KO picture is the whole look, ArenaKoLook)
+		end
 		flash(T.RED, 0.4, T.SLAM_FX_TIME)
 		ArenaFx.banner("SLAMMED BY " .. string.upper(tostring(d.an or "")), T.RED, 1.4)
-		ArenaFx.haptic(1, 260)
 		-- the local slow motion: a hard desaturated tint and a FOV squeeze that ease out over SLAM_FX_TIME
 		local cc = Instance.new("ColorCorrectionEffect")
 		cc.TintColor = Color3.fromRGB(255, 205, 205)

@@ -1,6 +1,8 @@
 # Fight feel like SQUARE UP (plan, 7 Dec 2026)
 
-**Status 7 Dec:** the owner said "GO, start med A". Part A (RAG2, HIT2, SLAM2) is built and in Studio; every changed file compiles and matches by hash. NOT play-tested: the owner tests A before B starts.
+**Status 7 Dec:** the owner said "GO, start med A". Part A (RAG2, HIT2, SLAM2) is built and in Studio; every changed file compiles and matches by hash. The owner tested A and said "start med B".
+
+**Part B (KO2, FINISH2)** is built and in Studio; compiles, hashes equal, NOT play-tested. The KO picture is Client/Arena/ArenaKoLook, the KO camera ArenaSlamCam.knocked / foot / finished. One stomp finishes; a player who mashes is up after 1.8 s, one who does not after 3 s, a bot after 4 s; a bot waits 1.8 s before it stomps a player. Closed eyes work only on faces that can move (FaceControls), not on the bots' painted faces. The grain is Roblox's own rbxasset noise picture. Next: the owner tests B, then C.
 
 What part A does differently from the plan below:
 - The knees and elbows were fine: the rigs' own sockets have correct limits and friction. The likely cause of the stiff body is that a knocked-out body kept its joints' turning strength (AnimationConstraint MaxTorque 3000). It is now T.RAG_TONE (0). Read from the docs, not proven by a physics test.

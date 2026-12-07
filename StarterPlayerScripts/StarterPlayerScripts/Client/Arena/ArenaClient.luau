@@ -28,6 +28,7 @@ local ArenaRespawnCam = require(script.Parent:WaitForChild("ArenaRespawnCam"))
 local ArenaGetUp = require(script.Parent:WaitForChild("ArenaGetUp"))
 local ArenaStompCam = require(script.Parent:WaitForChild("ArenaStompCam"))
 local ArenaSlamCam = require(script.Parent:WaitForChild("ArenaSlamCam"))
+local ArenaKoLook = require(script.Parent:WaitForChild("ArenaKoLook"))
 local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
 
 local ArenaClient = {}
@@ -374,7 +375,7 @@ function ArenaClient.start()
 	ArenaSocial.start(gui)
 	ArenaPit.start(gui)
 	-- (the extras must never stop the fight's own input from binding below: each starts on its own)
-	for name, start in { ArenaGuide = ArenaGuide.start, ArenaFoe = ArenaFoe.start, ArenaRocked = ArenaRocked.start, ArenaTagScale = ArenaTagScale.start, ArenaRespawnCam = ArenaRespawnCam.start, ArenaGetUp = ArenaGetUp.start } :: { [string]: (ScreenGui) -> () } do
+	for name, start in { ArenaGuide = ArenaGuide.start, ArenaFoe = ArenaFoe.start, ArenaRocked = ArenaRocked.start, ArenaTagScale = ArenaTagScale.start, ArenaRespawnCam = ArenaRespawnCam.start, ArenaGetUp = ArenaGetUp.start, ArenaKoLook = ArenaKoLook.start } :: { [string]: (ScreenGui) -> () } do
 		local ok, err = pcall(start, gui)
 		if not ok then
 			warn("[ArenaClient] " .. name .. " " .. tostring(err))
@@ -417,6 +418,9 @@ function ArenaClient.start()
 			ArenaHud.moveConfirmed(tostring(a.m))
 		end
 		if a.a ~= player.Character then
+			if a.m == "Stomp" then
+				ArenaSlamCam.foot(a.a) -- (a foot over you: the KO camera sinks to the ground)
+			end
 			ArenaAnim.play(a.a, tostring(a.m))
 			local r = rootOf(a.a)
 			if r and a.m ~= "Taunt" then
@@ -464,8 +468,22 @@ function ArenaClient.start()
 	end
 	h.KO = function(a)
 		if a.v ~= nil and a.v == Players.LocalPlayer.Character then
-			pcall(ArenaEyes.knockedOut) -- (your eyes shut and open again on the ground)
+			if (T :: any).KO2 then
+				ArenaKoLook.ko()
+				ArenaSlamCam.knocked()
+			else
+				pcall(ArenaEyes.knockedOut) -- (your eyes shut and open again on the ground)
+			end
 			ArenaFx.setKnocked(true)
+		elseif (T :: any).KO2 and a.a ~= nil and a.a == player.Character then
+			ArenaKoLook.impact(T.KO_IMPACT_ATT)
+		end
+		if (T :: any).KO2 then
+			ArenaSlamCam.eyes(a.v, true)
+			local r = rootOf(a.v)
+			if r then
+				ArenaFx.spark(r.Position, true, Color3.new(1, 1, 1)) -- (white sparks at the blow)
+			end
 		end
 		ArenaFx.ko(a)
 		ArenaFoe.ko(a.v)
@@ -571,7 +589,13 @@ function ArenaClient.start()
 			ArenaFx.banner("FINISHED!", T.GOLD, 1.2)
 			ArenaFx.shake(0.4, 0.2)
 			pcall(ArenaStompCam.play, a.v, true) -- (first person: see it in third, no HUD)
+			ArenaKoLook.impact(T.FINISH_IMPACT)
 		elseif a.v == me then
+			ArenaKoLook.finished()
+			ArenaSlamCam.finished()
+			ArenaGetUp.finished()
+			ArenaFx.shake(0.6, 0.3)
+			ArenaFx.haptic(1, 220)
 			ArenaFx.banner("FINISHED BY " .. string.upper(tostring(a.an or "")), T.RED, 1.4)
 		end
 	end
@@ -625,7 +649,7 @@ function ArenaClient.start()
 		if r then
 			ArenaFx.pop(r.Position + Vector3.new(0, 3, 0), "GETTING UP!", T.CYAN, 1)
 		end
-		if a.v ~= nil and a.v == Players.LocalPlayer.Character then
+		if not (T :: any).KO2 and a.v ~= nil and a.v == Players.LocalPlayer.Character then
 			pcall(ArenaEyes.knockedOut)
 		end
 	end
@@ -638,6 +662,7 @@ function ArenaClient.start()
 			ArenaFx.setKnocked(false)
 			ArenaGetUp.up() -- (the HUD comes back)
 		end
+		ArenaSlamCam.eyes(a.v, false)
 		if typeof(a.v) == "Instance" then
 			ArenaFx.blink(a.v, tonumber(a.t) or 1.5)
 			ArenaAnim.play(a.v, "GetUp")
@@ -736,7 +761,8 @@ function ArenaClient.start()
 		require(script.Parent:WaitForChild("MobilePerf")).start() -- (2 Dec) phones: fewer lamps lit, no bloom, shorter tags
 	end)
 	-- (2 Dec, owner) knocked OUT: your world drains to grey while you lie there, the colour comes back with you
-	do
+	-- (KO2: ArenaKoLook does it, and only for a KO: on the floor with life left you keep your colours)
+	if not (T :: any).KO2 then
 		local TweenService = game:GetService("TweenService")
 		local grey = Instance.new("ColorCorrectionEffect")
 		grey.Name = "OutGrey"

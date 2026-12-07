@@ -1193,7 +1193,7 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3,
 	-- (KNOCKDOWNS) the last down of this life: no getting up (the lesson's coach always gets up)
 	local last = vic.downs > T.KD_LIVES and not (vic.bot and vic.bot.lessonOut) and not vic.coachOf
 	vic.blocking = false
-	local outTime = T.OUT_TIME
+	local outTime = if vic.bot then T.OUT_BOT else T.OUT_TIME
 	if vic.bot and vic.bot.lessonOut then
 		outTime = T.LESSON_OUT
 	end

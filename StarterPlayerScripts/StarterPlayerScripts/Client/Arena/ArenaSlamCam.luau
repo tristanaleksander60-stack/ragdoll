@@ -1,9 +1,11 @@
 --!strict
 -- SLAM CAM and DOWN CAM (7 Dec, T.SLAM2 / T.HIT2, the owner's reference SQUARE UP). A slam cuts both fighters' screens
 -- from first person to a LOW side shot near the ground that looks up at the lift and falls with the body. The one on the
--- floor with life left (a slam or a drop kick) then sees their own body from above until they stand; a KO hands the
--- camera back (its own picture comes with KO2, docs/SQUAREUP_PLAN.md part B). The view you had is put back, so you still
--- look the way you looked before. One render bind; nothing runs between shots.
+-- floor with life left (a slam or a drop kick) then sees their own body from above until they stand. The view you had is
+-- put back, so you still look the way you looked before. One render bind; nothing runs between shots.
+-- KO CAM (T.KO2, part B): knocked out, you see your own body fall from the side (after a slam the side shot is already
+-- there), then straight from above, the head up the screen; when a foot comes the camera sinks to the ground beside you,
+-- and after the finish it goes back up until your new body.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -21,6 +23,14 @@ local DOWN_UP = 8.5 -- studs over the lying body
 local DOWN_BACK = 4 -- studs back from straight above
 local DOWN_MAX = 5 -- s at most over the body
 local EASE = 0.3 -- s from the view you have to over the body
+local KO_SIDE = 7.5 -- studs to the side while the body falls
+local KO_FALL = 0.5 -- s of the fall seen from the side
+local KO_EASE = 0.3 -- s from there to straight above
+local KO_UP = 7.5 -- studs over the body
+local KO_LOW_OUT = 5.5 -- studs beside it when the foot comes
+local KO_SINK = 0.28 -- s down to the ground (a stomp takes 0.25 to land)
+local KO_LOW = 0.35 -- s on the ground after the finish
+local KO_MAX = 10 -- s at most
 
 local player = Players.LocalPlayer
 local token = 0
@@ -96,6 +106,23 @@ end
 
 local wall = RaycastParams.new()
 wall.FilterType = Enum.RaycastFilterType.Exclude
+local koWait = false -- (a slam was the KO: its side shot holds through the impact frame)
+local sideUntil = 0 -- (the side shot of a slam on you runs until then)
+
+-- no body is ever a wall
+local function skipBodies()
+	local skip: { Instance } = {}
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	local bots = workspace:FindFirstChild("ArenaBots")
+	if bots then
+		table.insert(skip, bots)
+	end
+	wall.FilterDescendantsInstances = skip
+end
 
 -- `from` to `to`, stopped in front of a wall
 local function clear(from: Vector3, to: Vector3): Vector3
@@ -119,7 +146,7 @@ function ArenaSlamCam.floored()
 	look = if look.Magnitude > 0.05 then look.Unit else Vector3.new(0, 0, -1)
 	local focus = at.Position
 	begin(function(c: Camera, t: number): boolean
-		if t > DOWN_MAX or not at.Parent or (t > 0.2 and (char:GetAttribute("Out") ~= true or (tonumber(char:GetAttribute("HP")) or 0) <= 0)) then
+		if t > DOWN_MAX or player.Character ~= char or not at:IsDescendantOf(workspace) or (t > 0.2 and (char:GetAttribute("Out") ~= true or (tonumber(char:GetAttribute("HP")) or 0) <= 0)) then
 			return false
 		end
 		focus = focus:Lerp(at.Position, 0.2)
@@ -151,11 +178,13 @@ function ArenaSlamCam.slam(att: any, vic: any)
 	local total = T.SLAM_RISE + T.SLAM_DROP
 	local isVic = vic == player.Character
 	local focus = mid0
+	koWait = false
+	sideUntil = if isVic then os.clock() + total + AFTER else 0
 	begin(function(c: Camera, t: number): boolean
 		if not ar.Parent or not vr.Parent then
 			return false
 		end
-		if t > total + AFTER then
+		if t > total + AFTER and not (koWait and t < total + AFTER + 0.5) then
 			-- still on the floor and not knocked out: over the body
 			local me = player.Character
 			if isVic and me and me:GetAttribute("Out") == true and (tonumber(me:GetAttribute("HP")) or 0) > 0 then
@@ -170,6 +199,105 @@ function ArenaSlamCam.slam(att: any, vic: any)
 		local eye = Vector3.new(mid0.X, floorY + LOW, mid0.Z) + side * (SIDE - push) + fwd * 1.5
 		c.CFrame = CFrame.lookAt(clear(mid0, eye), focus)
 		return true
+	end)
+end
+
+local lowUntil = 0 -- the KO camera is down on the ground until then
+
+-- `att` lifts a foot: over you, the KO camera sinks to the ground beside your body
+function ArenaSlamCam.foot(att: any)
+	local a, me = rootOf(att), rootOf(player.Character)
+	if a and me and (a.Position - me.Position).Magnitude <= T.MOVES.Stomp.range + 3 then
+		lowUntil = os.clock() + 0.7
+	end
+end
+function ArenaSlamCam.finished()
+	lowUntil = os.clock() + KO_LOW
+end
+
+-- the eyes of someone knocked out are shut (faces that can move only; a painted face stays as it is)
+function ArenaSlamCam.eyes(m: any, shut: boolean)
+	if typeof(m) ~= "Instance" then
+		return
+	end
+	local head = (m :: Instance):FindFirstChild("Head")
+	local face = head and head:FindFirstChildOfClass("FaceControls")
+	if face then
+		pcall(function()
+			(face :: any).LeftEyeClosed = if shut then 1 else 0;
+			(face :: any).RightEyeClosed = if shut then 1 else 0
+		end)
+	end
+end
+
+local function overBody(afterSlam: boolean)
+	local char = player.Character
+	local root = rootOf(char)
+	if not char or not root or not workspace.CurrentCamera then
+		return
+	end
+	skipBodies()
+	local chest = char:FindFirstChild("UpperTorso")
+	local at = if chest and chest:IsA("BasePart") then chest else root
+	local function flat(v: Vector3, other: Vector3): Vector3
+		local f = Vector3.new(v.X, 0, v.Z)
+		return if f.Magnitude > 0.35 then f.Unit else other
+	end
+	local camLook = (workspace.CurrentCamera :: Camera).CFrame.LookVector
+	local headWay = flat(at.CFrame.UpVector, flat(camLook, Vector3.new(0, 0, -1)))
+	local focus = at.Position
+	-- the side with the most room (for the fall and for the ground shot)
+	local across = flat(camLook, headWay):Cross(Vector3.yAxis)
+	local function room(dir: Vector3): number
+		local hit = workspace:Raycast(focus, dir * KO_SIDE, wall)
+		return if hit then hit.Distance else KO_SIDE
+	end
+	local side = if room(across) >= room(-across) then across else -across
+	local low = 0
+	local last = 0
+	lowUntil = 0
+	begin(function(c: Camera, t: number): boolean
+		if t > KO_MAX or player.Character ~= char or not at:IsDescendantOf(workspace) or (t > 0.3 and char:GetAttribute("Out") ~= true) then
+			return false
+		end
+		local dt = math.min(t - last, 0.1)
+		last = t
+		focus = focus:Lerp(at.Position, 1 - math.exp(-12 * dt))
+		local want = flat(at.CFrame.UpVector, headWay)
+		headWay = flat(headWay:Lerp(want, 1 - math.exp(-5 * dt)), headWay)
+		local height = KO_UP - math.min(t, 4) * 0.25 -- (a slow push in)
+		local above = CFrame.lookAt(clear(focus + Vector3.new(0, 0.8, 0), focus + Vector3.new(0, height, 0) - headWay * 0.6), focus, headWay)
+		local k = if afterSlam then 1 else math.clamp((t - KO_FALL) / KO_EASE, 0, 1)
+		k = k * k * (3 - 2 * k)
+		local cf = above
+		if k < 1 then
+			local fall = CFrame.lookAt(clear(focus, focus + side * KO_SIDE + Vector3.new(0, 1.8, 0)), focus)
+			cf = if k <= 0 then fall else fall:Lerp(above, k)
+		end
+		low = math.clamp(low + (if os.clock() < lowUntil then dt else -dt) / KO_SINK, 0, 1)
+		if low > 0 then
+			local ground = CFrame.lookAt(clear(focus + Vector3.new(0, 0.8, 0), focus + side * KO_LOW_OUT + Vector3.new(0, 0.5, 0)), focus + Vector3.new(0, 0.9, 0))
+			cf = cf:Lerp(ground, low * low * (3 - 2 * low))
+		end
+		c.CFrame = cf
+		return true
+	end)
+end
+
+-- You were knocked out.
+function ArenaSlamCam.knocked()
+	if os.clock() >= sideUntil then
+		overBody(false)
+		return
+	end
+	koWait = true
+	local mine = token
+	task.delay(T.KO_IMPACT, function()
+		koWait = false
+		sideUntil = 0
+		if token == mine then
+			overBody(true) -- (a hard cut, as the colours come back for a blink)
+		end
 	end)
 end
 

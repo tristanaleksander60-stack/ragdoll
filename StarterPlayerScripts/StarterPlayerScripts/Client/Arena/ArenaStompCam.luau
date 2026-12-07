@@ -77,7 +77,7 @@ function ArenaStompCam.play(victim: any, final: boolean)
 		local pg = player:FindFirstChildOfClass("PlayerGui")
 		if pg then
 			for _, g in pg:GetChildren() do
-				if g:IsA("ScreenGui") and g.Enabled then
+				if g:IsA("ScreenGui") and g.Enabled and g.Name ~= "KoLook" then -- (the impact frame stays on)
 					g.Enabled = false
 					table.insert(hidden, g)
 				end

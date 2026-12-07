@@ -36,6 +36,7 @@ local word: TextLabel? = nil
 -- of a life (no GET UP) shows a big WASTED that stays; the stomps on it still flash and shake but leave the word
 local final = false
 local WORD_SIZE = UDim2.new(0.8, 0, 0.12, 0)
+local WORD_AT = UDim2.new(0.5, 0, 0.62, 0)
 local WASTED_SIZE = UDim2.new(0.9, 0, 0.22, 0)
 
 local function press()
@@ -87,6 +88,9 @@ function ArenaGetUp.down(a: { [string]: any })
 		if final then
 			w0.Text = if ArenaSigns.on then "\u{1F480}" else "WASTED"
 			w0.Size = WASTED_SIZE
+			if (T :: any).KO2 then
+				w0.Position = UDim2.fromScale(0.5, 0.24) -- (over the body in the KO picture, not on it)
+			end
 			w0.TextTransparency = 1
 			TweenService:Create(w0, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
 			local sc = w0:FindFirstChildOfClass("UIScale")
@@ -96,6 +100,7 @@ function ArenaGetUp.down(a: { [string]: any })
 			end
 		else
 			w0.Size = WORD_SIZE
+			w0.Position = WORD_AT
 			w0.TextTransparency = 1
 		end
 	end
@@ -162,6 +167,14 @@ function ArenaGetUp.stomped(n: number, need: number, by: string?, hold: number)
 	task.delay(0.06, ArenaFx.sound, "body", nil, 0.8, 0.5)
 end
 
+-- you were finished: there is no getting up any more, the button goes
+function ArenaGetUp.finished()
+	if btn then
+		(btn :: TextButton).Visible = false
+	end
+	ContextActionService:UnbindAction("ArenaGetUp")
+end
+
 -- back up, or a new body
 function ArenaGetUp.up()
 	if not down then
@@ -206,7 +219,7 @@ function ArenaGetUp.start(gui: ScreenGui)
 	flash = fl
 	local sw = Instance.new("TextLabel")
 	sw.AnchorPoint = Vector2.new(0.5, 1)
-	sw.Position = UDim2.new(0.5, 0, 0.62, 0)
+	sw.Position = WORD_AT
 	sw.Size = WORD_SIZE
 	sw.BackgroundTransparency = 1
 	sw.Font = Enum.Font.LuckiestGuy
