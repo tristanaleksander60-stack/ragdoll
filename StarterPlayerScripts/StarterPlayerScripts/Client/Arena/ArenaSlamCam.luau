@@ -195,6 +195,40 @@ function ArenaSlamCam.slam(att: any, vic: any)
 	end
 	local side = if room(right) >= room(-right) then right else -right
 	local total = T.SLAM_RISE + T.SLAM_DROP
+	-- (7 Dec, owner: "the one filming is in the way when you watch the slam") the lesson's filmer near the two is hidden on
+	-- this screen for the shot (rays pass through him, so the camera may stand right behind him)
+	local near: { Instance } = workspace:GetChildren()
+	local botsFolder = workspace:FindFirstChild("ArenaBots")
+	if botsFolder then
+		for _, m in botsFolder:GetChildren() do
+			table.insert(near, m)
+		end
+	end
+	for _, m in near do
+		if m.Name == "LessonFilmer" and m:IsA("Model") and (m:GetPivot().Position - mid0).Magnitude < 25 then
+			local was: { [Instance]: any } = {}
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") or d:IsA("Decal") then
+					was[d] = (d :: any).LocalTransparencyModifier;
+					(d :: any).LocalTransparencyModifier = 1
+				elseif d:IsA("BillboardGui") or d:IsA("Light") then
+					was[d] = (d :: any).Enabled;
+					(d :: any).Enabled = false
+				end
+			end
+			task.delay(total + AFTER + 0.6, function()
+				for d, v in was do
+					if d.Parent then
+						if d:IsA("BillboardGui") or d:IsA("Light") then
+							(d :: any).Enabled = v
+						else
+							(d :: any).LocalTransparencyModifier = v
+						end
+					end
+				end
+			end)
+		end
+	end
 	local isVic = vic == player.Character
 	local focus = mid0
 	koWait = false
