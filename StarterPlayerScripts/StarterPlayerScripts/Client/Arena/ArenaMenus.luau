@@ -17,7 +17,13 @@ local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena")
 local GloveBuilder = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("GloveBuilder"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 local ArenaSigns = require(script.Parent:WaitForChild("ArenaSigns"))
-local SIGNS = ArenaSigns.on -- (7 Dec, owner: the menus almost without text)
+local Kit = require(script.Parent:WaitForChild("ArenaMenuKit"))
+local Pages = require(script.Parent:WaitForChild("ArenaMenuPages"))
+local M2 = Kit.on -- (7 Dec, owner: the menus like SQUARE UP, with words)
+local SIGNS = ArenaSigns.on and not M2 -- (7 Dec, owner: the menus almost without text)
+local function menuWord(s: string): string
+	return if M2 then s else ArenaSigns.menu(s)
+end
 
 local ArenaMenus = {}
 
@@ -47,6 +53,9 @@ local function stroke(p: Instance, color: Color3, th: number)
 end
 
 local function label(parent: Instance, text: string, size: UDim2, pos: UDim2, color: Color3?, font: Enum.Font?): TextLabel
+	if M2 then
+		return Kit.label(parent, text, size, pos, color)
+	end
 	local l = Instance.new("TextLabel")
 	l.Size = size
 	l.Position = pos
@@ -60,6 +69,9 @@ local function label(parent: Instance, text: string, size: UDim2, pos: UDim2, co
 end
 
 local function btn(parent: Instance, text: string, size: UDim2, pos: UDim2, color: Color3, fn: () -> ()): TextButton
+	if M2 then
+		return Kit.btn(parent, text, size, pos, color, fn)
+	end
 	local b = Instance.new("TextButton")
 	b.Size = size
 	b.Position = pos
@@ -88,6 +100,7 @@ local function close()
 	end
 	window = nil
 	openName = nil
+	Kit.closed()
 end
 
 local FX_ICON = { Stars = "\u{2B50}", BoneBurst = "\u{1F9B4}", Flatline = "\u{1F4C8}", Bell = "\u{1F514}" }
@@ -253,6 +266,12 @@ end
 local winScale = 1
 local function frame(title: string, navWidth: number?): (Frame, ScrollingFrame, ScrollingFrame?)
 	close()
+	if M2 then
+		local win = Kit.window(title, string.upper(title), profile.cash, nil, nil, nil, close)
+		winScale = win.scale
+		window = win.w
+		return win.w, win.body, nil
+	end
 	local cam = workspace.CurrentCamera
 	local vp = if cam then cam.ViewportSize else Vector2.new(1280, 720)
 	local small = vp.Y < 560 -- (a phone on its side)
@@ -356,7 +375,7 @@ local function frame(title: string, navWidth: number?): (Frame, ScrollingFrame, 
 	head.Position = UDim2.fromOffset(EDGE.side, EDGE.top)
 	head.Size = UDim2.new(1, -2 * EDGE.side, 0, HEAD_H)
 	head.Parent = w
-	local t = label(head, ArenaSigns.menu(string.upper(title)), UDim2.new(1, -70, 0, 36), UDim2.fromOffset(2, 8), WIN_BLACK, Enum.Font.LuckiestGuy)
+	local t = label(head, menuWord(string.upper(title)), UDim2.new(1, -70, 0, 36), UDim2.fromOffset(2, 8), WIN_BLACK, Enum.Font.LuckiestGuy)
 	t.Name = "Title"
 	t.TextXAlignment = Enum.TextXAlignment.Left
 	t.Rotation = -1.5
@@ -422,12 +441,28 @@ function preview(item: any)
 	end
 	local p = Instance.new("Frame")
 	p.Name = "Preview"
-	p.Size = UDim2.new(0.44, -EDGE.side, 1, -(EDGE.top + HEAD_H + 12 + EDGE.bottom))
-	p.Position = UDim2.new(0.56, 0, 0, EDGE.top + HEAD_H + 12)
 	p.BackgroundColor3 = Color3.fromRGB(20, 22, 30)
 	p.ZIndex = 45
-	p.Parent = w
-	corner(p, 14)
+	if M2 then
+		-- over the right part of the stone window (its own units)
+		local inner = w:FindFirstChild("Window")
+		if not inner then
+			return
+		end
+		p.Size = UDim2.fromOffset(330, 396)
+		p.Position = UDim2.fromOffset(508, 68)
+		p.BackgroundColor3 = Color3.fromRGB(22, 24, 31)
+		local was = inner:FindFirstChild("Preview")
+		if was then
+			was:Destroy()
+		end
+		p.Parent = inner
+	else
+		p.Size = UDim2.new(0.44, -EDGE.side, 1, -(EDGE.top + HEAD_H + 12 + EDGE.bottom))
+		p.Position = UDim2.new(0.56, 0, 0, EDGE.top + HEAD_H + 12)
+		p.Parent = w
+	end
+	corner(p, if M2 then 8 else 14)
 	stroke(p, T.RARITY[item.rarity] or T.BONE, 3)
 	local vp = Instance.new("ViewportFrame")
 	vp.Size = UDim2.new(1, -20, 0.55, 0)
@@ -539,7 +574,36 @@ local function robuxCard(body: GuiObject, order: number, icon: string, title: st
 	stroke(b, T.GOLD, 3)
 end
 
+-- MENU2: what the new pages need from here
+local function pageCtx(): Pages.Ctx
+	return {
+		profile = profile, daily = daily, left = (tonumber(daily.left) or 0) - (os.clock() - dailyAt),
+		ask = function(kind: string, arg: any?)
+			ArenaMenus.ask(kind, arg)
+		end,
+		ownedOf = ownedOf, inUse = inUse, preview = preview, art = art,
+		open = function(name: string, title: string?, tabs: { Kit.Tab }?, picked: string?, pick: ((string) -> ())?): Kit.Win
+			close()
+			local win = Kit.window(name, title, profile.cash, tabs, picked, pick, close)
+			window = win.w
+			openName = name
+			return win
+		end,
+		redraw = function()
+			local n = openName
+			if n then
+				openName = nil
+				ArenaMenus.open(n)
+			end
+		end,
+	}
+end
+
 local function shop()
+	if M2 then
+		Pages.shop(pageCtx())
+		return
+	end
 	local _, body, nav = frame("SHOP", 112)
 	openName = "SHOP"
 	if tab ~= "ONE LIFE" and tab ~= "PASSES" and tab ~= "CASH" then
@@ -549,7 +613,7 @@ local function shop()
 	local cashL = label(nav :: ScrollingFrame, "\u{1F4B5} $" .. tostring(profile.cash or 0), UDim2.new(1, -8, 0, 30), UDim2.new(), T.GOLD)
 	cashL.LayoutOrder = 0
 	for i, t in { "ONE LIFE", "PASSES", "CASH" } do
-		local b = btn(nav :: ScrollingFrame, ArenaSigns.menu(t), UDim2.new(1, -8, 0, 40), UDim2.new(), if tab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
+		local b = btn(nav :: ScrollingFrame, menuWord(t), UDim2.new(1, -8, 0, 40), UDim2.new(), if tab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
 			tab = t
 			shop()
 		end)
@@ -640,10 +704,14 @@ local function boughtCards(body: GuiObject, base: number): number
 end
 
 local function bag()
+	if M2 then
+		Pages.bag(pageCtx())
+		return
+	end
 	local _, body, nav = frame("BAG", 112)
 	openName = "BAG"
 	for i, t in { "STYLES", "HANDS", "KO FX", "TRAITS", "ROBUX", "MINE" } do
-		local b = btn(nav :: ScrollingFrame, ArenaSigns.menu(t), UDim2.new(1, -8, 0, 40), UDim2.new(), if bagTab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
+		local b = btn(nav :: ScrollingFrame, menuWord(t), UDim2.new(1, -8, 0, 40), UDim2.new(), if bagTab == t then T.RED else Color3.fromRGB(50, 54, 66), function()
 			bagTab = t
 			bag()
 		end)
@@ -677,6 +745,10 @@ local function bag()
 end
 
 local function dailyWindow()
+	if M2 then
+		Pages.daily(pageCtx())
+		return
+	end
 	local w, body = frame("DAILY")
 	openName = "DAILY"
 	local list = Instance.new("UIListLayout")
@@ -858,14 +930,19 @@ local function settingsWindow(scrollY: number?)
 		if not s then
 			continue
 		end
-		local r = Instance.new("Frame")
-		r.LayoutOrder = i
-		r.Size = UDim2.new(1, -10, 0, 54)
-		r.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
-		r.Parent = body
-		corner(r, 12)
+		local r: Frame
+		if M2 then
+			r = Kit.row(body, i, 54)
+		else
+			r = Instance.new("Frame")
+			r.LayoutOrder = i
+			r.Size = UDim2.new(1, -10, 0, 54)
+			r.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
+			r.Parent = body
+			corner(r, 12)
+		end
 		-- (2 Dec: four columns that never meet: the name, the track, the value, then - and +, all 40 px)
-		label(r, ArenaSigns.menu(name), UDim2.new(0.36, -16, 0, 28), UDim2.fromOffset(14, 13)).TextXAlignment = Enum.TextXAlignment.Left
+		label(r, menuWord(name), UDim2.new(0.36, -26, 0, 24), UDim2.fromOffset(24, 15)).TextXAlignment = Enum.TextXAlignment.Left
 		local v = settingValue(key)
 		local track = Instance.new("Frame")
 		track.Size = UDim2.new(0.64, -196, 0, 12)
@@ -875,10 +952,10 @@ local function settingsWindow(scrollY: number?)
 		corner(track, 6)
 		local fill = Instance.new("Frame")
 		fill.Size = UDim2.fromScale((v - s.min) / math.max(1, s.max - s.min), 1)
-		fill.BackgroundColor3 = T.CYAN
+		fill.BackgroundColor3 = if M2 then Kit.GOLD else T.CYAN
 		fill.Parent = track
 		corner(fill, 6)
-		label(r, v .. "%", UDim2.fromOffset(66, 28), UDim2.new(1, -168, 0, 13), T.GOLD)
+		label(r, v .. "%", UDim2.fromOffset(60, 24), UDim2.new(1, -172, 0, 15), T.GOLD)
 		local function step(d: number)
 			local nv = math.clamp(v + d, s.min, s.max)
 			if nv == v then
@@ -890,10 +967,10 @@ local function settingsWindow(scrollY: number?)
 			ArenaMenus.ask("Setting", key .. "_" .. nv)
 			settingsWindow(body.CanvasPosition.Y)
 		end
-		btn(r, "-", UDim2.fromOffset(40, 40), UDim2.new(1, -94, 0, 7), Color3.fromRGB(60, 64, 76), function()
+		btn(r, "-", UDim2.fromOffset(40, 40), UDim2.new(1, -106, 0, 7), Color3.fromRGB(60, 64, 76), function()
 			step(-10)
 		end)
-		btn(r, "+", UDim2.fromOffset(40, 40), UDim2.new(1, -48, 0, 7), Color3.fromRGB(60, 64, 76), function()
+		btn(r, "+", UDim2.fromOffset(40, 40), UDim2.new(1, -60, 0, 7), Color3.fromRGB(60, 64, 76), function()
 			step(10)
 		end)
 	end
@@ -947,6 +1024,10 @@ end
 ArenaMenus.windows = {} :: { [string]: () -> () }
 -- shared look for those modules
 ArenaMenus.ui = { frame = frame, btn = btn, label = label, corner = corner, stroke = stroke, close = close }
+-- a window outside the HUD hides the HUD: what must show over it (an invite, THE PIT's vote) goes in the menus' own gui
+function ArenaMenus.top(hud: ScreenGui): ScreenGui
+	return if M2 then Kit.top() else hud
+end
 function ArenaMenus.setOpen(name: string?)
 	openName = name
 end
@@ -1366,13 +1447,21 @@ end
 
 function ArenaMenus.start(parent: ScreenGui)
 	gui = parent
+	Kit.start(parent)
 	task.spawn(function()
 		while true do
 			task.wait(1)
 			pcall(chipTick)
 			if openName == "DAILY" and (tonumber(daily.left) or 0) > 0 then
 				local left = (tonumber(daily.left) or 0) - (os.clock() - dailyAt)
-				if left <= 0 or math.floor(left) % 5 == 0 then
+				if M2 then
+					-- (only the clock's letters change; the page is drawn again once, when the gift is ready)
+					if left > 0 then
+						Pages.tick(left)
+					elseif left > -1.05 then
+						redraw()
+					end
+				elseif left <= 0 or math.floor(left) % 5 == 0 then
 					redraw()
 				end
 			end

@@ -142,7 +142,7 @@ local function showCard(a: { [string]: any })
 	fitScale(f, 250, 300, 0.4, 0.7)
 	f.BackgroundColor3 = T.INK
 	f.ZIndex = 50
-	f.Parent = gui
+	f.Parent = ArenaMenus.top(gui)
 	ui.corner(f, 14)
 	ui.stroke(f, T.BONE, 3)
 	cardFrame = f
@@ -219,7 +219,7 @@ local function invite(a: { [string]: any })
 	f.Position = UDim2.new(0.5, 0, 0, math.floor((110 + shown * 96) * k))
 	f.BackgroundColor3 = T.INK
 	f.ZIndex = 55
-	f.Parent = gui
+	f.Parent = ArenaMenus.top(gui)
 	ui.corner(f, 14)
 	ui.stroke(f, if a.kind == "party" then T.CYAN elseif a.kind == "rematch" then T.RED else T.GOLD, 3)
 	invitesShown[id] = f

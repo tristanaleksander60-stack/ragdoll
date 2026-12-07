@@ -843,7 +843,13 @@ function ArenaCombat.unregister(f: Fighter)
 	byModel[f.model] = nil
 	if beltHolder == f then
 		beltHolder = nil
-		task.defer(ArenaCombat.beltToDoc)
+		task.defer(function()
+			ArenaCombat.beltToDoc()
+			local h = ArenaCombat.beltHolder()
+			if h then
+				ArenaCombat.broadcast("Toast", { text = h.name .. " HAS THE BELT", color = "FFC83D" })
+			end
+		end)
 	end
 end
 

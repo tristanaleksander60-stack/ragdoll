@@ -409,6 +409,12 @@ T.OFFER_CARDS = false
 -- SIGNS, NOT WORDS (7 Dec, owner: "everything must be understood without text"; Client/Arena/ArenaSigns): pictures,
 -- numbers and movement instead of every word that comes up on the fight screen. false = the words again.
 T.NO_TEXT = true
+-- THE MENUS AND THE NEWS LIKE SQUARE UP (7 Dec, owner: "all menus much nicer, like SQUARE UP 1:1" and "notices like TOOK
+-- THE BELT visible, exactly like SQUARE UP"). MENU2 = the stone window (Client/Arena/ArenaMenuKit + ArenaMenuPages), with
+-- words in it as theirs has; replaces the gold-banner window and the picture menus. FEED = the news at the top right in
+-- words (Client/Arena/ArenaFeed); replaces the notice boxes. The fight screen itself stays without text (NO_TEXT).
+T.MENU2 = true
+T.FEED = true
 -- THE GAME'S NAME (7 Dec, owner: "THROW DOWN is the new name"), where players see it. The saved data keeps its old
 -- names (RagdollFights_v1 ...): a new store name would wipe every player.
 T.GAME_NAME = "THROW DOWN"
@@ -990,6 +996,20 @@ T.ART = {
 	card_common = 131368065794633, card_rare = 115160140930823, card_epic = 78082661818163, card_legendary = 121421020629280,
 	Tape = 107417234152934, Red = 128046439269921, Ice = 123978076478575, Gold = 137404874559995, XRay = 106610167440924,
 	Candy = 114483014669667, Stars = 73324361727517, BoneBurst = 87773681212732, Flatline = 114388273979921, Bell = 91450790228290,
+} :: { [string]: number }
+
+-- the menus' pictures (7 Dec; art/ui/menu2: window, brick and rope frames and the blue plate from ForgeGUI, the other
+-- colours of them and every icon made in Blender; uploaded by the Studio MCP)
+T.MENU_ART = {
+	window = 88042257827741, btn_x = 110553674578221,
+	card_common = 113392886105470, card_rare = 88561800537150, card_epic = 97659787276026, card_legendary = 76126783779505, card_steel = 111297208892334,
+	card_wide_common = 97846295526945, card_wide_gold = 77706711194116, card_wide_steel = 138505514660690,
+	btn_blue = 103395072198818, btn_bright = 96754226405690, btn_gold = 124288015400692, btn_green = 95208007996544, btn_grey = 99266608914329, btn_red = 107471229648711,
+	Street = 104123419126277, Boxer = 115335852217321, Kicker = 79363219795452, Bruiser = 70657737284055, Ghost = 94178440102867,
+	PerkPower = 93413741391812, PerkCrit = 97910431149016, PerkKnock = 132501975626021, PerkGuard = 99062687900847, PerkSurvive = 131353263545064, PerkRecover = 140211937003041,
+	Knuckles = 125785438068948, Bat = 139022962436458, crown = 120348964103845, dice = 116988724704899, belt = 91410692145924, fire = 71599133570066,
+	cash1 = 75352502621589, cash2 = 134184418927971, cash3 = 125480619723967, cash4 = 131686764341953,
+	calendar = 96997640912313, ticket = 121582810675700, trophy = 106964294706729, gift = 81420455342913,
 } :: { [string]: number }
 
 -- CITY V2 (owner 2 Dec: the Brooklyn neighbourhood round the plaza, ArenaWorld.buildCity; false = the old lab City)

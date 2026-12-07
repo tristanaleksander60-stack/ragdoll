@@ -15,6 +15,7 @@ local ArenaHud = require(script.Parent:WaitForChild("ArenaHud"))
 local ArenaAnim = require(script.Parent:WaitForChild("ArenaAnim"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 local ArenaMenus = require(script.Parent:WaitForChild("ArenaMenus"))
+local ArenaFeed = require(script.Parent:WaitForChild("ArenaFeed"))
 local ArenaPayback = require(script.Parent:WaitForChild("ArenaPayback"))
 local ArenaBoneCam = require(script.Parent:WaitForChild("ArenaBoneCam"))
 local ArenaSocial = require(script.Parent:WaitForChild("ArenaSocial"))
@@ -469,6 +470,7 @@ function ArenaClient.start()
 	end
 	h.KO = function(a)
 		if a.v ~= nil and a.v == Players.LocalPlayer.Character then
+			ArenaMenus.close() -- (an open menu hides the HUD, and GET UP is in it)
 			if (T :: any).KO2 then
 				ArenaKoLook.ko()
 				ArenaSlamCam.knocked()
@@ -599,6 +601,9 @@ function ArenaClient.start()
 			ArenaReplay.finished(a.a)
 			ArenaFx.shake(0.6, 0.3)
 			ArenaFx.haptic(1, 220)
+			if ArenaFeed.on then
+				ArenaFeed.say(tostring(a.an or "") .. " FINISHED YOU")
+			end
 			ArenaFx.banner("FINISHED BY " .. string.upper(tostring(a.an or "")), T.RED, 1.4)
 		end
 	end

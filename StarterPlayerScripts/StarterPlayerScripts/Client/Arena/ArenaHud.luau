@@ -23,6 +23,7 @@ local ArenaAnim = require(script.Parent:WaitForChild("ArenaAnim"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 local ArenaViewmodel = require(script.Parent:WaitForChild("ArenaViewmodel"))
 local ArenaMenus = require(script.Parent:WaitForChild("ArenaMenus"))
+local ArenaFeed = require(script.Parent:WaitForChild("ArenaFeed"))
 local ArenaPit = require(script.Parent:WaitForChild("ArenaPit"))
 local ArenaSigns = require(script.Parent:WaitForChild("ArenaSigns"))
 
@@ -2043,6 +2044,7 @@ end
 local phoneHidden: { [GuiObject]: boolean } = {}
 function ArenaHud.phoneMode(on: boolean)
 	phoneUp = on
+	ArenaFeed.visible(not on)
 	local list: { GuiObject? } = { cashLabel, goalChip, fistsBtn, viewChip, runBtn, menu, fightPad, toastList, hints, controlsPanel, gear }
 	local social = gui and gui:FindFirstChild("Fighters")
 	if social and social:IsA("GuiObject") then
@@ -2160,6 +2162,15 @@ end
 function ArenaHud.toast(textValue: string, color: string?, big: boolean?)
 	if inLesson then
 		return -- (the lesson shows only its own instruction)
+	end
+	-- (7 Dec, owner: notices in words again, like SQUARE UP) the news at the top right, also while you fight
+	if ArenaFeed.on then
+		if string.find(string.upper(textValue), "NOT ENOUGH CASH", 1, true) then
+			cashLabel.TextColor3 = T.RED
+			TweenService:Create(cashLabel, TweenInfo.new(0.9), { TextColor3 = Color3.new(1, 1, 1) }):Play()
+		end
+		ArenaFeed.say(textValue, color)
+		return
 	end
 	-- (7 Dec, owner: no text) one picture for what is about you, nothing for the rest (ArenaSigns.notice)
 	local said = if ArenaSigns.on then ArenaSigns.notice(textValue, color) else plain(textValue)

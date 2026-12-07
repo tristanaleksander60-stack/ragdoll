@@ -238,7 +238,7 @@ local function vote(a: { [string]: any })
 	fitScale(f, 620, 300, 0.94, 0.8)
 	f.BackgroundColor3 = T.INK
 	f.ZIndex = 60
-	f.Parent = gui
+	f.Parent = ArenaMenus.top(gui)
 	ui.corner(f, 18)
 	ui.stroke(f, T.GOLD, 3)
 	voteFrame = f
@@ -348,7 +348,7 @@ resultCard = function(a: { [string]: any })
 	fitScale(f, 440, 300, 0.9, 0.75)
 	f.BackgroundColor3 = T.INK
 	f.ZIndex = 60
-	f.Parent = gui
+	f.Parent = ArenaMenus.top(gui)
 	ui.corner(f, 18)
 	local edge = if won then T.GOLD elseif draw then T.BONE else T.RED
 	ui.stroke(f, edge, 3)
