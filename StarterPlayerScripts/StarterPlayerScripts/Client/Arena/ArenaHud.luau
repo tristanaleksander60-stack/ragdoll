@@ -598,6 +598,41 @@ function ArenaHud.nudge(label: string)
 	end)
 end
 
+-- (7 Dec, owner, T.CLICK_NO_FISTS) a mouse click with the fists down no longer raises them: the FISTS button
+-- shakes and flashes gold instead, so you see where to press to fight
+local shakeUntil = 0
+local function shakeFists()
+	local b = fistsBtn
+	local t = os.clock()
+	if not b or not b.Parent or t < shakeUntil then
+		return
+	end
+	shakeUntil = t + 0.6
+	local base = b.BackgroundColor3
+	local sc = b:FindFirstChild("Shake") :: UIScale?
+	if not sc then
+		local s = Instance.new("UIScale")
+		s.Name = "Shake"
+		s.Parent = b
+		sc = s
+	end
+	local uis = sc :: UIScale
+	ArenaFx.haptic(0.15, 40)
+	task.spawn(function()
+		b.BackgroundColor3 = T.GOLD
+		uis.Scale = 1.15
+		TweenService:Create(uis, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		TweenService:Create(b, TweenInfo.new(0.5), { BackgroundColor3 = base }):Play()
+		for _, r in { -12, 10, -8, 6, -3, 0 } do
+			if not b.Parent then
+				return
+			end
+			b.Rotation = r
+			task.wait(0.05)
+		end
+	end)
+end
+
 function ArenaHud.isSquared(): boolean
 	return squared
 end
@@ -1131,9 +1166,9 @@ local function punchUp()
 end
 
 local function bind()
-	local function act(name: string, fn: (Enum.UserInputState) -> Enum.ContextActionResult?, ...: any)
-		ContextActionService:BindActionAtPriority("Arena" .. name, function(_n, state, _input)
-			return fn(state) or Enum.ContextActionResult.Sink
+	local function act(name: string, fn: (Enum.UserInputState, InputObject) -> Enum.ContextActionResult?, ...: any)
+		ContextActionService:BindActionAtPriority("Arena" .. name, function(_n, state, input)
+			return fn(state, input) or Enum.ContextActionResult.Sink
 		end, false, Enum.ContextActionPriority.High.Value, ...)
 	end
 	-- (3 Dec, owner: "when you press in the menus you must not punch") a mouse click on a menu, a button or any
@@ -1165,6 +1200,13 @@ local function bind()
 		if input.UserInputType == Enum.UserInputType.MouseButton1 and overGui() then
 			return Enum.ContextActionResult.Pass
 		end
+		-- (7 Dec, T.CLICK_NO_FISTS) fists down: a click only shakes the FISTS button
+		if (T :: any).CLICK_NO_FISTS and not squared and input.UserInputType == Enum.UserInputType.MouseButton1 and chargePress == 0 then
+			if state == Enum.UserInputState.Begin and not isOut() then
+				shakeFists()
+			end
+			return Enum.ContextActionResult.Pass
+		end
 		if state == Enum.UserInputState.Begin then
 			punchDown()
 		elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
@@ -1172,7 +1214,14 @@ local function bind()
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.ContextActionPriority.High.Value, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
-	act("Block", function(s)
+	act("Block", function(s, input)
+		-- (7 Dec, T.CLICK_NO_FISTS) fists down: a right click shakes the FISTS button and turns the camera as normal
+		if (T :: any).CLICK_NO_FISTS and input.UserInputType == Enum.UserInputType.MouseButton2 and not squared and not blockHeld then
+			if s == Enum.UserInputState.Begin and not isOut() then
+				shakeFists()
+			end
+			return Enum.ContextActionResult.Pass
+		end
 		if s == Enum.UserInputState.Begin then
 			setBlock(true)
 		elseif s == Enum.UserInputState.End or s == Enum.UserInputState.Cancel then
