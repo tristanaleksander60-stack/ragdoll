@@ -191,9 +191,6 @@ function ArenaMain.start()
 	ArenaMain.extra.Mash = function(p)
 		ArenaCombat.mash(p)
 	end
-	ArenaMain.extra.SkipReplay = function(p)
-		ArenaCombat.skipReplay(p)
-	end
 	-- chained hooks set by the modules above: a new body goes back into its Pit match; a new season's reward
 	local shopSpawn = ArenaCombat.onSpawn
 	ArenaCombat.onSpawn = function(player, character)

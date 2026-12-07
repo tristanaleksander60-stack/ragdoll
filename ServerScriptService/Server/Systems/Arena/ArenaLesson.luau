@@ -34,6 +34,8 @@ type Lesson = {
 	ended: boolean,
 	kickFrom: number, -- DODGE step: from the wind-up's start ...
 	kickTo: number, -- ... to LESSON_DUCK_SLACK s after the strike, any duck counts
+	pressed: boolean, -- (LESSON_ANSWER) BLOCK was pressed in this step: it stays up until his punch has landed on it
+	letGo: boolean, -- ... and the button was let go before that
 	filmer: Model?, -- (2 Dec) the kid filming the lesson
 }
 
@@ -122,7 +124,29 @@ local function done(l: Lesson, skipped: boolean)
 	end)
 end
 
+-- the coach's one clean hit, straight at the student
+local function strike(l: Lesson, move: string): boolean
+	local coach, student = l.coach, studentOf(l)
+	if not coach or not student or l.ended or coach.state ~= "Ready" then
+		return false
+	end
+	coach.lastPunchEnd = -10 -- (always a jab, never a combo)
+	local d = Vector3.new(student.root.Position.X - coach.root.Position.X, 0, student.root.Position.Z - coach.root.Position.Z)
+	return ArenaCombat.attack(coach, move, if d.Magnitude > 0.1 then d.Unit else coach.root.CFrame.LookVector)
+end
+
 local function advance(l: Lesson)
+	if l.letGo then
+		-- (the button was let go while he swung: the arms come down now)
+		local f = studentOf(l)
+		task.delay(0.35, function()
+			if f and f.model.Parent then
+				ArenaCombat.setBlock(f, false)
+			end
+		end)
+	end
+	l.pressed = false
+	l.letGo = false
 	ArenaCombat.send(l.player, "LessonTick", { step = l.step })
 	l.step += 1
 	l.count = 0
@@ -297,7 +321,7 @@ function ArenaLesson.placeSpawn(player: Player, character: Model): boolean
 	end
 	local l = lessons[player]
 	if not l then
-		l = { player = player, slot = freeSlot(), step = 1, count = 0, stepAt = now(), coach = nil, nextMove = 0, koDone = false, ended = false, kickFrom = 0, kickTo = 0 }
+		l = { player = player, slot = freeSlot(), step = 1, count = 0, stepAt = now(), coach = nil, nextMove = 0, koDone = false, ended = false, kickFrom = 0, kickTo = 0, pressed = false, letGo = false }
 		lessons[player] = l
 		ArenaCombat.step(player, "Joined") -- (a new player: logs Joined first if the join-time check has not yet)
 		ArenaCombat.step(player, "LessonStart")
@@ -322,11 +346,22 @@ function ArenaLesson.allows(player: Player, kind: string): boolean
 		return true
 	end
 	if kind == "BlockOff" then
+		if l.pressed then
+			l.letGo = true -- (a tap is enough: the block stays up until he has hit it)
+			return false
+		end
 		return true
 	end
 	local s = T.LESSON_STEPS[l.step]
 	if not s or kind ~= s.allow then
 		return false
+	end
+	if T.LESSON_ANSWER and kind == "BlockOn" and s.id == "Block" then
+		if not l.pressed then
+			l.nextMove = now()
+		end
+		l.pressed = true
+		l.letGo = false
 	end
 	if kind == "Fists" then
 		local f = ArenaCombat.ofPlayer(player)
@@ -337,6 +372,10 @@ function ArenaLesson.allows(player: Player, kind: string): boolean
 	if kind == "Dodge" and s.id == "Dodge" then
 		local t = now()
 		local f = ArenaCombat.ofPlayer(player)
+		if T.LESSON_ANSWER and f and t > l.kickTo and strike(l, "Kick") then
+			l.kickFrom = t
+			l.kickTo = t + T.MOVES.Kick.startup + T.LESSON_DUCK_SLACK
+		end
 		if f and t >= l.kickFrom and t <= l.kickTo then
 			local kickTo = l.kickTo
 			task.defer(function()
@@ -476,7 +515,16 @@ local function coachTick(l: Lesson)
 	if not coach.squared then
 		ArenaCombat.setSquared(coach, true)
 	end
-	if id == "Block" or id == "Dodge" then
+	if T.LESSON_ANSWER and (id == "Block" or id == "Dodge") then
+		if l.pressed and student.state == "Ready" then
+			if not student.blocking then
+				ArenaCombat.setBlock(student, true) -- (pressed while the own punch still ran: it goes up as soon as it can)
+			end
+			if student.blocking and t >= l.nextMove and dist < 6.5 and strike(l, "Punch") then
+				l.nextMove = t + 1 -- (again only if this one missed)
+			end
+		end
+	elseif id == "Block" or id == "Dodge" then
 		if t >= l.nextMove and dist < 6.5 then
 			local move = if id == "Block" then "Punch" else "Kick"
 			local windup = if id == "Block" then T.LESSON_WINDUP_PUNCH else T.LESSON_WINDUP_KICK
@@ -487,11 +535,8 @@ local function coachTick(l: Lesson)
 			end
 			ArenaCombat.broadcast("Windup", { a = coach.model, m = move, t = windup })
 			task.delay(windup, function()
-				if not l.ended and coach.state == "Ready" and stepId(l) == id then
-					coach.lastPunchEnd = -10 -- (always a jab, never a combo)
-					local s2 = student.root.Position
-					local d2 = Vector3.new(s2.X - coach.root.Position.X, 0, s2.Z - coach.root.Position.Z)
-					ArenaCombat.attack(coach, move, if d2.Magnitude > 0.1 then d2.Unit else dir)
+				if stepId(l) == id then
+					strike(l, move)
 				end
 			end)
 		end

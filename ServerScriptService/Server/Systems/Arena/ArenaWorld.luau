@@ -657,8 +657,216 @@ local function tower(m: Instance, at: Vector3, w: number, dpt: number, h: number
 	end
 end
 
+-- THE SMALL CITY (7 Dec, owner: "the buildings stand right up to the sidewalk on both sides, the map becomes a square, and
+-- the road between the basketball court and the other platform is the only road"; T.CITY_SMALL). One closed block:
+--   x -72..72 (a sidewalk 12 wide down each side), z -72 (north) .. 250 (south): the plaza, THE road (z 92), the park
+--   the building fronts stand on those lines all the way round; at the two ends of the road it runs on between the
+--   houses into the haze behind a road block (concrete barriers and an invisible wall)
+--   the lesson yard (z -170) lies behind the north row; students are moved in and out of it, as before
+local SMALL = { x = 72, north = -72, south = 250, roadEnd = 250 }
+
+-- `list` = { name, width, depth } one after the other from `from` along +Z (sides) or +X (ends), fronts on `line`
+local function row(list: { { any } }, from: number, line: number, facing: Vector3): { { any } }
+	local out, at = {}, from
+	for _, b in list do
+		local mid = at + b[2] / 2
+		local front = if b[1] == "Brownstone" then "-X" else "-Z"
+		local back = line - (if facing.X ~= 0 then facing.X else facing.Z) * b[3] / 2
+		table.insert(out, if facing.X ~= 0 then { b[1], back, mid, facing, front } else { b[1], mid, back, facing, front })
+		at += b[2]
+	end
+	return out
+end
+
+local function smallStreets(m: Model)
+	local S = SMALL
+	street(m, Vector3.new(-S.roadEnd, 0, 92), Vector3.new(S.roadEnd, 0, 92), 40, 12)
+	-- the sidewalk along the houses: both sides of the plaza and of the park, and the north and south ends
+	local top = ROAD_Y + CURB
+	local function walk(x0: number, z0: number, x1: number, z1: number)
+		slab(m, "Sidewalk", x0, z0, x1, z1, top, CURB + DEEP, WALK, Enum.Material.Pavement)
+	end
+	for _, s in { -1, 1 } do
+		walk(s * 60, S.north, s * S.x, 60)
+		walk(s * 62, 124, s * S.x, S.south)
+	end
+	walk(-60, S.north, 60, -60)
+	-- snow against the walls, in heaps
+	local rng = Random.new(77)
+	local function heaps(a: Vector3, b: Vector3)
+		local d = b - a
+		local at = 0
+		while at < d.Magnitude - 3 do
+			local l = math.min(rng:NextNumber(6, 16), d.Magnitude - at)
+			local wide, high = rng:NextNumber(1, 2), rng:NextNumber(0.2, 0.5)
+			local p = a + d.Unit * (at + l / 2)
+			part(m, "SnowDrift", Vector3.new(wide, high, l), CFrame.lookAt(Vector3.new(p.X, top + high / 2 - 0.02, p.Z), Vector3.new(p.X, top + high / 2 - 0.02, p.Z) + d.Unit), SNOW, Enum.Material.Snow, false).CastShadow = false
+			at += l + rng:NextNumber(3, 12)
+		end
+	end
+	for _, s in { -1, 1 } do
+		heaps(Vector3.new(s * (S.x - 1), 0, S.north), Vector3.new(s * (S.x - 1), 0, 58))
+		heaps(Vector3.new(s * (S.x - 1), 0, 126), Vector3.new(s * (S.x - 1), 0, S.south))
+	end
+	heaps(Vector3.new(-S.x, 0, S.north + 1), Vector3.new(S.x, 0, S.north + 1))
+	-- the road blocks: red and white concrete barriers across the road and both sidewalks
+	for _, s in { -1, 1 } do
+		for i = -5, 5 do
+			local z = 92 + i * 5.7
+			local y = if math.abs(z - 92) < 20 then ROAD_Y else top
+			part(m, "RoadBlock", Vector3.new(1.6, 3, 5.3), CFrame.new(s * (S.x + 5), y + 1.5, z), if i % 2 == 0 then Color3.fromRGB(206, 54, 48) else Color3.fromRGB(232, 232, 230), Enum.Material.Concrete)
+		end
+		sign(m, Vector3.new(s * (S.x + 2), top, 66), Vector3.new(-s, 0, 0), "ROAD CLOSED", Color3.fromRGB(190, 30, 30))
+	end
+	sign(m, Vector3.new(-62, CURB, 126), Vector3.new(0, 0, -1), "KNUCKLE AVE", Color3.fromRGB(30, 110, 60))
+end
+
+-- THE SHOPS (T.CITY_SHOPS): solid one-floor shop fronts that stand 0.6 in front of the house line, 14 deep, so the arcades,
+-- doorways and gaps of the houses behind them are closed. Each: brick, a window on each side of a shut door (or the
+-- roller shutter down), an awning with stripes, the name, a stone edge with snow on it.
+local SHOPS = {
+	{ "CORNER BODEGA", "C8202B", "F6D23A" }, { "PIZZA", "1E7A3C", "FFFFFF" }, { "FRESH FADES", "1D3F8F", "FFFFFF" },
+	{ "BRONX BAGELS", "8A4B20", "FFE9B8" }, { "LAUNDROMAT", "2A86B8", "FFFFFF" }, { "SNEAKER SPOT", "1A1A1E", "FFC83D" },
+	{ "DINER", "B3202A", "FFFFFF" }, { "COMICS", "6A2FA0", "FFE14A" }, { "DONUTS", "E0609A", "FFFFFF" },
+	{ "HARDWARE", "D9761E", "1A1A1E" }, { "BONES DELI", "14603A", "FFE9B8" }, { "RECORDS", "222226", "4FE3FF" },
+	{ "TACOS", "E39A1C", "7A1420" }, { "BAKERY", "C9A36A", "4A2A12" }, { "PHONE FIX", "0F8F8A", "FFFFFF" },
+	{ "FLOWERS", "4C9A4A", "FFFFFF" }, { "CHICKEN SPOT", "D42A1E", "FFD84A" }, { "BOOKS", "5A3A22", "F2E6C8" },
+	{ "GAME ZONE", "3A2A9A", "7CFF6A" }, { "COFFEE", "3E2A1E", "F2E6C8" }, { "TOY BOX", "E8402E", "FFFFFF" },
+	{ "PET SHOP", "2E8F5A", "FFE14A" }, { "BOXING GYM", "8F1820", "FFFFFF" }, { "ICE CREAM", "6EC4D8", "FFFFFF" },
+	{ "GOLDEN WOK", "B01C1C", "FFC83D" }, { "JERSEYS", "20449A", "FFFFFF" },
+}
+local BRICKS = { "8C4A3A", "A8674C", "6E5348", "B9A88C", "7A3F36" }
+local GOODS = { Color3.fromHex("F2B134"), Color3.fromHex("D9483B"), Color3.fromHex("4FA3D9"), Color3.fromHex("6FBF5A"), Color3.fromHex("F4EBD8") }
+local shopNo = 0
+
+-- `at` = the middle of the front on the ground, `f` = the way it looks, `w` = its width
+local function shop(m: Instance, at: Vector3, f: Vector3, w: number)
+	shopNo += 1
+	local s = SHOPS[(shopNo - 1) % #SHOPS + 1]
+	local paint, ink = Color3.fromHex(s[2]), Color3.fromHex(s[3])
+	local box = Instance.new("Model")
+	box.Name = "Shop"
+	local o = CFrame.lookAt(at, at + f) -- (-Z = out to the sidewalk, X = along the front)
+	local function p(name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material, solid: boolean?): Part
+		return part(box, name, size, o * cf, color, mat, solid == true)
+	end
+	local H = 13
+	local dark = Color3.fromRGB(30, 32, 36)
+	p("ShopWall", Vector3.new(w, H, 14.6), CFrame.new(0, H / 2, 7.3), Color3.fromHex(BRICKS[(shopNo * 3) % #BRICKS + 1]), Enum.Material.Brick, true)
+	-- the painted front between two brick piers
+	local fw = w - 2.4
+	p("ShopFront", Vector3.new(fw, 8.6, 0.3), CFrame.new(0, 4.3, -0.1), paint:Lerp(dark, 0.35), Enum.Material.SmoothPlastic)
+	if shopNo % 4 == 0 then
+		-- the roller shutter is down
+		p("Shutter", Vector3.new(fw - 1, 7.6, 0.3), CFrame.new(0, 3.9, -0.25), Color3.fromRGB(142, 148, 156), Enum.Material.Metal)
+		for i = 1, 6 do
+			p("ShutterLine", Vector3.new(fw - 1, 0.14, 0.1), CFrame.new(0, 0.2 + i * 1.08, -0.43), Color3.fromRGB(96, 102, 110), Enum.Material.Metal)
+		end
+	else
+		local dw = 3.6
+		local ww = (fw - dw - 2) / 2
+		for _, side in { -1, 1 } do
+			local x = side * (dw / 2 + 0.5 + ww / 2)
+			p("ShopWindow", Vector3.new(ww, 5.4, 0.2), CFrame.new(x, 4.9, -0.24), Color3.fromRGB(74, 98, 112), Enum.Material.SmoothPlastic).Reflectance = 0.22
+			-- what is in the window: a warm light at the top and goods in three colours at the bottom
+			p("Glow", Vector3.new(ww - 0.5, 0.16, 0.1), CFrame.new(x, 7.3, -0.36), Color3.fromRGB(255, 226, 168), Enum.Material.Neon)
+			for i, c in { ink, paint, GOODS[(shopNo + (if side > 0 then 2 else 0)) % #GOODS + 1] } do
+				local tall = 0.8 + ((shopNo * 7 + i * 5 + side) % 5) * 0.28
+				p("Goods", Vector3.new(ww / 3 - 0.35, tall, 0.1), CFrame.new(x + (i - 2) * ww / 3, 2.25 + tall / 2, -0.36), c, Enum.Material.SmoothPlastic)
+			end
+			p("Bar", Vector3.new(0.18, 5.4, 0.12), CFrame.new(x, 4.9, -0.4), dark, Enum.Material.Metal)
+		end
+		p("ShopDoor", Vector3.new(dw, 7.4, 0.25), CFrame.new(0, 3.7, -0.26), dark, Enum.Material.Metal)
+		p("DoorGlass", Vector3.new(dw - 1, 4.6, 0.1), CFrame.new(0, 4.4, -0.42), Color3.fromRGB(88, 112, 126), Enum.Material.SmoothPlastic).Reflectance = 0.22
+		p("Handle", Vector3.new(0.16, 1.2, 0.2), CFrame.new(dw / 2 - 0.4, 3.4, -0.5), Color3.fromRGB(214, 176, 86), Enum.Material.Metal)
+	end
+	-- the awning, striped
+	local tilt = CFrame.new(0, 8.9, -1.75) * CFrame.Angles(math.rad(-22), 0, 0)
+	p("Awning", Vector3.new(fw, 0.2, 3.6), tilt, paint, Enum.Material.Fabric)
+	local n = math.max(2, math.floor(fw / 4))
+	for i = 0, n - 1 do
+		p("Stripe", Vector3.new(fw / n / 2, 0.08, 3.62), tilt * CFrame.new(-fw / 2 + (i + 0.5) * fw / n, 0.1, 0), Color3.fromRGB(240, 238, 230), Enum.Material.Fabric)
+	end
+	-- the name
+	local board = p("ShopSign", Vector3.new(fw, 2.3, 0.4), CFrame.new(0, 11.1, -0.2), paint, Enum.Material.SmoothPlastic)
+	local g = Instance.new("SurfaceGui")
+	g.Face = Enum.NormalId.Front
+	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	g.PixelsPerStud = 24
+	g.LightInfluence = 0.6
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.fromScale(0.92, 0.8)
+	l.Position = UDim2.fromScale(0.04, 0.1)
+	l.BackgroundTransparency = 1
+	l.Font = if shopNo % 3 == 0 then Enum.Font.Bangers elseif shopNo % 3 == 1 then Enum.Font.LuckiestGuy else Enum.Font.Oswald
+	l.TextScaled = true
+	l.TextColor3 = ink
+	l.Text = s[1]
+	l.Parent = g
+	g.Parent = board
+	-- the stone edge and the snow on it
+	p("Cornice", Vector3.new(w, 0.7, 1.2), CFrame.new(0, H - 0.2, 0), Color3.fromRGB(176, 170, 158), Enum.Material.Concrete)
+	p("ShopSnow", Vector3.new(w - 0.3, 0.35, 15), CFrame.new(0, H + 0.3, 7), SNOW, Enum.Material.Snow)
+	box.Parent = m
+end
+
+-- shops side by side from `a` to `b` along a house line (the line's own X or Z), about 17 wide each
+local function shopRow(m: Instance, a: number, b: number, line: number, f: Vector3)
+	local n = math.max(1, math.round((b - a) / 17))
+	local w = (b - a) / n
+	for i = 1, n do
+		local mid = a + (i - 0.5) * w
+		local front = line + (if f.X ~= 0 then f.X else f.Z) * 0.6
+		shop(m, if f.X ~= 0 then Vector3.new(front, CURB, mid) else Vector3.new(mid, CURB, front), f, w)
+	end
+end
+
+local function smallShops(m: Instance)
+	local S = SMALL
+	shopNo = 0
+	local east, west, north, south = Vector3.new(-1, 0, 0), Vector3.new(1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1)
+	shopRow(m, -28, 60, -S.x, west)
+	shopRow(m, 183.5, S.south - 0.6, -S.x, west)
+	shopRow(m, 170.8, S.south - 0.6, S.x, east)
+	shopRow(m, -S.x + 0.6, 14, S.north, north)
+	shopRow(m, -S.x + 0.6, 39.5, S.south, south)
+	-- the last finger-wide gaps between two houses
+	for _, g in { { S.x + 6, -58.5 }, { S.x + 6, 0.5 }, { S.x - 1, S.south + 6 } } do
+		part(m, "GapWall", Vector3.new(if g[2] > S.south then 3 else 9, 30, if g[2] > S.south then 9 else 3), CFrame.new(g[1], 15, g[2]), Color3.fromHex(BRICKS[1]), Enum.Material.Brick)
+	end
+end
+
+local function smallRows(): { { any } }
+	local S = SMALL
+	local PB = "CityKit/PrefabBuildings/"
+	local E, C, A, G, F, B = { PB .. "E", 64, 64 }, { PB .. "C", 55, 70 }, { PB .. "A", 34, 49 }, { PB .. "G", 39, 44 }, { PB .. "F", 50, 58 }, { PB .. "B", 34, 57 }
+	local H, I, J, K, M = { PB .. "H", 88, 61 }, { PB .. "I", 109, 84 }, { PB .. "J", 53, 119 }, { PB .. "K", 87, 57 }, { PB .. "Model", 35, 32 }
+	local N = { "Brownstone", 59, 36 }
+	local east, west, north, south = Vector3.new(-1, 0, 0), Vector3.new(1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1)
+	local rows = {}
+	local function add(list: { { any } })
+		for _, r in list do
+			table.insert(rows, r)
+		end
+	end
+	-- (each row starts at the road's sidewalk and runs past the corner, so no corner is open)
+	add(row({ N, H }, 60 - 59 - 88, -S.x, west))
+	add(row({ N, E, M }, 124, -S.x, west))
+	add(row({ A, N, N }, 60 - 34 - 59 * 2, S.x, east))
+	add(row({ C, J, G }, 124, S.x, east))
+	add(row({ K, N }, -S.x - 1, S.north, north)) -- (not deeper: the lesson yard starts at z -144)
+	add(row({ I, A }, -S.x + 0.5, S.south, south))
+	-- the houses along the road outside the road blocks, only to look at
+	add(row({ K }, -S.x - 70 - 87, 60, north))
+	add(row({ F, B }, -S.x - 66 - 84, 124, south))
+	add(row({ F, G }, S.x + 52, 60, north))
+	add(row({ H }, S.x + 122, 124, south))
+	return rows
+end
+
 local function buildCity(m: Model)
 	local rng = Random.new(2026)
+	local small = T.CITY_SMALL == true
 	-- the ground: snow everywhere off the paving, a paved plaza, the fighting court sits on it (made later)
 	-- (2 Dec road fix: the snow ground's top was at ROAD_Y, the same height as every street's asphalt top and the place's
 	-- own Baseplate top, so three surfaces fought and the snow showed through the roads. The ground now sits GROUND_DROP
@@ -689,6 +897,9 @@ local function buildCity(m: Model)
 			end
 		end
 	end
+	if small then
+		smallStreets(m)
+	else
 	-- streets: N and S streets across the map, W and E avenues, the school street
 	-- (the E-W streets keep their sidewalks through the corners; the avenues' stop at the E-W sidewalks' outer edge)
 	local function xs(z: number): { Vector3 }
@@ -729,11 +940,12 @@ local function buildCity(m: Model)
 	sign(m, Vector3.new(-115, CURB, -207), Vector3.new(1, 0, 0), "SCHOOL ST", Color3.fromRGB(30, 110, 60))
 	sign(m, Vector3.new(115, CURB, -115), Vector3.new(-1, 0, 0), "STOP", Color3.fromRGB(190, 30, 30))
 	sign(m, Vector3.new(-115, CURB, 115), Vector3.new(1, 0, 0), "ONE WAY", Color3.fromRGB(20, 20, 24))
+	end
 
 	------------------------------------------------------------------ buildings
 	local PB = "CityKit/PrefabBuildings/"
 	-- the High School: the long brick front on the far side of the school street, facing the plaza
-	local school = prefab(kit("School"), m, Vector3.new(0, CURB, -316), Vector3.new(0, 0, 1), "+Z", 1)
+	local school = if small then nil else prefab(kit("School"), m, Vector3.new(0, CURB, -316), Vector3.new(0, 0, 1), "+Z", 1)
 	if school then
 		snowCap(m, school, 0.05)
 		-- the school's name over the street (our own sign; the model has none)
@@ -756,7 +968,7 @@ local function buildCity(m: Model)
 	-- (each box centre is set so its front sits on the sidewalk's outer edge, +-126, and neighbours do not overlap:
 	-- the prefab footprints are width x depth E 64x64, C 55x70, A 34x49, G 39x44, F 50x58, Model 35x32, B 34x57,
 	-- I 109x84, H 88x61, J 53x119, K 87x57; the Brownstone at x1.25 is 59 wide, 36 deep)
-	local rows: { { any } } = {
+	local rows: { { any } } = if small then smallRows() else {
 		-- north-west and north-east blocks (between the N street and the school street), facing the N street
 		{ PB .. "E", -160, -158, Vector3.new(0, 0, 1), "-Z" }, { "Brownstone", -222, -144, Vector3.new(0, 0, 1), "-X" },
 		{ PB .. "C", -279, -161, Vector3.new(0, 0, 1), "-Z" }, { PB .. "A", -325, -150.5, Vector3.new(0, 0, 1), "-Z" },
@@ -792,10 +1004,13 @@ local function buildCity(m: Model)
 		end
 		snowCap(m, mdl)
 	end
+	if small and T.CITY_SHOPS then
+		smallShops(m)
+	end
 
 	------------------------------------------------------------------ the park and basketball court (south block)
 	local pc = Vector3.new(0, CURB, 190)
-	slab(m, "ParkGround", -62, 124, 62, 262, CURB + 0.02, CURB + 0.02 + DEEP, Color3.fromRGB(222, 228, 236), Enum.Material.Snow)
+	slab(m, "ParkGround", -62, 124, 62, if small then SMALL.south else 262, CURB + 0.02, CURB + 0.02 + DEEP, Color3.fromRGB(222, 228, 236), Enum.Material.Snow)
 	-- (2 Dec, owner: like SQUARE UP's court) a green apron, a warm terracotta court, green keys and centre circle
 	local COURT_RED = Color3.fromRGB(176, 82, 66)
 	local COURT_GREEN = Color3.fromRGB(34, 98, 74)
@@ -839,12 +1054,12 @@ local function buildCity(m: Model)
 		ArenaWorld.asset("Bench", m, CFrame.lookAt(Vector3.new(-40, CURB, z), Vector3.new(-30, CURB, z)), 8)
 		ArenaWorld.asset("Bench", m, CFrame.lookAt(Vector3.new(40, CURB, z), Vector3.new(30, CURB, z)), 8)
 	end
-	for _, at in { Vector3.new(-50, CURB, 135), Vector3.new(50, CURB, 135), Vector3.new(-50, CURB, 250), Vector3.new(50, CURB, 250) } do
+	for _, at in { Vector3.new(-50, CURB, 135), Vector3.new(50, CURB, 135), Vector3.new(-50, CURB, if small then 243 else 250), Vector3.new(50, CURB, if small then 243 else 250) } do
 		prefab(kit("PropsPack/StreetLightPole_01_A"), m, at, Vector3.new(0, 0, 1), "-Z", 0.7)
 	end
 	local TREES = { "ForestPack/BroadLeafTree_Var01", "ForestPack/DogwoodTree_Var01", "ForestPack/MapleLeafTreeVar01" }
 	local BUSHES = { "ForestPack/MountainLaurelBush_Var01", "ForestPack/RhododendronVar01", "ForestPack/RhododendronVar02" }
-	for i, at in { Vector3.new(-52, CURB, 160), Vector3.new(52, CURB, 175), Vector3.new(-50, CURB, 215), Vector3.new(54, CURB, 230), Vector3.new(-20, CURB, 252), Vector3.new(22, CURB, 254) } do
+	for i, at in { Vector3.new(-52, CURB, 160), Vector3.new(52, CURB, 175), Vector3.new(-50, CURB, 215), Vector3.new(54, CURB, 230), Vector3.new(-20, CURB, if small then 242 else 252), Vector3.new(22, CURB, if small then 241 else 254) } do
 		local t = prefab(kit(TREES[(i % #TREES) + 1]), m, at, Vector3.new(0, 0, 1), "-Z", 0.55)
 		if t then
 			-- winter: the leaves frosted pale
@@ -916,6 +1131,12 @@ local function buildCity(m: Model)
 	furnish(m, Vector3.new(-56, 0, 66), Vector3.new(56, 0, 66), Vector3.new(0, 0, 1), 28, 2)
 	furnish(m, Vector3.new(-66, 0, -40), Vector3.new(-66, 0, 40), Vector3.new(-1, 0, 0), 40, 3)
 	furnish(m, Vector3.new(66, 0, -40), Vector3.new(66, 0, 40), Vector3.new(1, 0, 0), 40, 4)
+	if small then
+		-- along the houses: the west and east sides of the plaza (above) have theirs; the park's sides, and the south
+		-- sidewalk of the road left and right of the park's gate
+		furnish(m, Vector3.new(-66, 0, 140), Vector3.new(-66, 0, 236), Vector3.new(1, 0, 0), 32, 3)
+		furnish(m, Vector3.new(66, 0, 140), Vector3.new(66, 0, 236), Vector3.new(-1, 0, 0), 32, 4)
+	else
 	furnish(m, Vector3.new(-380, 0, -118), Vector3.new(-130, 0, -118), Vector3.new(0, 0, -1), 34, 5)
 	furnish(m, Vector3.new(130, 0, -118), Vector3.new(380, 0, -118), Vector3.new(0, 0, -1), 34, 6)
 	furnish(m, Vector3.new(-380, 0, 118), Vector3.new(-130, 0, 118), Vector3.new(0, 0, 1), 34, 7)
@@ -930,13 +1151,14 @@ local function buildCity(m: Model)
 			part(m, "UtilityBox", Vector3.new(2.4, 3.6, 1.6), CFrame.new(x + 6, CURB + 1.8, 122), Color3.fromRGB(96, 112, 100), Enum.Material.Metal)
 		end
 	end
-	-- the corner kiosk and a second bus stop
-	prefab(kit("PropsPack/Kiosk_01_A"), m, Vector3.new(-66, CURB, 62), Vector3.new(0, 0, 1), "-Z", 1)
 	prefab(kit("PropsPack/Bus_Stop_01_A"), m, Vector3.new(-160, CURB, 118), Vector3.new(0, 0, -1), "-Z", 1)
+	end
+	-- the corner kiosk
+	prefab(kit("PropsPack/Kiosk_01_A"), m, Vector3.new(-66, CURB, 62), Vector3.new(0, 0, 1), "-Z", 1)
 	-- parked cars on the N street's parking lane (the court's own three are on the S street)
 	local cars = kit("Cars")
 	local pack = cars and (cars:FindFirstChildWhichIsA("Model") or cars)
-	if pack then
+	if pack and not small then
 		local list = {}
 		for _, v in pack:GetChildren() do
 			if v:IsA("BasePart") and v.Size.X < 20 then
@@ -959,10 +1181,12 @@ local function buildCity(m: Model)
 	end
 
 	------------------------------------------------------------------ the background city (two rows, fading out)
-	for ringNo, dist in { 470, 620 } do
-		for i = 0, 27 do
-			local a = i / 28 * math.pi * 2 + ringNo * 0.11
-			local at = Vector3.new(math.cos(a) * dist, ROAD_Y, math.sin(a) * dist * 0.8)
+	-- (the small city: one row of 24 close behind the houses, and the lesson yard kept free)
+	for ringNo, dist in (if small then { 330 } else { 470, 620 }) do
+		local n = if small then 24 else 28
+		for i = 0, n - 1 do
+			local a = i / n * math.pi * 2 + ringNo * 0.11
+			local at = Vector3.new(math.cos(a) * dist, ROAD_Y, math.sin(a) * dist * (if small then 1.05 else 0.8) + (if small then 89 else 0))
 			if at.Z > 700 then
 				continue
 			end
@@ -971,6 +1195,21 @@ local function buildCity(m: Model)
 		end
 	end
 	-- the edge of the playable city: invisible walls beyond the last sidewalks
+	if small then
+		local S = SMALL
+		local midZ, longZ = (S.north + S.south) / 2, S.south - S.north + 4
+		for _, w in {
+			{ Vector3.new(2, 80, 66), Vector3.new(-S.x - 3, 40, 92) }, { Vector3.new(2, 80, 66), Vector3.new(S.x + 3, 40, 92) },
+			-- (behind the fronts: stairs and doorways stay open, nobody gets through a gap between two houses)
+			{ Vector3.new(2, 80, longZ + 40), Vector3.new(-S.x - 14, 40, midZ) }, { Vector3.new(2, 80, longZ + 40), Vector3.new(S.x + 14, 40, midZ) },
+			{ Vector3.new(S.x * 2 + 30, 80, 2), Vector3.new(0, 40, S.north - 14) }, { Vector3.new(S.x * 2 + 30, 80, 2), Vector3.new(0, 40, S.south + 14) },
+		} do
+			local wall = part(m, "CityEdge", w[1], CFrame.new(w[2]), Color3.new(1, 1, 1))
+			wall.Transparency = 1
+			wall.CanQuery = false
+		end
+		return
+	end
 	for _, w in { { Vector3.new(2, 60, 760), Vector3.new(-400, 30, 40) }, { Vector3.new(2, 60, 760), Vector3.new(400, 30, 40) }, { Vector3.new(800, 60, 2), Vector3.new(0, 30, -262) }, { Vector3.new(800, 60, 2), Vector3.new(0, 30, 340) } } do
 		local wall = part(m, "CityEdge", w[1], CFrame.new(w[2]), Color3.new(1, 1, 1))
 		wall.Transparency = 1
@@ -1018,6 +1257,18 @@ function ArenaWorld.build(): Points
 			end
 		end
 	end
+	local function noStandIns()
+		if T.CITY_PERSIST and T.CITY_SMALL then
+			for _, d in m:GetDescendants() do
+				if d:IsA("Model") then
+					d.LevelOfDetail = Enum.ModelLevelOfDetail.Disabled
+				end
+			end
+			m.LevelOfDetail = Enum.ModelLevelOfDetail.Disabled
+			m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		end
+	end
+	noStandIns()
 	m.Parent = workspace
 	-- (2 Dec, owner) no bus and no car by the court: some city pieces arrive after the build (loaded kits), so
 	-- they are removed whenever they show up
@@ -1210,6 +1461,7 @@ function ArenaWorld.build(): Points
 			end
 		end
 	end
+	noStandIns() -- (the court's and the yard's own pieces, built after the city)
 	local bots = {}
 	for i = 0, 5 do
 		local a = math.rad(i * 60 + 30)

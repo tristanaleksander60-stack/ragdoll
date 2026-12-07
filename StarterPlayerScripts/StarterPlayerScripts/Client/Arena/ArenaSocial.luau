@@ -231,7 +231,7 @@ local function invite(a: { [string]: any })
 	pic.ZIndex = 56
 	pic.Parent = f
 	ui.corner(pic, 32)
-	local head = ui.label(f, if (T :: any).NO_TEXT ~= false then (if a.kind == "party" then "\u{1F465}" else "\u{2694}") elseif a.kind == "party" then "PARTY INVITE" elseif a.kind == "rematch" then "REMATCH?" else "SQUARE UP?", UDim2.fromOffset(170, 24), UDim2.fromOffset(86, 8), if a.kind == "party" then T.CYAN else T.GOLD)
+	local head = ui.label(f, if a.kind == "party" then "PARTY INVITE" elseif a.kind == "rematch" then "REMATCH?" else "SQUARE UP?", UDim2.fromOffset(170, 24), UDim2.fromOffset(86, 8), if a.kind == "party" then T.CYAN else T.GOLD)
 	head.ZIndex = 56
 	head.TextXAlignment = Enum.TextXAlignment.Left
 	local who = ui.label(f, tostring(a.from) .. (if (T :: any).NO_TEXT ~= false then "  \u{2B50} " else " \u{00B7} LV ") .. tostring(a.level), UDim2.fromOffset(170, 20), UDim2.fromOffset(86, 34), Color3.new(1, 1, 1), Enum.Font.GothamBold)
@@ -245,12 +245,12 @@ local function invite(a: { [string]: any })
 		invitesShown[id] = nil
 		f:Destroy()
 	end
-	local yes = ui.btn(f, if (T :: any).NO_TEXT ~= false then "\u{2714}" else "ACCEPT", UDim2.fromOffset(100, 34), UDim2.new(1, -110, 0, 8), Color3.fromRGB(60, 170, 90), function()
+	local yes = ui.btn(f, "ACCEPT", UDim2.fromOffset(100, 34), UDim2.new(1, -110, 0, 8), Color3.fromRGB(60, 170, 90), function()
 		ArenaSocial.ask(answerKind, id .. "_1")
 		gone()
 	end)
 	yes.ZIndex = 57
-	local no = ui.btn(f, if (T :: any).NO_TEXT ~= false then "\u{2716}" else "DECLINE", UDim2.fromOffset(100, 34), UDim2.new(1, -110, 0, 46), Color3.fromHex("C8323A"), function()
+	local no = ui.btn(f, "DECLINE", UDim2.fromOffset(100, 34), UDim2.new(1, -110, 0, 46), Color3.fromHex("C8323A"), function()
 		ArenaSocial.ask(answerKind, id .. "_0")
 		gone()
 	end)

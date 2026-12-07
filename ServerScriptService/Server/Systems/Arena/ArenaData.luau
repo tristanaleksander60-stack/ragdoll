@@ -45,6 +45,7 @@ export type Record = {
 	tiers: { [string]: boolean },
 	pit: { day: number, wins: number, streak: number, best: number }, -- (THE PIT GRIND) today's wins, the win streak
 	starter: boolean, -- (ROBUX SHOP) the STARTER PACK was bought
+	og: boolean, -- (7 Dec) the OG tag was claimed at the stand by the podium
 	settings: { [string]: number },
 }
 
@@ -72,6 +73,7 @@ local function blank(): Record
 		season = { id = "", rp = 1000, wins = 0, losses = 0 }, tiers = {}, settings = {},
 		pit = { day = 0, wins = 0, streak = 0, best = 0 },
 		starter = false,
+		og = false,
 		offers = {}, -- (3 Dec) when each NEXT STEP card was last shown (os.time), so it does not come back every visit
 	}
 end
@@ -145,6 +147,7 @@ function ArenaData.migrate(old: any): Record
 	end
 	r.tiers = set(old.tiers)
 	r.starter = old.starter == true
+	r.og = old.og == true
 	if type(old.offers) == "table" then
 		local n = 0
 		for k, v in old.offers do

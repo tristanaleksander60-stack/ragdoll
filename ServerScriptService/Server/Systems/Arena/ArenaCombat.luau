@@ -202,8 +202,9 @@ function ArenaCombat.profile(player: Player)
 	end
 	local level = T.level(r.xp)
 	local f = ArenaCombat.ofPlayer(player)
-	if f and f.level ~= level then
-		f.level = level
+	if f and (f.level ~= level or (f :: any).og ~= r.og) then
+		f.level = level;
+		(f :: any).og = r.og
 		f.model:SetAttribute("Level", level)
 		ArenaCombat.refreshTag(f)
 	end
@@ -388,6 +389,25 @@ local function makeTag(f: Fighter)
 	pp.PaddingLeft = UDim.new(0, 8)
 	pp.PaddingRight = UDim.new(0, 8)
 	pp.Parent = pill
+	-- OG (7 Dec, owner: "a tag under your name"): a small gold plate, claimed at the stand by the podium (ArenaBoard)
+	local og = Instance.new("TextLabel")
+	og.Name = "OG"
+	og.AnchorPoint = Vector2.new(0.5, 0)
+	og.Position = UDim2.new(0.5, 0, 0, 76)
+	og.Size = UDim2.fromOffset(38, 16)
+	og.BackgroundColor3 = Color3.new(1, 1, 1)
+	og.TextColor3 = Color3.fromRGB(52, 34, 0)
+	og.Font = Enum.Font.FredokaOne
+	og.TextSize = 14
+	og.Text = "OG"
+	og.Visible = false
+	og.Parent = g
+	round(og, 0.4)
+	stroke(og, 2)
+	local shine = Instance.new("UIGradient")
+	shine.Rotation = 90
+	shine.Color = ColorSequence.new(Color3.fromRGB(255, 232, 130), Color3.fromRGB(232, 160, 28))
+	shine.Parent = og
 	-- the HP bar: a dark rounded plate, five green blocks with a light top edge
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
@@ -486,9 +506,20 @@ function ArenaCombat.refreshTag(f: Fighter)
 		status.Text = word
 		status.Visible = word ~= ""
 		status.BackgroundColor3 = if word == "ROOKIE" then Color3.fromRGB(46, 150, 210) elseif word == "\u{1F451} CHAMP" then Color3.fromRGB(214, 160, 40) else Color3.fromRGB(214, 44, 56)
+		-- OG right under the name, the status pill beside it
+		local og = g:FindFirstChild("OG") :: TextLabel?
+		local rec = if f.player then ArenaData.get(f.player :: Player) else nil
+		local isOg = rec ~= nil and (rec :: any).og == true
+		if og then
+			og.Visible = isOg
+			og.AnchorPoint = Vector2.new(if status.Visible then 1 else 0.5, 0)
+			og.Position = UDim2.new(0.5, if status.Visible then -3 else 0, 0, 76)
+			status.AnchorPoint = Vector2.new(if isOg then 0 else 0.5, 0)
+			status.Position = UDim2.new(0.5, if isOg then 3 else 0, 0, 76)
+		end
 		-- (the bar steps down under the pill when it shows)
 		if bar then
-			bar.Position = UDim2.new(0.5, 0, 0, if status.Visible then 96 else 78)
+			bar.Position = UDim2.new(0.5, 0, 0, if status.Visible or isOg then 96 else 78)
 		end
 	end
 end
@@ -595,11 +626,21 @@ local function prepRig(f: Fighter)
 	end
 end
 
+-- every fighter's body (never a floor)
+local function bodies(): { Instance }
+	local out: { Instance } = {}
+	for _, f in fighters do
+		table.insert(out, f.model)
+	end
+	return out
+end
+
 local function limp(f: Fighter, on: boolean)
 	if f.limp == on then
 		return
 	end
-	f.limp = on
+	f.limp = on;
+	(f :: any).floorY = nil
 	local h = f.humanoid
 	if on then
 		if f.player then
@@ -673,7 +714,8 @@ local function limp(f: Fighter, on: boolean)
 		local ground = (ArenaCombat.points and ArenaCombat.points.ground or 0) :: number
 		local rp = RaycastParams.new()
 		rp.FilterType = Enum.RaycastFilterType.Exclude
-		rp.FilterDescendantsInstances = { f.model }
+		rp.FilterDescendantsInstances = bodies()
+		rp.RespectCanCollide = true
 		local hit = workspace:Raycast(pos + Vector3.new(0, 3, 0), Vector3.new(0, -12, 0), rp)
 		local floorY = if hit then hit.Position.Y else ground
 		local stand = if h.HipHeight > 0.1 then h.HipHeight + f.root.Size.Y / 2 else 3
@@ -692,6 +734,86 @@ local function limp(f: Fighter, on: boolean)
 			pcall(function()
 				h:ChangeState(Enum.HumanoidStateType.GettingUp)
 			end)
+		end
+	end
+end
+
+-- KEEP UP (7 Dec, owner: "when you knock someone out or they fall, they sometimes fall a little through the ground").
+-- Two things let a loose body sink: the Humanoid may switch the limbs' collision off again, and a hard slam or stomp drives
+-- them in. Before every physics step, for every body that lies loose: the limbs collide, a hand or foot under the floor is
+-- pushed up, and a torso or head under it lifts the whole body back onto it. One ray per body ten times a second, one more
+-- only for a part that looks sunk. (A body held in a slam is left alone: there the limbs must not collide.)
+local CORE = { UpperTorso = true, LowerTorso = true, Head = true } :: { [string]: boolean }
+local LIMB = {
+	LeftUpperArm = true, LeftLowerArm = true, LeftHand = true, RightUpperArm = true, RightLowerArm = true, RightHand = true,
+	LeftUpperLeg = true, LeftLowerLeg = true, LeftFoot = true, RightUpperLeg = true, RightLowerLeg = true, RightFoot = true,
+} :: { [string]: boolean }
+local upRay = RaycastParams.new()
+upRay.FilterType = Enum.RaycastFilterType.Exclude
+upRay.RespectCanCollide = true
+local function keepUp(f: Fighter)
+	local x = f :: any
+	local chest = f.model:FindFirstChild("UpperTorso")
+	if not chest or not chest:IsA("BasePart") then
+		return
+	end
+	local t = now()
+	if t >= (x.floorAt or 0) or not x.floorY then
+		x.floorAt = t + 0.1
+		local c = chest.Position
+		local from = math.max(c.Y, x.floorY or c.Y) + 1.5
+		local hit = workspace:Raycast(Vector3.new(c.X, from, c.Z), Vector3.new(0, -60, 0), upRay)
+		x.floorY = hit and hit.Position.Y
+	end
+	local floorY = x.floorY
+	if not floorY then
+		return
+	end
+	local raise = 0
+	for p in f.collide do
+		local core, limb = CORE[p.Name], LIMB[p.Name]
+		if (core or limb) and p.Parent == f.model and not p.Anchored then
+			if not p.CanCollide then
+				p.CanCollide = true
+			end
+			local cf, s = p.CFrame, p.Size
+			local low = cf.Y - (math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z) / 2
+			if low < floorY - T.RAG_SUNK then
+				-- (its own floor: an arm may hang over the edge of the sidewalk)
+				local hit = workspace:Raycast(Vector3.new(cf.X, floorY + 1.5, cf.Z), Vector3.new(0, -60, 0), upRay)
+				local deep = if hit then hit.Position.Y - low else 0
+				if deep > T.RAG_SUNK then
+					if core then
+						raise = math.max(raise, deep)
+					else
+						local v = p.AssemblyLinearVelocity
+						p.AssemblyLinearVelocity = Vector3.new(v.X, math.max(v.Y, math.min(deep * 14, 20)), v.Z)
+					end
+				end
+			end
+		end
+	end
+	if raise > 0 then
+		f.model:PivotTo(f.model:GetPivot() + Vector3.new(0, raise, 0))
+		for p in f.collide do
+			if p.Parent and not p.Anchored then
+				local v = p.AssemblyLinearVelocity
+				if v.Y < 0 then
+					p.AssemblyLinearVelocity = Vector3.new(v.X, 0, v.Z)
+				end
+			end
+		end
+	end
+end
+local function keepAllUp()
+	local any = false
+	for _, f in fighters do
+		if f.limp and f.state ~= "Grabbed" and f.model.Parent then
+			if not any then
+				any = true
+				upRay.FilterDescendantsInstances = bodies()
+			end
+			keepUp(f)
 		end
 	end
 end
@@ -873,6 +995,9 @@ end
 local function blockedBy(att: Fighter, vic: Fighter, move: string): string
 	if att == vic then
 		return "self"
+	end
+	if att.bot and vic.bot and not T.BOTS_HIT_BOTS then
+		return "bots"
 	end
 	if ArenaCombat.extraBlock then
 		local why = (ArenaCombat.extraBlock :: any)(att, vic)
@@ -1446,16 +1571,6 @@ local function respawn(f: Fighter)
 end
 ArenaCombat.respawn = respawn
 
--- REPLAY: a finished player tapped to skip it: the new body now
-function ArenaCombat.skipReplay(player: Player)
-	local f = ArenaCombat.ofPlayer(player)
-	local at = f and (f :: any).finishedAt
-	if f and at and f.state == "Down" and now() - at >= T.REPLAY_SKIP then
-		(f :: any).finishedAt = nil
-		respawn(f)
-	end
-end
-
 -- (2 Dec, owner: "NPCs much easier to kill without it looking like they play badly") a street bot hit by a real
 -- player takes T.BOT_TAKE x the damage: it still blocks, dodges and swings as before, it just goes down sooner.
 -- Never the lesson coach, never in THE PIT.
@@ -1571,8 +1686,7 @@ local function finish(att: Fighter, vic: Fighter)
 	if vic.coachOf then
 		return -- the lesson stands the coach up itself
 	end
-	local token = vic.token;
-	(vic :: any).finishedAt = now()
+	local token = vic.token
 	task.delay(if T.REPLAY and vic.player then T.REPLAY_RESPAWN else T.FINISH_RESPAWN, function()
 		if vic.state == "Down" and vic.token == token then
 			respawn(vic)
@@ -1942,7 +2056,7 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 				if att.bot and not hipBase then
 					local base = att.humanoid.HipHeight
 					hipBase = base
-					att.humanoid.HipHeight = math.max(0.5, base - 1.3)
+					att.humanoid.HipHeight = math.max(0.5, base - 0.9) -- (7 Dec: 1.3 put the knee under the ground)
 					task.delay(T.SLAM_DROP + T.SLAM_KNEEL, function()
 						if att.model.Parent then
 							att.humanoid.HipHeight = base
@@ -2552,6 +2666,12 @@ function ArenaCombat.start(points: any)
 		funnel[player] = nil
 		funnelSession[player] = nil
 		blockEntered[player] = nil
+	end)
+	RunService.Stepped:Connect(function()
+		local ok, err = pcall(keepAllUp)
+		if not ok then
+			warn("[ArenaCombat] keepUp " .. tostring(err))
+		end
 	end)
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)

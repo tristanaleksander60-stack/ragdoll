@@ -1,10 +1,10 @@
 --!strict
 -- PAYBACK · RUN IT BACK on this screen (V2 spec 3; the server decides everything in Systems/Arena/ArenaPayback).
---   "Payback": a big top-centre banner, a bold yellow RUN IT BACK with a heavy black outline and a white
---   "FINISH <NAME> FOR +$50" under it (pops in, fades after 4 s); a small PAYBACK marker over the target's nameplate
+--   "Payback": a top-centre banner, PAYBACK +$<cash> in red with a heavy black outline and a white "FINISH <NAME>"
+--   under it (pops in, fades after 8 s); a small red PAYBACK marker over the target's nameplate
 --   (a world BillboardGui that is hidden behind walls: no wallhack) for as long as the objective lasts; and the target
 --   is preferred when the fists auto-face (ArenaHud.prefer).
---   "PaybackDone": PAYBACK COMPLETE +$50 and a reward sound. "PaybackEnd": the marker goes (target left, time up).
+--   "PaybackDone": PAYBACK DONE +$<cash> and a reward sound. "PaybackEnd": the marker goes (target left, time up).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -50,7 +50,7 @@ end
 -- REMATCH (2 Dec, owner): a button under the RUN IT BACK banner while it shows: Y on a computer, SELECT on a pad (DPad Down is TAUNT),
 -- or a tap. It asks the server to invite the one who knocked you out; on ACCEPT both go to the quietest spot.
 local UserInputService = game:GetService("UserInputService")
-local ArenaSigns = require(script.Parent:WaitForChild("ArenaSigns"))
+local RED = Color3.fromRGB(255, 70, 70)
 local rematchBtn: TextButton? = nil
 local rematchFor = 0
 local function sendRematch()
@@ -62,7 +62,7 @@ local function sendRematch()
 	b.AutoButtonColor = false
 	local l = b:FindFirstChild("Word") :: TextLabel?
 	if l then
-		l.Text = if ArenaSigns.on then "\u{2705}" else "SENT \u{2713}"
+		l.Text = "SENT \u{2713}"
 	end
 	ArenaFx.sound("click", nil, 0.5)
 	ArenaHud.ask("Rematch", tostring(rematchFor)) -- (2 Dec fix: a bare number never reached the server: ArenaMain.cleanArg takes words only, so it said PLAYER NOT FOUND)
@@ -125,7 +125,7 @@ local function rematchButton(parent: Frame, uid: number)
 	w.TextScaled = true
 	w.TextXAlignment = Enum.TextXAlignment.Left
 	w.TextColor3 = Color3.new(1, 1, 1)
-	w.Text = if ArenaSigns.on then "\u{2694}" else "REMATCH" -- (7 Dec: no words)
+	w.Text = "REMATCH" -- (7 Dec, owner: the word again, the swords alone were confusing)
 	w.ZIndex = 24
 	w.Parent = b
 	b.Activated:Connect(sendRematch)
@@ -133,7 +133,7 @@ local function rematchButton(parent: Frame, uid: number)
 end
 
 -- The big two-line banner at the top centre (with the REMATCH button under it when `rematchUid` is given).
-local function banner(head: string, sub: string, seconds: number, rematchUid: number?)
+local function banner(head: string, sub: string, seconds: number, rematchUid: number?, color: Color3?)
 	local f = Instance.new("Frame")
 	f.Name = "PaybackBanner"
 	f.AnchorPoint = Vector2.new(0.5, 0)
@@ -145,7 +145,7 @@ local function banner(head: string, sub: string, seconds: number, rematchUid: nu
 	local ar = Instance.new("UIAspectRatioConstraint")
 	ar.AspectRatio = 5
 	ar.Parent = f
-	local h = label(f, head, UDim2.fromScale(1, 0.62), UDim2.fromScale(0.5, 0), T.GOLD, 4)
+	local h = label(f, head, UDim2.fromScale(1, 0.62), UDim2.fromScale(0.5, 0), color or T.GOLD, 4)
 	local s = label(f, sub, UDim2.fromScale(0.9, 0.34), UDim2.fromScale(0.5, 0.64), Color3.new(1, 1, 1), 3)
 	local scale = Instance.new("UIScale")
 	scale.Scale = 1.5
@@ -264,13 +264,17 @@ local function tick()
 	g.MaxDistance = 150
 	g.ResetOnSpawn = false
 	local l = Instance.new("TextLabel")
-	l.Size = UDim2.fromOffset(110, 28)
-	l.Position = UDim2.new(0.5, -55, 0, 0)
+	l.Size = UDim2.fromOffset(126, 28)
+	l.Position = UDim2.new(0.5, -63, 0, 0)
 	l.BackgroundColor3 = T.RED -- (2 Dec, owner: "PAYBACK is RED")
 	l.TextColor3 = Color3.new(1, 1, 1)
 	l.Font = Enum.Font.FredokaOne
 	l.TextScaled = true
-	l.Text = if ArenaSigns.on then "\u{1F3AF}" else "\u{1F501} PAYBACK"
+	l.Text = "PAYBACK" -- (7 Dec, owner: the word in red, the target alone was confusing)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
+	pad.Parent = l
 	l.Parent = g
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0.4, 0)
@@ -303,11 +307,7 @@ function ArenaPayback.open(a: { [string]: any })
 			task.wait(0.25) -- (after the respawn camera has landed)
 		end
 		if serial == mine and targetId == id and id ~= 0 then
-			if ArenaSigns.on then
-				banner("\u{1F3AF} +$" .. tostring(a.cash or T.PAYBACK_CASH), "", 8, id) -- (the same target is over them)
-				return
-			end
-			banner("RUN IT BACK", "FINISH " .. string.upper(tostring(a.name or "")) .. " FOR +$" .. tostring(a.cash or T.PAYBACK_CASH), 8, id)
+			banner("PAYBACK +$" .. tostring(a.cash or 0), "FINISH " .. string.upper(tostring(a.name or "")), 8, id, RED)
 		end
 	end)
 end
@@ -315,11 +315,7 @@ end
 function ArenaPayback.done(a: { [string]: any })
 	targetId = 0
 	clearMarker()
-	if ArenaSigns.on then
-		banner("\u{2705} +$" .. tostring(a.cash or T.PAYBACK_CASH), "", 2.6)
-	else
-		banner("PAYBACK COMPLETE", "+$" .. tostring(a.cash or T.PAYBACK_CASH), 2.6)
-	end
+	banner("PAYBACK DONE", "+$" .. tostring(a.cash or 0), 2.6)
 	ArenaFx.sound("bell", nil, 0.6)
 	task.delay(0.15, ArenaFx.sound, "cash", nil, 0.6)
 end

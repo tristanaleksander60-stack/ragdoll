@@ -130,6 +130,25 @@ local function clear(from: Vector3, to: Vector3): Vector3
 	return if hit then hit.Position + hit.Normal * 0.4 else to
 end
 
+-- NEVER UNDER THE GROUND (7 Dec, owner: "sometimes you see under the ground"): the floor under a point (from a little over
+-- it, so a body that has sunk in still finds the floor above it), and a camera kept over it
+local CLEAR_OF_FLOOR = 0.7
+local function floorUnder(p: Vector3, up: number): number?
+	local hit = workspace:Raycast(p + Vector3.new(0, up, 0), Vector3.new(0, -up - 12, 0), wall)
+	return if hit then hit.Position.Y else nil
+end
+local function lift(p: Vector3): Vector3 -- (what the camera looks at: at least lying height over the floor)
+	local y = floorUnder(p, 2.5)
+	return if y and p.Y < y + 0.5 then Vector3.new(p.X, y + 0.5, p.Z) else p
+end
+function ArenaSlamCam.over(cf: CFrame, at: Vector3): CFrame
+	local y = floorUnder(Vector3.new(cf.X, math.max(cf.Y, at.Y), cf.Z), 2)
+	if y and cf.Y < y + CLEAR_OF_FLOOR then
+		return CFrame.new(cf.X, y + CLEAR_OF_FLOOR, cf.Z) * cf.Rotation
+	end
+	return cf
+end
+
 -- Your own body lies on the floor with life left: from above, until you stand up.
 function ArenaSlamCam.floored()
 	local char = player.Character
@@ -149,10 +168,10 @@ function ArenaSlamCam.floored()
 		if t > DOWN_MAX or player.Character ~= char or not at:IsDescendantOf(workspace) or (t > 0.2 and (char:GetAttribute("Out") ~= true or (tonumber(char:GetAttribute("HP")) or 0) <= 0)) then
 			return false
 		end
-		focus = focus:Lerp(at.Position, 0.2)
+		focus = lift(focus:Lerp(at.Position, 0.2))
 		local goal = CFrame.lookAt(clear(focus + Vector3.new(0, 1, 0), focus + Vector3.new(0, DOWN_UP, 0) - look * DOWN_BACK), focus)
 		local k = math.clamp(t / EASE, 0, 1)
-		c.CFrame = from:Lerp(goal, k * k * (3 - 2 * k))
+		c.CFrame = ArenaSlamCam.over(from:Lerp(goal, k * k * (3 - 2 * k)), focus)
 		return true
 	end)
 end
@@ -197,7 +216,7 @@ function ArenaSlamCam.slam(att: any, vic: any)
 		focus = focus:Lerp(want, if t > T.SLAM_RISE then 0.45 else 0.25)
 		local push = math.clamp(t / total, 0, 1) * 1.5 -- (a slow push in)
 		local eye = Vector3.new(mid0.X, floorY + LOW, mid0.Z) + side * (SIDE - push) + fwd * 1.5
-		c.CFrame = CFrame.lookAt(clear(mid0, eye), focus)
+		c.CFrame = ArenaSlamCam.over(CFrame.lookAt(clear(mid0, eye), focus), mid0)
 		return true
 	end)
 end
@@ -262,7 +281,7 @@ local function overBody(afterSlam: boolean)
 		end
 		local dt = math.min(t - last, 0.1)
 		last = t
-		focus = focus:Lerp(at.Position, 1 - math.exp(-12 * dt))
+		focus = lift(focus:Lerp(at.Position, 1 - math.exp(-12 * dt)))
 		local want = flat(at.CFrame.UpVector, headWay)
 		headWay = flat(headWay:Lerp(want, 1 - math.exp(-5 * dt)), headWay)
 		local height = KO_UP - math.min(t, 4) * 0.25 -- (a slow push in)
@@ -279,7 +298,7 @@ local function overBody(afterSlam: boolean)
 			local ground = CFrame.lookAt(clear(focus + Vector3.new(0, 0.8, 0), focus + side * KO_LOW_OUT + Vector3.new(0, 0.5, 0)), focus + Vector3.new(0, 0.9, 0))
 			cf = cf:Lerp(ground, low * low * (3 - 2 * low))
 		end
-		c.CFrame = cf
+		c.CFrame = ArenaSlamCam.over(cf, focus)
 		return true
 	end)
 end

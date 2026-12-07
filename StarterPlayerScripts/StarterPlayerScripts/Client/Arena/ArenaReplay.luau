@@ -7,8 +7,8 @@
 --   B       at the blow the camera jumps close and time almost stops; the part that was hit glows yellow
 --   C       the foot comes
 --   D       a white flash and a still in black and white, the hurt part in yellow
--- then your body from above (ArenaSlamCam's shot runs underneath) until the new one. Tap or press to skip: the server
--- gives the new body at once. The real bodies are hidden on this screen meanwhile and nothing is sent.
+-- then your body from above (ArenaSlamCam's shot runs underneath) until the new one. It cannot be skipped (7 Dec, owner).
+-- The real bodies are hidden on this screen meanwhile and nothing is sent.
 -- Cheap: recording is 30-45 positions 20-30 times a second, only near a fight; the copies have no physics and no shadow;
 -- a phone under LOW_FPS gets no blur.
 
@@ -21,7 +21,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
-local ArenaHud = require(script.Parent:WaitForChild("ArenaHud"))
 local ArenaKoLook = require(script.Parent:WaitForChild("ArenaKoLook"))
 local ArenaSlamCam = require(script.Parent:WaitForChild("ArenaSlamCam"))
 
@@ -33,7 +32,6 @@ local RANGE = 18 -- studs: who is remembered
 local LOW_FPS = 40
 local A, B, C, D = 1.1, 0.75, 0.65, 0.65 -- s of each part on the screen
 local B_REAL = 0.1 -- s of the fight that part B stretches
-local SKIP_AFTER = 1 -- s (you were mashing GET UP: those presses must not skip it)
 local YELLOW = Color3.fromRGB(255, 214, 40)
 
 local BODY = {
@@ -54,7 +52,6 @@ local mark: { at: number, att: Model?, move: string, char: Model }? = nil
 local fps = 60
 local gui: ScreenGui? = nil
 local dot: Frame? = nil
-local skipSign: TextLabel? = nil
 local white: Frame? = nil
 local glass: ViewportFrame? = nil
 local blur: BlurEffect? = nil
@@ -481,8 +478,7 @@ local function run(finisher: Model, finishAt: number): boolean
 	v.Visible = true
 
 	ArenaKoLook.replay();
-	(dot :: Frame).Visible = true;
-	(skipSign :: TextLabel).Visible = false
+	(dot :: Frame).Visible = true
 	g.Enabled = true
 	ArenaFx.sound("whoosh", nil, 0.7, 0.6, true)
 	local bl: BlurEffect? = nil
@@ -505,9 +501,7 @@ local function run(finisher: Model, finishAt: number): boolean
 	local total = aLen + bLen + (if finTrack then C + D else D)
 	local cLen = if finTrack then C else 0
 	local part = ""
-	local skipped = false
 	local over = false
-	local pressed: RBXScriptConnection? = nil
 
 	local function stop()
 		if over then
@@ -515,9 +509,6 @@ local function run(finisher: Model, finishAt: number): boolean
 		end
 		over = true
 		RunService:UnbindFromRenderStep(BIND)
-		if pressed then
-			pressed:Disconnect()
-		end
 		g.Enabled = false
 		v.Visible = false
 		v:ClearAllChildren()
@@ -535,20 +526,7 @@ local function run(finisher: Model, finishAt: number): boolean
 		if player.Character == me then
 			ArenaKoLook.grey()
 		end
-		if skipped then
-			ArenaHud.ask("SkipReplay", nil)
-		end
 	end
-	pressed = UserInputService.InputBegan:Connect(function(input)
-		if os.clock() - t0 < SKIP_AFTER then
-			return
-		end
-		local u = input.UserInputType
-		if u == Enum.UserInputType.Touch or u == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
-			skipped = true
-			stop()
-		end
-	end)
 
 	local function only(tr: Track?)
 		for other, c in copies do
@@ -629,12 +607,12 @@ local function run(finisher: Model, finishAt: number): boolean
 			local at = bodyAt + Vector3.new(0, 1.1, 0)
 			cf = CFrame.lookAt(clear(at, bodyAt + side2 * (if still then 5.4 else 6.5 - tc * 0.6) + Vector3.new(0, 0.7, 0)), at)
 		end
+		cf = ArenaSlamCam.over(cf, bodyAt)
 		cam.CFrame = cf
 		vcam.CFrame = cf
 		vcam.FieldOfView = cam.FieldOfView
 		lit.CFrame = hurt.CFrame;
-		(dot :: Frame).BackgroundTransparency = if t % 0.8 < 0.5 then 0 else 1;
-		(skipSign :: TextLabel).Visible = t >= SKIP_AFTER
+		(dot :: Frame).BackgroundTransparency = if t % 0.8 < 0.5 then 0 else 1
 	end
 	RunService:BindToRenderStep(BIND, Enum.RenderPriority.Camera.Value + 5, function()
 		local ok, err = pcall(frame)
@@ -684,13 +662,6 @@ function ArenaReplay.finished(att: any)
 				ArenaKoLook.grey()
 			end
 		end
-		if not (ok and shown) then
-			-- (nothing to show: no waiting for it either)
-			task.wait(1)
-			if player.Character == me then
-				ArenaHud.ask("SkipReplay", nil)
-			end
-		end
 	end)
 end
 
@@ -738,19 +709,6 @@ function ArenaReplay.start(hud: ScreenGui)
 	dc.CornerRadius = UDim.new(1, 0)
 	dc.Parent = d
 	dot = d
-	local s = Instance.new("TextLabel")
-	s.AnchorPoint = Vector2.new(1, 1)
-	s.Position = UDim2.fromScale(0.95, 0.93)
-	s.Size = UDim2.fromOffset(44, 44)
-	s.BackgroundTransparency = 1
-	s.TextScaled = true
-	s.Text = "\u{23ED}"
-	s.TextColor3 = Color3.new(1, 1, 1)
-	s.TextTransparency = 0.3
-	s.ZIndex = 3
-	s.Visible = false
-	s.Parent = g
-	skipSign = s
 	g.Parent = hud.Parent
 	gui = g
 	RunService.Heartbeat:Connect(record)

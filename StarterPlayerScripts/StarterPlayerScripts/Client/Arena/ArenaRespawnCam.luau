@@ -14,7 +14,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 local ArenaPayback = require(script.Parent:WaitForChild("ArenaPayback"))
-local ArenaSigns = require(script.Parent:WaitForChild("ArenaSigns"))
 
 local ArenaRespawnCam = {}
 
@@ -45,7 +44,7 @@ local function aimSign(): (Part, UIScale)
 	p.Transparency = 1
 	p.Size = Vector3.one
 	local g = Instance.new("BillboardGui")
-	g.Size = UDim2.fromOffset(84, 84)
+	g.Size = UDim2.fromOffset(190, 60)
 	g.AlwaysOnTop = true
 	g.LightInfluence = 0
 	g.Adornee = p
@@ -53,15 +52,19 @@ local function aimSign(): (Part, UIScale)
 	local l = Instance.new("TextLabel")
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
 	l.Position = UDim2.fromScale(0.5, 0.5)
-	l.Size = UDim2.fromScale(0.74, 0.74)
+	l.Size = UDim2.fromScale(0.8, 0.7)
 	l.BackgroundColor3 = T.RED
 	l.TextColor3 = Color3.new(1, 1, 1)
 	l.Font = Enum.Font.FredokaOne
 	l.TextScaled = true
-	l.Text = if ArenaSigns.on then "\u{1F3AF}" else "PAYBACK"
+	l.Text = "PAYBACK"
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0.16, 0), UDim.new(0.16, 0)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0.08, 0), UDim.new(0.08, 0)
+	pad.Parent = l
 	l.Parent = g
 	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(1, 0)
+	c.CornerRadius = UDim.new(0.4, 0)
 	c.Parent = l
 	local st = Instance.new("UIStroke")
 	st.Color = T.INK

@@ -31,7 +31,7 @@ local NEWS: { { any } } = {
 }
 -- about you: one colour, the picture by what it says
 local MINE: { { string } } = {
-	{ "CASH", "cash1" }, { "GOAL", "trophy" }, { "LEVEL", "PerkCrit" }, { "GIFT", "gift" }, { "STREAK", "calendar" }, { "VIP", "crown" }, { "GLOVES", "PerkPower" }, { "CODE", "ticket" },
+	{ "OG TAG", "crown" }, { "CASH", "cash1" }, { "GOAL", "trophy" }, { "LEVEL", "PerkCrit" }, { "GIFT", "gift" }, { "STREAK", "calendar" }, { "VIP", "crown" }, { "GLOVES", "PerkPower" }, { "CODE", "ticket" },
 	{ "PIT", "trophy" }, { "YOU GOT", "gift" }, { "UNLOCKED", "crown" }, { "+$", "cash1" },
 }
 

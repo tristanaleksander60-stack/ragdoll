@@ -170,6 +170,93 @@ local function buildPodium()
 	podium = m
 end
 
+-- THE OG STAND (7 Dec, owner: "a small place beside the leaderboard where you can claim an OG tag, under your name"): a
+-- black and gold pedestal next to the podium with a button; the first press saves `og` and the tag shows at once, for
+-- everyone and in every later visit (ArenaCombat.refreshTag). (Z: the keys round E are fighting moves.)
+local OG_AT = Vector3.new(-22.5, 0, 130)
+local function buildOgStand()
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	local world = workspace:FindFirstChild("ArenaWorld")
+	params.FilterDescendantsInstances = if world then { world } else {}
+	local hit = workspace:Raycast(OG_AT + Vector3.new(0, 60, 0), Vector3.new(0, -120, 0), params)
+	local at = Vector3.new(OG_AT.X, if hit then hit.Position.Y else 1, OG_AT.Z)
+	local base = CFrame.lookAt(at, at + Vector3.new(0, 0, -1)) -- (its front to the street, as the podium)
+	local GOLD = Color3.fromRGB(255, 196, 46)
+	local m = Instance.new("Model")
+	m.Name = "OgStand"
+	local function block(name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material): Part
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.Size = size
+		p.CFrame = base * cf
+		p.Color = color
+		p.Material = mat
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = m
+		return p
+	end
+	local function write(p: Part, face: Enum.NormalId, words: string, color: Color3, font: Enum.Font)
+		local g = Instance.new("SurfaceGui")
+		g.Face = face
+		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g.PixelsPerStud = 50
+		g.LightInfluence = 0
+		g.Parent = p
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(0.9, 0.84)
+		l.Position = UDim2.fromScale(0.05, 0.08)
+		l.BackgroundTransparency = 1
+		l.Font = font
+		l.TextScaled = true
+		l.TextColor3 = color
+		l.Text = words
+		l.Parent = g
+	end
+	block("Plinth", Vector3.new(6, 0.6, 6), CFrame.new(0, 0.3, 0), Color3.fromRGB(44, 46, 54), Enum.Material.Concrete)
+	local body = block("Body", Vector3.new(4.4, 2.2, 3.4), CFrame.new(0, 1.7, 0), Color3.fromRGB(24, 25, 30), Enum.Material.SmoothPlastic)
+	write(body, Enum.NormalId.Front, "GET YOUR TAG", GOLD, Enum.Font.LuckiestGuy)
+	block("Trim", Vector3.new(4.7, 0.3, 3.7), CFrame.new(0, 2.9, 0), GOLD, Enum.Material.Foil)
+	local plate = block("Plate", Vector3.new(4, 2.6, 0.5), CFrame.new(0, 4.45, 0), GOLD, Enum.Material.SmoothPlastic)
+	write(plate, Enum.NormalId.Front, "OG", Color3.fromRGB(40, 26, 0), Enum.Font.LuckiestGuy)
+	write(plate, Enum.NormalId.Back, "OG", Color3.fromRGB(40, 26, 0), Enum.Font.LuckiestGuy)
+	local glow = Instance.new("PointLight")
+	glow.Color = GOLD
+	glow.Range = 12
+	glow.Brightness = 1.2
+	glow.Shadows = false
+	glow.Parent = plate
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "CLAIM"
+	prompt.ObjectText = "OG TAG"
+	prompt.KeyboardKeyCode = Enum.KeyCode.Z
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonSelect -- (every other pad button is a move or the view)
+	prompt.HoldDuration = 0.4
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = body
+	prompt.Triggered:Connect(function(p: Player)
+		local r = ArenaData.get(p)
+		if not r or not ArenaData.isLoaded(p) then
+			ArenaCombat.send(p, "Toast", { text = "TRY AGAIN IN A MOMENT", color = "9AA0AA" })
+			return
+		end
+		if r.og then
+			ArenaCombat.send(p, "Toast", { text = "THE OG TAG IS ALREADY YOURS", color = "FFC83D" })
+			return
+		end
+		ArenaData.edit(p, function(rec)
+			rec.og = true
+		end)
+		ArenaCombat.profile(p)
+		ArenaCombat.send(p, "Toast", { text = "OG TAG CLAIMED: IT IS UNDER YOUR NAME", color = "FFC83D" })
+		ArenaCombat.event(p, "ArenaOgTag", 1, nil)
+	end)
+	m.Parent = workspace
+end
+
 -- a fighter's figure: the avatar from its user id, else a copy of a bot's body; anchored at the root, idling
 local function figureFor(e: { [string]: any }): Model?
 	local fig: Model? = nil
@@ -347,6 +434,12 @@ function ArenaBoard.start()
 	end)
 	task.delay(4, function()
 		pcall(buildPodium)
+		if T.OG_STAND then
+			local made, why = pcall(buildOgStand)
+			if not made then
+				warn("[ArenaBoard] OG stand " .. tostring(why))
+			end
+		end
 		while true do
 			local ok, err = pcall(paintBoard)
 			if not ok then

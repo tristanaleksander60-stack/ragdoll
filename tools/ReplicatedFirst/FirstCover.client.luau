@@ -17,6 +17,12 @@ local MIN_SHOW = 2.5
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+local cityIn = false
+workspace.PersistentLoaded:Connect(function(p)
+	if p == nil or p == player then
+		cityIn = true
+	end
+end)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "FirstCover"
@@ -101,12 +107,20 @@ local conn = RunService.RenderStepped:Connect(function(dt)
 	fill.Size = UDim2.fromScale(shown, 1)
 end)
 
+-- (7 Dec) THE CITY first: it is sent whole (ArenaWorld, T.CITY_PERSIST), so nobody sees half a street. At most 14 s.
 local t0 = os.clock()
+local function city(): boolean
+	if os.clock() - t0 > 14 then
+		return true
+	end
+	local w = workspace:FindFirstChild("ArenaWorld")
+	return cityIn or (w ~= nil and w:IsA("Model") and w.ModelStreamingMode ~= Enum.ModelStreamingMode.Persistent)
+end
 while os.clock() - t0 < 30 do
 	local menu = playerGui:FindFirstChild("StartMenu")
 	local cover = playerGui:FindFirstChild("LoadCover")
 	local up = menu or playerGui:FindFirstChild("ArenaHud") or (cover and os.clock() - t0 > 0.3) -- (ArenaHud: RAGDOLL FIGHTS, Config.ARENA)
-	if up and game:IsLoaded() and os.clock() - t0 >= MIN_SHOW then
+	if up and game:IsLoaded() and city() and os.clock() - t0 >= MIN_SHOW then
 		break
 	end
 	task.wait(0.05)

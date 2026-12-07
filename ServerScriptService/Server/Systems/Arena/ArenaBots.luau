@@ -106,7 +106,7 @@ local function roamPoints(): { Vector3 }
 		return roamPts
 	end
 	local pts: { Vector3 } = {}
-	local ring = (T :: any).RING_AT :: Vector3?
+	local ring = if (T :: any).RING_ON then (T :: any).RING_AT :: Vector3? else nil
 	for _, d in T.BOTS do
 		if d.patrol and not d.zone then
 			for _, xz in d.patrol do

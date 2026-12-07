@@ -136,7 +136,7 @@ T.DODGE_IFRAMES = 0.4
 -- RING_HALF studs from the middle to the ropes, the floor RING_H up. Step in = the challenger, the next to step in
 -- fights them, the KO between them pays RING_MULT x; RING_TIME s without one = a draw; afterwards both go RING_EXIT
 -- studs past the ropes and wait RING_COOLDOWN s before they may step in again. false = no ring.
-T.RING_ON = true
+T.RING_ON = false -- (7 Dec, owner: "remove the boxing ring")
 T.RING_AT = Vector3.new(-92, 0, 92)
 T.RING_HALF = 11
 T.RING_H = 3
@@ -260,6 +260,15 @@ T.RAG_SETTLE_AFTER = 0.45
 T.RAG_SETTLE_TIME = 1.6
 T.RAG_SETTLE_SPIN = 5
 T.RAG_JOLT = 12
+-- (7 Dec, owner: "they fall a little through the ground") a lying body's torso or head more than RAG_SUNK studs under the
+-- floor is lifted back onto it, a hand or foot is pushed up (ArenaCombat.keepUp)
+T.RAG_SUNK = 0.3
+-- (7 Dec, owner: "NPCs must not fight each other while they fight a real player") a street bot cannot hit a street bot:
+-- a swing meant for a player used to land on the bot beside it, which then hit back. true = as before.
+T.BOTS_HIT_BOTS = false
+-- THE OG TAG (7 Dec, owner): a gold stand beside the TOP FIGHTERS podium; hold the button there and OG stands under your name
+-- for everyone, for good (saved). false = no stand, nobody new gets it; those who have it keep it.
+T.OG_STAND = true
 -- HIT2: the head snaps to the side the fist came from, orange star sparks, warm red edges when you are hit, dark edges
 -- on a DROP KICK; a clean DROP KICK puts them on the floor for DROP_LIE s
 T.HIT2 = true
@@ -309,18 +318,17 @@ T.SLAM_IFRAMES = 0.8
 T.FINISH_BOUNCE = 20
 T.FINISH_RESPAWN = 1.5
 -- REPLAY (7 Dec, docs/SQUAREUP_PLAN.md part C): a finished PLAYER sees what happened (ArenaReplay, about 3.3 s) before the new
--- body; REPLAY_RESPAWN s from the finish to it, or at once when they tap to skip (not before REPLAY_SKIP s). false = no
--- replay, FINISH_RESPAWN for everyone.
+-- body; REPLAY_RESPAWN s from the finish to it, never sooner (7 Dec, owner: no skip). false = no replay, FINISH_RESPAWN
+-- for everyone.
 T.REPLAY = true
 T.REPLAY_RESPAWN = 3.7
-T.REPLAY_SKIP = 0.9
 -- STOMP x3 (2 Dec, owner): stomps on one down before it is a FINISH; each earlier stomp holds the body down this much more
 T.STOMPS_TO_FINISH = if T.FINISH2 then 1 else 3
 T.STOMP_HOLD = 0.5
 -- first-person BLOCK (2 Dec): how far the arm copy slides down and forward while blocking, so the raised fists show
 -- the FOE BAR at the top while trading hits (ArenaFoe): off (2 Dec, owner); the hit counter stays
 T.FOE_BAR = false
-T.FP_GUARD_DROP = 0.5
+T.FP_GUARD_DROP = 0.6
 -- first-person LEG MOVES (3 Dec, owner: "you must clearly see it when you kick etc. in first person"): the kicking leg
 -- sat under the bottom of the view. For KICK / DROP KICK / STOMP the arm-and-leg copy leans back FP_LEG_TILT degrees
 -- (about the point under the eye, so a leg out in front rises into the picture), slides FP_LEG_FWD studs forward and
@@ -328,7 +336,7 @@ T.FP_GUARD_DROP = 0.5
 T.FP_LEG_TILT = 30
 T.FP_LEG_FWD = 0.5
 T.FP_LEG_UP = 0.35
-T.FP_GUARD_FWD = 0.6
+T.FP_GUARD_FWD = 0.5
 -- LONG ARMS (2 Dec, owner): every fighter's upper and lower arms are this many times their length (1 = off)
 T.ARM_LENGTH = 1.3
 T.SPAWN_SHIELD = 4.7 -- (7 Dec: was 3; the respawn camera is PAYBACK_AIM s longer)
@@ -488,22 +496,22 @@ T.BOTS = table.freeze({
 		look = { hats = "139589487", face = 7074764, faceTex = 7074749, shirt = 398634295, pants = 398634487, neck = "376527115",
 			wear = { { 16827436709, "Hair" }, { 139508069797711, "Jacket" }, { 134045459865163, "Pants" }, { 136457733167605, "Face" } } },
 		body = { h = 0.93, w = 0.9, d = 0.92, head = 1, type = 0, prop = 0 }, pkg = "woman",
-		patrol = { { 118, -70 }, { 118, 0 }, { 118, 70 }, { 118, 170 } } },
+		patrol = { { 63, -60 }, { 63, 0 }, { 63, 52 }, { 60, 170 } } },
 	{ name = "BIG MO", tag = "bigmoo", level = 4, skin = "5C3A24", top = "3A7D44", legs = "3B3B3B", hat = "14161C", scale = 1.15,
 		look = { hats = "607702162", face = 20418658, faceTex = 20418518, shirt = 382538059, pants = 382537806, glasses = "376526673",
 			wear = { { 12894428975, "Hat" }, { 12444036554, "Sweater" }, { 132593147932829, "Pants" }, { 100390764800210, "Neck" } } },
 		body = { h = 1.02, w = 1.15, d = 1.1, head = 1, type = 0, prop = 0 }, pkg = "man",
-		patrol = { { -118, -70 }, { -118, 0 }, { -118, 70 }, { -118, 170 } } },
+		patrol = { { -63, -60 }, { -63, 0 }, { -63, 50 }, { -60, 170 } } },
 	{ name = "PATCH", tag = "patchyx", level = 6, skin = "E8B892", top = "8A4FFF", legs = "222222", hat = "FFC83D",
 		look = { hats = "262391075", face = 15432080, faceTex = 15431991, shirt = 4047884046, pants = 398635338,
 			wear = { { 136263149107612, "Hair" }, { 12444042879, "Sweater" }, { 86484672342979, "Pants" }, { 124442197389942, "Neck" } } },
 		body = { h = 0.97, w = 0.95, d = 0.95, head = 1, type = 0, prop = 0 }, pkg = "girl",
-		patrol = { { -160, -118 }, { -40, -118 }, { 60, -118 }, { 170, -118 } } },
+		patrol = { { -54, -63 }, { -20, -63 }, { 20, -63 }, { 54, -63 } } },
 	{ name = "DEX", tag = "dexx", level = 9, skin = "B97A57", top = "FF8A1F", legs = "1A1A1A", hat = nil,
 		look = { hats = "319642066", face = 398675764, faceTex = 398670843, shirt = 144076358, pants = 382538503, glasses = "376527500",
 			wear = { { 90001040249317, "Hat" }, { 73065424020937, "Shirt" }, { 12486798570, "Pants" } } },
 		body = { h = 1.05, w = 1, d = 1, head = 1, type = 0, prop = 0 }, pkg = "manHead",
-		patrol = { { -90, -205 }, { 0, -205 }, { 90, -205 }, { 150, -66 } } },
+		patrol = { { -62, 92 }, { -24, 86 }, { 28, 98 }, { 62, 90 } } },
 	{ name = "THE DOC", tag = "doc_ontop", level = 15, skin = "F0C8A0", top = "F2EEE3", legs = "14161C", hat = "4FE3FF", scale = 1.1,
 		look = { hats = "3409612660", face = 7699174, faceTex = 7699086, shirt = 144076436, pants = 144076760, glasses = "376526673",
 			wear = { { 16094950806, "Jacket" }, { 90879440784337, "Pants" }, { 136457733167605, "Face" }, { 16629996884, "Neck" } } },
@@ -519,7 +527,7 @@ T.BOTS = table.freeze({
 	{ name = "S2", tag = "ItsTayy", level = 4, skin = "C68E68", top = "222222", legs = "222222", pkg = "woman",
 		look = { faceTex = 0, wear = { { 136263149107612, "Hair" }, { 12444036554, "Sweater" }, { 86484672342979, "Pants" }, { 136457733167605, "Face" } } },
 		body = { h = 0.95, w = 0.9, d = 0.92, head = 1, type = 0, prop = 0 },
-		patrol = { { 118, -100 }, { 118, 40 }, { 118, 120 } } },
+		patrol = { { 62, -40 }, { 63, 30 }, { 62, 118 } } },
 	{ name = "S3", tag = "zay_opp", level = 5, skin = "5C3A24", top = "222222", legs = "222222", pkg = "man",
 		look = { faceTex = 0, wear = { { 12805077075, "Hat" }, { 12444042879, "Sweater" }, { 12486798570, "Pants" }, { 12555145356, "Neck" } } },
 		body = { h = 1.03, w = 1.05, d = 1, head = 1, type = 0, prop = 0 },
@@ -672,11 +680,17 @@ T.FIRST_FIGHT_TIPS = table.freeze({
 -- FINISH: when the OUT coach is out of stomp reach, walking is allowed and this shows first
 T.LESSON_MOVE = table.freeze({ word = "WALK TO HIM", pc = "[ W A S D ]", pad = "[ LEFT STICK ]", phone = "USE THE JOYSTICK" })
 T.LESSON_STEP_SKIP = 25 -- s (GUIDE_FAST): only repeats the instruction as a hint; a step is done only by doing it
+-- (7 Dec, owner: "you look at him by yourself in the tutorial and cannot look away") the view turns to COACH BONES and
+-- stays on him through the whole lesson. false = only the first half second.
+T.LESSON_LOOK_LOCK = true
 T.LESSON_FOV = 80 -- the lesson's first-person field of view (so the fists show)
 T.LESSON_CAMERA_OFFSET = Vector3.new(0, 0.15, 0.6) -- the lesson's eye sits a little back, so the fists look smaller (Phase 1)
 T.FIGHT_ME_TIME = 20 -- s RICO walks up to a new player (relaxed, never hitting first)
 T.LESSON_SKIP_AFTER = 1 -- the SKIP button shows after this step (3 Dec: 1, the lesson is 3 steps)
 T.LESSON_DUCK_SLACK = 0.6 -- s after the kick's strike a duck still counts in the DODGE step
+-- (7 Dec, owner: "he hits at once when you press, so you do not have to do it several times") in BLOCK and DODGE the
+-- coach waits for your press and answers it at once; one tap is enough. false = he swings on his own, with a wind-up.
+T.LESSON_ANSWER = true
 T.LESSON_WINDUP_PUNCH = 0.6
 T.LESSON_WINDUP_KICK = 0.8
 T.LESSON_OUT = 8
@@ -745,7 +759,6 @@ T.INTENTS = table.freeze({
 	Invite = true, Answer = true, Party = true, PartyAnswer = true, PartyLeave = true, PartyKick = true,
 	Rematch = true, RematchAnswer = true, -- (2 Dec: REMATCH from the RUN IT BACK banner)
 	Mash = true, -- (2 Dec: GET UP, spammed while knocked out)
-	SkipReplay = true, -- (7 Dec: the new body now, not at the end of the replay)
 	PitQueue = true, PitLeave = true, PitVote = true, Login = true, Setting = true, Who = true, Board = true, Phone = true,
 })
 
@@ -757,13 +770,24 @@ T.SLAM_SHAKE_VICTIM = 0.9
 T.SLAM_SHAKE_NEAR = 0.45 -- at 0 studs, falling to 0 at SLAM_FX_RANGE
 
 -- PAYBACK · RUN IT BACK (V2 spec 3)
-T.PAYBACK_CASH = 50
+-- (7 Dec, owner: "bigger, so you really want to do it, by the level you are"): PAYBACK_CASH + PAYBACK_PER_LEVEL x your own
+-- level (at most PAYBACK_MAX_LEVEL counts): level 1 = $230, level 14 = $620 on a player; $110 and $240 on a street bot
+T.PAYBACK_CASH = 200
+T.PAYBACK_PER_LEVEL = 30
+T.PAYBACK_MAX_LEVEL = 50
 T.PAYBACK_TIME = 120 -- s the objective lasts once you are back on your feet
 T.PAYBACK_WAIT = 20 -- s after the KO to wait for the victim to stand again (get-up or respawn)
 -- (7 Dec, owner: "PAYBACK on the NPCs too") a street bot that knocks you out is a target like a player, for
--- PAYBACK_BOT_CASH and with no pause between two (a bot KO itself pays more, so there is nothing to farm)
+-- PAYBACK_BOT_CASH (+ PAYBACK_BOT_PER_LEVEL x your level); the same bot pays again after PAYBACK_BOT_COOLDOWN s, so
+-- letting one bot knock you out over and over is no way to earn
 T.PAYBACK_BOTS = true
-T.PAYBACK_BOT_CASH = 25
+T.PAYBACK_BOT_CASH = 100
+T.PAYBACK_BOT_PER_LEVEL = 10
+T.PAYBACK_BOT_COOLDOWN = 120
+function T.payback(level: number, bot: boolean): number
+	local lv = math.clamp(math.floor(level), 1, T.PAYBACK_MAX_LEVEL)
+	return if bot then T.PAYBACK_BOT_CASH + T.PAYBACK_BOT_PER_LEVEL * lv else T.PAYBACK_CASH + T.PAYBACK_PER_LEVEL * lv
+end
 -- (7 Dec, owner: "when you respawn you first see where PAYBACK is from above, then the normal GTA intro") s over the target
 T.PAYBACK_AIM = 1.7
 T.PAYBACK_PAIR_COOLDOWN = 300 -- s before the same victim gets an objective on the same attacker again
@@ -1014,6 +1038,15 @@ T.MENU_ART = {
 
 -- CITY V2 (owner 2 Dec: the Brooklyn neighbourhood round the plaza, ArenaWorld.buildCity; false = the old lab City)
 T.CITY_V2 = true
+-- THE SMALL CITY (7 Dec, owner: "the buildings right up to the sidewalk on both sides, so the map is a square and the road
+-- between the basketball court and the other platform is the only road"; ArenaWorld). false = the big one.
+T.CITY_SMALL = true
+-- THE WHOLE CITY STAYS LOADED (7 Dec, owner: "when you join the second time you see buildings everywhere until you walk
+-- round a little"): 1,600 of the bought houses' pieces asked Roblox for a rough far-away copy, shown until the real
+-- piece has streamed in. Now no copies, and the small city is sent whole behind the loading screen.
+T.CITY_PERSIST = true
+-- shops along the ground floors (closed: nobody can walk in), filling every arcade, doorway and gap in the rows
+T.CITY_SHOPS = true
 -- ROAM (3 Dec, owner): street bots walk the whole city, each its own way and pace, round things (ArenaBots pickRoam):
 -- the next place BOT_ROAM_MIN..BOT_ROAM_MAX studs away on any bot's street. false = each keeps its own patrol street.
 T.BOT_ROAM = true

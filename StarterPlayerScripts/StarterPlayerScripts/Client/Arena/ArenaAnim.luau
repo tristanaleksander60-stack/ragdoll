@@ -34,10 +34,12 @@ local KNEES_MOVING: Pose = {
 }
 -- (2 Dec, owner: clearer moves) BLOCK: both forearms straight up in front of the face, elbows tight, chin tucked,
 -- a slight crouch; nobody can mistake it for the stance
+-- (7 Dec, owner: "when you block the hands must be in front, not only the legs change") measured on the rig: the old
+-- angles put the fists 1.45 studs out beside the ears. Now they stand 0.3 studs from the middle, 1.1 in front of the face.
 local GUARD: Pose = {
-	RightShoulder = { 96, 0, -40 }, RightElbow = { 146, 0, 0 },
-	LeftShoulder = { 96, 0, 40 }, LeftElbow = { 146, 0, 0 },
-	Neck = { -22, 0, 0 }, Waist = { 10, 0, 0 },
+	RightShoulder = { 76, 26, -44 }, RightElbow = { 98, 0, 0 },
+	LeftShoulder = { 76, -26, 44 }, LeftElbow = { 98, 0, 0 },
+	Neck = { -10, 0, 0 }, Waist = { -8, 0, 0 },
 }
 local WINDUP: Pose = {
 	RightShoulder = { 30, 0, 45 }, RightElbow = { 95, 0, 0 },
@@ -90,8 +92,9 @@ ArenaAnim.KEYS = {
 	-- dropping onto it and the head down at the body
 	Stomp = { { t = 0, p = STANCE }, { t = 0.16, p = merge(STANCE, { RightHip = { 112, 0, 0 }, RightKnee = { -112, 0, 0 }, Waist = { -8, 0, 0 }, Neck = { 10, 0, 0 }, RightShoulder = { 70, 0, -40 }, LeftShoulder = { 70, 0, 40 } }) }, { t = 0.25, p = merge(STANCE, { RightHip = { 8, 0, 0 }, RightKnee = { -6, 0, 0 }, LeftHip = { 30, 0, 0 }, LeftKnee = { -44, 0, 0 }, Waist = { 24, 0, 0 }, Neck = { 28, 0, 0 }, Root = { 0, 0, 0, -0.5 } }) }, { t = 0.40, p = merge(STANCE, { RightHip = { 10, 0, 0 }, RightKnee = { -10, 0, 0 }, LeftHip = { 28, 0, 0 }, LeftKnee = { -40, 0, 0 }, Waist = { 20, 0, 0 }, Neck = { 24, 0, 0 }, Root = { 0, 0, 0, -0.45 } }) }, { t = 0.70, p = STANCE } },
 	-- DODGE = a DUCK (owner 1 Dec late): knees deep, the body folds forward under the strike, the guard stays up, then
-	-- back up into the stance (DODGE_TIME 0.45)
-	Dodge = { { t = 0, p = STANCE }, { t = 0.07, p = merge(GUARD, { RightHip = { 75, 0, 0 }, RightKnee = { -110, 0, 0 }, LeftHip = { 75, 0, 0 }, LeftKnee = { -110, 0, 0 }, RightAnkle = { 35, 0, 0 }, LeftAnkle = { 35, 0, 0 }, Waist = { 38, 0, 0 }, Neck = { -20, 0, 0 }, Root = { 0, 0, 0, -1.5 } }) }, { t = 0.32, p = merge(GUARD, { RightHip = { 70, 0, 0 }, RightKnee = { -100, 0, 0 }, LeftHip = { 70, 0, 0 }, LeftKnee = { -100, 0, 0 }, RightAnkle = { 30, 0, 0 }, LeftAnkle = { 30, 0, 0 }, Waist = { 34, 0, 0 }, Neck = { -18, 0, 0 }, Root = { 0, 0, 0, -1.35 } }) }, { t = 0.40, p = merge(GUARD, { RightHip = { 34, 0, 0 }, RightKnee = { -50, 0, 0 }, LeftHip = { 34, 0, 0 }, LeftKnee = { -50, 0, 0 }, Waist = { 14, 0, 0 }, Root = { 0, 0, 0, -0.6 } }) }, { t = 0.52, p = STANCE } },
+	-- back up into the stance (DODGE_TIME 0.45). (7 Dec, owner: "you go half under the ground") a deeper squat, and the
+	-- body never sinks further than the bent legs allow (legRoom). Waist: minus = forward.
+	Dodge = { { t = 0, p = STANCE }, { t = 0.07, p = merge(GUARD, { RightHip = { 102, 0, 0 }, RightKnee = { -138, 0, 0 }, LeftHip = { 102, 0, 0 }, LeftKnee = { -138, 0, 0 }, RightAnkle = { 36, 0, 0 }, LeftAnkle = { 36, 0, 0 }, Waist = { -30, 0, 0 }, Neck = { 18, 0, 0 }, Root = { 0, 0, 0, -1.5 } }) }, { t = 0.32, p = merge(GUARD, { RightHip = { 96, 0, 0 }, RightKnee = { -130, 0, 0 }, LeftHip = { 96, 0, 0 }, LeftKnee = { -130, 0, 0 }, RightAnkle = { 34, 0, 0 }, LeftAnkle = { 34, 0, 0 }, Waist = { -26, 0, 0 }, Neck = { 16, 0, 0 }, Root = { 0, 0, 0, -1.4 } }) }, { t = 0.40, p = merge(GUARD, { RightHip = { 50, 0, 0 }, RightKnee = { -76, 0, 0 }, LeftHip = { 50, 0, 0 }, LeftKnee = { -76, 0, 0 }, RightAnkle = { 26, 0, 0 }, LeftAnkle = { 26, 0, 0 }, Waist = { -12, 0, 0 }, Root = { 0, 0, 0, -0.6 } }) }, { t = 0.52, p = STANCE } },
 	-- (2 Dec, owner) FLINCH: a landed punch or kick doubles the body over (waist folds forward, head down, the arms
 	-- pulled in to the gut, knees give), held a beat and back up, so you SEE the hit land, not only the HP
 	Flinch = { { t = 0, p = STANCE }, { t = 0.07, p = merge(STANCE, { Waist = { 42, 0, 0 }, Neck = { 22, 0, 0 }, RightShoulder = { 26, 0, -24 }, RightElbow = { 112, 0, 0 }, LeftShoulder = { 30, 0, 24 }, LeftElbow = { 108, 0, 0 }, RightHip = { 34, 0, 0 }, RightKnee = { -48, 0, 0 }, LeftHip = { 30, 0, 0 }, LeftKnee = { -44, 0, 0 }, Root = { 0, 0, 0, -0.45 } }) }, { t = 0.3, p = merge(STANCE, { Waist = { 36, 0, 0 }, Neck = { 18, 0, 0 }, RightShoulder = { 30, 0, -22 }, RightElbow = { 108, 0, 0 }, LeftShoulder = { 34, 0, 22 }, LeftElbow = { 104, 0, 0 }, RightHip = { 28, 0, 0 }, RightKnee = { -40, 0, 0 }, LeftHip = { 26, 0, 0 }, LeftKnee = { -38, 0, 0 }, Root = { 0, 0, 0, -0.35 } }) }, { t = 0.58, p = STANCE } },
@@ -346,6 +349,40 @@ local function hipDrop(model: Model, drop: number)
 	hum.HipHeight = math.max(0.5, base + math.max(drop, -1.6))
 end
 
+-- NEVER UNDER THE FLOOR (7 Dec, owner: "when you dodge you go half under the ground"): a pose's drop was a number typed
+-- beside the knee angles (the duck went down 1.5 studs on legs that had only shortened 0.9). Now the drop stops at what the
+-- bent legs really give: the standing height less the lowest foot (or knee) of the two in this pose.
+local function legLengths(r: Rig): (number, number)
+	local a: any = r
+	if not a.l1 then
+		local up, low = r.model:FindFirstChild("RightUpperLeg"), r.model:FindFirstChild("RightLowerLeg")
+		local function span(p: Instance?, from: string, to: string): number
+			local x, y = p and p:FindFirstChild(from), p and p:FindFirstChild(to)
+			if x and y and x:IsA("Attachment") and y:IsA("Attachment") then
+				return math.abs(x.Position.Y - y.Position.Y)
+			end
+			return if p and p:IsA("BasePart") then p.Size.Y * 0.75 else 0.9
+		end
+		a.l1 = span(up, "RightHipRigAttachment", "RightKneeRigAttachment")
+		a.l2 = span(low, "RightKneeRigAttachment", "RightAnkleRigAttachment")
+	end
+	return a.l1, a.l2
+end
+local FOOT, KNEE, TOE = 0.3, 0.4, 0.45 -- studs: the sole under the ankle, the knee's own thickness, the toes of a tilted foot
+local function legRoom(r: Rig, pose: Pose): number
+	local l1, l2 = legLengths(r)
+	local deepest = 0
+	for _, s in { "Right", "Left" } do
+		local hip, knee, ankle = pose[s .. "Hip"], pose[s .. "Knee"], pose[s .. "Ankle"]
+		local a = math.rad(if hip then hip[1] else 0)
+		local b = a + math.rad(if knee then knee[1] else 0)
+		local c = b + math.rad(if ankle then ankle[1] else 0)
+		local toKnee = l1 * math.cos(a)
+		deepest = math.max(deepest, toKnee + KNEE, toKnee + l2 * math.cos(b) + FOOT + TOE * math.abs(math.sin(c)))
+	end
+	return math.max(0, l1 + l2 + FOOT - deepest)
+end
+
 -- (3 Dec, LAG-FREE AT 20) how far fight poses reach, and the bodies behind the camera skipped
 local TOUCH = game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").KeyboardEnabled
 local RANGE = (if TOUCH then (Tn :: any).ANIM_RANGE_TOUCH else (Tn :: any).ANIM_RANGE) or 160
@@ -500,6 +537,10 @@ local function step(dt: number)
 			final.Neck = { n[1] + s.neck.X, n[2] + s.neck.Y, n[3] + s.neck.Z }
 			local w = final.Waist or { 0, 0, 0 }
 			final.Waist = { w[1] + s.waist.X, w[2] + s.waist.Y, w[3] + s.waist.Z }
+		end
+		local sink = final.Root
+		if sink and (sink[4] or 0) < 0 then
+			final.Root = { sink[1], sink[2], sink[3], math.max(sink[4], -legRoom(r, final)) }
 		end
 		for name in r.touched do
 			if not final[name] then

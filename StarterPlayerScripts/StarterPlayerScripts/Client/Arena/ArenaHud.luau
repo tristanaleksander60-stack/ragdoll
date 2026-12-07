@@ -112,6 +112,7 @@ local lessonData: { [string]: any }? = nil
 local lessonAllow: string? = nil
 local lessonCoach: Model? = nil
 local aimAtCoachUntil = 0
+local coachAim: Vector3? = nil -- where the lesson's locked view points (it glides after him)
 local normalFov = 70
 local ARM_PARTS = { "LeftLowerArm", "LeftHand", "RightLowerArm", "RightHand", "Left Arm", "Right Arm" }
 
@@ -2552,6 +2553,7 @@ function ArenaHud.lessonDone(skipped: boolean)
 	lessonData = nil
 	lessonAllow = nil
 	lessonCoach = nil
+	coachAim = nil
 	lessonFrame.Visible = false
 	local skip = gui:FindFirstChild("Skip") :: TextButton?
 	if skip then
@@ -2632,7 +2634,7 @@ local function aimTrack(dt: number)
 	local cam = workspace.CurrentCamera
 	local c = character()
 	local root = rootPart()
-	if not cam or not c or not root or not squared or isOut() or ArenaHud.camRecording then
+	if not cam or not c or not root or not squared or isOut() or ArenaHud.camRecording or (inLesson and T.LESSON_LOOK_LOCK) then
 		trackTarget = nil
 		lastYaw = nil
 		return
@@ -2851,11 +2853,24 @@ local function frame(dt: number)
 		-- each lesson (and each new body in it) starts looking straight at COACH BONES
 		local cam = workspace.CurrentCamera
 		local coach = lessonCoach
-		if os.clock() < aimAtCoachUntil and cam and coach then
-			local r = coach:FindFirstChild("HumanoidRootPart")
+		if (T.LESSON_LOOK_LOCK or os.clock() < aimAtCoachUntil) and cam and coach and coach.Parent and cam.CameraType ~= Enum.CameraType.Scriptable then
+			-- (his chest, also when he lies there: the root stays behind in a loose body)
+			local r = coach:FindFirstChild("UpperTorso") or coach:FindFirstChild("HumanoidRootPart")
 			if r and r:IsA("BasePart") then
-				cam.CFrame = CFrame.lookAt(cam.CFrame.Position, r.Position + Vector3.new(0, 1.2, 0))
+				local eye = cam.CFrame.Position
+				local to = r.Position + Vector3.new(0, if coach:GetAttribute("Out") == true then 0 else 0.6, 0)
+				local was = coachAim or (eye + cam.CFrame.LookVector * (to - eye).Magnitude)
+				local aim = was:Lerp(to, 1 - math.exp(-dt * 14))
+				coachAim = aim
+				local d = aim - eye
+				local flat = Vector3.new(d.X, 0, d.Z)
+				if flat.Magnitude > 0.2 then
+					-- (never straight down when he lies at your feet: the view would spin)
+					cam.CFrame = CFrame.lookAt(eye, eye + flat + Vector3.new(0, math.clamp(d.Y, -flat.Magnitude * 2.2, flat.Magnitude * 2.2), 0))
+				end
 			end
+		else
+			coachAim = nil
 		end
 		if lessonData and lessonData.id == "Finish" then
 			renderLesson()
