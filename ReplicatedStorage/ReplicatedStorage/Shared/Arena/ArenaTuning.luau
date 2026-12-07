@@ -374,6 +374,12 @@ T.SLAM_CAM_VICTIM = true
 -- block (replaces the fixed 2.6). nil = 2.6
 T.LESSON_LEAVE = 0.3
 T.HIT_SPARK = table.freeze({ sparks = 4, sparksBig = 7, stars = 1, starsBig = 3, size = 0.6, flash = 1.2 })
+-- HIT FEEL (7 Dec, owner: "the punch felt unreal; you must feel every punch and kick as if you did it for real"): in
+-- first person the fist pulls back a touch (wind = share of the way out, windBack) then SNAPS out, and on a landed hit
+-- holds at full reach (hold / holdHeavy s) with a small bounce back off them (recoil studs) before it comes home;
+-- the view kicks kick x harder. Your own clean hit shakes on the same frame as its sound (shake, light hits) with a
+-- short rumble (haptic). Replaces the even smoothstep strike and the 0.05-0.08 s late 0.12 shake. false = the old way.
+T.HIT_FEEL = table.freeze({ wind = 0.3, windBack = 0.12, hold = 0.07, holdHeavy = 0.12, recoil = 0.3, kick = 1.4, shake = 0.2, haptic = 0.35 })
 T.SLAM_LIE = 2.6 -- (7 Dec, owner: "longer before you get up after a slam"; 3 Dec: 1.6, before that 1.2)
 -- SLAM STOMP (3 Dec, owner: "you can stomp people who were slammed"): a stomp on a body lying from a slam (not OUT)
 -- does SLAM_STOMP_DAMAGE (x PLAYER_TAKE / BOT_TAKE as any hit), holds them down STOMP_HOLD s more (at most
@@ -1266,6 +1272,13 @@ T.INTRO_SHIELD_MAX = 10
 -- (7 Dec, owner: "no buttons and no walking while you are in the air spawning") while the GTA intro flies: no walking, no
 -- keys, pad buttons, clicks or taps (ArenaRespawnCam), and the server drops your intents (ArenaMain). false = free.
 T.INTRO_LOCK = true
+-- CALM SCREEN (7 Dec, owner: "when you are finished there must be no UI on your screen; the HUD only with fists up or
+-- down"): while you are down, finished or the respawn flight runs, every screen but that moment's own goes off, and the
+-- small PAYBACK marker too (the flight shows its big PAYBACK sign: one, not two). Replaces ArenaGetUp turning only the
+-- HUD off while down (ArenaCalm). CALM_NO_FLIGHT = s into a new body with no flight before the screen comes back.
+-- false = the old way.
+T.CALM_UI = true
+T.CALM_NO_FLIGHT = 3
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was

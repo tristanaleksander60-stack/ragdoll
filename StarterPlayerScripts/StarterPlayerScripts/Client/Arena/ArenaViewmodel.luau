@@ -317,6 +317,25 @@ function ArenaViewmodel.impact(dir: Vector3, heavy: number, mine: boolean)
 	local l = cam.CFrame:VectorToObjectSpace(dir)
 	local amt = (if mine then 1.4 else 3) * (0.6 + 0.6 * math.clamp(heavy, 0, 1.5))
 	local s = scale()
+	-- (7 Dec, T.HIT_FEEL) your fist stops IN them: the strike that is out holds at full reach for a beat (hold /
+	-- holdHeavy s) before it comes back, so the hit reads as contact, not a swing through air
+	local hf = (T :: any).HIT_FEEL
+	if mine and hf then
+		local now = os.clock()
+		local best: any = nil
+		for _, st in strikes do
+			if now < st.t1 and not st.hitAt and (best == nil or st.t0 > best.t0) then
+				best = st
+			end
+		end
+		if best then
+			local back = best.t1 - math.max(best.peak, now)
+			best.hitAt = now
+			best.peak = now + (if heavy >= 1 then hf.holdHeavy else hf.hold)
+			best.t1 = best.peak + math.max(back, 0.12)
+		end
+		amt *= hf.kick
+	end
 	if mine then
 		kickV += Vector3.new(amt * 28, -l.X * amt * 10, 0)
 		-- the fist stops in the body: the eye snaps back a touch and the view pops wide for a beat
@@ -461,7 +480,7 @@ end
 -- that arm back to the real body's for the move. Only the drawn forearm and fist move: the upper arm is never drawn.
 local STRIKE_SIDE: { [string]: string } = { Punch1 = "Left", Punch2 = "Right", Punch3 = "Left", Heavy = "Right" }
 local REAL_SIDES: { [string]: { string } } = { Elbow = { "Right" }, Slam = { "Left", "Right" }, Grab = { "Left", "Right" }, Taunt = { "Left", "Right" } }
-local strikes: { [string]: { t0: number, peak: number, t1: number, hook: boolean, heavy: boolean } } = {}
+local strikes: { [string]: { t0: number, peak: number, t1: number, hook: boolean, heavy: boolean, hitAt: number? } } = {}
 local realUntil: { [string]: number } = { Left = 0, Right = 0 }
 local poseW: { [string]: number } = { Left = 1, Right = 1 }
 
@@ -737,9 +756,32 @@ local function step()
 			if s and tNow >= s.t1 then
 				strikes[side] = nil
 			elseif s and tNow > s.t0 then
-				local k = if tNow < s.peak then (tNow - s.t0) / math.max(0.01, s.peak - s.t0) else 1 - (tNow - s.peak) / math.max(0.01, s.t1 - s.peak)
-				k = math.clamp(k, 0, 1)
-				k = k * k * (3 - 2 * k)
+				-- (7 Dec, T.HIT_FEEL, owner: "every punch must feel real") a short pull-back, then the fist SNAPS out
+				-- (fast first, slowing into full reach), holds there on a landed hit with a small bounce back off them,
+				-- and comes home smooth. Replaces the even smoothstep out and back (a slow push through air).
+				local hf = (T :: any).HIT_FEEL
+				local k: number
+				local bounce = Vector3.zero
+				if tNow < s.peak and s.hitAt and tNow >= s.hitAt then
+					k = 1
+					local h = 1 - (tNow - s.hitAt) / math.max(0.01, s.peak - s.hitAt)
+					bounce = Vector3.new(0, 0.05, hf.recoil) * h * h
+				elseif tNow < s.peak then
+					local x = math.clamp((tNow - s.t0) / math.max(0.01, s.peak - s.t0), 0, 1)
+					if hf then
+						if x < hf.wind then
+							k = -hf.windBack * math.sin(math.pi * x / hf.wind)
+						else
+							local y = (x - hf.wind) / (1 - hf.wind)
+							k = 1 - (1 - y) ^ 3
+						end
+					else
+						k = x * x * (3 - 2 * x)
+					end
+				else
+					local x = math.clamp(1 - (tNow - s.peak) / math.max(0.01, s.t1 - s.peak), 0, 1)
+					k = x * x * (3 - 2 * x)
+				end
 				local st = gp.strike
 				local tgt = spot(0.5 + sgn * st.u, st.v, st.depth * (if s.heavy then 1.15 else 1))
 				local rr = reach
@@ -750,8 +792,8 @@ local function step()
 					end
 				end
 				local arc = if s.hook then Vector3.new(sgn * 1.3, 0.3, 0.5) * math.sin(math.pi * k) else Vector3.zero
-				fist = fist:Lerp(tgt, k) + arc
-				back = back:Lerp(Vector3.new(-sgn * st.elbow.X, st.elbow.Y, st.elbow.Z), k)
+				fist = fist:Lerp(tgt, k) + arc + bounce
+				back = back:Lerp(Vector3.new(-sgn * st.elbow.X, st.elbow.Y, st.elbow.Z), math.clamp(k, 0, 1))
 			end
 			-- (owner: "the arms sit twisted against the glove") the HAND is placed first: on the fist spot, its +Y (the
 			-- glove's cuff) along `back`, the knuckle pad (-Z) turned up, `roll` degrees about the arm. The wrist is

@@ -264,7 +264,8 @@ local function tick()
 			losRay.FilterDescendantsInstances = { m, player.Character :: Instance }
 			local from = cam.CFrame.Position
 			local hit = workspace:Raycast(from, (head :: BasePart).Position - from, losRay)
-			marker.Enabled = hit == nil or (hit.Instance:FindFirstAncestorOfClass("Model") ~= nil and (hit.Instance:FindFirstAncestorOfClass("Model") :: Model):FindFirstChildOfClass("Humanoid") ~= nil)
+			-- (7 Dec, T.CALM_UI) off on a calm screen: the respawn flight shows its own big PAYBACK sign, one not two
+			marker.Enabled = not ArenaCalm.on() and (hit == nil or (hit.Instance:FindFirstAncestorOfClass("Model") ~= nil and (hit.Instance:FindFirstAncestorOfClass("Model") :: Model):FindFirstChildOfClass("Humanoid") ~= nil))
 		end
 		return
 	end

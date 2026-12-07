@@ -27,6 +27,7 @@ local ArenaRocked = require(script.Parent:WaitForChild("ArenaRocked"))
 local ArenaTagScale = require(script.Parent:WaitForChild("ArenaTagScale"))
 local ArenaRespawnCam = require(script.Parent:WaitForChild("ArenaRespawnCam"))
 local ArenaGetUp = require(script.Parent:WaitForChild("ArenaGetUp"))
+local ArenaCalm = require(script.Parent:WaitForChild("ArenaCalm"))
 local ArenaStompCam = require(script.Parent:WaitForChild("ArenaStompCam"))
 local ArenaSlamGrip = require(script.Parent:WaitForChild("ArenaSlamGrip"))
 local ArenaSlamCam = require(script.Parent:WaitForChild("ArenaSlamCam"))
@@ -351,7 +352,14 @@ local function onHit(d: { [string]: any })
 		ArenaFoe.hit(att, vic, d.b == true) -- (the foe bar and the hit counter)
 		ArenaViewmodel.impact(dir, (if d.b then 0.5 else 1) * math.max(heavy, 0.3), att == me)
 	end
-	if att == me then
+	local hf = (T :: any).HIT_FEEL
+	if att == me and hf and not d.b then
+		-- (7 Dec, T.HIT_FEEL, owner: "you must feel every punch and kick") your own clean hit lands at once: the shake
+		-- on the same frame as the sound (was 0.05-0.08 s late), a firmer light hit, and a short rumble on a pad/phone
+		ArenaFx.shake(if heavy > 1 then 0.5 elseif heavy >= 1 then 0.35 else hf.shake, 0.15)
+		ArenaFx.haptic(if heavy >= 1 then 0.7 else hf.haptic, if heavy >= 1 then 110 else 60)
+		ArenaHud.traded(vic)
+	elseif att == me then
 		task.delay(if heavy >= 1 then 0.08 else 0.05, ArenaFx.shake, if heavy > 1 then 0.45 elseif heavy >= 1 then 0.3 else 0.12, 0.15)
 		ArenaHud.traded(vic)
 	elseif vic == me then
@@ -379,7 +387,7 @@ function ArenaClient.start()
 	ArenaSocial.start(gui)
 	ArenaPit.start(gui)
 	-- (the extras must never stop the fight's own input from binding below: each starts on its own)
-	for name, start in { ArenaGuide = ArenaGuide.start, ArenaFoe = ArenaFoe.start, ArenaRocked = ArenaRocked.start, ArenaTagScale = ArenaTagScale.start, ArenaRespawnCam = ArenaRespawnCam.start, ArenaGetUp = ArenaGetUp.start, ArenaKoLook = ArenaKoLook.start, ArenaReplay = ArenaReplay.start } :: { [string]: (ScreenGui) -> () } do
+	for name, start in { ArenaGuide = ArenaGuide.start, ArenaFoe = ArenaFoe.start, ArenaRocked = ArenaRocked.start, ArenaTagScale = ArenaTagScale.start, ArenaRespawnCam = ArenaRespawnCam.start, ArenaGetUp = ArenaGetUp.start, ArenaKoLook = ArenaKoLook.start, ArenaReplay = ArenaReplay.start, ArenaCalm = ArenaCalm.start } :: { [string]: (ScreenGui) -> () } do
 		local ok, err = pcall(start, gui)
 		if not ok then
 			warn("[ArenaClient] " .. name .. " " .. tostring(err))
@@ -659,6 +667,7 @@ function ArenaClient.start()
 			ArenaKoLook.finished()
 			ArenaSlamCam.finished()
 			ArenaGetUp.finished()
+			ArenaCalm.finished()
 			ArenaReplay.finished(a.a)
 			ArenaFx.shake(0.6, 0.3)
 			ArenaFx.haptic(1, 220)
