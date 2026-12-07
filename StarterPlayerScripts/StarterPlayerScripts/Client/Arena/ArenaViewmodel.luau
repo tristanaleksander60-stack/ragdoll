@@ -717,7 +717,13 @@ local function step()
 			local fist = spot(g.u, g.v, gp.depth)
 			local back = Vector3.new(-sgn * gp.elbow.X, gp.elbow.Y, gp.elbow.Z) -- (given for the left arm: mirrored for the right)
 			local b = gp.block
-			fist = fist:Lerp(spot(0.5 + sgn * b.u, b.v, b.depth), guard)
+			-- (7 Dec, owner: "the gloves look fucked when you block") on a narrow picture the two block spots met and the
+			-- gloves sank into each other: they stay at least `gap` studs off the middle
+			local bs = spot(0.5 + sgn * b.u, b.v, b.depth)
+			if b.gap and math.abs(bs.X) < b.gap then
+				bs = Vector3.new(sgn * b.gap, bs.Y, bs.Z)
+			end
+			fist = fist:Lerp(bs, guard)
 			back = back:Lerp(Vector3.new(-sgn * b.elbow.X, b.elbow.Y, b.elbow.Z), guard)
 			-- the charged punch: the right fist draws back and down, and trembles when full
 			if side == "Right" and chargeK > 0 then

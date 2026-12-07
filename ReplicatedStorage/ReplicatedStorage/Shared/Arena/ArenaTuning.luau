@@ -370,6 +370,9 @@ T.GLOVE_MESH = table.freeze({ height = 1.65, up = 0.3, over = 0.18, follow = 1, 
 -- the SLAM2 side shot on both screens: only the slammed one's screen cuts to it (and the slammer's in the lesson).
 -- nil = both, as before
 T.SLAM_CAM_VICTIM = true
+-- (7 Dec, owner: "2-3 seconds after the tutorial before you are teleported") seconds from the lesson's end to the
+-- block (replaces the fixed 2.6). nil = 2.6
+T.LESSON_LEAVE = 0.3
 T.HIT_SPARK = table.freeze({ sparks = 4, sparksBig = 7, stars = 1, starsBig = 3, size = 0.6, flash = 1.2 })
 T.SLAM_LIE = 2.6 -- (7 Dec, owner: "longer before you get up after a slam"; 3 Dec: 1.6, before that 1.2)
 -- SLAM STOMP (3 Dec, owner: "you can stomp people who were slammed"): a stomp on a body lying from a slam (not OUT)
@@ -420,7 +423,7 @@ T.FP_FIT = table.freeze({ depth = 1.6, guard = 0.7, edge = 0.35, max = 3.5, drop
 -- height v, measured off the SQUARE UP picture), `depth` studs in front of the lens; `elbow` = from the fist toward
 -- the elbow (camera space, studs, left arm; the right is mirrored): the forearm comes in from the lower corner.
 -- `strike` = where a punch goes (u from the middle, v, depth, the straight arm's elbow), `block` = both fists in the
--- middle, `roll` = degrees the fist turns about the forearm, `toReal` / `toPose` = how fast an arm blends to the real
+-- middle (`gap` = studs each stays off the middle), `roll` = degrees the fist turns about the forearm, `toReal` / `toPose` = how fast an arm blends to the real
 -- body for ELBOW / SLAM / GRAB / TAUNT and back (per second), `sleeve` = how many times longer the copy's forearms are
 -- (so the sleeve runs out of the picture, never a cut arm in the air). nil = as before
 T.FP_GUARD_POSE = table.freeze({
@@ -429,7 +432,7 @@ T.FP_GUARD_POSE = table.freeze({
 	depth = 3.0,
 	elbow = Vector3.new(-0.45, -0.7, 1.2),
 	strike = { u = 0.06, v = 0.52, depth = 4.2, elbow = Vector3.new(-0.35, -0.45, 1.2) },
-	block = { u = 0.08, v = 0.62, depth = 2.6, elbow = Vector3.new(-0.15, -1.3, 0.5) },
+	block = { u = 0.16, v = 0.6, depth = 3.2, gap = 1.25, elbow = Vector3.new(-0.15, -0.8, 1.1) },
 	roll = 45,
 	sleeve = 2.6,
 	toReal = 30,

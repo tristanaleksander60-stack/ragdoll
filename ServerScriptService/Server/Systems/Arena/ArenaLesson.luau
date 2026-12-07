@@ -97,7 +97,9 @@ local function done(l: Lesson, skipped: boolean)
 	end
 	ArenaCombat.step(p, "LessonDone")
 	ArenaVisits.mark(p, "tLesson")
-	task.delay(if skipped then 0.3 else 2.6, function()
+	-- (7 Dec, owner: "2-3 seconds after the tutorial before you are teleported", T.LESSON_LEAVE; replaces the 2.6 s
+	-- wait) the yard is left at once; CLASS OVER shows on the block
+	task.delay(if skipped then 0.3 else ((T :: any).LESSON_LEAVE or 2.6), function()
 		local coach = l.coach
 		if coach then
 			ArenaCombat.unregister(coach)
