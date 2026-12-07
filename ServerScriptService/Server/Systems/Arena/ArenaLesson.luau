@@ -544,6 +544,9 @@ local function coachTick(l: Lesson)
 				end
 			end)
 		end
+	elseif id == "Slam" then
+		-- (7 Dec, T.LESSON_SLAM_END) he waits on 1 HP, so the student's slam is the KO
+		coach.hp = math.min(coach.hp, 1)
 	elseif id == "Finish" then
 		-- he drops where he stands (no launch), inside stomp reach
 		if not l.koDone and t >= l.nextMove and dist < T.MOVES.Stomp.range then
