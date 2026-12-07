@@ -107,11 +107,18 @@ local function roamPoints(): { Vector3 }
 	end
 	local pts: { Vector3 } = {}
 	local ring = if (T :: any).RING_ON then (T :: any).RING_AT :: Vector3? else nil
+	local clear = (T :: any).BOT_KEEP_CLEAR :: { { number } }?
 	for _, d in T.BOTS do
 		if d.patrol and not d.zone then
 			for _, xz in d.patrol do
 				local v = Vector3.new(xz[1], 0, xz[2])
 				local dup = ring ~= nil and (Vector3.new(ring.X, 0, ring.Z) - v).Magnitude < ((T :: any).RING_HALF or 11) + 6
+				-- (7 Dec, T.BOT_KEEP_CLEAR) never a walk goal where players spawn or gather
+				for _, box in clear or {} do
+					if v.X >= box[1] and v.X <= box[3] and v.Z >= box[2] and v.Z <= box[4] then
+						dup = true
+					end
+				end
 				for _, o in pts do
 					if (o - v).Magnitude < 8 then
 						dup = true

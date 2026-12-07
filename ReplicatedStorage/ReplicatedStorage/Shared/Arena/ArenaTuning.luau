@@ -624,7 +624,9 @@ T.BOTS = table.freeze({
 -- L1, none at L15) and steps out after a combo (BACKOFF chance).
 -- (2 Dec, owner: "too many ragdolls") these street bots are switched off: 10 stay (the first six, one on the
 -- basketball court, one at the spawn gate, two on the plaza)
-T.BOTS_OFF = table.freeze({ S1 = true, S2 = true, S6 = true, S7 = true, S8 = true, S9 = true, S10 = true, S12 = true })
+-- (7 Dec, owner: "fewer ragdolls") S3 (spawn gate), S4 (basketball court), S5 (RICO's street twin) and S11 (plaza)
+-- off too: 6 stay (RICO, JUNE, BIG MO, PATCH, DEX, THE DOC)
+T.BOTS_OFF = table.freeze({ S1 = true, S2 = true, S3 = true, S4 = true, S5 = true, S6 = true, S7 = true, S8 = true, S9 = true, S10 = true, S11 = true, S12 = true })
 T.BOT_AGGRO = { 0.75, 1.3 }
 -- (2 Dec, owner) `tag` = the name shown on the plate, kill feed and Humanoid: a player-style display name, so a bot
 -- reads as a real player; `name` stays the internal id (RICO's FIGHT ME, THE DOC's belt)
@@ -1166,6 +1168,13 @@ T.CITY_SHOPS = true
 T.BOT_ROAM = true
 T.BOT_ROAM_MIN = 25
 T.BOT_ROAM_MAX = 170
+-- (7 Dec, owner: "bots walk mostly where they are not in the way") no roam goal inside these boxes (x0, z0, x1, z1):
+-- the spawn basketball court and its gate road, and the middle of the plaza. THE DOC keeps his court (`zone`); a bot
+-- that picks a fight still follows it there. nil = roam everywhere as before
+T.BOT_KEEP_CLEAR = table.freeze({
+	{ -46, 108, 46, 236 }, -- the spawn court and the road at its gate
+	{ -26, -26, 26, 26 }, -- the middle of the plaza
+}) :: { { number } }?
 -- (7 Dec, phone lag) a roaming bot with no player within BOT_IDLE_FAR studs picks no new walk: it finishes the one it is
 -- on and stands. 0 = always roam.
 T.BOT_IDLE_FAR = 180
