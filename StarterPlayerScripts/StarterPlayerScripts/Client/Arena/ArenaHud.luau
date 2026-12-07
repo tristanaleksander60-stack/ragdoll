@@ -601,6 +601,7 @@ end
 -- (7 Dec, owner, T.CLICK_NO_FISTS) a mouse click with the fists down no longer raises them: the FISTS button
 -- shakes and flashes gold instead, so you see where to press to fight
 local shakeUntil = 0
+local tapAt, tapPos = 0, Vector3.zero -- (a phone's tap on the open screen, T.CLICK_NO_FISTS)
 local function shakeFists()
 	local b = fistsBtn
 	local t = os.clock()
@@ -1200,10 +1201,19 @@ local function bind()
 		if input.UserInputType == Enum.UserInputType.MouseButton1 and overGui() then
 			return Enum.ContextActionResult.Pass
 		end
-		-- (7 Dec, T.CLICK_NO_FISTS) fists down: a click only shakes the FISTS button
-		if (T :: any).CLICK_NO_FISTS and not squared and input.UserInputType == Enum.UserInputType.MouseButton1 and chargePress == 0 then
-			if state == Enum.UserInputState.Begin and not isOut() then
+		-- (7 Dec, T.CLICK_NO_FISTS) fists down: a click, or a tap on the open screen of a phone, only shakes the FISTS
+		-- button (a phone's tap: on lifting a short touch, so turning the camera with a swipe never shakes it)
+		local kind = input.UserInputType
+		if (T :: any).CLICK_NO_FISTS and not squared and chargePress == 0 and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
+			if kind == Enum.UserInputType.MouseButton1 and state == Enum.UserInputState.Begin and not isOut() then
 				shakeFists()
+			elseif kind == Enum.UserInputType.Touch then
+				if state == Enum.UserInputState.Begin then
+					tapAt = os.clock()
+					tapPos = input.Position
+				elseif state == Enum.UserInputState.End and os.clock() - tapAt < 0.3 and (input.Position - tapPos).Magnitude < 20 and not isOut() then
+					shakeFists()
+				end
 			end
 			return Enum.ContextActionResult.Pass
 		end
