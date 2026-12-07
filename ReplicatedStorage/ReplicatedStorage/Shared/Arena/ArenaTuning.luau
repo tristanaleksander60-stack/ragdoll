@@ -33,6 +33,8 @@ T.MOVES = table.freeze({
 	Slam = { startup = 0.12, active = 0.2, recovery = 0.55, range = 5.5, damage = 22, stamina = 3, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 4, 7 }, label = "SLAM", cd = 4 }, -- (2 Dec, owner: "make slams much easier": was startup 0.2, active 0.15, range 4.5, cd 6)
 	Stomp = { startup = 0.25, active = 0.10, recovery = 0.35, range = 6.5, damage = 0, stamina = 0, hitstun = 0, kb = 0, up = 0, out = 0, outUp = 0, spin = 0, bones = { 0, 0 }, label = "FINISH" },
 	-- phase 2 moves (`cd` = own cooldown in s; `lunge` = the attacker flies forward at this speed)
+	-- (7 Dec) CHARGE: the held PUNCH let go (T.CHARGE); damage and knock grow with the charge (CHARGE_DMG_MULT, CHARGE_KB_MULT)
+	Charge = { startup = 0.08, active = 0.10, recovery = 0.40, range = 6, damage = 9, stamina = 1, hitstun = 0.45, kb = 10, up = 3, out = 16, outUp = 5, spin = 2, bones = { 2, 4 }, label = "CHARGED" },
 	Heavy = { startup = 0.34, active = 0.10, recovery = 0.45, range = 6, damage = 18, stamina = 2, hitstun = 0.5, kb = 16, up = 4, out = 18, outUp = 6, spin = 3, bones = { 3, 5 }, label = "HEAVY", cd = 4 },
 	DropKick = { startup = 0.30, active = 0.12, recovery = 0.75, range = 7.5, damage = 20, stamina = 3, hitstun = 0.5, kb = 34, up = 10, out = 24, outUp = 8, spin = 4, bones = { 3, 6 }, label = "DROP KICK", cd = 8, lunge = 26 },
 	Grab = { startup = 0.18, active = 0.12, recovery = 0.5, range = 4, damage = 10, stamina = 2, hitstun = 0, kb = 0, up = 0, out = 18, outUp = 8, spin = 2, bones = { 2, 4 }, label = "THROW", cd = 5 },
@@ -54,7 +56,7 @@ T.BONE_PARTS = table.freeze({
 	Elbow = { "UpperTorso", "Head" },
 	Kick = { "UpperTorso", "LeftUpperLeg", "RightLowerLeg", "LowerTorso" },
 	Slam = { "LowerTorso", "UpperTorso", "Head" },
-	Heavy = { "Head", "UpperTorso" }, DropKick = { "UpperTorso", "LowerTorso", "Head" }, Grab = { "LowerTorso", "UpperTorso" },
+	Heavy = { "Head", "UpperTorso" }, Charge = { "Head", "UpperTorso" }, DropKick = { "UpperTorso", "LowerTorso", "Head" }, Grab = { "LowerTorso", "UpperTorso" },
 } :: { [string]: { string } })
 
 T.COMBO_WINDOW = 0.55
@@ -196,6 +198,15 @@ T.CAMERA_OFFSET = Vector3.new(1.6, 0.4, 0)
 -- (7 Dec, owner: "PlayStation is zoomed all the way in"; a pad has no zoom wheel) studs the camera stays back on a
 -- controller with the fists down (ArenaHud; mouse and touch keep 6, they can zoom out themselves)
 T.PAD_CAM_MIN = 12
+-- CHARGED PUNCH (7 Dec, owner: "hold the punch button and the arm pulls back further and further"): a press shorter
+-- than CHARGE_TAP s is the normal punch (sent on release); held longer, the fist draws back (ArenaAnim, the body's
+-- "ChargeAt") for up to CHARGE_TIME s and shakes when full; let go = the CHARGE move with damage x1..CHARGE_DMG_MULT and
+-- knock x1..CHARGE_KB_MULT. The server times the charge itself. Not in the lesson. false = every press punches at once.
+T.CHARGE = true
+T.CHARGE_TAP = 0.18
+T.CHARGE_TIME = 1.0
+T.CHARGE_DMG_MULT = 2.2
+T.CHARGE_KB_MULT = 2
 
 -- Stamina (spec 1)
 T.STAMINA = 10
@@ -767,6 +778,7 @@ T.INTENTS = table.freeze({
 	CamStart = true, CamStop = true, CamView = true, CamZoom = true,
 	Heavy = true, Grab = true, DropKick = true, Taunt = true,
 	Invite = true, Answer = true, Party = true, PartyAnswer = true, PartyLeave = true, PartyKick = true,
+	Charge = true, ChargeOn = true, -- (7 Dec: the held PUNCH, T.CHARGE)
 	Rematch = true, RematchAnswer = true, -- (2 Dec: REMATCH from the RUN IT BACK banner)
 	Mash = true, -- (2 Dec: GET UP, spammed while knocked out)
 	PitQueue = true, PitLeave = true, PitVote = true, Login = true, Setting = true, Who = true, Board = true, Phone = true,

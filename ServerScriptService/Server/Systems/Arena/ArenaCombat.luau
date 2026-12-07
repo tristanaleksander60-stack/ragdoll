@@ -1743,6 +1743,11 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 	local isPunch = move == "Punch1" or move == "Punch2" or move == "Punch3"
 	local blocked = vic.blocking and vic.squared
 	local dmg = m.damage
+	-- (7 Dec, T.CHARGE) the charged punch: damage and knock grow with how long it was held
+	local chargeK = if move == "Charge" then math.clamp((att :: any).chargeK or 0, 0, 1) else 0
+	if chargeK > 0 then
+		dmg *= 1 + (((T :: any).CHARGE_DMG_MULT or 2) - 1) * chargeK
+	end
 	local stun = m.hitstun
 	local parried = false
 	-- (STYLE SPECIALS) the Heavy is the style's special (ArenaTuning.SPECIALS)
@@ -1905,7 +1910,7 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 		lieDown(vic, T.DROP_LIE)
 		ArenaCombat.broadcast("Floored", { a = att.model, v = vic.model })
 	else
-		local kb = (if blocked then m.kb * 0.4 else m.kb) * knockMult * (if sp and not blocked then sp.kb else 1)
+		local kb = (if blocked then m.kb * 0.4 else m.kb) * knockMult * (if sp and not blocked then sp.kb else 1) * (1 + (((T :: any).CHARGE_KB_MULT or 2) - 1) * chargeK)
 		knock(vic, dir * kb + Vector3.new(0, if blocked then 0 else m.up * (if sp then sp.up else 1), 0), stun)
 		-- WALL BOUNCE: a hard hit that sends the body into a wall right behind it
 		if not blocked and kb >= T.WALL_MIN_KB then
@@ -2221,7 +2226,7 @@ function ArenaCombat.attack(f: Fighter, kind: string, aim: Vector3?): boolean
 	end
 	local move = kind
 	-- (2 Dec, owner) whatever you press near someone lying OUT is a STOMP
-	local STOMPS = { Kick = true, Elbow = true, Slam = true, Heavy = true, DropKick = true, Grab = true }
+	local STOMPS = { Kick = true, Elbow = true, Slam = true, Heavy = true, DropKick = true, Grab = true, Charge = true }
 	if STOMPS[kind] and nearestOut(f) then
 		kind = "Punch"
 	end
@@ -2413,6 +2418,23 @@ function ArenaCombat.intent(player: Player, kind: string, arg: any)
 		ArenaCombat.toggleFists(f)
 	elseif kind == "Run" then
 		f.running = arg == true and f.stamina > 0
+	elseif kind == "ChargeOn" and (T :: any).CHARGE then
+		-- (7 Dec) the fist starts drawing back; the server keeps the time (the client only says start and let go)
+		local fa = f :: any
+		if canAct(f) and not f.blocking and not f.recording and f.busyUntil <= now() + T.EARLY_OK and not fa.chargeAt then
+			fa.chargeAt = now()
+			f.model:SetAttribute("ChargeAt", workspace:GetServerTimeNow())
+			if not f.squared then
+				ArenaCombat.setSquared(f, true)
+			end
+		end
+	elseif kind == "Charge" and (T :: any).CHARGE then
+		local fa = f :: any
+		local at = fa.chargeAt
+		fa.chargeAt = nil
+		f.model:SetAttribute("ChargeAt", nil)
+		fa.chargeK = if at then math.clamp((now() - at) / ((T :: any).CHARGE_TIME or 1), 0, 1) else 0
+		ArenaCombat.attack(f, "Charge", aim)
 	end
 end
 
@@ -2545,6 +2567,12 @@ local function tick(dt: number)
 		if not f.model.Parent then
 			ArenaCombat.unregister(f)
 			continue
+		end
+		-- (7 Dec, T.CHARGE) a charge ends when the body is hit, goes down, blocks, or is held 4 s past full
+		local fca = (f :: any).chargeAt
+		if fca and (f.state ~= "Ready" or f.blocking or f.stunUntil > t or t - fca > ((T :: any).CHARGE_TIME or 1) + 4) then
+			(f :: any).chargeAt = nil
+			f.model:SetAttribute("ChargeAt", nil)
 		end
 		local changed = false
 		if f.state == "Ready" then

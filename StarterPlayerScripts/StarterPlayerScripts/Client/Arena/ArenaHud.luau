@@ -673,7 +673,7 @@ local function doAttack(kind: string)
 		return
 	end
 	-- (2 Dec, owner) every attack button stomps someone lying OUT next to you (the server does the same)
-	if kind ~= "Punch" and kind ~= "Taunt" and nearOutBody() then
+	if kind ~= "Punch" and kind ~= "Taunt" and kind ~= "Charge" and nearOutBody() then
 		kind = "Punch"
 	end
 	if t < busyUntil then
@@ -1013,6 +1013,48 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
+-- CHARGED PUNCH (7 Dec, T.CHARGE, owner: "hold the punch button and the arm pulls back further and further"): a quick
+-- press is the normal punch, sent when let go; held past CHARGE_TAP s the server starts the charge (ChargeOn) and
+-- letting go throws it (Charge). In the lesson every press still punches at once.
+local chargePress = 0
+local charging = false
+local function punchDown()
+	if inLesson or not (T :: any).CHARGE then
+		doAttack("Punch")
+		return
+	end
+	local my = os.clock()
+	chargePress = my
+	charging = false
+	task.delay((T :: any).CHARGE_TAP or 0.18, function()
+		if chargePress ~= my or charging then
+			return
+		end
+		local t = os.clock()
+		if character() and not isOut() and t >= stunUntil and t >= busyUntil and not blocking and not ArenaHud.camRecording then
+			charging = true
+			ArenaFx.haptic(0.1, 30)
+			ArenaHud.ask("ChargeOn", nil)
+		end
+	end)
+end
+local function punchUp()
+	if chargePress == 0 then
+		return
+	end
+	local was = charging
+	chargePress, charging = 0, false
+	if not was then
+		doAttack("Punch")
+		return
+	end
+	local before = busyUntil
+	doAttack("Charge")
+	if busyUntil == before and queued ~= "Charge" then
+		ArenaHud.ask("Charge", flatLook()) -- (refused here: the server still ends its charge)
+	end
+end
+
 local function bind()
 	local function act(name: string, fn: (Enum.UserInputState) -> Enum.ContextActionResult?, ...: any)
 		ContextActionService:BindActionAtPriority("Arena" .. name, function(_n, state, _input)
@@ -1049,7 +1091,9 @@ local function bind()
 			return Enum.ContextActionResult.Pass
 		end
 		if state == Enum.UserInputState.Begin then
-			doAttack("Punch")
+			punchDown()
+		elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+			punchUp()
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.ContextActionPriority.High.Value, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
@@ -1315,7 +1359,14 @@ local function buildFightPad()
 	punch.Position = UDim2.fromOffset(cx, cy)
 	cdVeil(punch, "Punch")
 	punch.MouseButton1Down:Connect(function()
-		doAttack("Punch")
+		punchDown()
+	end)
+	-- (7 Dec, T.CHARGE) let go, also when the finger slid off the button
+	punch.MouseButton1Up:Connect(punchUp)
+	punch.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			punchUp()
+		end
 	end)
 	local KIND = { DODGE = "Dodge", SLAM = "Slam", ELBOW = "Elbow", KICK = "Kick" }
 	local function small(label: string, deg: number, color: Color3): TextButton

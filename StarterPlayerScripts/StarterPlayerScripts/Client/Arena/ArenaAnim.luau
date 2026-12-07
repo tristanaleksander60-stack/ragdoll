@@ -117,6 +117,11 @@ ArenaAnim.KEYS = {
 	-- TAUNT (T): fists wide, chest out, a nod
 	Taunt = { { t = 0, p = STANCE }, { t = 0.2, p = { RightShoulder = { 30, 0, -80 }, RightElbow = { 90, 0, 0 }, LeftShoulder = { 30, 0, 80 }, LeftElbow = { 90, 0, 0 }, Waist = { -12, 0, 0 }, Neck = { 15, 0, 0 } } }, { t = 0.45, p = { RightShoulder = { 35, 0, -85 }, RightElbow = { 95, 0, 0 }, LeftShoulder = { 35, 0, 85 }, LeftElbow = { 95, 0, 0 }, Waist = { -14, 0, 0 }, Neck = { -15, 0, 0 } } }, { t = 0.7, p = { RightShoulder = { 30, 0, -80 }, RightElbow = { 90, 0, 0 }, LeftShoulder = { 30, 0, 80 }, LeftElbow = { 90, 0, 0 }, Waist = { -12, 0, 0 }, Neck = { 15, 0, 0 } } }, { t = 1.1, p = STANCE } },
 } :: { [string]: { Key } }
+-- (7 Dec, T.CHARGE) the CHARGED PUNCH: while the PUNCH is held the right fist draws back towards HEAVY's wind-up (the
+-- body's "ChargeAt"), shaking when full; let go, it is thrown from there with HEAVY's overhand
+local HW = ArenaAnim.KEYS.Heavy
+ArenaAnim.KEYS.Charge = { { t = 0, p = HW[2].p }, { t = 0.08, p = HW[3].p }, { t = 0.26, p = HW[4].p }, { t = 0.43, p = HW[5].p }, { t = 0.6, p = STANCE } }
+local CHARGE_KEYS: { Key } = { { t = 0, p = STANCE }, { t = 1, p = HW[2].p } }
 
 -- BONE CAM (2 Dec): the phone held up in front of the face (right arm forward, elbow bent up, the left hand low),
 -- drawn from the pocket in PhoneDraw (0.4 s) when the body's "PhoneOut" attribute turns on, on every screen
@@ -449,6 +454,14 @@ local function step(dt: number)
 				pose = PHONE
 			elseif blocking then
 				pose = GUARD
+			elseif type(model:GetAttribute("ChargeAt")) == "number" then
+				local k = math.clamp((workspace:GetServerTimeNow() - (model:GetAttribute("ChargeAt") :: number)) / ((Tn :: any).CHARGE_TIME or 1), 0, 1)
+				pose = sample(CHARGE_KEYS, k)
+				if k >= 1 then
+					-- full: the cocked arm trembles
+					local s = math.sin(t * 55) * 4
+					pose = merge(pose :: Pose, { RightShoulder = { 30 + s, 0, 100 - s }, RightElbow = { 118 + s, 0, 0 } })
+				end
 			elseif r.windupUntil > t then
 				pose = WINDUP
 			elseif squared then
