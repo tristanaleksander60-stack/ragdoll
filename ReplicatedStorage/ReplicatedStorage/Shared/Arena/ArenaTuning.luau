@@ -312,6 +312,12 @@ T.SLAM_OVER = 4.1
 T.SLAM_OVER_OUT = 0.9
 T.SLAM_LAND_OUT = 3.2
 T.SLAM_KNEEL = 0.4
+-- (7 Dec, owner: "take hold of the hips when you slam, the other must not just fly") SLAM_HIP: the slammer's hands hold
+-- the slammed one's hips (ArenaSlamGrip, IK on the arms: `side` studs out from the middle of the hips, in over `reach` s,
+-- let go over `release` s), and the hips are carried where the hands can reach: `out` studs in front at the start
+-- (replaces SLAM_GRIP_OUT 2.6 there), `over` studs up over the head (replaces SLAM_OVER 4.1), `land` in front on the
+-- floor (replaces SLAM_LAND_OUT 3.2). nil = the old SLAM2 path, no hands on the hips
+T.SLAM_HIP = table.freeze({ side = 0.75, reach = 0.1, release = 0.2, out = 1.8, over = 3.7, land = 2.6 })
 -- KO2 (7 Dec, part B): your own KO is a picture (ArenaKoLook): KO_IMPACT s of hard black and white with film grain, a blink
 -- of colour, KO_DRAIN s down to a warm grey with brown-red edges, and the camera straight over your body
 -- (ArenaSlamCam.knocked) until you stand or get a new one. A finish on you = FINISH_IMPACT s of black and white again; the
@@ -335,7 +341,16 @@ T.SLAM_LIFT = 0.2
 T.SLAM_FORWARD = 18
 T.SLAM_DOWN = 30
 T.SLAM_SPIN = 6
-T.SLAM_LIE = 1.6 -- (3 Dec: was 1.2; long enough to walk in and STOMP the one you slammed)
+-- (7 Dec, owner) PAYBACK and its REMATCH open only on a new body (you were finished), never when you get up from a KO
+T.PAYBACK_ON_DEATH = true
+-- (7 Dec, owner: "low HP: a little blurred and a little slower") under `at` of full HP: walk and run x `speed`, a blur up
+-- to `blur` (0 at `at`, full near 0 HP), and a hit while low now and then (`pulseChance`, at most every `pulseGap` s)
+-- adds `pulse` more for `pulseTime` s. nil = off
+-- (7 Dec, owner: "nothing may overlap on the screen") cards and notices take turns in their screen zone (ArenaLayout):
+-- one word banner at a time, PAYBACK / offer cards / GET BACKUP wait for each other. false = the old way
+T.NO_OVERLAP = true
+T.LOW_HP = table.freeze({ at = 0.3, speed = 0.85, blur = 5, pulse = 10, pulseChance = 0.4, pulseGap = 4, pulseTime = 0.5 })
+T.SLAM_LIE = 2.6 -- (7 Dec, owner: "longer before you get up after a slam"; 3 Dec: 1.6, before that 1.2)
 -- SLAM STOMP (3 Dec, owner: "you can stomp people who were slammed"): a stomp on a body lying from a slam (not OUT)
 -- does SLAM_STOMP_DAMAGE (x PLAYER_TAKE / BOT_TAKE as any hit), holds them down STOMP_HOLD s more (at most
 -- SLAM_STOMP_MAX stomps per slam), and at 0 HP it is a KO (then the usual STOMP x3 finishes them)
@@ -367,6 +382,13 @@ T.FP_LEG_TILT = 30
 T.FP_LEG_FWD = 0.5
 T.FP_LEG_UP = 0.35
 T.FP_GUARD_FWD = 0.5
+-- (7 Dec, owner: "the gloves and arms like SQUARE UP") first person: the arms turn `spread` degrees out from the shoulders
+-- (the fists apart, in the lower corners) and the copy sits `down` studs lower and `fwd` studs nearer the lens (bigger
+-- fists); not while blocking (FP_GUARD keeps the block in the middle). nil = as before
+T.FP_SQUAREUP = table.freeze({ spread = 12, down = 0.12, fwd = 0.1 })
+-- (7 Dec, owner: "the gloves must be on the hands") gloves go on again when a hand part is swapped (the avatar's look
+-- loading late) or lost its glove, and the first-person copy is made again when the real gloves' pieces change
+T.GLOVE_GUARD = true
 -- LONG ARMS (2 Dec, owner): every fighter's upper and lower arms are this many times their length (1 = off)
 T.ARM_LENGTH = 1.3
 T.SPAWN_SHIELD = 4.7 -- (7 Dec: was 3; the respawn camera is PAYBACK_AIM s longer)

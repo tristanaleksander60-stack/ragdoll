@@ -77,6 +77,18 @@ local eyeY = 1.5
 local builtFor: Model? = nil
 local handColour: Color3? = nil
 local gloveId: any = nil -- (the character's "Glove" attribute the copy was built with)
+local gloveBuilt = -1 -- (T.GLOVE_GUARD: how many glove pieces the real body had when the copy was made)
+local gloveCheckAt = 0
+local function gloveCount(c: Model): number
+	local n = 0
+	for _, name in { "GloveLeftHand", "GloveRightHand" } do
+		local g = c:FindFirstChild(name)
+		if g then
+			n += #g:GetChildren()
+		end
+	end
+	return n
+end
 local phoneCopy: Instance? = nil
 -- (2 Dec combat pass) the arms' life: they trail the camera a little on a turn (sway), breathe, bob with the steps;
 -- and the camera's directional impact on a confirmed hit (a damped spring, a few degrees, never a long shake)
@@ -204,6 +216,7 @@ local function build(c: Model)
 	local rh = c:FindFirstChild("RightHand")
 	handColour = if rh and rh:IsA("BasePart") then rh.Color else nil
 	gloveId = c:GetAttribute("Glove")
+	gloveBuilt = gloveCount(c)
 end
 
 -- Is the local camera in first person (inside or right at the head)?
@@ -515,6 +528,13 @@ local function step()
 		local rh = c:FindFirstChild("RightHand")
 		if rh and rh:IsA("BasePart") and (rh.Color ~= handColour or c:GetAttribute("Glove") ~= gloveId) then
 			build(c) -- (new gloves)
+		elseif (T :: any).GLOVE_GUARD and tNow >= gloveCheckAt then
+			-- (7 Dec, T.GLOVE_GUARD) the copy could be made before the server's glove pieces arrived (same colour, same
+			-- id): bare hands in first person for good. It is made again when the real gloves' pieces change
+			gloveCheckAt = tNow + 0.5
+			if gloveCount(c) ~= gloveBuilt then
+				build(c)
+			end
 		end
 	end
 	local m, r = vm, vmRoot
@@ -556,6 +576,11 @@ local function step()
 	local blocking = ArenaAnim.localBlocking or c:GetAttribute("Blocking") == true
 	guard += ((if blocking then 1 else 0) - guard) * (1 - math.exp(-dt * 18))
 	local gy, gz = -T.FP_GUARD_DROP * guard, -T.FP_GUARD_FWD * guard
+	local sqDown = (T :: any).FP_SQUAREUP
+	if sqDown then
+		gy -= sqDown.down * (1 - guard)
+		gz -= sqDown.fwd * (1 - guard)
+	end
 	r.CFrame = CFrame.new(cam.CFrame.Position) * rot * CFrame.new(bobX, -eyeY + breathe - bobY + gy, BACK + gz)
 	-- (LEG MOVES) lean back about the point under the eye, so the leg out in front comes up into the picture
 	local lw = legWeight(tNow)
@@ -568,10 +593,21 @@ local function step()
 	vc.CFrame = cam.CFrame
 	vc.FieldOfView = cam.FieldOfView
 	-- every joint as the real body has it this frame
+	-- (7 Dec, owner: "like SQUARE UP", T.FP_SQUAREUP) the arms turned out from the shoulders so the two fists sit
+	-- apart in the lower corners, the whole copy a little lower; every move still plays as the real body has it
+	local sq = (T :: any).FP_SQUAREUP
+	local spread = if sq and not blocking then math.rad(sq.spread) else 0
 	for _, p in pairs_ do
 		local real = p.real
 		if real.Parent then
-			p.copy.Transform = real.Transform
+			local name = p.copy.Name
+			if spread ~= 0 and name == "RightShoulder" then
+				p.copy.Transform = CFrame.Angles(0, -spread, spread * 0.5) * real.Transform
+			elseif spread ~= 0 and name == "LeftShoulder" then
+				p.copy.Transform = CFrame.Angles(0, spread, -spread * 0.5) * real.Transform
+			else
+				p.copy.Transform = real.Transform
+			end
 		end
 	end
 	applyReach(tNow)

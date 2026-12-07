@@ -2140,11 +2140,16 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 			end
 			local dt = now() - t0
 			local out, high, tip, low
+			-- (7 Dec, T.SLAM_HIP) the hips go where the slammer's hands can hold them
+			local hip = (T :: any).SLAM_HIP
+			local gripOut = if hip then hip.out else T.SLAM_GRIP_OUT
+			local over = if hip then hip.over else T.SLAM_OVER
+			local landOut = if hip then hip.land else T.SLAM_LAND_OUT
 			if dt < T.SLAM_RISE then
 				local k = dt / T.SLAM_RISE
 				k = k * k * (3 - 2 * k)
-				out = T.SLAM_GRIP_OUT + (T.SLAM_OVER_OUT - T.SLAM_GRIP_OUT) * k
-				high = T.SLAM_GRIP_LOW + (T.SLAM_OVER - T.SLAM_GRIP_LOW) * k
+				out = gripOut + (T.SLAM_OVER_OUT - gripOut) * k
+				high = T.SLAM_GRIP_LOW + (over - T.SLAM_GRIP_LOW) * k
 				tip = 90 * k
 				low = 0
 			else
@@ -2153,8 +2158,8 @@ local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 				end
 				local k = math.clamp((dt - T.SLAM_RISE) / T.SLAM_DROP, 0, 1)
 				low = k * k
-				out = T.SLAM_OVER_OUT + (T.SLAM_LAND_OUT - T.SLAM_OVER_OUT) * k
-				high = T.SLAM_OVER
+				out = T.SLAM_OVER_OUT + (landOut - T.SLAM_OVER_OUT) * k
+				high = over
 				tip = 90
 				align.Responsiveness = 200
 				turn.Responsiveness = 200

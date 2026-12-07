@@ -28,6 +28,7 @@ local ArenaTagScale = require(script.Parent:WaitForChild("ArenaTagScale"))
 local ArenaRespawnCam = require(script.Parent:WaitForChild("ArenaRespawnCam"))
 local ArenaGetUp = require(script.Parent:WaitForChild("ArenaGetUp"))
 local ArenaStompCam = require(script.Parent:WaitForChild("ArenaStompCam"))
+local ArenaSlamGrip = require(script.Parent:WaitForChild("ArenaSlamGrip"))
 local ArenaSlamCam = require(script.Parent:WaitForChild("ArenaSlamCam"))
 local ArenaKoLook = require(script.Parent:WaitForChild("ArenaKoLook"))
 local ArenaReplay = require(script.Parent:WaitForChild("ArenaReplay"))
@@ -444,6 +445,7 @@ function ArenaClient.start()
 		centerFree = at + seconds
 		task.delay(at - t, function()
 			ArenaFx.center(text, Color3.fromHex("FFC83D"), seconds)
+			centerFree = math.max(centerFree, os.clock() + seconds)
 			ArenaFx.sound("bell", nil, 0.5, 1.2)
 			ArenaFx.sound("cash", nil, 0.7)
 		end)
@@ -561,6 +563,8 @@ function ArenaClient.start()
 		if (T :: any).SLAM2 and a.g ~= true then
 			-- SLAM2 (7 Dec): the lift starts for everyone now that it caught; both fighters see it from the low side
 			ArenaAnim.play(a.a, "SlamLift")
+			-- (7 Dec, T.SLAM_HIP) the slammer's hands on the hips the whole way up and down
+			pcall(ArenaSlamGrip.grip, a.a, a.v, T.SLAM_RISE + T.SLAM_DROP + 0.05)
 			if me ~= nil and a.a == me then
 				ArenaHud.hold(T.SLAM_RISE + T.SLAM_DROP + T.SLAM_KNEEL)
 			end

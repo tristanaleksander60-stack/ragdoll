@@ -115,12 +115,15 @@ function ArenaPayback.onKO(att: Fighter?, vic: Fighter, _move: string)
 	end
 	waiting[victim] = attacker
 	-- the objective opens once the victim stands again (got up, or a new body after a finish)
+	-- (7 Dec, owner, T.PAYBACK_ON_DEATH: "not when you get up after a KO, only when you die") only a new body opens it
+	local koBody = vic.model
+	local onDeath = (T :: any).PAYBACK_ON_DEATH == true
 	task.spawn(function()
 		local t0 = now()
 		task.wait(1)
 		while now() - t0 < T.PAYBACK_WAIT and waiting[victim] == attacker and victim.Parent == Players do
 			local f = ArenaCombat.ofPlayer(victim)
-			if f and f.state == "Ready" then
+			if f and f.state == "Ready" and (not onDeath or f.model ~= koBody) then
 				waiting[victim] = nil
 				open(victim, attacker)
 				return

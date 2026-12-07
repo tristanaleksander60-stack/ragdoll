@@ -15,6 +15,7 @@ local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena")
 local ArenaHud = require(script.Parent:WaitForChild("ArenaHud"))
 local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 local ArenaTagScale = require(script.Parent:WaitForChild("ArenaTagScale"))
+local ArenaLayout = require(script.Parent:WaitForChild("ArenaLayout"))
 
 local ArenaPayback = {}
 
@@ -133,7 +134,24 @@ local function rematchButton(parent: Frame, uid: number)
 end
 
 -- The big two-line banner at the top centre (with the REMATCH button under it when `rematchUid` is given).
+local showBanner: (string, string, number, number?, Color3?) -> ()
+-- (7 Dec, T.NO_OVERLAP) the PAYBACK banner holds the top of the screen; it waits (at most 10 s) while an offer card or a
+-- word banner is up there, and a PAYBACK COMPLETE takes the old banner's place
 local function banner(head: string, sub: string, seconds: number, rematchUid: number?, color: Color3?)
+	if not (T :: any).NO_OVERLAP then
+		showBanner(head, sub, seconds, rematchUid, color)
+		return
+	end
+	local old = gui and gui:FindFirstChild("PaybackBanner")
+	if old then
+		old:Destroy()
+		ArenaLayout.free("top", "payback")
+	end
+	ArenaLayout.whenFree("top", function()
+		showBanner(head, sub, seconds, rematchUid, color)
+	end, 10, "banner")
+end
+function showBanner(head: string, sub: string, seconds: number, rematchUid: number?, color: Color3?)
 	local f = Instance.new("Frame")
 	f.Name = "PaybackBanner"
 	f.AnchorPoint = Vector2.new(0.5, 0)
@@ -154,6 +172,9 @@ local function banner(head: string, sub: string, seconds: number, rematchUid: nu
 		rematchButton(f, rematchUid)
 	end
 	f.Parent = gui
+	if (T :: any).NO_OVERLAP then
+		ArenaLayout.hold("top", "payback", seconds + 0.5, f)
+	end
 	TweenService:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	task.delay(seconds, function()
 		for _, l in { h, s } do

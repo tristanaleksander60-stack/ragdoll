@@ -205,6 +205,11 @@ function ArenaMain.start()
 			ready(player)
 		end
 		ArenaPit.onReady(player)
+		-- (7 Dec, owner: "make OUT COLD work") its id was never set, so nobody got it: anyone with a KO gets it on joining
+		local r = ArenaData.get(player)
+		if r and (r.kos or 0) > 0 then
+			ArenaCombat.badge(player, "OUT_COLD")
+		end
 	end
 	-- (3 Dec) one row per visit (ArenaVisits_v1): Session_v1 was never written in Arena mode
 	ArenaVisits.start()

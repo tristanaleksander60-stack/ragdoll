@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning"))
+local ArenaLayout = require(script.Parent:WaitForChild("ArenaLayout"))
 
 local ArenaBackupUI = {}
 
@@ -64,7 +65,18 @@ function ArenaBackupUI.close()
 	end
 end
 
+local showCard: (any) -> ()
+-- (7 Dec, T.NO_OVERLAP) the GET BACKUP card waits (at most 30 s) while an offer card is up, and holds the right side
 function ArenaBackupUI.show(a: any)
+	if (T :: any).NO_OVERLAP and ArenaLayout.busy("top") then
+		ArenaLayout.whenFree("top", function()
+			ArenaBackupUI.show(a)
+		end, 30)
+		return
+	end
+	showCard(a)
+end
+function showCard(a: any)
 	ArenaBackupUI.close()
 	local cash = tonumber(type(a) == "table" and a.cash or nil) or 500
 	local g = Instance.new("ScreenGui")
@@ -193,6 +205,7 @@ function ArenaBackupUI.show(a: any)
 	end
 	g.Parent = player:WaitForChild("PlayerGui")
 	current = g
+	ArenaLayout.hold("side", "backup", nil, g)
 	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.97, 0, 0.47, 0) }):Play()
 	TweenService:Create(fill, TweenInfo.new(SHOW, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 1) }):Play()
 	task.delay(SHOW, function()

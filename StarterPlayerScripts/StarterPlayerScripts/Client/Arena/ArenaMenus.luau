@@ -20,6 +20,7 @@ local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 local ArenaSigns = require(script.Parent:WaitForChild("ArenaSigns"))
 local Kit = require(script.Parent:WaitForChild("ArenaMenuKit"))
 local Pages = require(script.Parent:WaitForChild("ArenaMenuPages"))
+local ArenaLayout = require(script.Parent:WaitForChild("ArenaLayout"))
 local M2 = Kit.on -- (7 Dec, owner: the menus like SQUARE UP, with words)
 local SIGNS = ArenaSigns.on and not M2 -- (7 Dec, owner: the menus almost without text)
 local function menuWord(s: string): string
@@ -1391,13 +1392,43 @@ local function closeOffer(f: Frame)
 		offerCard = nil
 		ArenaMenus.offerOpen = false
 		ContextActionService:UnbindAction(OFFER_KEYS)
+		ArenaLayout.free("top", "offer")
 	end
 	f:Destroy()
 end
+local showOffer: ({ [string]: any }) -> ()
+local offerWant: { [string]: any }? = nil
+-- (7 Dec, T.NO_OVERLAP) an offer card waits (at most 60 s) while PAYBACK, a word banner or the GET BACKUP card is up
 function ArenaMenus.offer(d: { [string]: any })
 	if offerCard then
 		closeOffer(offerCard)
 	end
+	if not (T :: any).NO_OVERLAP then
+		showOffer(d)
+		return
+	end
+	offerWant = d
+	local function go()
+		if offerWant ~= d then
+			return -- (a newer offer came while this one waited)
+		end
+		if offerCard then
+			closeOffer(offerCard)
+		end
+		if ArenaLayout.busy("side") then
+			ArenaLayout.whenFree("side", function()
+				ArenaMenus.offer(d)
+			end, 60)
+			return
+		end
+		showOffer(d)
+		if offerCard then
+			ArenaLayout.hold("top", "offer", nil, offerCard)
+		end
+	end
+	ArenaLayout.whenFree("top", go, 60)
+end
+function showOffer(d: { [string]: any })
 	if not gui then
 		return
 	end

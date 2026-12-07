@@ -99,6 +99,9 @@ local runSent = false -- the run state the server knows
 local hp = T.HP
 local ghostHp = T.HP
 local shownHp = T.HP -- (T.HP_BAR_CLEAN: the red's shown level, sliding to hp)
+local lowPulseNext, lowPulseUntil = 0, 0 -- (T.LOW_HP: the occasional heavier blur when hit while low)
+local lowBlur: BlurEffect? = nil
+local lastLowAt = os.clock()
 local level = 1
 local rank = "ROOKIE"
 local lastTargetModel: Model? = nil
@@ -3014,6 +3017,12 @@ local function frame(dt: number)
 	if newHp < hp then
 		hpFill.BackgroundColor3 = Color3.new(1, 1, 1)
 		TweenService:Create(hpFill, TweenInfo.new(0.2), { BackgroundColor3 = T.RED }):Play()
+		-- (7 Dec, T.LOW_HP) hit while low: now and then (not every hit) a short heavier blur
+		local low = (T :: any).LOW_HP
+		if low and newHp > 0 and newHp / T.HP < low.at and os.clock() >= lowPulseNext and math.random() < low.pulseChance then
+			lowPulseNext = os.clock() + low.pulseGap
+			lowPulseUntil = os.clock() + low.pulseTime
+		end
 	end
 	hp = newHp
 	ghostHp = if ghostHp > hp then math.max(hp, ghostHp - 40 * dt) else hp
@@ -3094,6 +3103,35 @@ local function frame(dt: number)
 	local holding = t < holdUntil
 	if holding then
 		speed = 0
+	end
+	-- (7 Dec, owner, T.LOW_HP) low on HP: a little slower and a little blurred (more the lower), back to normal above it
+	local low = (T :: any).LOW_HP
+	local lowK = 0
+	if low and not inLesson and not isOut() and hp > 0 and hp / T.HP < low.at then
+		lowK = 1 - (hp / T.HP) / low.at
+		speed *= low.speed
+	end
+	if low then
+		local cam = workspace.CurrentCamera
+		local size = low.blur * lowK + (if t < lowPulseUntil and lowK > 0 then low.pulse else 0)
+		if size > 0.05 and cam then
+			local b = lowBlur
+			if not b or b.Parent ~= cam then
+				local nb = Instance.new("BlurEffect")
+				nb.Name = "LowHpBlur"
+				nb.Size = 0
+				nb.Parent = cam
+				lowBlur = nb
+				b = nb
+			end
+			local bb = b :: BlurEffect
+			bb.Enabled = true
+			bb.Size += (size - bb.Size) * math.min(1, (os.clock() - lastLowAt) * 8)
+		elseif lowBlur then
+			(lowBlur :: BlurEffect).Size = 0;
+			(lowBlur :: BlurEffect).Enabled = false
+		end
+		lastLowAt = os.clock()
 	end
 	h.WalkSpeed = speed
 	h:SetStateEnabled(Enum.HumanoidStateType.Jumping, not squared and not inLesson)

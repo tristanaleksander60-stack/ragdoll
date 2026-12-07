@@ -743,6 +743,42 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 	end
 	ArenaCombat.onSpawn = function(player: Player, character: Model)
 		ArenaShop.dress(player, character)
+		-- (7 Dec, owner: "the gloves must be on the hands, not buggy", T.GLOVE_GUARD) the avatar's look can load after
+		-- the gloves and swap a hand part: the gloves stayed welded to the old hand and floated. A new hand gets them
+		-- again, and a check a few seconds in puts them back if any glove lost its hand
+		if (T :: any).GLOVE_GUARD then
+			local again = false
+			local function redress()
+				if again or character.Parent == nil then
+					return
+				end
+				again = true
+				task.delay(0.2, function()
+					again = false
+					if character.Parent and player.Character == character then
+						ArenaShop.dress(player, character)
+					end
+				end)
+			end
+			character.ChildAdded:Connect(function(ch)
+				if ch.Name == "LeftHand" or ch.Name == "RightHand" then
+					redress()
+				end
+			end)
+			for _, after in { 1.5, 4 } do
+				task.delay(after, function()
+					for _, name in { "LeftHand", "RightHand" } do
+						local hand = character:FindFirstChild(name)
+						local glove = character:FindFirstChild("Glove" .. name)
+						local pad = glove and glove:FindFirstChildWhichIsA("BasePart")
+						local w = pad and pad:FindFirstChildOfClass("Weld")
+						if hand and (not glove or not w or w.Part0 ~= hand) then
+							redress()
+						end
+					end
+				end)
+			end
+		end
 	end
 	local function joined(player: Player)
 		joinedAt[player] = os.clock()

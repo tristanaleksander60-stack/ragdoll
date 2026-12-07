@@ -20,6 +20,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local T = require(Shared:WaitForChild("Arena"):WaitForChild("ArenaTuning"))
 local SledBones = require(Shared:WaitForChild("Sled"):WaitForChild("SledBones"))
 local ArenaSigns = require(script.Parent:WaitForChild("ArenaSigns"))
+local ArenaLayout = require(script.Parent:WaitForChild("ArenaLayout"))
 
 local ArenaFx = {}
 
@@ -268,9 +269,23 @@ function ArenaFx.quietKO(): boolean
 end
 
 -- A big word in the middle of the screen ("SLAM!", "FINISHED").
+local lastBanner: TextLabel? = nil
 function ArenaFx.banner(text: string, color: Color3, seconds: number?)
 	if ArenaFx.quietKO() then
 		return
+	end
+	-- (7 Dec, T.NO_OVERLAP) one word banner at a time (a new one takes the old one's place), and none on top of the
+	-- PAYBACK banner or an offer card: it waits a moment for the top to be free, or is dropped
+	if (T :: any).NO_OVERLAP then
+		if ArenaLayout.busy("top", "banner") then
+			ArenaLayout.whenFree("top", function()
+				ArenaFx.banner(text, color, seconds)
+			end, 1.5, "banner")
+			return
+		end
+		if lastBanner and lastBanner.Parent then
+			lastBanner:Destroy()
+		end
 	end
 	text = ArenaSigns.word(text)
 	if text == "" then
@@ -304,6 +319,10 @@ function ArenaFx.banner(text: string, color: Color3, seconds: number?)
 	scale.Scale = 1.6
 	scale.Parent = l
 	l.Parent = gui
+	lastBanner = l
+	if (T :: any).NO_OVERLAP then
+		ArenaLayout.hold("top", "banner", (seconds or 1.1) + 0.35, l)
+	end
 	TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	task.delay(seconds or 1.1, function()
 		TweenService:Create(l, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
@@ -336,7 +355,8 @@ function ArenaFx.center(text: string, color: Color3, seconds: number?)
 	local plate = Instance.new("Frame")
 	plate.AnchorPoint = Vector2.new(0.5, 0.5)
 	plate.Position = UDim2.fromScale(0.5, 0.5)
-	plate.Size = UDim2.fromScale(0.42, 0.1)
+	-- (7 Dec, T.NO_OVERLAP: 0.42 wide reached under the GET BACKUP card on the right) 0.34 wide, the middle only
+	plate.Size = if (T :: any).NO_OVERLAP then UDim2.fromScale(0.34, 0.08) else UDim2.fromScale(0.42, 0.1)
 	plate.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
 	plate.BackgroundTransparency = 0.15
 	plate.Parent = sg
@@ -364,6 +384,7 @@ function ArenaFx.center(text: string, color: Color3, seconds: number?)
 	sc.Scale = 1.3
 	sc.Parent = plate
 	TweenService:Create(sc, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	ArenaLayout.hold("center", "notice", seconds or 1.6, plate)
 	task.delay(seconds or 1.6, function()
 		if plate.Parent then
 			plate:Destroy()
