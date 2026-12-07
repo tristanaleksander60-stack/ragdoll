@@ -2403,11 +2403,23 @@ function ArenaHud.setProfile(p: { [string]: any })
 				best = item.price
 			end
 		end
+		-- (7 Dec, owner: "the next goal must show the best new goals") the BEST glove above yours you can afford now;
+		-- with none affordable, the cheapest one above yours to save for (was always the cheapest, often long affordable)
 		local nextG: any = nil
+		local cashNow = tonumber(p.cash) or 0
+		local bestBuy: any = nil
 		for _, item in T.SHOP do
-			if item.kind == "glove" and item.price > best and not owned[item.id] and (not nextG or item.price < nextG.price) then
-				nextG = item
+			if item.kind == "glove" and item.price > best and not owned[item.id] then
+				if item.price <= cashNow and (not bestBuy or item.price > bestBuy.price) then
+					bestBuy = item
+				end
+				if not nextG or item.price < nextG.price then
+					nextG = item
+				end
 			end
+		end
+		if bestBuy then
+			nextG = bestBuy
 		end
 		glove = nil
 		if nextG then
