@@ -266,8 +266,18 @@ local function flatLook(): Vector3
 	return if f.Magnitude > 1e-3 then f.Unit else Vector3.new(0, 0, -1)
 end
 
+-- (7 Dec, OPTIMISE 5) built at most every T.AIM_LIST_EVERY s and shared (aim assist asked for it several times a frame);
+-- read only, every user checks the model is still there
+local fightersList: { Model }? = nil
+local fightersAt = -1
 local function fighters(): { Model }
+	local every = (T :: any).AIM_LIST_EVERY or 0
+	if fightersList and os.clock() - fightersAt < every then
+		return fightersList :: { Model }
+	end
 	local out = {}
+	fightersList = out
+	fightersAt = os.clock()
 	for _, p in Players:GetPlayers() do
 		if p ~= player and p.Character then
 			table.insert(out, p.Character)
@@ -309,22 +319,37 @@ local function aimTune(): (number, number)
 	return a.range[d] or a.range.pc, arcs[d] or arcs.pc
 end
 
+-- (7 Dec, OPTIMISE 5) the skip list (every body) is set at most every T.AIM_LIST_EVERY s, not for every ray; a bot model is
+-- inside ArenaBots and every player's body is in it, so the target is always skipped
+local skipAt = -1
 local function lineClear(from: Vector3, to: Vector3, target: Model): boolean
-	local skip: { Instance } = { target }
-	local me = character()
-	if me then
-		table.insert(skip, me)
-	end
-	local bots = workspace:FindFirstChild("ArenaBots")
-	if bots then
-		table.insert(skip, bots)
-	end
-	for _, p in Players:GetPlayers() do
-		if p.Character then
-			table.insert(skip, p.Character)
+	local every = (T :: any).AIM_LIST_EVERY or 0
+	if every <= 0 or os.clock() - skipAt >= every then
+		skipAt = os.clock()
+		local skip: { Instance } = {}
+		local me = character()
+		if me then
+			table.insert(skip, me)
 		end
+		local bots = workspace:FindFirstChild("ArenaBots")
+		if bots then
+			table.insert(skip, bots)
+		end
+		for _, p in Players:GetPlayers() do
+			if p.Character then
+				table.insert(skip, p.Character)
+			end
+		end
+		aimRay.FilterDescendantsInstances = skip
 	end
-	aimRay.FilterDescendantsInstances = skip
+	if target.Parent ~= workspace:FindFirstChild("ArenaBots") and not Players:GetPlayerFromCharacter(target) then
+		-- (neither a bot nor a player: skip it on this ray alone)
+		local keep = aimRay.FilterDescendantsInstances
+		aimRay:AddToFilter(target)
+		local hit = workspace:Raycast(from, to - from, aimRay)
+		aimRay.FilterDescendantsInstances = keep
+		return hit == nil
+	end
 	local hit = workspace:Raycast(from, to - from, aimRay)
 	return hit == nil
 end

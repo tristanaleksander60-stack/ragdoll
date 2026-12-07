@@ -1142,8 +1142,42 @@ function ArenaBots.start(points: any)
 		local acc = 0
 		while true do
 			task.wait(T.BOT_TICK)
+			-- (7 Dec, OPTIMISE 4) BOT SLEEP: a calm bot with no player within BOT_SLEEP_FAR studs (past what any screen
+			-- streams in) does not think: it stands where it is, nothing to work out or send; it wakes when one comes near
+			local sleepFar = (T :: any).BOT_SLEEP_FAR or 0
+			local eyes: { Vector3 } = {}
+			if sleepFar > 0 then
+				for _, pl in Players:GetPlayers() do
+					local r = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+					if r and r:IsA("BasePart") then
+						table.insert(eyes, r.Position)
+					end
+				end
+			end
 			for _, f in ArenaCombat.fighters do
 				if f.bot and not f.coachOf and not (f.bot :: any).coach then
+					local b = f.bot :: any
+					if sleepFar > 0 and f.state == "Ready" and not b.target and not b.aggro and not b.assigned and not b.firstFor and not b.pitFor then
+						local near = false
+						local pos = f.root.Position
+						for _, e in eyes do
+							if (e - pos).Magnitude < sleepFar then
+								near = true
+								break
+							end
+						end
+						if not near then
+							if not b.asleep then
+								b.asleep = true
+								pcall(function()
+									f.humanoid:Move(Vector3.zero)
+									f.humanoid:MoveTo(pos)
+								end)
+							end
+							continue
+						end
+						b.asleep = nil
+					end
 					local ok, err = pcall(think, f)
 					if not ok then
 						warn("[ArenaBots] " .. tostring(err))

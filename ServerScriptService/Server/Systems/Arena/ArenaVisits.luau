@@ -26,7 +26,7 @@ local DEVICES = { touch = true, pc = true, pad = true }
 type Snap = { joined: number, kos: number, outs: number, fin: number, pit: number, xp: number, paid: number, lesson: boolean, firstKo: boolean }
 local snaps: { [Player]: Snap } = {}
 local devices: { [Player]: string } = {}
-type Extra = { fps: number?, mem: number?, boot: number?, shop: number, prompts: number, bought: number, tLesson: number?, tFirstKo: number? }
+type Extra = { fps: number?, mem: number?, boot: number?, shop: number, prompts: number, bought: number, tLesson: number?, tFirstKo: number?, net: number? }
 local extras: { [Player]: Extra } = {}
 local function extraOf(player: Player): Extra
 	local e = extras[player]
@@ -42,11 +42,16 @@ function ArenaVisits.perf(player: Player, s: unknown)
 	if type(s) ~= "string" then
 		return
 	end
-	local f, m, b, sh = string.match(s, "^(%d+)_(%d+)_(%d+)_(%d+)$")
+	-- (7 Dec, OPTIMISE 1) an optional 5th field: the data the screen receives (Stats.DataReceiveKbps); the row keeps the most
+	local f, m, b, sh, n = string.match(s, "^(%d+)_(%d+)_(%d+)_(%d+)_?(%d*)$")
 	if not f then
 		return
 	end
 	local e = extraOf(player)
+	local net = tonumber(n)
+	if net and net > 0 then
+		e.net = math.max(e.net or 0, math.min(net, 99999))
+	end
 	local fps, mem = math.min(tonumber(f) :: number, 999), math.min(tonumber(m) :: number, 99999)
 	e.fps = if e.fps then math.min(e.fps :: number, fps) else fps
 	e.mem = if e.mem then math.max(e.mem :: number, mem) else mem
@@ -107,7 +112,7 @@ local function write(player: Player)
 		kos = now.kos - s.kos, outs = now.outs - s.outs, fin = now.fin - s.fin, pit = now.pit - s.pit,
 		xp = now.xp - s.xp, paid = now.paid - s.paid, owner = player.UserId == game.CreatorId or nil,
 		fps = e.fps, mem = e.mem, boot = e.boot, shop = e.shop, prompts = e.prompts, bought = e.bought,
-		tLesson = e.tLesson, tFirstKo = e.tFirstKo,
+		tLesson = e.tLesson, tFirstKo = e.tFirstKo, net = e.net,
 	}
 	local key = string.format("%s_%d_%d", os.date("!%Y%m%d%H", s.joined), player.UserId, s.joined)
 	local ds = store :: DataStore

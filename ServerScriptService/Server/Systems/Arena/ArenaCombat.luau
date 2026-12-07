@@ -635,10 +635,74 @@ local function bodies(): { Instance }
 	return out
 end
 
+-- REST (7 Dec, OPTIMISE 3: client CPU was mostly Networking). A loose body is up to 15 bodies of its own (RAG2), each sent
+-- to every screen near it while it moves, and the joints never quite let it sleep. Once it has lain still for T.RAG_REST s
+-- every part is anchored: nothing more is sent, it looks the same. Anything that moves it again (a hit, a stomp, a push,
+-- the get-up, a slam) calls wake first.
+local function wake(f: Fighter)
+	local x = f :: any
+	x.stillSince = nil
+	local parts = x.restParts
+	if not parts then
+		return
+	end
+	x.restParts = nil
+	for _, p in parts do
+		if p.Parent then
+			p.Anchored = false
+		end
+	end
+	if f.player then
+		for _, p in parts do
+			if p.Parent and not p.Anchored then
+				pcall(function()
+					p:SetNetworkOwner(nil)
+				end)
+			end
+		end
+	end
+end
+
+local function restCheck(f: Fighter, t: number)
+	local x = f :: any
+	if x.restParts or ((T :: any).RAG_REST or 0) <= 0 then
+		return
+	end
+	if t < (x.restAt or 0) then
+		return
+	end
+	x.restAt = t + 0.2
+	local fast = (T :: any).RAG_REST_SPEED or 0.6
+	for p in f.collide do
+		if p.Parent and not p.Anchored and (p.AssemblyLinearVelocity.Magnitude > fast or p.AssemblyAngularVelocity.Magnitude > fast * 2) then
+			x.stillSince = nil
+			return
+		end
+	end
+	if not x.stillSince then
+		x.stillSince = t
+		return
+	end
+	if t - x.stillSince < (T :: any).RAG_REST then
+		return
+	end
+	local parts = {}
+	for _, d in f.model:GetDescendants() do
+		if d:IsA("BasePart") and not d.Anchored then
+			table.insert(parts, d)
+		end
+	end
+	for _, p in parts do
+		p.Anchored = true
+	end
+	x.restParts = parts
+end
+
 local function limp(f: Fighter, on: boolean)
 	if f.limp == on then
 		return
 	end
+	wake(f)
 	f.limp = on;
 	(f :: any).floorY = nil
 	local h = f.humanoid
@@ -814,11 +878,13 @@ local function keepAllUp()
 				upRay.FilterDescendantsInstances = bodies()
 			end
 			keepUp(f)
+			restCheck(f, now())
 		end
 	end
 end
 
 local function pushAll(f: Fighter, v: Vector3, spin: Vector3?)
+	wake(f)
 	for _, d in f.model:GetDescendants() do
 		if d:IsA("BasePart") and not d.Anchored then
 			d.AssemblyLinearVelocity = v
@@ -840,6 +906,7 @@ local STRUCK = {
 	Punch1 = "Head", Punch2 = "Head", Punch3 = "Head", Elbow = "Head", Heavy = "Head", Kick = "UpperTorso", DropKick = "UpperTorso",
 } :: { [string]: string }
 local function koPush(f: Fighter, move: string, dir: Vector3)
+	wake(f)
 	local m = T.MOVES[move]
 	local push = dir * m.out + Vector3.new(0, m.outUp, 0)
 	local struck = STRUCK[move]
@@ -892,6 +959,7 @@ end
 
 -- A stomp on a lying body: the chest is driven down, the head, hands and feet jump (the old path pushed all of it down)
 local function jolt(f: Fighter, k: number)
+	wake(f)
 	if not T.RAG2 then
 		pushAll(f, Vector3.new(0, -T.FINISH_BOUNCE * k, 0), nil)
 		return
@@ -1932,6 +2000,7 @@ end
 local function slam(att: Fighter, vic: Fighter, dir: Vector3, throw: boolean?)
 	local moveName = if throw then "Grab" else "Slam"
 	local t = now()
+	wake(vic)
 	markPvp(att, vic)
 	if vic.iframesUntil > t or (vic.blocking and vic.squared and not (T :: any).GRAB_BEATS_BLOCK) then
 		att.busyUntil = math.max(att.busyUntil, t + T.WHIFF_RECOVERY)

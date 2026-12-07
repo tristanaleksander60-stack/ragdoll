@@ -813,7 +813,13 @@ function ArenaClient.start()
 			local fps = math.floor(frames / math.max(os.clock() - t0, 0.1) + 0.5)
 			local mem = math.floor(Stats:GetTotalMemoryUsageMb())
 			local shops = tonumber(player:GetAttribute("ShopOpens")) or 0
-			remote:FireServer("Perf", string.format("%d_%d_%d_%d", math.clamp(fps, 0, 999), math.clamp(mem, 0, 99999), math.clamp(boot, 0, 9999), math.clamp(shops, 0, 999)))
+			-- (7 Dec, OPTIMISE 1) the data this screen receives now (Stats.DataReceiveKbps as Roblox gives it), the
+			-- row's `net`; 0 if a game script may not read it
+			local okNet, kbps = pcall(function()
+				return (Stats :: any).DataReceiveKbps :: number
+			end)
+			local net = if okNet and type(kbps) == "number" then math.floor(kbps + 0.5) else 0
+			remote:FireServer("Perf", string.format("%d_%d_%d_%d_%d", math.clamp(fps, 0, 999), math.clamp(mem, 0, 99999), math.clamp(boot, 0, 9999), math.clamp(shops, 0, 999), math.clamp(net, 0, 99999)))
 			task.wait(55)
 		end
 	end)

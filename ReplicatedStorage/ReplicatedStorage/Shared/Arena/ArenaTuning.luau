@@ -123,6 +123,9 @@ T.AIM = table.freeze({
 })
 -- true REPLACES the third-person "per-press turn only" path (ArenaHud aimTrack's first-person-only gate)
 T.AIM_3P = true
+-- (7 Dec, OPTIMISE 5) aim assist's list of fighters and its ray skip list are rebuilt at most every AIM_LIST_EVERY s (were
+-- rebuilt for every ray, several times a frame). 0 = every call, as before.
+T.AIM_LIST_EVERY = 0.25
 T.INTENT_RATE = 15 -- per second
 T.INPUT_BUFFER = 0.15 -- s (client)
 T.EARLY_OK = 0.04 -- s a server cooldown may be early and still be buffered
@@ -286,6 +289,10 @@ T.RAG_JOLT = 12
 -- (7 Dec, owner: "they fall a little through the ground") a lying body's torso or head more than RAG_SUNK studs under the
 -- floor is lifted back onto it, a hand or foot is pushed up (ArenaCombat.keepUp)
 T.RAG_SUNK = 0.3
+-- (7 Dec, OPTIMISE 3) a loose body that has lain still RAG_REST s (no part faster than RAG_REST_SPEED studs/s) is anchored
+-- until something moves it again (ArenaCombat wake/restCheck): its limbs stop being sent to every screen. 0 = off.
+T.RAG_REST = 0.6
+T.RAG_REST_SPEED = 0.6
 -- (7 Dec, owner: "NPCs must not fight each other while they fight a real player") a street bot cannot hit a street bot:
 -- a swing meant for a player used to land on the bot beside it, which then hit back. true = as before.
 T.BOTS_HIT_BOTS = false
@@ -1128,6 +1135,9 @@ T.BOT_ROAM_MAX = 170
 -- (7 Dec, phone lag) a roaming bot with no player within BOT_IDLE_FAR studs picks no new walk: it finishes the one it is
 -- on and stands. 0 = always roam.
 T.BOT_IDLE_FAR = 180
+-- (7 Dec, OPTIMISE 4) a calm bot with no player within BOT_SLEEP_FAR studs does not think at all until one comes near
+-- (ArenaBots' tick); past the streaming radius (200), so no screen sees it stop. 0 = off.
+T.BOT_SLEEP_FAR = 230
 -- THE INTRO (7 Dec, owner: "no drop from the sky in the tutorial, you are just there; only after it the GTA spawn as
 -- normal, and nobody can hit you while you are on your way down to your body"): the lesson spawns with no intro
 -- (player attribute "InLesson"), the intro plays once on the body after it, and while it flies the body has i-frames
