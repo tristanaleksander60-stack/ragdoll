@@ -1292,6 +1292,9 @@ T.LIKE_ASK = table.freeze({ minPlay = 90, delay = 1.8, show = 7, text = "Having 
 -- first. Replaces the old way, where any move raised the fists by itself in the same press. The lesson is exempt;
 -- a press near someone lying OUT is still a STOMP. Bots are not checked. false = the old way.
 T.SLAM_NEEDS_FISTS = table.freeze({ Slam = true, Grab = true })
+-- (7 Dec, owner: "remove the check mark that comes up after the tutorial") the CLASS OVER banner (a big check mark with
+-- the no-text signs) does not show; the bell still rings (ArenaHud.lessonDone). true = the banner again.
+T.CLASS_OVER_BANNER = false
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was

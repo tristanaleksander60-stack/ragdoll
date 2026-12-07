@@ -2838,7 +2838,11 @@ function ArenaHud.lessonDone(skipped: boolean)
 	lessonCamera(false)
 	lessonLook()
 	if not skipped then
-		ArenaFx.banner("CLASS OVER", T.GOLD, 2.2)
+		-- (7 Dec, T.CLASS_OVER_BANNER, owner: "remove the check mark after the tutorial") the CLASS OVER banner (a big
+		-- check mark with the no-text signs) is off; the bell stays
+		if (T :: any).CLASS_OVER_BANNER ~= false then
+			ArenaFx.banner("CLASS OVER", T.GOLD, 2.2)
+		end
 		ArenaFx.sound("bell", nil, 0.6)
 	end
 end
