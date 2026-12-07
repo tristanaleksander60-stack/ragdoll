@@ -291,10 +291,22 @@ end
 local aimRay = RaycastParams.new()
 aimRay.FilterType = Enum.RaycastFilterType.Exclude
 
+-- (7 Dec, T.AIM_3P) the camera is out of the head: third person gets its own (wider) arc, turn and follow
+local function aimThird(): boolean
+	if not (T :: any).AIM_3P then
+		return false
+	end
+	local cam = workspace.CurrentCamera
+	local c = character()
+	local head = c and c:FindFirstChild("Head")
+	return cam ~= nil and head ~= nil and head:IsA("BasePart") and (cam.CFrame.Position - head.Position).Magnitude > 1.6
+end
+
 local function aimTune(): (number, number)
 	local d = device()
 	local a = T.AIM :: any
-	return a.range[d] or a.range.pc, a.arc[d] or a.arc.pc
+	local arcs = if aimThird() and a.arc3p then a.arc3p else a.arc
+	return a.range[d] or a.range.pc, arcs[d] or arcs.pc
 end
 
 local function lineClear(from: Vector3, to: Vector3, target: Model): boolean
@@ -443,7 +455,8 @@ local function assistedAim(look: Vector3, target: Model?, root: BasePart): Vecto
 	end
 	local want = flat.Unit
 	local angle = math.acos(math.clamp(look:Dot(want), -1, 1))
-	local maxTurn = math.rad((T.AIM :: any).turn[device()] or (T.AIM :: any).turn.pc)
+	local turns = if aimThird() and (T.AIM :: any).turn3p then (T.AIM :: any).turn3p else (T.AIM :: any).turn
+	local maxTurn = math.rad(turns[device()] or turns.pc)
 	if angle <= maxTurn or (target ~= nil and target == behindTarget) then
 		return want
 	end
@@ -2748,9 +2761,21 @@ local function aimTrack(dt: number)
 		return
 	end
 	local head = c:FindFirstChild("Head")
-	if not head or not head:IsA("BasePart") or (cam.CFrame.Position - head.Position).Magnitude > 1.6 then
-		trackTarget = nil -- (first person only; third person keeps the per-press assist)
+	if not head or not head:IsA("BasePart") then
+		trackTarget = nil
 		return
+	end
+	-- (7 Dec, T.AIM_3P replaces "first person only; third person keeps the per-press assist") third person follows
+	-- too, softer (track3p), turning the view round the camera's focus instead of the eye
+	local third = (cam.CFrame.Position - head.Position).Magnitude > 1.6
+	if third and (not (T :: any).AIM_3P or cam.CameraType == Enum.CameraType.Scriptable) then
+		trackTarget = nil
+		return
+	end
+	local pivot = if third then cam.Focus.Position else cam.CFrame.Position
+	local function spin(a: number)
+		local cf0 = cam.CFrame
+		cam.CFrame = CFrame.new(pivot) * CFrame.Angles(0, a, 0) * CFrame.new(-pivot) * cf0
 	end
 	local range, arc = aimTune()
 	local look = flatLook()
@@ -2776,7 +2801,7 @@ local function aimTrack(dt: number)
 		lastYaw = yawOf(cam.CFrame)
 		return
 	end
-	local to = tr.Position - cam.CFrame.Position
+	local to = tr.Position - (if third then root.Position else cam.CFrame.Position)
 	local flatTo = Vector3.new(to.X, 0, to.Z)
 	if flatTo.Magnitude < 0.5 then
 		lastYaw = yawOf(cam.CFrame)
@@ -2791,8 +2816,7 @@ local function aimTrack(dt: number)
 	if slow > 0 and lastYaw and math.abs(err) < math.rad(A.slowArc or 9) then
 		local dy = yawOf(cam.CFrame) - (lastYaw :: number)
 		dy = (dy + math.pi) % (2 * math.pi) - math.pi
-		local cf0 = cam.CFrame
-		cam.CFrame = CFrame.new(cf0.Position) * CFrame.Angles(0, -dy * slow, 0) * (cf0 - cf0.Position)
+		spin(-dy * slow)
 	end
 	lastYaw = yawOf(cam.CFrame)
 	if math.abs(err) < math.rad(A.deadzone) then
@@ -2806,11 +2830,15 @@ local function aimTrack(dt: number)
 			return
 		end
 	end
-	local rate = ((T.AIM :: any).track[d] or (T.AIM :: any).track.pc) * (if os.clock() < boostUntil then (T.AIM :: any).boost else 1)
-	local maxStep = ((T.AIM :: any).trackMax[d] or (T.AIM :: any).trackMax.pc) * dt
+	local tracks = if third and A.track3p then A.track3p else A.track
+	local maxes = if third and A.trackMax3p then A.trackMax3p else A.trackMax
+	local rate = (tracks[d] or tracks.pc) * (if os.clock() < boostUntil then A.boost else 1)
+	local maxStep = (maxes[d] or maxes.pc) * dt
+	if rate <= 0 or maxStep <= 0 then
+		return
+	end
 	local turn = math.clamp(err * (1 - math.exp(-dt * rate)), -maxStep, maxStep)
-	local cf = cam.CFrame
-	cam.CFrame = CFrame.new(cf.Position) * CFrame.Angles(0, turn, 0) * (cf - cf.Position)
+	spin(turn)
 	lastYaw = yawOf(cam.CFrame)
 end
 

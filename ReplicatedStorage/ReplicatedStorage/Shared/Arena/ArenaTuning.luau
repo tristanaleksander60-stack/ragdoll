@@ -113,7 +113,16 @@ T.AIM = table.freeze({
 	boost = 1.3,
 	boostTime = 0.2,
 	pvpSticky = 3,
+	-- (7 Dec, owner: "the same aim assist as SQUARE UP, also out of first person") T.AIM_3P: in THIRD person a target
+	-- is picked in the wider `arc3p`, each strike turns you up to `turn3p` degrees to it (not `turn`), and with the
+	-- fists up the camera follows it softly (`track3p` / `trackMax3p`, a mouse never). First person is unchanged.
+	arc3p = table.freeze({ pc = 25, pad = 45, phone = 50 }),
+	turn3p = table.freeze({ pc = 20, pad = 45, phone = 45 }),
+	track3p = table.freeze({ pc = 0, pad = 1.0, phone = 1.4 }),
+	trackMax3p = table.freeze({ pc = 0, pad = 0.7, phone = 0.9 }),
 })
+-- true REPLACES the third-person "per-press turn only" path (ArenaHud aimTrack's first-person-only gate)
+T.AIM_3P = true
 T.INTENT_RATE = 15 -- per second
 T.INPUT_BUFFER = 0.15 -- s (client)
 T.EARLY_OK = 0.04 -- s a server cooldown may be early and still be buffered
