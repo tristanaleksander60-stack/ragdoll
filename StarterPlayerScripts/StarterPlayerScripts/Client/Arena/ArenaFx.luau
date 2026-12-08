@@ -983,6 +983,10 @@ local function koFigure(holder: Frame, victim: Model, ids: { string }, log: { [s
 end
 
 local function koCard(title: string, sub: string, victim: Model?, bones: { string }, ids: { string }, log: { [string]: Damage }?)
+	-- (8 Dec, owner: "remove it") T.KO_CARD = false: no KO card (the X-ray skeleton with the cash and bone count)
+	if (T :: any).KO_CARD == false then
+		return
+	end
 	-- (2 Dec, owner: "the same theme as the rest of the UI, the fight look") built like the menu windows
 	-- (ArenaMenus.frame): a dark panel with a thick black outline and a hard shadow, a gold header strip with the
 	-- title in black LuckiestGuy, a strip of warning tape under it; the X-ray figure keeps its cyan

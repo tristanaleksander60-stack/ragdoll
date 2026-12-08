@@ -1299,6 +1299,9 @@ T.SLAM_NEEDS_FISTS = table.freeze({ Slam = true, Grab = true })
 -- (7 Dec, owner: "remove the check mark that comes up after the tutorial") the CLASS OVER banner (a big check mark with
 -- the no-text signs) does not show; the bell still rings (ArenaHud.lessonDone). true = the banner again.
 T.CLASS_OVER_BANNER = false
+-- (8 Dec, owner: "remove it") the KO card (X-ray skeleton, +$ and bone count, ArenaFx.koCard) does not show, for the
+-- one who KOs or the one KO'd. true = the card again.
+T.KO_CARD = false
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was
