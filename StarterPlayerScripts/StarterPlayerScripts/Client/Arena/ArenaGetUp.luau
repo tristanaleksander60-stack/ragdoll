@@ -79,8 +79,9 @@ function ArenaGetUp.down(a: { [string]: any })
 	if own then
 		(own :: ScreenGui).Enabled = true -- (the stomp moments show on the last down too)
 	end
+	local auto = (T :: any).AUTO_GETUP ~= nil -- (8 Dec: you get up by yourself, no button and no key)
 	if btn then
-		(btn :: TextButton).Visible = wake
+		(btn :: TextButton).Visible = wake and not auto
 	end
 	final = a.last == true
 	local w0 = word
@@ -104,7 +105,7 @@ function ArenaGetUp.down(a: { [string]: any })
 			w0.TextTransparency = 1
 		end
 	end
-	if wake then
+	if wake and not auto then
 		ContextActionService:BindActionAtPriority("ArenaGetUp", function(_n, state)
 			if state == Enum.UserInputState.Begin then
 				press()

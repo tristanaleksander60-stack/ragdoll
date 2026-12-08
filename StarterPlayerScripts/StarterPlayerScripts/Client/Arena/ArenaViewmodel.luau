@@ -113,6 +113,7 @@ end
 local phoneCopy: Instance? = nil
 local rigs: { [string]: (number) -> () } = {} -- (T.FP_FISTS: each side's hand, posed by its finger curl)
 local curlNow: { [string]: number } = { Left = 0.8, Right = 0.8 }
+local arms: { [string]: Weld } = {} -- (8 Dec, T.FP_FISTS.arm: each side's sleeve, shown only while that arm punches)
 local fitBack = 0 -- (T.FP_FIT: how far the copy is moved back this frame, smoothed)
 -- (2 Dec combat pass) the arms' life: they trail the camera a little on a turn (sway), breathe, bob with the steps;
 -- and the camera's directional impact on a confirmed hit (a damped spring, a few degrees, never a long shake)
@@ -130,6 +131,7 @@ local function clear()
 	table.clear(pairs_)
 	table.clear(copyMotor)
 	table.clear(rigs)
+	table.clear(arms)
 end
 
 local function jointsOf(model: Model): { [string]: any }
@@ -302,6 +304,11 @@ local function build(c: Model)
 			if sl then
 				local sleeve = part("Sleeve", Vector3.new(0.62, sl.len, 0.82), sl.color, Enum.Material.Fabric)
 				sleeve.C0 = CFrame.new(Vector3.new(0, 0.45 + fcfg.wrist + sl.len / 2, 0) * k)
+				if fcfg.arm then
+					arms[side] = sleeve
+					local sp = sleeve.Part1 :: BasePart
+					sp.Transparency = 1 -- (hidden in the guard: only the hands show)
+				end
 			end
 			-- fingers: three segments each (index at the thumb's side), a nail on the last one's back; the thumb two
 			local FINGERS = { { z = -0.34, l = 1 }, { z = -0.11, l = 1.07 }, { z = 0.12, l = 1 }, { z = 0.34, l = 0.84 } }
@@ -937,6 +944,7 @@ local function step()
 			end
 			-- a punch: out to the middle of the picture (to the face in reach) and back; a hook swings round from the side
 			local s = strikes[side]
+			local strikeK = 0
 			if s and tNow >= s.t1 then
 				strikes[side] = nil
 			elseif s and tNow > s.t0 then
@@ -972,9 +980,17 @@ local function step()
 				if rr and rr.head.Parent then
 					local f = view:PointToObjectSpace(rr.head.Position)
 					if f.Z < -1.5 then
-						tgt = f + Vector3.new(sgn * 0.2, -0.25, 0.5)
+						local rf = (T :: any).FP_REACH_FACE
+						if rf then
+							-- (8 Dec) the knuckles land ON the face: short of the head's centre by half the head and
+							-- the knuckles' depth, along the line from the eye
+							tgt = f + Vector3.new(0, rf.down, 0) - f.Unit * (rr.head.Size.Z * 0.5 + rf.knuckle)
+						else
+							tgt = f + Vector3.new(sgn * 0.2, -0.25, 0.5)
+						end
 					end
 				end
+				strikeK = k
 				local arc = if s.hook then Vector3.new(sgn * 1.3, 0.3, 0.5) * math.sin(math.pi * k) else Vector3.zero
 				fist = fist:Lerp(tgt, k) + arc + bounce
 				back = back:Lerp(Vector3.new(-sgn * st.elbow.X, st.elbow.Y, st.elbow.Z), math.clamp(k, 0, 1))
@@ -998,6 +1014,32 @@ local function step()
 				if pd.Magnitude > 0.01 then
 					local hx = pd.Unit * (if side == "Left" then 1 else -1) -- (hand +X: the palm on the left hand, the back on the right)
 					handCF = view * CFrame.new(fist) * CFrame.fromMatrix(Vector3.zero, hx, yA, hx:Cross(yA))
+				end
+			end
+			-- (8 Dec, T.FP_FISTS.arm) the punching arm: a sleeve from the shoulder below the lens to the wrist, only
+			-- while that fist is out; the guard shows hands alone
+			local armCfg = fp and fp.arm
+			local aw = arms[side]
+			local ap = aw and aw.Part1
+			if armCfg and ap and ap:IsA("BasePart") then
+				if strikeK > armCfg.show then
+					local sh = view * Vector3.new(sgn * armCfg.shoulder.X, armCfg.shoulder.Y, armCfg.shoulder.Z)
+					local a = Vector3.new(0, (0.45 + fp.wrist) * fp.size, 0)
+					local d = handCF:PointToObjectSpace(sh) - a
+					local len = d.Magnitude
+					if len > 0.05 then
+						local y = d.Unit
+						local x = y:Cross(Vector3.zAxis)
+						if x.Magnitude < 0.01 then
+							x = y:Cross(Vector3.xAxis)
+						end
+						x = x.Unit
+						ap.Size = Vector3.new(armCfg.width, len, armCfg.width * 1.15)
+						aw.C0 = CFrame.fromMatrix(a + d / 2, x, y, x:Cross(y))
+						ap.Transparency = 0
+					end
+				else
+					ap.Transparency = 1
 				end
 			end
 			wrist.Transform = wrist.Transform:Lerp(CFrame.identity, w)

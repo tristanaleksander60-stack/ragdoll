@@ -1118,16 +1118,45 @@ local function redraw()
 	local n = openName
 	if n then
 		openName = nil
-		ArenaMenus.open(n)
+		Kit.keepHud = true
+		local ok, err = pcall(ArenaMenus.open, n)
+		Kit.keepHud = false
+		if not ok then
+			warn("[ArenaMenus] redraw", err)
+		end
 	end
+end
+
+-- (8 Dec, owner: "make the menus less laggy and much faster") the server sends the profile on every XP tick; the open
+-- window is built again only when something it shows changed (not XP / the level bar), and at most once a frame
+local HttpService = game:GetService("HttpService")
+local QUIET = { xp = true, progress = true }
+local shownSig = ""
+local redrawDue = false
+local function sigOf(p: { [string]: any }): string
+	local copy = {}
+	for k, v in p do
+		if not QUIET[k] then
+			copy[k] = v
+		end
+	end
+	local ok, s = pcall(HttpService.JSONEncode, HttpService, copy)
+	return if ok then s else tostring(os.clock())
 end
 
 function ArenaMenus.setProfile(p: { [string]: any })
 	profile = p
 	applySettings()
+	local sig = sigOf(p)
+	local changed = sig ~= shownSig
+	shownSig = sig
 	-- (the settings window redraws itself on every step: no redraw here, so a slider never jumps back)
-	if openName ~= "SETTINGS" then
-		redraw()
+	if changed and openName ~= "SETTINGS" and openName ~= nil and not redrawDue then
+		redrawDue = true
+		task.defer(function()
+			redrawDue = false
+			redraw()
+		end)
 	end
 end
 

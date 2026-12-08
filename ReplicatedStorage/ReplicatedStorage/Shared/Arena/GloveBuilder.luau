@@ -121,6 +121,9 @@ function GloveBuilder.build(hand: BasePart, g: any, left: boolean, fx: boolean):
 	-- (7 Dec, owner: "the gloves look flat to other players") many avatar bodies have flat hands (a few tenths thin),
 	-- and every glove piece was sized from the hand: the glove is now built on one round standard hand (the shop icon's),
 	-- scaled only by how tall the hand is, so every body gets the same full glove
+	if g.style == "bare" then
+		return m -- (8 Dec, T.GLOVE_LADDER: FISTS = nothing on the hands)
+	end
 	local HS = hand.Size
 	-- (7 Dec, owner: "the glove is absurd", T.GLOVE_FIT; replaces the 1.6 top) tall avatar hands made balloons
 	local fit = (T :: any).GLOVE_FIT
@@ -314,7 +317,19 @@ function GloveBuilder.dress(c: Model, g: any, fx: boolean)
 end
 
 -- A 3D icon of one glove for a shop card: a ViewportFrame filling `parent`, the glove turned three-quarters.
+-- (8 Dec, owner: "make the menus less laggy and much faster") each glove's picture is built once and kept: a menu
+-- that opens or redraws copies it instead of building the 3D glove again for every card.
+local iconCache: { [string]: ViewportFrame } = {}
 function GloveBuilder.icon(parent: GuiObject, g: any): ViewportFrame
+	local key = if g and g.id then tostring(g.id) else nil
+	local kept = key and iconCache[key]
+	if kept then
+		local copy = kept:Clone()
+		copy.ZIndex = parent.ZIndex + 1
+		copy.CurrentCamera = copy:FindFirstChildOfClass("Camera")
+		copy.Parent = parent
+		return copy
+	end
 	local vp = Instance.new("ViewportFrame")
 	vp.Name = "GloveIcon"
 	vp.Size = UDim2.fromScale(1, 1)
@@ -339,6 +354,19 @@ function GloveBuilder.icon(parent: GuiObject, g: any): ViewportFrame
 	cam.CFrame = CFrame.lookAt(Vector3.new(0.2, 0.35, -2.6), Vector3.new(0, 0, 0))
 	cam.Parent = vp
 	vp.CurrentCamera = cam
+	if g.style == "bare" then
+		local fist = Instance.new("TextLabel") -- (FISTS: a fist sign on the disc)
+		fist.BackgroundTransparency = 1
+		fist.Size = UDim2.fromScale(0.7, 0.7)
+		fist.Position = UDim2.fromScale(0.15, 0.15)
+		fist.TextScaled = true
+		fist.Text = "\u{270A}"
+		fist.ZIndex = vp.ZIndex
+		fist.Parent = vp
+	end
+	if key then
+		iconCache[key] = vp:Clone()
+	end
 	vp.Parent = parent
 	return vp
 end

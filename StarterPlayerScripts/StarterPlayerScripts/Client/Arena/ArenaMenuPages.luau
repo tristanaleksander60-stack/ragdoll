@@ -102,7 +102,12 @@ local function itemCard(ctx: Ctx, item: any): Kit.Card
 	local owns = (type(mine) == "table" and mine[item.id] == true) or (item.kind == "style" and item.price == 0)
 	local using = ctx.inUse(item)
 	local plate, text
-	if using then
+	-- (8 Dec, T.GLOVE_LADDER) a glove above your level shows the level it needs and cannot be bought yet
+	local need = (T :: any).gloveLevel and (T :: any).gloveLevel(item)
+	local locked = not owns and need ~= nil and (tonumber(ctx.profile.level) or 1) < need
+	if locked then
+		plate, text = "grey", "LEVEL " .. tostring(need)
+	elseif using then
 		plate, text = "grey", if item.kind == "perk" then "TAKE OFF" else "EQUIPPED"
 	elseif owns then
 		plate, text = "blue", "EQUIP"
@@ -116,7 +121,7 @@ local function itemCard(ctx: Ctx, item: any): Kit.Card
 		press = function()
 			ctx.ask("Equip", T.shopKey(item))
 		end
-	elseif not owns and item.price >= 0 then
+	elseif not owns and item.price >= 0 and not locked then
 		press = function()
 			ctx.ask("Buy", T.shopKey(item))
 		end

@@ -108,6 +108,7 @@ ArenaCombat.cashMult = nil :: ((player: Player) -> number)?
 -- (7 Dec, economy) set by ArenaShop: give a glove for free (first KO); by ArenaVisits: cash earned outside reward()
 ArenaCombat.giveGlove = nil :: ((player: Player, id: string) -> ())?
 ArenaCombat.onCash = nil :: ((player: Player, n: number) -> ())?
+ArenaCombat.onLevel = nil :: ((player: Player) -> ())? -- (8 Dec) after a level up (ArenaShop.ladder: the next hand wrap)
 ArenaCombat.fxOf = nil :: ((player: Player) -> string?)?
 ArenaCombat.onSpawn = nil :: ((player: Player, character: Model) -> ())?
 -- Other systems that forbid a hit (PARTY friends, THE PIT, BONE CAM): "" = allowed, else the reason.
@@ -276,6 +277,9 @@ function ArenaCombat.reward(player: Player, cash: number, xp: number, why: strin
 			ArenaCombat.send(player, "LevelUp", { lv = lv, rank = T.rank(lv), big = isRank })
 		else
 			ArenaCombat.send(player, "Toast", { text = "LEVEL " .. lv .. " \u{00B7} " .. T.rank(lv), color = "FFC83D" })
+		end
+		if ArenaCombat.onLevel then
+			task.spawn(ArenaCombat.onLevel :: any, player)
 		end
 	end
 	ArenaCombat.profile(player)
@@ -1645,8 +1649,14 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3,
 	vic.outAt = now()
 	vic.stomps = 0
 	vic.mashable = wakes and vic.player ~= nil
+	local auto = (T :: any).AUTO_GETUP
+	if auto and vic.mashable then
+		-- (8 Dec, T.AUTO_GETUP) up by yourself, no button to mash
+		vic.outUntil = math.min(vic.outUntil, vic.outAt + auto.after)
+		vic.mashable = false
+	end
 	if vic.player then
-		ArenaCombat.send(vic.player :: Player, "Downed", { wake = wakes, t = outTime, last = last == true }) -- (3 Dec: last = WASTED)
+		ArenaCombat.send(vic.player :: Player, "Downed", { wake = wakes, t = math.max(0, vic.outUntil - now()), last = last == true }) -- (3 Dec: last = WASTED)
 	end
 	task.spawn(function()
 		local warned = false

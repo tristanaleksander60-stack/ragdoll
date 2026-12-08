@@ -222,6 +222,12 @@ function ArenaShop.buy(player: Player, id: any)
 		ArenaShop.equip(player, id)
 		return
 	end
+	-- (8 Dec, T.GLOVE_LADDER) wraps come by themselves and boxing gloves wait for their level
+	local need = (T :: any).gloveLevel and (T :: any).gloveLevel(item)
+	if need and T.level(r.xp) < need then
+		ArenaCombat.send(player, "Toast", { text = "REACH LEVEL " .. need .. " FOR " .. string.upper(item.name), color = "FF3B3B" })
+		return
+	end
 	if r.cash < item.price then
 		ArenaCombat.send(player, "Toast", { text = "NOT ENOUGH CASH ($" .. item.price .. ")", color = "FF3B3B" })
 		return
@@ -260,13 +266,32 @@ function ArenaShop.give(player: Player, id: string)
 	end
 	ArenaData.edit(player, function(rec)
 		rec.gloves[id] = true
-		if rec.glove == nil or rec.glove == "Tape" then
+		local ladder = (T :: any).GLOVE_LADDER
+		local onStep = ladder ~= nil and (rec.glove == ladder.start or table.find(ladder.steps, rec.glove) ~= nil)
+		if rec.glove == nil or rec.glove == "Tape" or onStep then
 			rec.glove = id -- (gloves you already wear stay on)
 		end
 	end)
 	ArenaShop.dress(player)
 	push(player)
 	ArenaCombat.send(player, "NewGloves", { id = id, name = string.upper(g.name) })
+end
+
+-- (8 Dec, owner: "first you upgrade from fist, to tape, to better tape", T.GLOVE_LADDER) every wrap whose level you
+-- have reached and do not own yet is given and put on (ArenaShop.give: only over fists or an older wrap), one notice each
+function ArenaShop.ladder(player: Player)
+	local ladder = (T :: any).GLOVE_LADDER
+	local r = ArenaData.get(player)
+	if not ladder or not r then
+		return
+	end
+	local lv = T.level(r.xp)
+	for _, id in ladder.steps do
+		local g = T.GLOVE_BY_ID[id]
+		if g and not r.gloves[id] and lv >= (g.level or 1) then
+			ArenaShop.give(player, id)
+		end
+	end
 end
 
 function ArenaShop.equip(player: Player, id: any)
@@ -543,6 +568,7 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 	extra.Advent = function(p)
 		ArenaShop.advent(p)
 	end
+	ArenaCombat.onLevel = ArenaShop.ladder -- (8 Dec, T.GLOVE_LADDER) a new level may bring the next wrap
 	-- (8 Dec, T.TREE_GIFT) the gift pile under the Christmas tree opens the same door (one try a second a player)
 	local CollectionService = game:GetService("CollectionService")
 	local treeTry: { [Player]: number } = {}
@@ -817,6 +843,16 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 			checkPasses(player)
 			checkGroup(player)
 			sendDaily(player)
+			-- (8 Dec, T.GLOVE_LADDER) wraps earned on an older server (or before the ladder) arrive on joining
+			for _ = 1, 30 do
+				if ArenaData.get(player) or not player.Parent then
+					break
+				end
+				task.wait(1)
+			end
+			if player.Parent then
+				ArenaShop.ladder(player)
+			end
 		end)
 	end
 	Players.PlayerAdded:Connect(joined)

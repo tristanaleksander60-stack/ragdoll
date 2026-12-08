@@ -2755,7 +2755,10 @@ function ArenaHud.setProfile(p: { [string]: any })
 		local bestBuy: any = nil
 		for _, item in T.SHOP do
 			if item.kind == "glove" and item.price > best and not owned[item.id] then
-				if item.price <= cashNow and (not bestBuy or item.price > bestBuy.price) then
+				-- (8 Dec, T.GLOVE_LADDER) a glove above your level is a goal to save for, never BUY NOW
+				local need = (T :: any).gloveLevel and (T :: any).gloveLevel(item)
+				local open = need == nil or level >= need
+				if open and item.price <= cashNow and (not bestBuy or item.price > bestBuy.price) then
 					bestBuy = item
 				end
 				if not nextG or item.price < nextG.price then
@@ -2770,6 +2773,10 @@ function ArenaHud.setProfile(p: { [string]: any })
 		if nextG then
 			local cash = tonumber(p.cash) or 0
 			local k = math.clamp(cash / nextG.price, 0, 1)
+			local need = (T :: any).gloveLevel and (T :: any).gloveLevel(nextG)
+			if need and level < need then
+				k = math.min(k, 0.99) -- (8 Dec, T.GLOVE_LADDER: not before its level)
+			end
 			glove = {
 				text = if ArenaSigns.on then (if k >= 1 then "\u{1F392} \u{27A1} \u{1F94A}" else "\u{1F94A}  $" .. math.floor(cash) .. " / $" .. nextG.price) elseif k >= 1 then (string.upper(nextG.name) .. " GLOVES \u{00B7} BUY NOW!") else ("NEXT: " .. string.upper(nextG.name) .. "  $" .. math.floor(cash) .. " / $" .. nextG.price),
 				k = k,
@@ -2780,9 +2787,13 @@ function ArenaHud.setProfile(p: { [string]: any })
 		-- (2 Dec, owner: "the same (!) when you can afford your first new gloves, on BAG") only while you still
 		-- have just the starter gloves
 		local nOwned = 0
-		for _ in owned do
-			nOwned += 1
+		for id in owned do
+			local g = T.GLOVE_BY_ID[id]
+			if not (g and (g.style == "bare" or g.style == "wrap")) then
+				nOwned += 1 -- (8 Dec, T.GLOVE_LADDER: fists and wraps do not count; Tape was the one starter)
+			end
 		end
+		nOwned += 1
 		local menuF = gui:FindFirstChild("Menu")
 		local bagTile = menuF and menuF:FindFirstChild("BAG") :: GuiObject? -- lihfolk-ignore: findfirstchild-chain (nil-safe `and`)
 		if bagTile then

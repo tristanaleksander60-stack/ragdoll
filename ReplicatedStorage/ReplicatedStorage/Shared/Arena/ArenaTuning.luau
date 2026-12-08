@@ -302,6 +302,10 @@ T.KD_LIVES = 1
 T.MASH_STEP = 0.18
 T.MASH_GAP = 0.06
 T.MASH_MIN = if T.FINISH2 then 1.8 else 1.6
+-- (8 Dec, owner: "remove space / tap to get up, you should just get up by yourself") AUTO_GETUP: a player who can get
+-- up does so `after` s (the time the fastest masher had), with no button and no key; a stomp still adds its hold.
+-- Replaces the GET UP button and "Mash". nil = the button.
+T.AUTO_GETUP = table.freeze({ after = T.MASH_MIN })
 T.SECOND_WIND_HP = 0.25
 T.SECOND_WIND_WARN = 1.6
 T.MAX_RAGDOLLS = 12
@@ -507,7 +511,18 @@ T.FP_FISTS = table.freeze({
 	back = Vector3.new(0.75, -0.6, 0.3),
 	sleeve = { len = 3, color = Color3.fromRGB(26, 26, 30) }, -- (the reference's dark cuff out of the corner)
 	squeeze = { open = 0.9, shut = 1.3, pulse = 0.5, rate = 2.6, speed = 12 },
+	-- (8 Dec, owner: "you must not see your arms before you punch with that arm; only the hands. When you punch you
+	-- see the arm stretch out and hit the other one in the face") `arm`: in the guard the sleeve is hidden; while a
+	-- punch is out (its reach past `show`) the sleeve runs from the shoulder (`shoulder`, camera space, the right one;
+	-- mirrored for the left, below and just behind the lens) to the wrist, `width` studs thick. Replaces the sleeve
+	-- that always ran `sleeve.len` out of the corner (sleeve keeps its colour).
+	arm = { shoulder = Vector3.new(1.0, -1.3, 0.3), width = 0.55, show = 0.05 },
 })
+-- (8 Dec, owner: "hit them physically in the face, not 5 cm off, right in the face") FP_REACH_FACE: a punch with a
+-- face in reach ends with the knuckles ON the face: the hand stops `knuckle` studs (the knuckles' depth in front of
+-- the hand) plus half the head short of the head's centre, `down` studs below it. Replaces the old aim (0.5 studs
+-- short, 0.25 low, 0.2 to the side). nil = the old aim.
+T.FP_REACH_FACE = table.freeze({ knuckle = 0.45, down = -0.1 })
 -- (8 Dec, owner) FP_GUARD_BOB: in first person the gloves pump forward and back in turn: `fwd` / `up` studs, `rate` rad/s
 -- (less while blocking). nil = still.
 T.FP_GUARD_BOB = table.freeze({ fwd = 0.28, up = 0.06, rate = 4.2, around = 0.07 }) -- (`around`: studs of a slow drift loop, 8 Dec)
@@ -1053,7 +1068,12 @@ T.SHOP = table.freeze({
 	-- "wrap" = hand tape instead of a glove, `bones` = glowing knuckle bones, `fx` = a light particle aura (sparkle,
 	-- snow, fire, drip, stars, gold), `glow` = a small light. A short ladder at the bottom so the first buy comes within
 	-- a few minutes, then a long climb. (Existing ids and prices kept: owners keep what they have.)
-	{ id = "Tape", kind = "glove", name = "Tape", price = 0, rarity = "common", style = "wrap", color = Color3.fromHex("F2EEE3"), cuff = Color3.fromHex("E4DDCC"), trim = Color3.fromHex("C9BFA8"), material = Enum.Material.Fabric, line = "Wrapped and ready" },
+	-- (8 Dec, owner: "make it take time to get boxing gloves; first you upgrade from fist, to tape, to better tape",
+	-- T.GLOVE_LADDER) a new player starts with bare FISTS; TAPE and PRO TAPE come by themselves at their `level`
+	-- (put on, with the NEW GLOVES notice); the boxing gloves can be bought from T.GLOVE_LADDER.gloves.
+	{ id = "Fists", kind = "glove", name = "Fists", price = 0, rarity = "common", style = "bare", color = Color3.fromHex("E8C4A0"), line = "Bare knuckles" },
+	{ id = "Tape", kind = "glove", name = "Tape", price = 0, level = 2, rarity = "common", style = "wrap", color = Color3.fromHex("F2EEE3"), cuff = Color3.fromHex("E4DDCC"), trim = Color3.fromHex("C9BFA8"), material = Enum.Material.Fabric, line = "Wrapped and ready" },
+	{ id = "ProTape", kind = "glove", name = "Pro Tape", price = 0, level = 4, rarity = "common", style = "wrap", color = Color3.fromHex("2A2C33"), cuff = Color3.fromHex("D92B2B"), trim = Color3.fromHex("D92B2B"), material = Enum.Material.Fabric, line = "Tight black wraps" },
 	{ id = "Street", kind = "glove", name = "Street", price = 100, rarity = "common", color = Color3.fromHex("2A2C33"), cuff = Color3.fromHex("F2EEE3"), trim = Color3.fromHex("F2EEE3"), material = Enum.Material.SmoothPlastic, line = "Black leather, white cuff" },
 	-- (3 Dec, GROWTH_PLAN #3) a second pair within reach after a few goals: the jump from 100 to 500 was too far
 	{ id = "Bubblegum", kind = "glove", name = "Bubblegum", price = 250, rarity = "common", color = Color3.fromHex("FF7AB8"), cuff = Color3.fromHex("FFFFFF"), trim = Color3.fromHex("FFD1E6"), material = Enum.Material.SmoothPlastic, line = "Pink, shiny, hits hard" },
@@ -1094,6 +1114,25 @@ T.GLOVE_BY_ID = {} :: { [string]: any }
 -- (7 Dec: the Street GLOVES could not be bought, "Street" is also the free STYLE and SHOP_BY_ID kept only one) the
 -- menus send "<kind>_<id>" (glove_Street, style_Street); T.shopItem reads that, or a bare id as before
 T.SHOP_BY_KIND = {} :: { [string]: { [string]: any } }
+-- (8 Dec, owner: "make it take time to get boxing gloves") GLOVE_LADDER: `start` = the gloves a new player has,
+-- `steps` = the hand wraps given (and put on) at their item's `level`, `gloves` = the level from which the boxing
+-- gloves can be bought (Robux and group gloves are not held back). Replaces "Tape from the start, every glove for
+-- cash at once". nil = the old way.
+T.GLOVE_LADDER = table.freeze({ start = "Fists", steps = { "Tape", "ProTape" }, gloves = 6 })
+-- the level a glove needs (nil = none)
+function T.gloveLevel(item: any): number?
+	local gl = T.GLOVE_LADDER
+	if not gl or type(item) ~= "table" or item.kind ~= "glove" then
+		return nil
+	end
+	if item.level then
+		return item.level
+	end
+	if item.style == "bare" or item.style == "wrap" or (item.price or 0) < 0 then
+		return nil
+	end
+	return gl.gloves
+end
 function T.shopKey(item: any): string
 	return item.kind .. "_" .. item.id
 end

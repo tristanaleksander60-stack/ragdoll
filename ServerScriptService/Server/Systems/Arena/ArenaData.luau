@@ -20,6 +20,8 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local ArenaData = {}
+local LADDER = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Arena"):WaitForChild("ArenaTuning")) :: any).GLOVE_LADDER
+local START_GLOVE: string = if LADDER then LADDER.start else "Tape" -- (8 Dec, T.GLOVE_LADDER: new players start with bare fists)
 
 local STORE = "RagdollFights_v1"
 local TRIES = 4
@@ -65,7 +67,7 @@ local function blank(): Record
 		lesson = false,
 		firstKo = false,
 		backup = false, invited = {}, -- (2 Dec) GET BACKUP shown once; the friends this player was paid for (ArenaBackup)
-		gloves = { Tape = true }, glove = "Tape",
+		gloves = { [START_GLOVE] = true }, glove = START_GLOVE,
 		kofx = { Stars = true }, fx = "Stars",
 		group = false, codes = {}, advent = {}, paid = {},
 		styles = { Street = true }, style = "Street", perks = {}, perkOn = {}, playtime = 0,
@@ -113,7 +115,7 @@ function ArenaData.migrate(old: any): Record
 	for k in set(old.gloves) do
 		r.gloves[k] = true
 	end
-	r.glove = if type(old.glove) == "string" and r.gloves[old.glove] then old.glove else "Tape"
+	r.glove = if type(old.glove) == "string" and r.gloves[old.glove] then old.glove elseif r.gloves.Tape then "Tape" else START_GLOVE
 	for k in set(old.kofx) do
 		r.kofx[k] = true
 	end

@@ -16,6 +16,7 @@ local ArenaFx = require(script.Parent:WaitForChild("ArenaFx"))
 local Kit = {}
 
 Kit.on = (T :: any).MENU2 == true
+Kit.keepHud = false -- (8 Dec) ArenaMenus sets it while it redraws the open window (Kit.closed leaves the HUD hidden)
 
 local ART = (T :: any).MENU_ART or {} :: { [string]: number }
 local INK = Color3.fromRGB(8, 8, 10)
@@ -628,6 +629,9 @@ function Kit.closed()
 	end
 	closedName, closedAt = openName, os.clock()
 	openName = ""
+	if Kit.keepHud then
+		return -- (8 Dec: a redraw opens the window again at once, so the big HUD is not switched on and off)
+	end
 	local h = hud
 	if h and hudHid then
 		h.Enabled = true
