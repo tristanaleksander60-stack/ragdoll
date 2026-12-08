@@ -12,7 +12,9 @@ local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
-local IMAGE = "rbxassetid://104466527281269"
+-- (8 Dec 2026, owner: "sæt dette som loadingscreen"): the black-and-white THROW DOWN picture
+-- (art/reference/loading_throwdown.png) replaces the RAGDOLL FIGHTS one (104466527281269)
+local IMAGE = "rbxassetid://76824217083395"
 local MIN_SHOW = 2.5
 
 local player = Players.LocalPlayer
