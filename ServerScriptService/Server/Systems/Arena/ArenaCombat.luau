@@ -1504,6 +1504,16 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3,
 			cash = T.BOT_CASH_PER_LEVEL * math.min(vic.level, 15)
 		else
 			local steal = if vr then math.floor(vr.cash * T.KO_STEAL) else 0
+			-- (8 Dec, T.KO_STEAL_CAP / KO_STEAL_GAP) a KO never takes more than the cap (bought cash was lost 10 % a
+			-- KO, uncapped), and a much higher level takes nothing from a lower one (no farming the small ones).
+			local cap = (T :: any).KO_STEAL_CAP :: number?
+			if cap then
+				steal = math.min(steal, cap)
+			end
+			local gap = (T :: any).KO_STEAL_GAP :: number?
+			if gap and att.level - vic.level >= gap then
+				steal = 0
+			end
 			cash = T.KO_CASH + steal
 			if vic.player and steal > 0 then
 				ArenaData.edit(vic.player :: Player, function(r)

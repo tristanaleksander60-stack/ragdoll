@@ -463,6 +463,10 @@ T.BOT_RESPAWN = 10
 -- Cash, XP, level (spec 5.3)
 T.KO_CASH = 15
 T.KO_STEAL = 0.10
+-- (8 Dec, dislike hunt) a KO takes at most KO_STEAL_CAP cash from the one knocked out (it took 10 % of everything,
+-- Robux cash too), and nothing when the attacker is KO_STEAL_GAP+ levels higher. nil = the old way.
+T.KO_STEAL_CAP = 50 :: number?
+T.KO_STEAL_GAP = 5 :: number?
 T.BOT_CASH_PER_LEVEL = 10
 T.FINISH_CASH = 10
 -- (2 Dec, owner: "cash for a finish, more the higher the level") + this per level of the one finished (level 20 = +$40)

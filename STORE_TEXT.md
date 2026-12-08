@@ -1,3 +1,31 @@
+# THROW DOWN live page fix (8 Dec 2026; dislike hunt: 39 up / 28 down = 58 %)
+
+Read 8 Dec from the public APIs. Owner changes these on the Creator Hub:
+1. **Genre:** now `Simulation > Physics Sim` (left from the Ragdoll Lab days), so Roblox shows a PvP fighter to
+   sandbox players, who dislike it. Set it to the fighting genre (Action > Battlegrounds & Fighting).
+2. **Description:** the live text says the advent calendar runs "until Dec 31" (the game stops at door 25), calls it a
+   "First Person fighting game" (first person is now only on the VIEW button) and lists "Q slam" (SLAM needs the
+   fists up). Paste this instead:
+
+```
+Punch, block, dodge and SLAM your way to the GOLD BELT! 🥊
+
+Walk the block, pick a fight and knock them out. Real ragdoll bodies fly with every hit.
+👑 Only one GOLD BELT per server. Win streaks put a bounty on your head.
+⚔️ THE PIT: ranked 1v1, 2v2 and 3v3. Queue from your HUD.
+🧤 Gloves, styles and traits to unlock as you level up.
+🎄 ADVENT CALENDAR: a present every day until Dec 25.
+🛡️ New fighters are protected until they hit someone.
+
+Like and favorite for more updates!
+
+PC: Left Click punch · Right Click block · Space dodge · E kick · 1 fists up · Q slam (fists up) · Shift run · V view
+Phone: the fight buttons on screen
+Console: R2 punch · L2 block · A dodge · B kick · DPad Right fists up · Y slam · L3 run · R3 view
+```
+
+---
+
 # THROW DOWN store page (7 Dec 2026; use this one, everything below is history)
 
 ## Title
