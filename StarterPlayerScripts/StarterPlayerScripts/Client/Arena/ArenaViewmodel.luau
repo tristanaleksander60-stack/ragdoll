@@ -111,6 +111,8 @@ local function gloveCount(c: Model): number
 	return n
 end
 local phoneCopy: Instance? = nil
+local rigs: { [string]: (number) -> () } = {} -- (T.FP_FISTS: each side's hand, posed by its finger curl)
+local curlNow: { [string]: number } = { Left = 0.8, Right = 0.8 }
 local fitBack = 0 -- (T.FP_FIT: how far the copy is moved back this frame, smoothed)
 -- (2 Dec combat pass) the arms' life: they trail the camera a little on a turn (sway), breathe, bob with the steps;
 -- and the camera's directional impact on a confirmed hit (a damped spring, a few degrees, never a long shake)
@@ -127,6 +129,7 @@ local function clear()
 	vm, vmRoot, builtFor, phoneCopy = nil, nil, nil, nil
 	table.clear(pairs_)
 	table.clear(copyMotor)
+	table.clear(rigs)
 end
 
 local function jointsOf(model: Model): { [string]: any }
@@ -253,22 +256,27 @@ local function build(c: Model)
 				end
 			end
 			local k = fcfg.size
-			local thumbSide = if side == "Left" then 1 else -1
+			-- (hand space, the avatar's own: +Y the wrist, -Y the fingers, the palm toward the body (+X on the left
+			-- hand, -X on the right), the thumb forward (-Z), the back of the hand on the other X side. The gloves are
+			-- built the same way, so a glove sits on this hand as on the real one.)
+			local pS = if side == "Left" then 1 else -1
 			local gm = m:FindFirstChild("Glove" .. side .. "Hand")
 			local mesh = gm and gm:FindFirstChild("Glove")
+			local covered = mesh ~= nil -- (a boxing glove hides the fingers; hand tape leaves them out)
 			local skin = (hand :: BasePart).Color
-			local fistColour, fistMat = skin, Enum.Material.SmoothPlastic
+			local fill, fillMat = skin, Enum.Material.SmoothPlastic
 			if mesh and mesh:IsA("BasePart") then
-				fistColour, fistMat = mesh.Color, mesh.Material
+				fill, fillMat = mesh.Color, mesh.Material
 			end
-			local fist = Instance.new("Model")
-			fist.Name = "Fist" .. side
-			local function block(name: string, size: Vector3, at: CFrame, colour: Color3)
+			local rig = Instance.new("Model")
+			rig.Name = "Fist" .. side
+			local joints: { { w: Weld, at: CFrame } } = {}
+			local function part(name: string, size: Vector3, colour: Color3, mat: Enum.Material): Weld
 				local p = Instance.new("Part")
 				p.Name = name
 				p.Size = size * k
 				p.Color = colour
-				p.Material = fistMat
+				p.Material = mat
 				p.TopSurface = Enum.SurfaceType.Smooth
 				p.BottomSurface = Enum.SurfaceType.Smooth
 				p.CanCollide = false
@@ -276,38 +284,79 @@ local function build(c: Model)
 				p.CanTouch = false
 				p.CastShadow = false
 				p.Massless = true
-				local off = CFrame.new(at.Position * k) * at.Rotation
-				p.CFrame = (hand :: BasePart).CFrame * off
+				p.CFrame = (hand :: BasePart).CFrame
 				local w = Instance.new("Weld")
 				w.Part0 = hand :: BasePart
 				w.Part1 = p
-				w.C0 = off
 				w.Parent = p
-				p.Parent = fist
+				p.Parent = rig
+				return w
 			end
-			-- (hand space: +Y toward the wrist, -Y the fingers' end, -Z the knuckles, the thumb on thumbSide X)
-			local dark = fistColour:Lerp(Color3.new(0, 0, 0), 0.12)
-			block("Palm", Vector3.new(1.0, 0.95, 0.85), CFrame.new(0, 0.05, 0.05), fistColour)
-			for i = 0, 3 do
-				local x = (i - 1.5) * 0.25 * -thumbSide
-				-- the curled finger (the fist's front face) and its knuckle bump on the back of the hand
-				block("Finger" .. i, Vector3.new(0.23, 0.5, 0.86), CFrame.new(x, -0.6, -0.02), if i % 2 == 0 then fistColour else dark)
-				block("Knuckle" .. i, Vector3.new(0.21, 0.26, 0.2), CFrame.new(x, -0.42, -0.47), fistColour)
+			local nailColour = skin:Lerp(Color3.fromRGB(255, 196, 204), 0.55)
+			local palm = part("Palm", Vector3.new(0.38, 0.86, 0.96), fill, fillMat)
+			palm.C0 = CFrame.new(Vector3.new(0, 0.04, 0) * k)
+			local wrist = part("Wrist", Vector3.new(0.3, fcfg.wrist, 0.62), if covered then fill else skin, if covered then fillMat else Enum.Material.SmoothPlastic)
+			wrist.C0 = CFrame.new(Vector3.new(0, 0.45 + fcfg.wrist / 2, 0) * k)
+			-- the sleeve: the reference's dark cuff that runs out of the corner, so no arm or cut wrist shows
+			local sl = fcfg.sleeve
+			if sl then
+				local sleeve = part("Sleeve", Vector3.new(0.62, sl.len, 0.82), sl.color, Enum.Material.Fabric)
+				sleeve.C0 = CFrame.new(Vector3.new(0, 0.45 + fcfg.wrist + sl.len / 2, 0) * k)
 			end
-			block("Thumb", Vector3.new(0.3, 0.62, 0.3), CFrame.new(thumbSide * 0.42, -0.42, 0.38) * CFrame.Angles(0, 0, math.rad(thumbSide * 62)), dark)
-			local wristColour = skin
-			local cuff = gm and (gm:FindFirstChild("Cuff") or gm:FindFirstChild("WristWrap") or mesh)
-			if cuff and cuff:IsA("BasePart") then
-				wristColour = cuff.Color
+			-- fingers: three segments each (index at the thumb's side), a nail on the last one's back; the thumb two
+			local FINGERS = { { z = -0.34, l = 1 }, { z = -0.11, l = 1.07 }, { z = 0.12, l = 1 }, { z = 0.34, l = 0.84 } }
+			local SEG = { 0.4, 0.28, 0.24 }
+			local fingers: { { segs: { Weld }, nail: Weld, z: number, l: number } } = {}
+			if not covered then
+				for i, f in FINGERS do
+					local segs = {}
+					for j, len in SEG do
+						table.insert(segs, part("F" .. i .. j, Vector3.new(0.22, len * f.l, 0.2), if j == 2 then skin:Lerp(Color3.new(0, 0, 0), 0.04) else skin, Enum.Material.SmoothPlastic))
+					end
+					local nail = part("Nail" .. i, Vector3.new(0.04, 0.13, 0.14), nailColour, Enum.Material.SmoothPlastic)
+					table.insert(fingers, { segs = segs, nail = nail, z = f.z, l = f.l })
+				end
 			end
-			block("Wrist", Vector3.new(0.78, fcfg.wrist, 0.7), CFrame.new(0, 0.45 + fcfg.wrist / 2, 0.05), wristColour)
-			fist.Parent = m
-			-- the glove, scaled up round the fist (about the hand, where every piece is welded)
+			local thumb = if covered then nil else { part("T1", Vector3.new(0.24, 0.34, 0.22), skin, Enum.Material.SmoothPlastic), part("T2", Vector3.new(0.22, 0.27, 0.2), skin, Enum.Material.SmoothPlastic) }
+			local thumbNail = if covered then nil else part("TNail", Vector3.new(0.04, 0.12, 0.13), nailColour, Enum.Material.SmoothPlastic)
+			rig.Parent = m
+			-- `curl` (radians): how far each finger bends toward the palm; the knuckle takes 0.5 of it, the middle
+			-- joint 1.1, the last 0.9 (relaxed ~0.9: the nails turn to the lens; squeezed ~1.3)
+			rigs[side] = function(curl: number)
+				for _, f in fingers do
+					local cf = CFrame.new(Vector3.new(0, -0.42, f.z) * k)
+					for j, w in f.segs do
+						local len = SEG[j] * f.l * k
+						cf *= CFrame.Angles(0, 0, pS * curl * (if j == 1 then 0.5 elseif j == 2 then 1.1 else 1.2))
+						w.C0 = cf * CFrame.new(0, -len / 2, 0)
+						if j == 3 then
+							f.nail.C0 = cf * CFrame.new(-pS * 0.11 * k, -len * 0.62, 0)
+						end
+						cf *= CFrame.new(0, -len, 0)
+					end
+				end
+				if thumb and thumbNail then
+					local cf = CFrame.new(Vector3.new(pS * 0.12, -0.05, -0.44) * k) * CFrame.Angles(0.45, 0, pS * 0.7)
+					for j, w in thumb do
+						local len = (if j == 1 then 0.34 else 0.27) * k
+						cf *= CFrame.Angles(0, 0, pS * curl * (if j == 1 then 0.35 else 0.6))
+						w.C0 = cf * CFrame.new(0, -len / 2, 0)
+						if j == 2 then
+							thumbNail.C0 = cf * CFrame.new(-pS * 0.1 * k, -len * 0.6, 0)
+						end
+						cf *= CFrame.new(0, -len, 0)
+					end
+				end
+			end
+			rigs[side]((fcfg.squeeze and fcfg.squeeze.open) or 0.8)
+			-- a glove sits on the hand as on the real one: every piece is welded to the hand, so it is only scaled
+			-- (about the hand) from the hand's size to this one's; the palm inside takes the glove's colour and fills
+			-- the glove's open palm. Hand tape (no glove mesh) is wrapped round the visible fingers.
 			if gm then
 				local fit = (T :: any).GLOVE_FIT
 				local HS = (hand :: BasePart).Size
 				local sY = 0.54 * math.clamp(HS.Y / 0.54, 0.75, if fit then fit.maxScale else 1.6)
-				local f = k * fcfg.glove / sY
+				local f = k * (if covered then fcfg.glove else fcfg.wrap) / sY
 				for _, p in gm:GetDescendants() do
 					if p:IsA("BasePart") then
 						p.Size *= f
@@ -852,8 +901,13 @@ local function step()
 			end
 			-- the guard spot, eased to the block spot; `back` = from the fist toward the elbow (camera space)
 			local g = if side == "Left" then gp.left else gp.right
-			local fist = spot(g.u, g.v, gp.depth)
+			local fist = spot(g.u, g.v, g.depth or gp.depth) -- (8 Dec, T.FP_FISTS: each hand its own depth, the right one nearer)
 			local back = Vector3.new(-sgn * gp.elbow.X, gp.elbow.Y, gp.elbow.Z) -- (given for the left arm: mirrored for the right)
+			-- (8 Dec, T.FP_FISTS.back: our hands lie along their own line, the wrist toward the lower corner, given for the right)
+			local fb = (T :: any).FP_FISTS and (T :: any).FP_FISTS.back
+			if fb then
+				back = Vector3.new(sgn * fb.X, fb.Y, fb.Z)
+			end
 			local b = gp.block
 			-- (7 Dec, owner: "the gloves look fucked when you block") on a narrow picture the two block spots met and the
 			-- gloves sank into each other: they stay at least `gap` studs off the middle
@@ -869,6 +923,10 @@ local function step()
 			if bob then
 				local ph = tNow * bob.rate + (if side == "Left" then 0 else math.pi)
 				fist += Vector3.new(0, math.cos(ph) * bob.up, -math.sin(ph) * bob.fwd) * (1 - guard * 0.8)
+				-- (8 Dec, owner: "they must squeeze and move around") and drift round in a slow small loop
+				if bob.around then
+					fist += Vector3.new(math.sin(ph * 0.55) * bob.around, math.cos(ph * 0.4) * bob.around * 0.7, 0) * (1 - guard * 0.8)
+				end
 			end
 			-- the charged punch: the right fist draws back and down, and trembles when full
 			if side == "Right" and chargeK > 0 then
@@ -930,12 +988,37 @@ local function step()
 			zA = if zA.Magnitude > 0.01 then zA.Unit else Vector3.zAxis
 			local xA = yA:Cross(zA)
 			local handCF = view * CFrame.new(fist) * CFrame.fromMatrix(Vector3.zero, xA, yA, zA) * CFrame.Angles(0, math.rad(sgn * gp.roll), 0)
+			-- (8 Dec, T.FP_FISTS.palm, owner: "1:1 like the reference") our own fists are turned by where the PALM
+			-- faces (camera space, the right fist's; mirrored for the left): the curled fingers and nails toward the
+			-- middle of the picture, the thumb on top, the back of the hand away (replaces the roll about the arm)
+			local fp = (T :: any).FP_FISTS
+			if fp and fp.palm then
+				local pd = Vector3.new(sgn * fp.palm.X, fp.palm.Y, fp.palm.Z)
+				pd -= yA * pd:Dot(yA)
+				if pd.Magnitude > 0.01 then
+					local hx = pd.Unit * (if side == "Left" then 1 else -1) -- (hand +X: the palm on the left hand, the back on the right)
+					handCF = view * CFrame.new(fist) * CFrame.fromMatrix(Vector3.zero, hx, yA, hx:Cross(yA))
+				end
+			end
 			wrist.Transform = wrist.Transform:Lerp(CFrame.identity, w)
 			local armCF = handCF * wrist.C1 * wrist.Transform:Inverse() * wrist.C0:Inverse()
 			-- blended with the real body's forearm, and given to the elbow joint
 			local fCF = if w < 0.999 then solve(fa):Lerp(armCF, w) else armCF
 			elbow.Transform = (solve(elbow.Part0 :: BasePart) * elbow.C0):Inverse() * fCF * elbow.C1
 			memo[fa] = fCF
+			-- (8 Dec, owner: "the hands must squeeze", T.FP_FISTS.squeeze) the fingers open and close slowly in the
+			-- guard (the two hands out of step), shut tight for a punch and while blocking
+			local pose = rigs[side]
+			local sq = fp and fp.squeeze
+			if pose and sq then
+				local want = sq.open + (sq.shut - sq.open) * (0.5 + 0.5 * math.sin(tNow * sq.rate + (if side == "Left" then 0 else 2.1))) * sq.pulse
+				if strikes[side] or chargeK > 0 and side == "Right" then
+					want = sq.shut
+				end
+				want += (sq.shut - want) * guard
+				curlNow[side] += (want - curlNow[side]) * (1 - math.exp(-dt * sq.speed))
+				pose(curlNow[side])
+			end
 		end
 	elseif fit then
 		local need = 0

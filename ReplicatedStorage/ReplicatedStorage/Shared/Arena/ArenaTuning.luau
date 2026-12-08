@@ -442,8 +442,9 @@ T.FP_FIT = table.freeze({ depth = 1.6, guard = 0.7, edge = 0.35, max = 3.5, drop
 -- (so the sleeve runs out of the picture, never a cut arm in the air). nil = as before
 T.FP_GUARD_POSE = table.freeze({
 	-- (8 Dec, T.FP_FISTS: big fists low in the corners like the owner's screenshots; was 0.24/0.68, 0.77/0.75, 3.0)
-	left = { u = 0.14, v = 0.86 },
-	right = { u = 0.84, v = 0.8 },
+	-- (8 Dec, T.FP_FISTS second reference: the left hand further off and smaller, the right one near and big)
+	left = { u = 0.24, v = 0.66, depth = 3.0 },
+	right = { u = 0.82, v = 0.5, depth = 2.1 },
 	depth = 2.2,
 	elbow = Vector3.new(-0.45, -0.7, 1.2),
 	strike = { u = 0.06, v = 0.52, depth = 4.2, elbow = Vector3.new(-0.35, -0.45, 1.2) },
@@ -462,10 +463,26 @@ T.FP_GUARD_POSE = table.freeze({
 -- skin-coloured; a glove is scaled up round it. `size` = studs per fist unit (the palm is about 1 x 1), `wrist` = the
 -- wrist's length (fist units), `glove` = how big a glove is against the fist. Replaces FP_GLOVE_SLEEVE (forearm in
 -- the glove's colour) and FP_GLOVES_ONLY (floating glove). nil = the avatar's own hands and forearms.
-T.FP_FISTS = table.freeze({ size = 0.62, wrist = 1.6, glove = 1.25 })
+-- (8 Dec, owner's second reference: "the hands must look like this and squeeze and move around") the fists became
+-- HANDS: a thin palm, four fingers of three joints and a thumb of two, nails on the backs, posed every frame.
+-- `palm` = where the right hand's palm faces (camera space; the left is mirrored): to the lens and a little to the
+-- middle, so the curled fingers' nails face you as on the reference; `back` = from the hand to its wrist (camera
+-- space, the right hand's): down to the lower corner, the fingers pointing in and up. `glove` / `wrap` = a boxing
+-- glove's / hand tape's size against the hand. `squeeze` = the finger curl in radians: `open` relaxed, `shut` a
+-- tight fist (punch, block), `pulse` how much of that the guard squeeze uses, `rate` rad/s, `speed` how fast.
+T.FP_FISTS = table.freeze({
+	size = 1.0,
+	wrist = 0.5,
+	glove = 0.62,
+	wrap = 1.25,
+	palm = Vector3.new(-0.35, 0.1, 0.93),
+	back = Vector3.new(0.75, -0.6, 0.3),
+	sleeve = { len = 3, color = Color3.fromRGB(26, 26, 30) }, -- (the reference's dark cuff out of the corner)
+	squeeze = { open = 0.9, shut = 1.3, pulse = 0.5, rate = 2.6, speed = 12 },
+})
 -- (8 Dec, owner) FP_GUARD_BOB: in first person the gloves pump forward and back in turn: `fwd` / `up` studs, `rate` rad/s
 -- (less while blocking). nil = still.
-T.FP_GUARD_BOB = table.freeze({ fwd = 0.28, up = 0.06, rate = 4.2 })
+T.FP_GUARD_BOB = table.freeze({ fwd = 0.28, up = 0.06, rate = 4.2, around = 0.07 }) -- (`around`: studs of a slow drift loop, 8 Dec)
 -- (7 Dec, owner: "the gloves must be on the hands") gloves go on again when a hand part is swapped (the avatar's look
 -- loading late) or lost its glove, and the first-person copy is made again when the real gloves' pieces change
 T.GLOVE_GUARD = true
