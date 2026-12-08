@@ -232,6 +232,20 @@ T.STAMINA_DELAY = 1 -- s after the last spend
 T.RUN_DRAIN = 1
 T.BLOCK_DRAIN = 0.5
 T.BLOCK_RETRY_STAMINA = 0.15 -- (3 Dec) a held block the server dropped goes back up once the bar is this full
+-- (8 Dec, owner: "the same system as the picture: the bottom bar is the run, the middle the fight, the top HP")
+-- RUN_STAMINA: running has its own bar (the thin green one) and no longer drains the fight stamina (the yellow one:
+-- moves, block, dodge). `max` s of running at `drain` 1/s, refilled at `refill` per s once `delay` s pass with no
+-- running. Replaces RUN_DRAIN on the fight stamina. nil = one stamina for both, as before.
+-- (8 Dec, owner: "the green stamina must run out when your HP gets low") below `lowHp` (a share of T.HP) the run bar
+-- drains `lowDrain` per s even standing and does not refill, so a hurt fighter cannot run away.
+T.RUN_STAMINA = table.freeze({ max = 10, drain = 1.4, refill = 2.5, delay = 0.8, lowHp = 0.35, lowDrain = 2.5 })
+-- (8 Dec, owner's picture) VITALS_LOOK: HP, fight stamina and run in one dark framed panel bottom-left (ArenaHud):
+-- the colours and how many segments each bar has. Replaces the loose HP bar over the thin cyan stamina.
+T.VITALS_LOOK = table.freeze({
+	hp = Color3.fromRGB(226, 52, 38), hpSegs = 8,
+	fight = Color3.fromRGB(238, 196, 34), fightSegs = 9,
+	run = Color3.fromRGB(120, 196, 30),
+})
 
 -- HP (spec 3)
 T.HP = 100

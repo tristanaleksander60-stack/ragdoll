@@ -48,6 +48,8 @@ local gui: ScreenGui
 local hpFill: Frame
 local hpGhost: Frame
 local stFill: Frame
+local runFill: Frame? = nil -- (T.VITALS_LOOK + T.RUN_STAMINA: the thin green run bar)
+local stColour = T.CYAN -- (the fight stamina's colour; yellow under T.VITALS_LOOK)
 local rankPill: TextLabel
 local cashLabel: TextLabel
 local paintChip: () -> () = function() end -- (set further down: the one NEXT-GOAL bar)
@@ -799,7 +801,7 @@ local function doAttack(kind: string)
 	if need > 0 and stamina < need then
 		-- (7 Dec, owner: no text) too tired: the stamina bar itself flashes red
 		stFill.BackgroundColor3 = T.RED
-		TweenService:Create(stFill, TweenInfo.new(0.5), { BackgroundColor3 = T.CYAN }):Play()
+		TweenService:Create(stFill, TweenInfo.new(0.5), { BackgroundColor3 = stColour }):Play()
 		ArenaFx.haptic(0.2, 40)
 		return
 	end
@@ -1410,6 +1412,73 @@ local function bar(y: number, h: number, color: Color3): (Frame, Frame, Frame)
 	return back, fill, ghost
 end
 
+-- (8 Dec, owner: "the same system and 1:1 like the picture: the bottom is the run, the middle the fight, the top HP",
+-- T.VITALS_LOOK; replaces the two loose bars, HP over a thin cyan stamina) one dark framed panel holding three bars:
+-- HP in chunky red segments, the fight stamina (moves, block, dodge) in yellow segments, the run (T.RUN_STAMINA) as a
+-- thin green line.
+local function vbar(parent: Instance, y: number, h: number, colour: Color3, segs: number): (Frame, Frame)
+	local back = Instance.new("Frame")
+	back.Position = UDim2.fromScale(0.02, y)
+	back.Size = UDim2.fromScale(0.96, h)
+	back.BackgroundColor3 = Color3.fromRGB(26, 20, 20)
+	back.BorderSizePixel = 0
+	back.ClipsDescendants = true
+	back.Parent = parent
+	corner(back, 0.12)
+	local ghost = Instance.new("Frame")
+	ghost.Size = UDim2.fromScale(1, 1)
+	ghost.BackgroundColor3 = Color3.new(1, 1, 1)
+	ghost.BorderSizePixel = 0
+	ghost.Visible = false
+	ghost.Parent = back
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = colour
+	fill.BorderSizePixel = 0
+	fill.ZIndex = 2
+	fill.Parent = back
+	-- the picture's chunky look: lit on top, darker at the bottom, a thin bright line along the top
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))
+	g.Parent = fill
+	local hi = Instance.new("Frame")
+	hi.Size = UDim2.new(1, 0, 0, 2)
+	hi.BackgroundColor3 = Color3.new(1, 1, 1)
+	hi.BackgroundTransparency = 0.6
+	hi.BorderSizePixel = 0
+	hi.Parent = fill
+	for i = 1, segs - 1 do
+		local sep = Instance.new("Frame")
+		sep.AnchorPoint = Vector2.new(0.5, 0)
+		sep.Size = UDim2.new(0, 3, 1, 0)
+		sep.Position = UDim2.fromScale(i / segs, 0)
+		sep.BackgroundColor3 = Color3.fromRGB(16, 12, 12)
+		sep.BorderSizePixel = 0
+		sep.ZIndex = 3
+		sep.Parent = back
+	end
+	return fill, ghost
+end
+
+local function vitals(): (Frame, Frame, Frame, Frame)
+	local v = (T :: any).VITALS_LOOK
+	local panel = Instance.new("Frame")
+	panel.Name = "Vitals"
+	panel.Position = UDim2.fromScale(0.04, 0.892)
+	panel.Size = UDim2.fromScale(0.28, 0.078)
+	panel.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	panel.BackgroundTransparency = 0.05
+	panel.BorderSizePixel = 0
+	panel.Parent = gui
+	corner(panel, 0.08)
+	stroke(panel, Color3.fromRGB(70, 76, 90), 2)
+	local hf, hg = vbar(panel, 0.1, 0.46, v.hp, v.hpSegs)
+	local sf = vbar(panel, 0.62, 0.2, v.fight, v.fightSegs)
+	local rf = vbar(panel, 0.86, 0.08, v.run, 1)
+	return hf, hg, sf, rf
+end
+
 -- (7 Dec, T.HP_BAR_CLEAN replaces sizing the fill) the fill stays full size (round ends kept) and a UIGradient cuts
 -- it at `frac` in a straight line; `tip` adds a light edge so the end reads as the bar's level, not a cut
 local function cleanFill(f: Frame, frac: number, tip: boolean)
@@ -1968,11 +2037,18 @@ function ArenaHud.build(): ScreenGui
 	pcall(function()
 		(gui :: any).ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	end)
-	local hpBack, hf, hg = bar(0.9, 0.04, T.RED)
-	hpFill, hpGhost = hf, hg
-	local stBack, sf, sg = bar(0.945, 0.015, T.CYAN)
-	stFill = sf
-	sg.Visible = false
+	if (T :: any).VITALS_LOOK then
+		local hf, hg, sf, rf = vitals()
+		hpFill, hpGhost, stFill = hf, hg, sf
+		runFill = if (T :: any).RUN_STAMINA then rf else nil
+		stColour = (T :: any).VITALS_LOOK.fight
+	else
+		local hpBack, hf, hg = bar(0.9, 0.04, T.RED)
+		hpFill, hpGhost = hf, hg
+		local stBack, sf, sg = bar(0.945, 0.015, T.CYAN)
+		stFill = sf
+		sg.Visible = false
+	end
 	rankPill = text(gui, if ArenaSigns.on then "\u{1F6E1}" else "ROOKIE", UDim2.fromScale(0.2, 0.035), UDim2.fromScale(0.04, 0.855), T.GOLD)
 	rankPill.TextXAlignment = Enum.TextXAlignment.Left
 	hints = text(gui, "", UDim2.fromScale(0.3, 0.03), UDim2.fromScale(0.04, 0.82), T.BONE, Enum.Font.GothamBold)
@@ -3077,7 +3153,7 @@ local function frame(dt: number)
 	local newHp = tonumber(c:GetAttribute("HP")) or hp
 	if newHp < hp then
 		hpFill.BackgroundColor3 = Color3.new(1, 1, 1)
-		TweenService:Create(hpFill, TweenInfo.new(0.2), { BackgroundColor3 = T.RED }):Play()
+		TweenService:Create(hpFill, TweenInfo.new(0.2), { BackgroundColor3 = if (T :: any).VITALS_LOOK then (T :: any).VITALS_LOOK.hp else T.RED }):Play()
 		-- (7 Dec, T.LOW_HP) hit while low: now and then (not every hit) a short heavier blur
 		local low = (T :: any).LOW_HP
 		if low and newHp > 0 and newHp / T.HP < low.at and os.clock() >= lowPulseNext and math.random() < low.pulseChance then
@@ -3108,8 +3184,14 @@ local function frame(dt: number)
 		lastServerStamina = s
 		stamina = s
 	end
-	if running and stamina <= 0 then
+	-- (8 Dec, T.RUN_STAMINA) the run has its own bar: an empty run bar stops the run, the fight stamina does not
+	local rs = (T :: any).RUN_STAMINA
+	local runLeft = if rs then (tonumber(c:GetAttribute("Run")) or rs.max) else stamina
+	if running and runLeft <= 0 then
 		running = false
+	end
+	if runFill and rs then
+		runFill.Size = UDim2.fromScale(math.clamp(runLeft / rs.max, 0, 1), 1)
 	end
 	local runNow = running and not out and not inLesson
 	if runNow ~= runSent then

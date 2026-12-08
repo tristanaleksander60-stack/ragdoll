@@ -373,6 +373,9 @@ local function place(m: Match, p: Player, slot: number)
 	end
 	f.hp = T.HP
 	f.stamina = T.STAMINA
+	if (T :: any).RUN_STAMINA then
+		(f :: any).run = (T :: any).RUN_STAMINA.max
+	end
 	f.root.AssemblyLinearVelocity = Vector3.zero
 	f.model:PivotTo(cf)
 	f.iframesUntil = 0
@@ -400,6 +403,9 @@ local function placeBot(m: Match)
 	end
 	f.hp = T.HP
 	f.stamina = T.STAMINA
+	if (T :: any).RUN_STAMINA then
+		(f :: any).run = (T :: any).RUN_STAMINA.max
+	end
 	f.root.AssemblyLinearVelocity = Vector3.zero
 	f.model:PivotTo(cf)
 	f.iframesUntil = 0

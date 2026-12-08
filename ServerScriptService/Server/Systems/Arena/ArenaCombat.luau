@@ -51,6 +51,8 @@ export type Fighter = {
 	lastActive: number,
 	lastDamageAt: number,
 	lastStaminaUse: number,
+	run: number, -- (T.RUN_STAMINA) the run bar
+	lastRunAt: number,
 	running: boolean, -- the player holds RUN (the "Run" intent); it drains stamina while the body moves
 	lastHitBy: any?,
 	lastHitAt: number,
@@ -561,6 +563,9 @@ local function setAttr(f: Fighter)
 	-- their own HUD reads it), in 0.5 steps
 	if f.player then
 		m:SetAttribute("Stamina", math.floor(f.stamina * 2 + 0.5) / 2)
+		if (T :: any).RUN_STAMINA then
+			m:SetAttribute("Run", math.floor(((f :: any).run or 0) * 2 + 0.5) / 2)
+		end
 	end
 end
 
@@ -1029,7 +1034,7 @@ local function newFighter(model: Model, humanoid: Humanoid, root: BasePart, play
 		model = model, humanoid = humanoid, root = root, player = player, bot = bot,
 		name = if player then player.DisplayName else tostring(bot and (bot.def and bot.def.tag or bot.name) or "BOT"), -- (a bot shows its player-style tag)
 		level = if bot then (bot.level or 1) else 1,
-		hp = T.HP, stamina = T.STAMINA, squared = false, blocking = false, blockAt = 0, blockUntil = 0,
+		hp = T.HP, stamina = T.STAMINA, run = if (T :: any).RUN_STAMINA then (T :: any).RUN_STAMINA.max else 0, lastRunAt = -10, squared = false, blocking = false, blockAt = 0, blockUntil = 0,
 		iframesUntil = 0, stunUntil = 0, busyUntil = 0, lastDodge = -10, combo = 0, lastPunchEnd = -10, windUntil = 0, perfectUntil = 0, token = 0,
 		state = "Ready", outUntil = 0, lastActive = now(), lastDamageAt = -10, lastStaminaUse = -10, running = false,
 		lastHitBy = nil, lastHitAt = -10, hitTimes = {}, streak = 0, rookieUntil = 0, shieldUntil = 0,
@@ -2590,7 +2595,7 @@ function ArenaCombat.intent(player: Player, kind: string, arg: any)
 	elseif kind == "Fists" then
 		ArenaCombat.toggleFists(f)
 	elseif kind == "Run" then
-		f.running = arg == true and f.stamina > 0
+		f.running = arg == true and (if (T :: any).RUN_STAMINA then (f :: any).run > 0 else f.stamina > 0)
 	elseif kind == "ChargeOn" and (T :: any).CHARGE then
 		-- (7 Dec) the fist starts drawing back; the server keeps the time (the client only says start and let go)
 		local fa = f :: any
@@ -2765,7 +2770,28 @@ local function tick(dt: number)
 			-- STAMINA_DELAY s after the last spend while nothing is spending it (no run, block, move or hitstun).
 			local v = f.root.AssemblyLinearVelocity
 			local runningNow = f.running and Vector3.new(v.X, 0, v.Z).Magnitude > 3
-			if runningNow then
+			-- (8 Dec, T.RUN_STAMINA) the run has its own bar: it drains and refills that one, never the fight stamina
+			local rs = (T :: any).RUN_STAMINA
+			local fa = f :: any
+			if rs then
+				if runningNow then
+					fa.run = math.max(0, fa.run - rs.drain * dt)
+					fa.lastRunAt = t
+					changed = true
+					if fa.run <= 0 then
+						f.running = false
+					end
+				elseif rs.lowHp and f.hp < T.HP * rs.lowHp then
+					-- (owner: "the green runs out on low HP") hurt: the run bar empties and stays empty
+					if fa.run > 0 then
+						fa.run = math.max(0, fa.run - rs.lowDrain * dt)
+						changed = true
+					end
+				elseif fa.run < rs.max and t - fa.lastRunAt >= rs.delay then
+					fa.run = math.min(rs.max, fa.run + rs.refill * dt)
+					changed = true
+				end
+			elseif runningNow then
 				f.stamina = math.max(0, f.stamina - T.RUN_DRAIN * dt)
 				f.lastStaminaUse = t
 				changed = true
@@ -2785,7 +2811,7 @@ local function tick(dt: number)
 			if (f :: any).wantBlock and not f.blocking and canAct(f) and f.busyUntil <= t + 0.05 and f.stamina >= T.STAMINA * ((T :: any).BLOCK_RETRY_STAMINA or 0.15) and not f.recording then
 				ArenaCombat.setBlock(f, true)
 			end
-			local spending = runningNow or f.blocking or t < f.busyUntil or t < f.stunUntil
+			local spending = (runningNow and not rs) or f.blocking or t < f.busyUntil or t < f.stunUntil
 			if f.stamina < T.STAMINA and not spending and t - f.lastStaminaUse >= T.STAMINA_DELAY then
 				f.stamina = math.min(T.STAMINA, f.stamina + T.STAMINA_REFILL * dt)
 				changed = true
