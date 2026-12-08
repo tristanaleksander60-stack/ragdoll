@@ -111,6 +111,64 @@ local flash: Frame? = nil
 local running = 0
 local sign: Part? = nil -- over the one to pay back, while a flight runs
 
+-- (8 Dec, owner: "a second before the spawn you see it from the ground, before the GTA spawn") T.SPAWN_HOLD: from the
+-- moment a new body appears, the camera already sits at the flight's first shot (high above, the body hidden) until
+-- play() takes over, so the 0.3 s+ of waits before the flight (the lesson check, the body's placing) never show the
+-- engine's ground camera. If no flight comes (the lesson), the normal camera comes back. false = the old way.
+local holdChar: Model? = nil
+local function holdRelease(restore: boolean)
+	local char = holdChar
+	if not char then
+		return
+	end
+	holdChar = nil
+	RunService:UnbindFromRenderStep("ArenaRespawnHold")
+	if restore then
+		for _, d in char:GetDescendants() do
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				(d :: any).LocalTransparencyModifier = 0
+			end
+		end
+		local cam = workspace.CurrentCamera
+		if cam then
+			cam.CameraType = Enum.CameraType.Custom
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			if hum then
+				cam.CameraSubject = hum
+			end
+		end
+	end
+end
+local function holdHigh(char: Model)
+	if (T :: any).SPAWN_HOLD == false then
+		return
+	end
+	holdChar = char
+	local t0 = os.clock()
+	RunService:UnbindFromRenderStep("ArenaRespawnHold")
+	RunService:BindToRenderStep("ArenaRespawnHold", Enum.RenderPriority.Camera.Value + 1, function()
+		if holdChar ~= char or not char.Parent or os.clock() - t0 > 20 then
+			if holdChar == char then
+				holdRelease(true) -- (a flight that never came: never leave the camera stuck up there)
+			end
+			return
+		end
+		local cam = workspace.CurrentCamera
+		local root = char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not cam or not root then
+			return
+		end
+		cam.CameraType = Enum.CameraType.Scriptable
+		local h = STEPS[1].h
+		cam.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, h, h * 0.02), root.Position)
+		for _, d in char:GetDescendants() do
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				(d :: any).LocalTransparencyModifier = 1
+			end
+		end
+	end)
+end
+
 local function blink()
 	local f = flash
 	if not f then
@@ -172,6 +230,9 @@ local function play(char: Model)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	local cam = workspace.CurrentCamera
 	if not root or not cam or me ~= running then
+		if holdChar == char then
+			holdRelease(true)
+		end
 		return
 	end
 	task.wait(0.1) -- (the body is placed at its spawn first)
@@ -205,6 +266,7 @@ local function play(char: Model)
 	end
 	blink()
 	RunService:UnbindFromRenderStep("ArenaRespawnCam") -- (a flight still running: this one takes over)
+	holdRelease(false) -- (T.SPAWN_HOLD: the flight takes the camera from here, in the same frame)
 	RunService:BindToRenderStep("ArenaRespawnCam", Enum.RenderPriority.Camera.Value + 1, function()
 		if me ~= running or not root.Parent then
 			if me == running then
@@ -311,9 +373,11 @@ function ArenaRespawnCam.start(gui: ScreenGui)
 			return
 		end
 		joined = true
+		holdHigh(char)
 		task.spawn(function()
 			if inLesson() then
 				afterLesson = true
+				holdRelease(true)
 				return
 			end
 			local t0 = os.clock()
@@ -322,6 +386,8 @@ function ArenaRespawnCam.start(gui: ScreenGui)
 			end
 			if char.Parent then
 				play(char)
+			else
+				holdRelease(true)
 			end
 		end)
 	end
@@ -329,10 +395,12 @@ function ArenaRespawnCam.start(gui: ScreenGui)
 		if not joined then
 			join(char)
 		elseif afterLesson or died then
+			holdHigh(char)
 			task.spawn(function()
 				task.wait(0.2) -- (the server's "InLesson" for this body arrives first)
 				if inLesson() then
 					died = false
+					holdRelease(true)
 					return
 				end
 				afterLesson, died = false, false

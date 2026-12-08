@@ -1307,6 +1307,8 @@ T.CLASS_OVER_BANNER = false
 -- (8 Dec, owner: "remove it") the KO card (X-ray skeleton, +$ and bone count, ArenaFx.koCard) does not show, for the
 -- one who KOs or the one KO'd. true = the card again.
 T.KO_CARD = false
+-- (8 Dec, owner) SPAWN_HOLD: no ground view before the GTA spawn flight (ArenaRespawnCam.holdHigh). false = old way.
+T.SPAWN_HOLD = true
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was
