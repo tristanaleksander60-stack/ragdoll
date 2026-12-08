@@ -113,6 +113,7 @@ end
 local phoneCopy: Instance? = nil
 local rigs: { [string]: (number) -> () } = {} -- (T.FP_FISTS: each side's hand, posed by its finger curl)
 local curlNow: { [string]: number } = { Left = 0.8, Right = 0.8 }
+local cuffEnd: { [string]: number } = {} -- (8 Dec, T.FP_FISTS.edge: how far up the hand (+Y) the glove / wrist ends)
 local arms: { [string]: Weld } = {} -- (8 Dec, T.FP_FISTS.arm: each side's sleeve, shown only while that arm punches)
 local fitBack = 0 -- (T.FP_FIT: how far the copy is moved back this frame, smoothed)
 -- (2 Dec combat pass) the arms' life: they trail the camera a little on a turn (sway), breathe, bob with the steps;
@@ -132,6 +133,7 @@ local function clear()
 	table.clear(copyMotor)
 	table.clear(rigs)
 	table.clear(arms)
+	table.clear(cuffEnd)
 end
 
 local function jointsOf(model: Model): { [string]: any }
@@ -374,6 +376,31 @@ local function build(c: Model)
 					end
 				end
 			end
+			-- (8 Dec, T.FP_FISTS.edge) where the glove's cuff ends up the hand (the wrist's end without a glove);
+			-- a boxing glove hides the wrist piece
+			local top = (0.45 + fcfg.wrist) * k
+			if covered then
+				top = 0
+				local wp = wrist.Part1 :: BasePart
+				wp.Transparency = 1
+			end
+			if gm then
+				for _, p in gm:GetDescendants() do
+					local w = if p:IsA("BasePart") then p:FindFirstChildOfClass("Weld") else nil
+					if w and w.Part0 == hand then
+						local cf = w.C0 * w.C1:Inverse()
+						local hs = (p :: BasePart).Size / 2
+						for _, sx in { -1, 1 } do
+							for _, sy in { -1, 1 } do
+								for _, sz in { -1, 1 } do
+									top = math.max(top, (cf * Vector3.new(sx * hs.X, sy * hs.Y, sz * hs.Z)).Y)
+								end
+							end
+						end
+					end
+				end
+			end
+			cuffEnd[side] = top
 		end
 	end
 	local real = jointsOf(c)
@@ -1014,6 +1041,40 @@ local function step()
 				if pd.Magnitude > 0.01 then
 					local hx = pd.Unit * (if side == "Left" then 1 else -1) -- (hand +X: the palm on the left hand, the back on the right)
 					handCF = view * CFrame.new(fist) * CFrame.fromMatrix(Vector3.zero, hx, yA, hx:Cross(yA))
+				end
+			end
+			-- (8 Dec, owner: "no gap between the screen and the gloves, no wrist", T.FP_FISTS.edge) in the guard the hand
+			-- slides toward its corner until the glove's cuff end is past the picture's edge
+			local ef = fp and fp.edge
+			local endY = cuffEnd[side]
+			local fitK = (1 - strikeK) * (1 - guard)
+			if ef and endY and fitK > 0.01 then
+				local rel = view:Inverse() * handCF
+				local e0 = rel:VectorToWorldSpace(Vector3.new(0, endY, 0))
+				local function off(t: number, dir: Vector3): boolean
+					local p = rel.Position + dir * t + e0
+					if p.Z > -0.05 then
+						return true
+					end
+					local nx = p.X / (-p.Z * tanH)
+					local ny = p.Y / (-p.Z * tanV)
+					return math.abs(nx) > 1 + ef.margin or ny < -(1 + ef.margin)
+				end
+				local d2 = Vector3.new(e0.X, e0.Y, 0)
+				if d2.Magnitude > 0.01 then
+					local dir = d2.Unit
+					if not off(0, dir) and off(ef.max, dir) then
+						local lo, hi = 0, ef.max
+						for _ = 1, 10 do
+							local mid = (lo + hi) / 2
+							if off(mid, dir) then
+								hi = mid
+							else
+								lo = mid
+							end
+						end
+						handCF = view * CFrame.new(rel.Position + dir * hi * fitK) * rel.Rotation
+					end
 				end
 			end
 			-- (8 Dec, T.FP_FISTS.arm) the punching arm: a sleeve from the shoulder below the lens to the wrist, only

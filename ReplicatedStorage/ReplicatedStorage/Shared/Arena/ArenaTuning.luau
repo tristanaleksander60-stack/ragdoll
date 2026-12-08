@@ -517,6 +517,11 @@ T.FP_FISTS = table.freeze({
 	-- mirrored for the left, below and just behind the lens) to the wrist, `width` studs thick. Replaces the sleeve
 	-- that always ran `sleeve.len` out of the corner (sleeve keeps its colour).
 	arm = { shoulder = Vector3.new(1.0, -1.3, 0.3), width = 0.55, show = 0.05 },
+	-- (8 Dec, owner's screenshot: "there is still a clear gap between the screen and the gloves; no wrist must show")
+	-- `edge`: in the guard each hand slides toward its own corner (along its wrist's line on the screen, at most `max`
+	-- studs) until the glove's cuff end (bare / tape: the wrist's end) is `margin` past the picture's edge, so the glove
+	-- runs out of the picture; under a boxing glove the wrist piece is hidden. Off while punching and blocking.
+	edge = { margin = 0.04, max = 2.5 },
 })
 -- (8 Dec, owner: "hit them physically in the face, not 5 cm off, right in the face") FP_REACH_FACE: a punch with a
 -- face in reach ends with the knuckles ON the face: the hand stops `knuckle` studs (the knuckles' depth in front of
