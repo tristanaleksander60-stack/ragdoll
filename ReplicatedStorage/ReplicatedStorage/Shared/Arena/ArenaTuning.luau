@@ -293,7 +293,10 @@ T.RAG_SETTLE_SPIN = 5
 T.RAG_JOLT = 12
 -- (7 Dec, owner: "they fall a little through the ground") a lying body's torso or head more than RAG_SUNK studs under the
 -- floor is lifted back onto it, a hand or foot is pushed up (ArenaCombat.keepUp)
-T.RAG_SUNK = 0.3
+T.RAG_SUNK = 0.2 -- (8 Dec: was 0.3)
+-- (8 Dec, owner: "half under the ground when KO'd") RAG_SUNK_FIX: keepUp also lifts a body at REST (anchored parts
+-- were skipped) and finds the floor from 4 studs over the chest (was 1.5: a deep chest missed its floor). false = old way.
+T.RAG_SUNK_FIX = true
 -- (7 Dec, OPTIMISE 3) a loose body that has lain still RAG_REST s (no part faster than RAG_REST_SPEED studs/s) is anchored
 -- until something moves it again (ArenaCombat wake/restCheck): its limbs stop being sent to every screen. 0 = off.
 T.RAG_REST = 0.6
@@ -545,7 +548,10 @@ T.NEXT_STEP = true
 T.OFFER_CARDS = false
 -- (7 Dec, owner approved after "nobody opens the shop") the one card that still comes: right after the FIRST KO, once
 -- per player ever, "NEW GLOVES UNLOCKED" with OPEN SHOP (it opens the SHOP on GLOVES, buys nothing). false = none.
-T.FIRST_KO_SHOP_CARD = true
+T.FIRST_KO_SHOP_CARD = false -- (8 Dec, owner: "remove the bubblegum notice": this card named the Bubblegum gloves)
+-- (8 Dec, owner: "remove the bubblegum and starter pack notices") SHOP_CARDS_OFF: the client never shows a STARTER
+-- PACK, NEW GLOVES or OPEN SHOP card, whatever the server sends (ArenaClient h.Offer). false = they can show again.
+T.SHOP_CARDS_OFF = true
 -- (7 Dec, owner) the STARTER PACK, NEW GLOVES and OPEN SHOP cards wait until you have been out of a fight (no swing,
 -- no hit on you, on your feet) for OFFER_CALM s (ArenaClient). 0 = at once, as before.
 T.OFFER_CALM = 3
@@ -1309,6 +1315,11 @@ T.CLASS_OVER_BANNER = false
 T.KO_CARD = false
 -- (8 Dec, owner) SPAWN_HOLD: no ground view before the GTA spawn flight (ArenaRespawnCam.holdHigh). false = old way.
 T.SPAWN_HOLD = true
+-- (8 Dec, owner) KEY_WORDS: the computer's key list shows the move's word (the feed's font), not an emoji. false = emoji.
+T.KEY_WORDS = true
+-- (8 Dec, owner) STOMP_HEAD: a stomp turns you to the KO'd body's head and steps you to within `near` studs of it
+-- (a dash of `time` s, at most `speed`); the thud and dust show at the head. nil = the old way.
+T.STOMP_HEAD = table.freeze({ near = 2.2, time = 0.14, speed = 22 })
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was

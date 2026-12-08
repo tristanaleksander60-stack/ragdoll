@@ -862,7 +862,9 @@ local function keepUp(f: Fighter)
 	if t >= (x.floorAt or 0) or not x.floorY then
 		x.floorAt = t + 0.1
 		local c = chest.Position
-		local from = math.max(c.Y, x.floorY or c.Y) + 1.5
+		-- (8 Dec, T.RAG_SUNK_FIX) start well above the chest: a chest already 1.5+ under the floor made the ray start
+		-- inside the ground and find the floor under it, so the sunk body was never seen
+		local from = math.max(c.Y, x.floorY or c.Y) + (if (T :: any).RAG_SUNK_FIX then 4 else 1.5)
 		local hit = workspace:Raycast(Vector3.new(c.X, from, c.Z), Vector3.new(0, -60, 0), upRay)
 		x.floorY = hit and hit.Position.Y
 	end
@@ -871,9 +873,14 @@ local function keepUp(f: Fighter)
 		return
 	end
 	local raise = 0
+	-- (8 Dec, owner: "you lie half under the ground when KO'd", T.RAG_SUNK_FIX) a body at REST is anchored, and the
+	-- anchored parts were skipped: a body that came to rest sunk stayed sunk. Now a resting body is checked too, and
+	-- any part of it under the floor lifts the whole body (an anchored limb cannot be pushed up on its own)
+	local fix = (T :: any).RAG_SUNK_FIX == true
+	local resting = fix and (f :: any).restParts ~= nil
 	for p in f.collide do
 		local core, limb = CORE[p.Name], LIMB[p.Name]
-		if (core or limb) and p.Parent == f.model and not p.Anchored then
+		if (core or limb) and p.Parent == f.model and (not p.Anchored or resting) then
 			if not p.CanCollide then
 				p.CanCollide = true
 			end
@@ -884,7 +891,7 @@ local function keepUp(f: Fighter)
 				local hit = workspace:Raycast(Vector3.new(cf.X, floorY + 1.5, cf.Z), Vector3.new(0, -60, 0), upRay)
 				local deep = if hit then hit.Position.Y - low else 0
 				if deep > T.RAG_SUNK then
-					if core then
+					if core or p.Anchored then
 						raise = math.max(raise, deep)
 					else
 						local v = p.AssemblyLinearVelocity
@@ -893,6 +900,9 @@ local function keepUp(f: Fighter)
 				end
 			end
 		end
+	end
+	if fix and raise > 3 then
+		raise = 0 -- (a roof or awning over the body read as its floor: never lift a body up onto it)
 	end
 	if raise > 0 then
 		f.model:PivotTo(f.model:GetPivot() + Vector3.new(0, raise, 0))
@@ -1201,14 +1211,20 @@ end
 
 local function nearestOut(att: Fighter): Fighter?
 	local pos = att.root.Position
+	-- (8 Dec, T.STOMP_HEAD) the nearest one, as the client picks it (was the first in the list)
+	local best: Fighter?, bestD = nil, T.MOVES.Stomp.range + 1
 	for _, f in fighters do
 		if f ~= att and (f.state == "Out" or (f.state == "Down" and f.slamDown == true)) and blockedBy(att, f, "Stomp") == "" then
-			if (f.root.Position - pos).Magnitude <= T.MOVES.Stomp.range + 1 then
-				return f
+			local d = (f.root.Position - pos).Magnitude
+			if d <= bestD then
+				best, bestD = f, d
+				if not (T :: any).STOMP_HEAD then
+					return f
+				end
 			end
 		end
 	end
-	return nil
+	return best
 end
 
 ------------------------------------------------------------------------------------------------

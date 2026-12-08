@@ -416,6 +416,9 @@ function ArenaClient.start()
 	local CALM_KINDS = { starter = true, gloves = true, shop = true }
 	local offerToken = 0
 	h.Offer = function(a)
+		if (T :: any).SHOP_CARDS_OFF and type(a) == "table" and CALM_KINDS[a.kind] then
+			return -- (8 Dec, T.SHOP_CARDS_OFF: no STARTER PACK / NEW GLOVES / OPEN SHOP card)
+		end
 		offerToken += 1
 		local calm = (T :: any).OFFER_CALM or 0
 		if calm <= 0 or type(a) ~= "table" or not CALM_KINDS[a.kind] then
@@ -683,6 +686,11 @@ function ArenaClient.start()
 	-- everyone; the one stomping gets a jolt; the one on the ground gets the big moment (ArenaGetUp.stomped)
 	h.Stomp = function(a)
 		local r = rootOf(a.v)
+		-- (8 Dec, T.STOMP_HEAD) the thud and the dust at the head, where the foot comes down
+		local hd = (T :: any).STOMP_HEAD and typeof(a.v) == "Instance" and (a.v :: Instance):FindFirstChild("Head")
+		if hd and hd:IsA("BasePart") then
+			r = hd :: any
+		end
 		local n, need = tonumber(a.n) or 1, tonumber(a.need) or T.STOMPS_TO_FINISH
 		local slammed = need == 0 -- (SLAM STOMP, 3 Dec: a stomp on someone lying from a slam, not a finish count)
 		if r then

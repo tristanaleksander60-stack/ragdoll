@@ -508,6 +508,25 @@ local function nearOutBody(): boolean
 	return false
 end
 
+-- (8 Dec, T.STOMP_HEAD) the nearest body lying OUT within stomp reach, or nil
+local function nearestOutModel(): Model?
+	local root = rootPart()
+	if not root then
+		return nil
+	end
+	local best: Model?, bestD = nil, T.MOVES.Stomp.range + 1
+	for _, m in fighters() do
+		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; r is checked next)
+		if r and m:GetAttribute("Out") == true and m:GetAttribute("Done") ~= true then
+			local d = (r.Position - root.Position).Magnitude
+			if d <= bestD then
+				best, bestD = m, d
+			end
+		end
+	end
+	return best
+end
+
 ------------------------------------------------------------------------------------------------
 -- squared up / relaxed (predicted, corrected by the body's attribute)
 
@@ -815,6 +834,26 @@ local function doAttack(kind: string)
 	local look = if device() == "phone" then Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit else flatLook()
 	local target = autoTarget()
 	local aim = assistedAim(look, target, root)
+	-- (8 Dec, owner: "a punch near someone KO'd stomps toward their head", T.STOMP_HEAD) a stomp turns you to the head of
+	-- the nearest body lying OUT and steps you up beside it when it is further than STOMP_HEAD.near studs
+	local stompOn: Model? = nil
+	local sh = (T :: any).STOMP_HEAD
+	if sh and kind ~= "Taunt" and kind ~= "Charge" then
+		stompOn = nearestOutModel()
+		local head = stompOn and stompOn:FindFirstChild("Head") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; checked next)
+		if stompOn and head then
+			local flatTo = Vector3.new(head.Position.X - root.Position.X, 0, head.Position.Z - root.Position.Z)
+			if flatTo.Magnitude > 0.05 then
+				aim = flatTo.Unit
+			end
+			target = stompOn
+			if flatTo.Magnitude > sh.near then
+				dash(aim, math.min(sh.speed, (flatTo.Magnitude - sh.near) / sh.time + 4), sh.time)
+			end
+		else
+			stompOn = nil
+		end
+	end
 	-- GRAB ASSIST (owner 2 Dec night: slams were hard to land on a phone): a SLAM or GRAB locks on to the nearest
 	-- fighter in front (wider and a little further than a strike), turns you fully to them and lunges you in when
 	-- they stand just past your reach
@@ -864,7 +903,7 @@ local function doAttack(kind: string)
 			end
 		end)
 		local tr = target:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; checked next)
-		if tr and TOUCH and kind == "Punch" then
+		if tr and TOUCH and kind == "Punch" and not stompOn then
 			local flat = Vector3.new(tr.Position.X - root.Position.X, 0, tr.Position.Z - root.Position.Z)
 			if flat.Magnitude > 5.5 and flat.Magnitude <= 8 then
 				root.AssemblyLinearVelocity = aim * 25 + Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
@@ -1823,6 +1862,20 @@ local function keyItem(row: Instance, order: number, key: string, what: string)
 	word.TextSize = 17
 	word.Text = if ArenaSigns.on then ArenaSigns.KEY[key] or "" else what
 	word.TextSize = if ArenaSigns.on then 22 else 17
+	-- (8 Dec, owner: "remove the emojis, write what it does in the same font as the notices on the right") T.KEY_WORDS:
+	-- the move's word in the feed's font (ArenaFeed: Montserrat Heavy, white, a round dark outline); the key list is
+	-- computer-only (renderControls). Replaces the emoji under NO_TEXT here. false = the emoji again.
+	if (T :: any).KEY_WORDS then
+		word.Text = what
+		word.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+		word.TextSize = 16
+		word.TextStrokeTransparency = 1
+		local ws = Instance.new("UIStroke")
+		ws.Color = Color3.fromRGB(8, 8, 10)
+		ws.Thickness = 2
+		ws.LineJoinMode = Enum.LineJoinMode.Round
+		ws.Parent = word
+	end
 	word.Parent = item
 	local kind = KEY_KIND[what]
 	if kind then
