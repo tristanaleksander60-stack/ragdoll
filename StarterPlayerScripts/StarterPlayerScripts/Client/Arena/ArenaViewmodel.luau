@@ -216,16 +216,55 @@ local function build(c: Model)
 			d.LocalTransparencyModifier = 0 -- (a copy made while in first person would keep the hidden look)
 			-- (2 Dec night) the 3D gloves (GloveBuilder, tagged GlovePart) show too: before, they were hidden here
 			-- and first person showed only the bare hand's colour
-			-- (8 Dec, owner: "you must not see your arms, only the fists / gloves", T.FP_GLOVES_ONLY) the forearms are
-			-- drawn invisible too (they still carry the hands); only the gloves and the legs show
-			local armOff = (T :: any).FP_GLOVES_ONLY and (d.Name == "LeftLowerArm" or d.Name == "RightLowerArm")
-			if (not SHOW[d.Name] or armOff) and d:GetAttribute("GlovePart") ~= true then
+			if not SHOW[d.Name] and d:GetAttribute("GlovePart") ~= true then
 				d.Transparency = 1
 				for _, x in d:GetChildren() do
 					if x:IsA("Decal") then
 						x.Transparency = 1
 					end
 				end
+			end
+		end
+	end
+	-- (8 Dec, owner: "no gap, like the screenshot 1:1; when you punch you must see the arm swing", T.FP_GLOVE_SLEEVE;
+	-- replaces FP_GLOVES_ONLY's invisible forearms) each forearm takes its glove's cuff colour and material, so glove
+	-- and arm read as one long glove that swings with the punch; inside the open mesh glove the hidden hand comes back
+	-- in the glove's colour and fills the palm. The shirt goes (it is drawn on the arms; the torso is hidden anyway).
+	if (T :: any).FP_GLOVE_SLEEVE then
+		for _, x in m:GetChildren() do
+			if x:IsA("Shirt") or x:IsA("ShirtGraphic") then
+				x:Destroy()
+			end
+		end
+		for _, side in { "Left", "Right" } do
+			local gm = m:FindFirstChild("Glove" .. side .. "Hand")
+			local fa = m:FindFirstChild(side .. "LowerArm")
+			local hand = m:FindFirstChild(side .. "Hand")
+			if not gm or not fa or not fa:IsA("BasePart") then
+				continue
+			end
+			local mesh = gm:FindFirstChild("Glove")
+			local cuff = gm:FindFirstChild("Cuff") or gm:FindFirstChild("WristWrap") or mesh
+			local function paint(p: BasePart, from: BasePart)
+				p.Transparency = 0
+				p.Color = from.Color
+				p.Material = from.Material
+				if p:IsA("MeshPart") then
+					pcall(function()
+						(p :: MeshPart).TextureID = ""
+					end)
+				end
+				for _, k in p:GetChildren() do
+					if k:IsA("Decal") or k:IsA("SurfaceAppearance") then
+						k:Destroy()
+					end
+				end
+			end
+			if cuff and cuff:IsA("BasePart") then
+				paint(fa, cuff)
+			end
+			if mesh and mesh:IsA("BasePart") and hand and hand:IsA("BasePart") then
+				paint(hand, mesh)
 			end
 		end
 	end

@@ -455,8 +455,12 @@ T.FP_GUARD_POSE = table.freeze({
 	toReal = 30,
 	toPose = 8,
 })
--- (8 Dec, owner) FP_GLOVES_ONLY: in first person no arm shows, only the gloves (ArenaViewmodel). false = the forearms too.
-T.FP_GLOVES_ONLY = true
+-- (8 Dec, owner: "no gap, like the screenshot 1:1; when you punch you must see the arm swing") FP_GLOVE_SLEEVE:
+-- in first person the forearm is drawn in the glove's cuff colour and material (no skin, no shirt), so glove and arm
+-- are one piece that runs out of the picture and swings with every punch, and the hand inside the open mesh glove is
+-- filled in the glove's colour (no hole in the palm). Replaces FP_GLOVES_ONLY (forearms invisible: the glove floated
+-- with a gap). false = the plain forearm and the hidden hand, as before both.
+T.FP_GLOVE_SLEEVE = true
 -- (8 Dec, owner) FP_GUARD_BOB: in first person the gloves pump forward and back in turn: `fwd` / `up` studs, `rate` rad/s
 -- (less while blocking). nil = still.
 T.FP_GUARD_BOB = table.freeze({ fwd = 0.28, up = 0.06, rate = 4.2 })
