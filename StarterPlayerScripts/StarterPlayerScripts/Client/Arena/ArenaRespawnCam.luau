@@ -217,6 +217,15 @@ local function aimSign(): (Part, UIScale)
 	st.Thickness = 3
 	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	st.Parent = l
+	-- (8 Dec, owner's picture, T.PAYBACK_LOOK) the word alone: big red letters with a heavy black outline, no box
+	if (T :: any).PAYBACK_LOOK then
+		l.BackgroundTransparency = 1
+		l.TextColor3 = (T :: any).PAYBACK_LOOK.color
+		l.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+		st.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		st.Thickness = (T :: any).PAYBACK_LOOK.outline
+		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 0), UDim.new(0, 0)
+	end
 	local s = Instance.new("UIScale")
 	s.Parent = l
 	p.Parent = workspace

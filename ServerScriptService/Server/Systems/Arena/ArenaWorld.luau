@@ -258,6 +258,35 @@ local function xmasTree(m: Instance, at: Vector3)
 	light.Range = 18
 	light.Brightness = 2
 	light.Parent = star
+	-- (8 Dec, owner: "make it so you can claim your gift at the Christmas tree", T.TREE_GIFT) a pile of presents
+	-- in front of the tree with a prompt: it opens today's advent door (ArenaShop.advent, the same as DAILY's button).
+	-- Each player's own screen writes DEC <day> and CLAIM! or NEXT IN over it (Client/Arena/ArenaTreeGift).
+	local tg = (T :: any).TREE_GIFT
+	if tg then
+		local front = at + Vector3.new(-7, 0, 7)
+		local boxes = {
+			{ Vector3.new(2.6, 2.2, 2.6), Vector3.new(0, 1.1, 0), Color3.fromHex("2B5BD7"), Color3.fromHex("FFFFFF") },
+			{ Vector3.new(2, 1.6, 2), Vector3.new(2.6, 0.8, 0.8), Color3.fromHex("E23B3B"), Color3.fromHex("FFC83D") },
+			{ Vector3.new(1.6, 2.6, 1.6), Vector3.new(-2.3, 1.3, 1), Color3.fromHex("1E8C4E"), Color3.fromHex("FF3B3B") },
+			{ Vector3.new(1.4, 1.2, 1.4), Vector3.new(0.6, 2.8, 0.3), Color3.fromHex("F2EEE3"), Color3.fromHex("E23B3B") },
+		}
+		for i, b in boxes do
+			local cf = CFrame.new(front + b[2]) * CFrame.Angles(0, math.rad(i * 23), 0)
+			part(m, "Present", b[1], cf, b[3], Enum.Material.SmoothPlastic, true)
+			part(m, "Ribbon", Vector3.new(b[1].X + 0.05, b[1].Y + 0.05, b[1].Z * 0.2), cf, b[4], Enum.Material.SmoothPlastic, false)
+			part(m, "Ribbon", Vector3.new(b[1].X * 0.2, b[1].Y + 0.05, b[1].Z + 0.05), cf, b[4], Enum.Material.SmoothPlastic, false)
+		end
+		local anchor = part(m, "AdventGift", Vector3.new(3, 3, 3), CFrame.new(front + Vector3.new(0, 1.5, 0)), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false)
+		anchor.Transparency = 1
+		local pp = Instance.new("ProximityPrompt")
+		pp.ActionText = tg.prompt
+		pp.ObjectText = "GIFT"
+		pp.HoldDuration = tg.hold
+		pp.MaxActivationDistance = tg.reach
+		pp.RequiresLineOfSight = false
+		pp.Parent = anchor
+		game:GetService("CollectionService"):AddTag(anchor, "TreeGift")
+	end
 	if not tree then
 		-- (no pine in the pack: a cone of green parts)
 		for i = 0, 4 do

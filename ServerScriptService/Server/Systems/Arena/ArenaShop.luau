@@ -338,7 +338,11 @@ local function giftState(player: Player): { [string]: any }
 end
 
 local function sendDaily(player: Player)
-	ArenaCombat.send(player, "Daily", giftState(player))
+	local s = giftState(player)
+	-- (8 Dec, T.TREE_GIFT) the tree's gift pile reads these: today's door and whether it is open already
+	player:SetAttribute("AdventDoor", s.adventDay)
+	player:SetAttribute("AdventDone", s.adventDone)
+	ArenaCombat.send(player, "Daily", s)
 end
 
 function ArenaShop.claim(player: Player)
@@ -539,6 +543,29 @@ function ArenaShop.start(extra: { [string]: (Player, any) -> () })
 	extra.Advent = function(p)
 		ArenaShop.advent(p)
 	end
+	-- (8 Dec, T.TREE_GIFT) the gift pile under the Christmas tree opens the same door (one try a second a player)
+	local CollectionService = game:GetService("CollectionService")
+	local treeTry: { [Player]: number } = {}
+	local function hook(anchor: Instance)
+		local pp = anchor:FindFirstChildOfClass("ProximityPrompt")
+		if pp then
+			pp.Triggered:Connect(function(p: Player)
+				local t = os.clock()
+				if t - (treeTry[p] or -10) < 1 then
+					return
+				end
+				treeTry[p] = t
+				ArenaShop.advent(p)
+			end)
+		end
+	end
+	for _, a in CollectionService:GetTagged("TreeGift") do
+		hook(a)
+	end
+	CollectionService:GetInstanceAddedSignal("TreeGift"):Connect(hook)
+	Players.PlayerRemoving:Connect(function(p)
+		treeTry[p] = nil
+	end)
 	extra.Login = function(p)
 		ArenaShop.login(p)
 	end

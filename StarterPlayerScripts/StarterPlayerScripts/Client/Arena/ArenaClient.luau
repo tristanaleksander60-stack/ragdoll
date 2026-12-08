@@ -446,6 +446,9 @@ function ArenaClient.start()
 	ArenaAnim.start()
 	ArenaViewmodel.start()
 	ArenaHud.start()
+	if T.TREE_GIFT then
+		require(script.Parent:WaitForChild("ArenaTreeGift")).start() -- (8 Dec) the sign over the gift pile under the tree
+	end
 	local h = ArenaClient.handlers
 	h.Profile = function(a)
 		if type(a.finishers) == "number" then

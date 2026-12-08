@@ -58,6 +58,8 @@ local hints: TextLabel
 local fistsBtn: TextButton
 local viewChip: TextButton
 local menu: Frame
+local menuFolded = false -- (T.MENU_FOLD: the side menu folded away by its arrow)
+local menuArrow: TextButton? = nil
 local fightPad: Frame
 local smallBtns: { [string]: TextButton } = {} -- (3 Dec) the phone fight buttons by label, for ArenaHud.nudge
 local runBtn: TextButton
@@ -558,7 +560,10 @@ local function setSquaredLocal(on: boolean)
 		ArenaAnim.localBlocking = false
 	end
 	-- the left menu slides out, the phone's fight buttons slide in
-	TweenService:Create(menu, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = if on then MENU_OUT else MENU_IN }):Play()
+	TweenService:Create(menu, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = if on or menuFolded then MENU_OUT else MENU_IN }):Play()
+	if menuArrow then
+		menuArrow.Visible = not on and menu.Visible
+	end
 	if fightPad then
 		fightPad.Visible = true
 		-- (phones: the pad is the whole screen, so it slides one screen-width out)
@@ -1965,6 +1970,24 @@ function renderControls()
 	end
 	table.clear(keyVeils)
 	p.Visible = not inLesson and not TOUCH and UserInputService.KeyboardEnabled
+	if not ArenaHud.controlsOpen and (T :: any).CONTROLS_LOOK then
+		-- (8 Dec, owner's picture: "only those controls visible, placed exactly the same way", T.CONTROLS_LOOK; replaces
+		-- the six main keys below) H CONTROLS on its own small line, and under it SLAM, ELBOW and KICK spread wide
+		local a = keyRow(p, 1)
+		keyItem(a, 1, "H", "CONTROLS")
+		local b = keyRow(p, 2)
+		local bl = b:FindFirstChildOfClass("UIListLayout")
+		if bl then
+			bl.Padding = UDim.new(0, (T :: any).CONTROLS_LOOK.gap)
+		end
+		local bs = Instance.new("UIScale") -- (the picture's move keys are bigger than the H line)
+		bs.Scale = (T :: any).CONTROLS_LOOK.scale
+		bs.Parent = b
+		keyItem(b, 1, "Q", "SLAM")
+		keyItem(b, 2, "R", "ELBOW")
+		keyItem(b, 3, "E", "KICK")
+		return
+	end
 	if not ArenaHud.controlsOpen then
 		-- (2 Dec, owner: "only the most important 5-6 keys out; H brings the rest") on two short rows
 		local a = keyRow(p, 1)
@@ -2198,6 +2221,44 @@ function ArenaHud.build(): ScreenGui
 	tl.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	tl.Parent = toastList
 	buildMenu()
+	-- (8 Dec, owner's picture: "add an arrow that folds the menus in", T.MENU_FOLD) a dark rounded tab with a white
+	-- chevron beside the side menu: < folds the menu out to the left, > brings it back. It rides the menu's edge, hides
+	-- with the fists up (the menu is out then anyway) and in the lesson.
+	local mf = (T :: any).MENU_FOLD
+	if mf then
+		local ar = Instance.new("TextButton")
+		ar.Name = "MenuArrow"
+		ar.AnchorPoint = Vector2.new(0, 0.5)
+		ar.Size = UDim2.fromOffset(mf.w, mf.h)
+		ar.BackgroundColor3 = Color3.fromRGB(22, 28, 44)
+		ar.AutoButtonColor = false
+		ar.Text = "<"
+		ar.TextColor3 = Color3.new(1, 1, 1)
+		ar.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+		ar.TextSize = mf.text
+		ar.ZIndex = 5
+		ar.Parent = gui
+		corner(ar, 0.45)
+		stroke(ar, Color3.fromRGB(8, 10, 16), 2)
+		local function follow()
+			local p0, s0 = menu.AbsolutePosition, menu.AbsoluteSize
+			local inset = gui.AbsolutePosition
+			ar.Position = UDim2.fromOffset(math.max(4, p0.X - inset.X + s0.X + mf.gap), p0.Y - inset.Y + s0.Y * mf.at)
+		end
+		menu:GetPropertyChangedSignal("AbsolutePosition"):Connect(follow)
+		menu:GetPropertyChangedSignal("AbsoluteSize"):Connect(follow)
+		menu:GetPropertyChangedSignal("Visible"):Connect(function()
+			ar.Visible = menu.Visible and not squared
+		end)
+		follow()
+		ar.Activated:Connect(function()
+			menuFolded = not menuFolded
+			ar.Text = if menuFolded then ">" else "<"
+			ArenaFx.sound("click", nil, 0.4)
+			TweenService:Create(menu, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = if squared or menuFolded then MENU_OUT else MENU_IN }):Play()
+		end)
+		menuArrow = ar
+	end
 	if TOUCH then
 		buildFightPad()
 		-- PHONE LAYOUT (owner 2 Dec: overlaps and clipping on phones). Scale/anchor positions, nothing at the very

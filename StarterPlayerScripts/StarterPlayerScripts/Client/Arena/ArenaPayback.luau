@@ -265,7 +265,8 @@ local function tick()
 			local from = cam.CFrame.Position
 			local hit = workspace:Raycast(from, (head :: BasePart).Position - from, losRay)
 			-- (7 Dec, T.CALM_UI) off on a calm screen: the respawn flight shows its own big PAYBACK sign, one not two
-			marker.Enabled = not ArenaCalm.on() and (hit == nil or (hit.Instance:FindFirstAncestorOfClass("Model") ~= nil and (hit.Instance:FindFirstAncestorOfClass("Model") :: Model):FindFirstChildOfClass("Humanoid") ~= nil))
+			-- (8 Dec, owner: "PAYBACK not 2 times") hidden while the respawn flight's own PAYBACK sign is up
+			marker.Enabled = not ArenaCalm.on() and player:GetAttribute("IntroCam") ~= true and (hit == nil or (hit.Instance:FindFirstAncestorOfClass("Model") ~= nil and (hit.Instance:FindFirstAncestorOfClass("Model") :: Model):FindFirstChildOfClass("Humanoid") ~= nil))
 		end
 		return
 	end
@@ -307,6 +308,17 @@ local function tick()
 	s.Thickness = 2
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = l
+	-- (8 Dec, owner's picture, T.PAYBACK_LOOK) the word alone: big red letters with a heavy black outline, no box
+	if (T :: any).PAYBACK_LOOK then
+		l.BackgroundTransparency = 1
+		l.TextColor3 = (T :: any).PAYBACK_LOOK.color
+		l.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		s.Thickness = (T :: any).PAYBACK_LOOK.outline
+		l.Size = UDim2.fromOffset(176, 36) -- (the word alone reads bigger, as on the picture)
+		l.Position = UDim2.new(0.5, -88, 0, -8)
+		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 0), UDim.new(0, 0)
+	end
 	g.Parent = player:FindFirstChildOfClass("PlayerGui")
 	marker = g
 end

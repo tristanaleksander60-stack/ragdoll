@@ -241,6 +241,20 @@ T.BLOCK_RETRY_STAMINA = 0.15 -- (3 Dec) a held block the server dropped goes bac
 T.RUN_STAMINA = table.freeze({ max = 10, drain = 1.4, refill = 2.5, delay = 0.8, lowHp = 0.35, lowDrain = 2.5 })
 -- (8 Dec, owner's picture) VITALS_LOOK: HP, fight stamina and run in one dark framed panel bottom-left (ArenaHud):
 -- the colours and how many segments each bar has. Replaces the loose HP bar over the thin cyan stamina.
+-- (8 Dec, owner's picture: "PAYBACK must show like this and not 2 times") PAYBACK_LOOK: the PAYBACK word over the
+-- target and on the respawn flight's sign is red letters with a black outline, no red box; the marker waits while
+-- the flight's sign is up. Replaces the white word in a red pill. nil = the pill.
+T.PAYBACK_LOOK = table.freeze({ color = Color3.fromRGB(238, 40, 46), outline = 3 })
+-- (8 Dec, owner's picture) CONTROLS_LOOK: closed, the key list shows only H CONTROLS and under it Q SLAM, R ELBOW,
+-- E KICK `gap` px apart (ArenaHud.renderControls). Replaces the six main keys. nil = the six.
+T.CONTROLS_LOOK = table.freeze({ gap = 34, scale = 1.25 }) -- (`scale`: the move row against the H line)
+-- (8 Dec, owner's picture) MENU_FOLD: a dark tab with < / > beside the side menu folds it away and back (ArenaHud):
+-- `w` x `h` px, chevron `text` px, `gap` px right of the menu, `at` = how far down the menu (0..1). nil = no tab.
+T.MENU_FOLD = table.freeze({ w = 34, h = 62, text = 30, gap = 6, at = 0.3 })
+-- (8 Dec, owner: "claim your gift at the Christmas tree") TREE_GIFT: a pile of presents under the court's tree with
+-- a prompt (`prompt`, held `hold` s, within `reach` studs) opens today's advent door, the same as DAILY. Over it each
+-- player sees DEC <day> and CLAIM! or NEXT IN <time to the next UTC day>. nil = no pile.
+T.TREE_GIFT = table.freeze({ prompt = "CLAIM GIFT", hold = 0.3, reach = 10 })
 T.VITALS_LOOK = table.freeze({
 	hp = Color3.fromRGB(226, 52, 38), hpSegs = 8,
 	fight = Color3.fromRGB(238, 196, 34), fightSegs = 9,
