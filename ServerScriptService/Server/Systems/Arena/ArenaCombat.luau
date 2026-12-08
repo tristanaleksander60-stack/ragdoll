@@ -2026,6 +2026,10 @@ local function land(att: Fighter, vic: Fighter, move: string, dir: Vector3)
 	end
 	vic.lastDamageAt = t
 	vic.lastHitBy = att
+	-- (8 Dec, T.FACE_MARKS) a clean hit to the head adds to the bruises on that face
+	if not blocked and STRUCK[move] == "Head" and (T :: any).FACE_MARKS then
+		require(script.Parent:WaitForChild("ArenaFace")).hit(vic.model, dmg)
+	end
 	vic.lastHitAt = t
 	vic.lastActive = t
 	att.lastActive = t

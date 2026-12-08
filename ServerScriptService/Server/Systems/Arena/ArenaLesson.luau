@@ -97,6 +97,19 @@ local function done(l: Lesson, skipped: boolean)
 	end
 	ArenaCombat.step(p, "LessonDone")
 	ArenaVisits.mark(p, "tLesson")
+	-- (8 Dec, owner: "a small thank you for joining gift with a quiet notice: the first tape free after the tutorial",
+	-- T.WELCOME_GIFT) once the yard is left, the gloves go on and a small note shows in the corner news (once: only
+	-- while the player has not got them yet)
+	local wg = (T :: any).WELCOME_GIFT
+	if wg then
+		task.delay(((T :: any).LESSON_LEAVE or 2.6) + wg.after, function()
+			local r = ArenaData.get(p)
+			if p.Parent and r and not r.gloves[wg.glove] then
+				require(script.Parent:WaitForChild("ArenaShop")).give(p, wg.glove, true)
+				ArenaCombat.send(p, "Toast", { text = wg.text, color = wg.color })
+			end
+		end)
+	end
 	-- (7 Dec, owner: "2-3 seconds after the tutorial before you are teleported", T.LESSON_LEAVE; replaces the 2.6 s
 	-- wait) the yard is left at once; CLASS OVER shows on the block
 	task.delay(if skipped then 0.3 else ((T :: any).LESSON_LEAVE or 2.6), function()

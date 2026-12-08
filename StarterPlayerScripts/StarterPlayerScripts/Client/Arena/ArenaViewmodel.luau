@@ -951,6 +951,7 @@ local function step()
 			end
 			fist = fist:Lerp(bs, guard)
 			back = back:Lerp(Vector3.new(-sgn * b.elbow.X, b.elbow.Y, b.elbow.Z), guard)
+			local fist0 = fist -- (8 Dec: the still spot, before the pump; the edge fit is measured from here)
 			-- (8 Dec, owner: "the gloves must move forward and back as in the screenshots", T.FP_GUARD_BOB) in the guard
 			-- the two gloves pump slowly forward and back in turn (and a touch up and down), less while blocking
 			local bob = (T :: any).FP_GUARD_BOB
@@ -1051,8 +1052,10 @@ local function step()
 			if ef and endY and fitK > 0.01 then
 				local rel = view:Inverse() * handCF
 				local e0 = rel:VectorToWorldSpace(Vector3.new(0, endY, 0))
+				-- (8 Dec, owner: "in the tutorial the left glove jumps up and down") measured from the still spot, not
+				-- the pumping one: the pump forward pushed the cuff end in and the hand was slid down and back each beat
 				local function off(t: number, dir: Vector3): boolean
-					local p = rel.Position + dir * t + e0
+					local p = fist0 + dir * t + e0
 					if p.Z > -0.05 then
 						return true
 					end

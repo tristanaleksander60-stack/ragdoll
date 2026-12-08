@@ -80,6 +80,11 @@ function ArenaSigns.word(text: string): string
 	end
 	local up = string.upper(text)
 	local w = WORD[up]
+	-- (8 Dec, owner: "remove the stars and lightning emoji round your head", T.NO_HEAD_SIGNS) PERFECT and COUNTER
+	-- show nothing over the head: the blow's own flash and sound say it
+	if (T :: any).NO_HEAD_SIGNS and (up == "PERFECT!" or up == "COUNTER!") then
+		w = ""
+	end
 	if w then
 		return w
 	end

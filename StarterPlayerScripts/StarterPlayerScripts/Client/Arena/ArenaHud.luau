@@ -2784,6 +2784,32 @@ function ArenaHud.setProfile(p: { [string]: any })
 				buy = k >= 1,
 			}
 		end
+		-- (8 Dec, owner: "make the next goal fit the new tape etc.", T.GLOVE_LADDER) while the ladder is still ahead the
+		-- goal is its next step by LEVEL: TAPE at 2, PRO TAPE at 4, then BOXING GLOVES at 6; the bar fills with your
+		-- levels toward it (not with cash). After that, the cash goals as before.
+		local lad = (T :: any).GLOVE_LADDER
+		if lad then
+			local lvName, lvNeed = nil, 0
+			for _, id in lad.steps do
+				local g = T.GLOVE_BY_ID[id]
+				if g and not owned[id] and g.level and level < g.level then
+					lvName, lvNeed = string.upper(g.name), g.level
+					break
+				end
+			end
+			if not lvName and level < lad.gloves then
+				lvName, lvNeed = "BOXING GLOVES", lad.gloves
+			end
+			if lvName then
+				local k = math.clamp((level - 1 + (tonumber(p.progress) or 0)) / math.max(1, lvNeed - 1), 0, 0.99)
+				glove = {
+					text = if ArenaSigns.on then ("\u{1F94A} LV " .. level .. " / " .. lvNeed) else ("NEXT: " .. lvName .. " AT LEVEL " .. lvNeed .. "  \u{00B7}  LV " .. level),
+					k = k,
+					color = T.CYAN,
+					buy = false,
+				}
+			end
+		end
 		-- (2 Dec, owner: "the same (!) when you can afford your first new gloves, on BAG") only while you still
 		-- have just the starter gloves
 		local nOwned = 0

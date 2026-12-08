@@ -258,7 +258,7 @@ function ArenaShop.buy(player: Player, id: any)
 end
 
 -- (7 Dec, economy #1) a glove for free: owned and put on, with a big NEW GLOVES! notice (the first KO's gift)
-function ArenaShop.give(player: Player, id: string)
+function ArenaShop.give(player: Player, id: string, quiet: boolean?)
 	local g = T.GLOVE_BY_ID[id]
 	local r = ArenaData.get(player)
 	if not g or not r then
@@ -274,7 +274,9 @@ function ArenaShop.give(player: Player, id: string)
 	end)
 	ArenaShop.dress(player)
 	push(player)
-	ArenaCombat.send(player, "NewGloves", { id = id, name = string.upper(g.name) })
+	if not quiet then -- (8 Dec: the welcome gift says it in a small note of its own, T.WELCOME_GIFT)
+		ArenaCombat.send(player, "NewGloves", { id = id, name = string.upper(g.name) })
+	end
 end
 
 -- (8 Dec, owner: "first you upgrade from fist, to tape, to better tape", T.GLOVE_LADDER) every wrap whose level you

@@ -1293,7 +1293,7 @@ function ArenaFx.ko(data: { [string]: any })
 			task.delay(0.15 + i * 0.08, ArenaFx.sound, "crack", root, 0.45)
 		end
 	end
-	if victim then
+	if victim and not (T :: any).NO_HEAD_SIGNS then -- (8 Dec, owner: no stars round the head)
 		ArenaFx.stars(victim)
 	end
 	if not (mine or near) or not victim then

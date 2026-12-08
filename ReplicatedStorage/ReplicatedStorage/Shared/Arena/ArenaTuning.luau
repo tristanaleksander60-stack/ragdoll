@@ -276,6 +276,26 @@ T.OUT_TIME = if T.FINISH2 then 3 else 5
 T.OUT_BOT = if T.FINISH2 then 4 else 5
 T.BOT_FINISH_WAIT = if T.FINISH2 then 1.8 else 0
 T.GETUP_HP = 40
+-- (8 Dec, owner: "remove the stars and lightning emoji round your head") NO_HEAD_SIGNS: no spinning stars over a
+-- knocked-out body (ArenaFx.stars) and no star / lightning over the head for PERFECT / COUNTER (ArenaSigns).
+-- Replaces those. nil = shown.
+T.NO_HEAD_SIGNS = true
+-- (8 Dec, owner: "a small thank you for joining gift with a quiet notice where you get the first tape free after the
+-- tutorial") WELCOME_GIFT: `after` s after the yard is left the `glove` goes on (T.GLOVE_LADDER's first step, early)
+-- and `text` shows in the corner news in `color`, not the big gold NEW GLOVES. nil = no gift.
+T.WELCOME_GIFT = table.freeze({ glove = "Tape", after = 1.5, text = "THANK YOU FOR JOINING \u{2764}\u{FE0F}  FREE TAPE ON YOUR HANDS", color = "FF7AB8" })
+-- (8 Dec, owner: "make it so you get bruises etc. in the face, a black eye etc.") FACE_MARKS: clean hits to the head
+-- add up on that body (of T.HP 100) and at each mark's `at` its picture fades in (`fade` s) on the head's front
+-- (ServerScriptService/.../ArenaFace; pictures drawn in art/face). New body = clean face. nil = no marks.
+T.FACE_MARKS = table.freeze({
+	fade = 0.4,
+	marks = {
+		{ at = 12, image = 93172989202684, alpha = 0.05 }, -- a bruise on the cheek
+		{ at = 30, image = 124414292935287, alpha = 0 }, -- a black eye
+		{ at = 50, image = 119438231505370, alpha = 0.1 }, -- a scrape over the brow
+		{ at = 70, image = 127162839573858, alpha = 0 }, -- the other black eye
+	},
+})
 T.GETUP_IFRAMES = 1.5
 -- SECOND WIND (2 Dec, owner: "30 % chance you wake up again with a quarter of your life"): a knocked-out PLAYER
 -- (street only, not THE PIT or the lesson) gets up where they lie with SECOND_WIND_HP of their life and the get-up
