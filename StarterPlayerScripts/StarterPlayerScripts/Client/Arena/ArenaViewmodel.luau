@@ -383,6 +383,10 @@ local function build(c: Model)
 				top = 0
 				local wp = wrist.Part1 :: BasePart
 				wp.Transparency = 1
+				-- (8 Dec, owner's block screenshot: "there is a square in the boxing gloves") the palm block's corners
+				-- poked out through the round glove: the glove alone shows
+				local pp = palm.Part1 :: BasePart
+				pp.Transparency = 1
 			end
 			if gm then
 				for _, p in gm:GetDescendants() do
@@ -1048,7 +1052,8 @@ local function step()
 			-- slides toward its corner until the glove's cuff end is past the picture's edge
 			local ef = fp and fp.edge
 			local endY = cuffEnd[side]
-			local fitK = (1 - strikeK) * (1 - guard)
+			-- (8 Dec, owner's block screenshot: "a huge gap to the screen still") the block fits to the edge too
+			local fitK = 1 - strikeK
 			if ef and endY and fitK > 0.01 then
 				local rel = view:Inverse() * handCF
 				local e0 = rel:VectorToWorldSpace(Vector3.new(0, endY, 0))
