@@ -2440,6 +2440,15 @@ function ArenaCombat.attack(f: Fighter, kind: string, aim: Vector3?): boolean
 			ArenaCombat.send(foe.player :: Player, "Incoming", { a = f.model, m = move, t = startup })
 		end
 	end
+	-- (8 Dec, T.LAG_COMP) the strike started on the player's screen half a round trip ago: wait that much less
+	local lc = (T :: any).LAG_COMP
+	if lc and f.player and move ~= "Slam" and move ~= "Grab" then
+		local rtt = 0
+		pcall(function()
+			rtt = (f.player :: Player):GetNetworkPing()
+		end)
+		startup = math.max(0, startup - math.clamp(rtt / 2, 0, lc.maxOneWay))
+	end
 	task.delay(startup, function()
 		if f.token ~= token or f.state ~= "Ready" or not f.model.Parent then
 			return

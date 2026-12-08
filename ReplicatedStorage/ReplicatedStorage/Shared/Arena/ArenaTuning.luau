@@ -128,7 +128,12 @@ T.AIM_3P = true
 T.AIM_LIST_EVERY = 0.25
 T.INTENT_RATE = 15 -- per second
 T.INPUT_BUFFER = 0.15 -- s (client)
-T.EARLY_OK = 0.04 -- s a server cooldown may be early and still be buffered
+T.EARLY_OK = 0.2 -- s a server cooldown may be early and still be buffered (8 Dec: was 0.04; a press that came a
+-- little early through net jitter was dropped, the button felt dead. It is held and run on time, never faster)
+-- LAG_COMP (8 Dec, owner: "the buttons lag, players blame us when they lose"): a player's strike already started on
+-- their screen half a round trip before the server heard it, so the server's wait before the hit check is that much
+-- shorter (GetNetworkPing / 2, at most maxOneWay s). Not SLAM / GRAB (their warning stays) and not bots. nil = old way.
+T.LAG_COMP = table.freeze({ maxOneWay = 0.1 })
 
 -- Block, parry, dodge, run (spec 3)
 T.BLOCK_TAKE = 0.2
