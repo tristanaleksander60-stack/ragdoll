@@ -1583,6 +1583,8 @@ local function knockOut(att: Fighter?, vic: Fighter, move: string, dir: Vector3,
 				local gift = (T :: any).FIRST_KO_GLOVES
 				if gift and ArenaCombat.giveGlove then
 					(ArenaCombat.giveGlove :: any)(p, gift)
+				elseif (T :: any).GLOVE_LADDER then
+					-- (8 Dec, T.GLOVE_LADDER: no gloves for the first KO, and no "new gloves in the shop" either)
 				else
 					ArenaCombat.send(p, "Toast", { text = "FIRST KO! NEW GLOVES IN THE SHOP \u{1F94A}", color = "FFC83D", big = true })
 				end

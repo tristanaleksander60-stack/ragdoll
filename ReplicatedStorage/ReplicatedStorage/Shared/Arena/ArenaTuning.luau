@@ -588,7 +588,9 @@ T.LESSON_CASH = 50
 T.FIRST_KO_CASH = 100
 -- (7 Dec, economy #1) the first real KO also GIVES these gloves (owned, put on, a big NEW GLOVES! notice); the cash is
 -- still paid, so the shop's next glove is closer. nil = the old way (the toast only points at the shop)
-T.FIRST_KO_GLOVES = "Street"
+-- (8 Dec, owner: "make it so you do not unlock the Street gloves after the first KO") off under T.GLOVE_LADDER: boxing
+-- gloves wait for level 6; the first KO pays its cash and says nothing about gloves
+T.FIRST_KO_GLOVES = nil :: string?
 -- (7 Dec, economy #5) each visit row (ArenaVisits) also keeps the cash earned in play and spent in the shop
 T.VISIT_CASH = true
 -- FIRST FIGHT GREETER (3 Dec, leave read: only 45 % of new players ever got a KO, 37 % never fought at all and left
