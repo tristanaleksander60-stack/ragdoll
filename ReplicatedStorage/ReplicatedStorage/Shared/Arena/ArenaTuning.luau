@@ -1329,6 +1329,9 @@ T.STOMP_CASH_FX = table.freeze({ n = 7, phone = 5, up = 22, out = 9, life = 1.6 
 -- (8 Dec, owner) SAY_STOP_ON_HIT: an NPC's speech bubble goes the moment he is hit, slammed or KO'd, and he says
 -- nothing more until a new body (ArenaClient hush). false = the old way.
 T.SAY_STOP_ON_HIT = true
+-- (8 Dec, owner) FEED_HOLD: the notices at the top right wait while you fight (your swing, stomp or dodge, a hit, slam,
+-- stomp or KO given or taken) and show `calm` s after it; any older than `keep` s are dropped. nil = always at once.
+T.FEED_HOLD = table.freeze({ calm = 3, keep = 30 })
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was

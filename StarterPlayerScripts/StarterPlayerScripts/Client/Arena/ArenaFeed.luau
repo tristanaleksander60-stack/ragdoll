@@ -78,8 +78,50 @@ function ArenaFeed.visible(on: boolean)
 	end
 end
 
+-- HOLD WHILE FIGHTING (8 Dec, owner: "no notices while you are in a fight or stomping someone", T.FEED_HOLD): a line
+-- that comes while you fight waits; once you have been out of the fight FEED_HOLD.calm s they show, newest last, at
+-- most MAX of them, none older than FEED_HOLD.keep s. ArenaClient calls ArenaFeed.fight() on your swing, stomp, dodge,
+-- and on every hit, slam, stomp or KO that you give or take.
+local busyUntil = 0
+local held: { { any } } = {}
+local flushing = false
+local function flush()
+	if flushing then
+		return
+	end
+	flushing = true
+	task.spawn(function()
+		local cfg = (T :: any).FEED_HOLD
+		while #held > 0 do
+			task.wait(0.25)
+			if os.clock() >= busyUntil then
+				local h = table.remove(held, 1) :: { any }
+				if os.clock() - (h[5] :: number) <= cfg.keep then
+					ArenaFeed.line(h[1], h[2], h[3], h[4])
+					task.wait(0.2)
+				end
+			end
+		end
+		flushing = false
+	end)
+end
+function ArenaFeed.fight()
+	local cfg = (T :: any).FEED_HOLD
+	if cfg then
+		busyUntil = math.max(busyUntil, os.clock() + cfg.calm)
+	end
+end
+
 -- one line: `name` in white, `what` in its colour
 function ArenaFeed.line(icon: string?, name: string, what: string, color: Color3)
+	if (T :: any).FEED_HOLD and os.clock() < busyUntil then
+		table.insert(held, { icon, name, what, color, os.clock() })
+		if #held > MAX then
+			table.remove(held, 1)
+		end
+		flush()
+		return
+	end
 	if not gui or not (gui :: ScreenGui).Parent then
 		build()
 	end

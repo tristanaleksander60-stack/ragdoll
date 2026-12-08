@@ -532,6 +532,7 @@ function ArenaClient.start()
 	h.Swing = function(a)
 		if a.a == player.Character then
 			lastSwingAt = os.clock()
+			ArenaFeed.fight() -- (T.FEED_HOLD)
 			ArenaHud.moveConfirmed(tostring(a.m))
 		end
 		if a.a ~= player.Character then
@@ -560,6 +561,7 @@ function ArenaClient.start()
 	end
 	h.Dodge = function(a)
 		if a.a == player.Character then
+			ArenaFeed.fight() -- (T.FEED_HOLD)
 			ArenaHud.moveConfirmed("Dodge")
 		end
 		if a.a ~= player.Character then
@@ -568,6 +570,9 @@ function ArenaClient.start()
 	end
 	h.Hit = function(d)
 		hush(d.v) -- (T.SAY_STOP_ON_HIT)
+		if d.a == player.Character or d.v == player.Character then
+			ArenaFeed.fight() -- (T.FEED_HOLD)
+		end
 		onHit(d)
 	end
 	-- (3 Dec) a SLAM or GRAB is coming at you: DODGE flashes, and "DODGE!" pops over the one grabbing
@@ -588,6 +593,9 @@ function ArenaClient.start()
 	end
 	h.KO = function(a)
 		hush(a.v) -- (T.SAY_STOP_ON_HIT)
+		if a.a == player.Character or a.v == player.Character then
+			ArenaFeed.fight() -- (T.FEED_HOLD)
+		end
 		if a.v ~= nil and a.v == Players.LocalPlayer.Character then
 			ArenaMenus.close() -- (an open menu hides the HUD, and GET UP is in it)
 			if (T :: any).KO2 then
@@ -623,6 +631,9 @@ function ArenaClient.start()
 	end
 	h.Slam = function(a)
 		hush(a.v) -- (T.SAY_STOP_ON_HIT)
+		if a.a == player.Character or a.v == player.Character then
+			ArenaFeed.fight() -- (T.FEED_HOLD)
+		end
 		local me = player.Character
 		if (T :: any).SLAM2 and a.g ~= true then
 			-- SLAM2 (7 Dec): the lift starts for everyone now that it caught; both fighters see it from the low side
@@ -737,6 +748,9 @@ function ArenaClient.start()
 	-- STOMP x3 (2 Dec, owner): a stomp that did not finish yet: a thud, dust and "STOMP 1/3" over the body for
 	-- everyone; the one stomping gets a jolt; the one on the ground gets the big moment (ArenaGetUp.stomped)
 	h.Stomp = function(a)
+		if a.a == player.Character or a.v == player.Character then
+			ArenaFeed.fight() -- (T.FEED_HOLD: stomping someone, or being stomped)
+		end
 		local r = rootOf(a.v)
 		-- (8 Dec, T.STOMP_HEAD) the thud and the dust at the head, where the foot comes down
 		local hd = (T :: any).STOMP_HEAD and typeof(a.v) == "Instance" and (a.v :: Instance):FindFirstChild("Head")
