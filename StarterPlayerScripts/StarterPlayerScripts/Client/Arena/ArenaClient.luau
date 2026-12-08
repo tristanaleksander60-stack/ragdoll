@@ -253,6 +253,53 @@ local HEAVY = { Punch3 = 1, Kick = 1, Elbow = 0.6, Slam = 1, Parry = 0.3, Heavy 
 
 local PITCH = { Punch1 = 1.12, Punch2 = 1.02, Punch3 = 0.92, Elbow = 0.96, Kick = 0.88, Slam = 0.9, Heavy = 1, DropKick = 0.95, Grab = 1 }
 
+-- SAY STOPS ON A HIT (8 Dec, owner: "the speech bubble must stop as soon as he is hit", T.SAY_STOP_ON_HIT). Roblox's
+-- own bubble cannot be taken away, so the NPC's line hangs on an invisible anchored part kept at its head; the first
+-- hit, slam or KO on that NPC destroys the part (the bubble goes with it) and no more lines show for that body.
+local sayAnchors: { [Model]: BasePart } = setmetatable({}, { __mode = "k" }) :: any
+local hushed: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function hush(m: any)
+	if not (T :: any).SAY_STOP_ON_HIT or typeof(m) ~= "Instance" or not (m :: Instance):IsA("Model") then
+		return
+	end
+	hushed[m] = true
+	local a = sayAnchors[m]
+	if a then
+		sayAnchors[m] = nil
+		a:Destroy()
+	end
+end
+local function sayAnchor(m: Model, head: BasePart): BasePart
+	local a = sayAnchors[m]
+	if a and a.Parent then
+		return a
+	end
+	local p = Instance.new("Part")
+	p.Name = "SayAnchor"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Transparency = 1
+	p.Size = Vector3.new(0.2, 0.2, 0.2)
+	p.CFrame = head.CFrame
+	p.Parent = workspace
+	sayAnchors[m] = p
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		if not p.Parent or not head.Parent then
+			conn:Disconnect()
+			if p.Parent then
+				p:Destroy()
+			end
+			return
+		end
+		p.CFrame = head.CFrame
+	end)
+	return p
+end
+
 local function onHit(d: { [string]: any })
 	local me = player.Character
 	local att, vic = d.a :: Model?, d.v :: Model?
@@ -519,7 +566,10 @@ function ArenaClient.start()
 			ArenaAnim.play(a.a, "Dodge")
 		end
 	end
-	h.Hit = onHit
+	h.Hit = function(d)
+		hush(d.v) -- (T.SAY_STOP_ON_HIT)
+		onHit(d)
+	end
 	-- (3 Dec) a SLAM or GRAB is coming at you: DODGE flashes, and "DODGE!" pops over the one grabbing
 	h.Incoming = function(a)
 		ArenaHud.nudge("DODGE")
@@ -537,6 +587,7 @@ function ArenaClient.start()
 		end
 	end
 	h.KO = function(a)
+		hush(a.v) -- (T.SAY_STOP_ON_HIT)
 		if a.v ~= nil and a.v == Players.LocalPlayer.Character then
 			ArenaMenus.close() -- (an open menu hides the HUD, and GET UP is in it)
 			if (T :: any).KO2 then
@@ -571,6 +622,7 @@ function ArenaClient.start()
 		require(script.Parent:WaitForChild("ArenaBackupUI")).show(a)
 	end
 	h.Slam = function(a)
+		hush(a.v) -- (T.SAY_STOP_ON_HIT)
 		local me = player.Character
 		if (T :: any).SLAM2 and a.g ~= true then
 			-- SLAM2 (7 Dec): the lift starts for everyone now that it caught; both fighters see it from the low side
@@ -817,13 +869,20 @@ function ArenaClient.start()
 		if not head then
 			return
 		end
+		if hushed[m :: Model] then
+			return -- (T.SAY_STOP_ON_HIT: he was hit; no more lines from this body)
+		end
 		pcall(function()
 			local tcs = game:GetService("TextChatService")
 			local cfg = tcs:FindFirstChildOfClass("BubbleChatConfiguration")
 			if cfg and not cfg.Enabled then
 				cfg.Enabled = true
 			end
-			tcs:DisplayBubble(head, a.t)
+			local on: Instance = head
+			if (T :: any).SAY_STOP_ON_HIT and head:IsA("BasePart") then
+				on = sayAnchor(m :: Model, head)
+			end
+			tcs:DisplayBubble(on :: any, a.t)
 		end)
 	end
 	h.FightMe = function(a)

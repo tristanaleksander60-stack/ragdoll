@@ -594,8 +594,57 @@ function ArenaFx.dustRing(pos: Vector3)
 end
 
 -- CASH BURST (8 Dec, owner: "make it clear that dollars fall out for every stomp", T.STOMP_CASH_FX; only a look, it pays
--- nothing): green bills with a big "$" jump up out of `pos`, spin, fall to the floor and fade. One Heartbeat loop per
+-- nothing): drawn dollar bills jump up out of `pos`, spin, fall flat to the floor and shrink away. One Heartbeat loop per
 -- burst, no physics, nothing that collides.
+-- one face of a dollar bill, drawn: a pale edge, a dark green frame, a light middle with an oval portrait, "$" in
+-- the corners and "1" big on the sides (owner 8 Dec: "real dollar bills, not just green dollar signs")
+local BILL_FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+local function billFace(part: BasePart, face: Enum.NormalId)
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = face
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	sg.CanvasSize = Vector2.new(236, 100)
+	sg.LightInfluence = 0.4
+	sg.Parent = part
+	local function box(parent: Instance, pos: UDim2, size: UDim2, color: Color3, round: number?): Frame
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.Position = pos
+		f.Size = size
+		f.BackgroundColor3 = color
+		f.Parent = parent
+		if round then
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(round, 0)
+			c.Parent = f
+		end
+		return f
+	end
+	local function txt(parent: Instance, pos: UDim2, size: UDim2, text: string, color: Color3)
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Position = pos
+		t.Size = size
+		t.Text = text
+		t.TextScaled = true
+		t.FontFace = BILL_FONT
+		t.TextColor3 = color
+		t.Parent = parent
+	end
+	local edge = box(sg, UDim2.new(), UDim2.fromScale(1, 1), Color3.fromRGB(214, 232, 196))
+	local frame = box(edge, UDim2.fromScale(0.03, 0.07), UDim2.fromScale(0.94, 0.86), Color3.fromRGB(46, 112, 52))
+	local mid = box(frame, UDim2.fromScale(0.035, 0.08), UDim2.fromScale(0.93, 0.84), Color3.fromRGB(150, 200, 120))
+	local oval = box(mid, UDim2.fromScale(0.36, 0.08), UDim2.fromScale(0.28, 0.84), Color3.fromRGB(62, 128, 64), 1)
+	box(oval, UDim2.fromScale(0.12, 0.1), UDim2.fromScale(0.76, 0.8), Color3.fromRGB(196, 226, 170), 1)
+	txt(oval, UDim2.fromScale(0.12, 0.1), UDim2.fromScale(0.76, 0.8), "$", Color3.fromRGB(46, 112, 52))
+	local dark = Color3.fromRGB(36, 92, 42)
+	txt(mid, UDim2.fromScale(0.02, 0.02), UDim2.fromScale(0.14, 0.36), "$", dark)
+	txt(mid, UDim2.fromScale(0.84, 0.02), UDim2.fromScale(0.14, 0.36), "$", dark)
+	txt(mid, UDim2.fromScale(0.02, 0.62), UDim2.fromScale(0.14, 0.36), "1", dark)
+	txt(mid, UDim2.fromScale(0.84, 0.62), UDim2.fromScale(0.14, 0.36), "1", dark)
+	txt(mid, UDim2.fromScale(0.13, 0.25), UDim2.fromScale(0.2, 0.5), "100", dark)
+	txt(mid, UDim2.fromScale(0.67, 0.25), UDim2.fromScale(0.2, 0.5), "100", dark)
+end
 local cashFloorRay = RaycastParams.new()
 cashFloorRay.FilterType = Enum.RaycastFilterType.Exclude
 cashFloorRay.RespectCanCollide = true
@@ -609,6 +658,7 @@ function ArenaFx.cashBurst(pos: Vector3, ignore: Instance?)
 	local hit = workspace:Raycast(pos + Vector3.new(0, 1, 0), Vector3.new(0, -20, 0), cashFloorRay)
 	local floorY = if hit then hit.Position.Y + 0.05 else pos.Y - 2.5
 	local bills: { any } = {}
+	local BILL = Vector3.new(1.5, 0.04, 0.64) -- (a real bill is about 2.35 : 1)
 	for i = 1, n do
 		local b = Instance.new("Part")
 		b.Anchored = true
@@ -616,31 +666,17 @@ function ArenaFx.cashBurst(pos: Vector3, ignore: Instance?)
 		b.CanQuery = false
 		b.CanTouch = false
 		b.CastShadow = false
-		b.Size = Vector3.new(1.1, 0.06, 0.55)
-		b.Color = Color3.fromRGB(80, 190, 75)
+		b.Size = BILL
+		b.Color = Color3.fromRGB(150, 200, 120)
 		b.Material = Enum.Material.SmoothPlastic
 		b.CFrame = CFrame.new(pos)
-		local bg = Instance.new("BillboardGui")
-		bg.Size = UDim2.fromScale(1.3, 1.3)
-		bg.LightInfluence = 0
-		bg.Parent = b
-		local t = Instance.new("TextLabel")
-		t.Size = UDim2.fromScale(1, 1)
-		t.BackgroundTransparency = 1
-		t.Text = "$"
-		t.TextScaled = true
-		t.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
-		t.TextColor3 = Color3.fromRGB(120, 255, 110)
-		t.Parent = bg
-		local st = Instance.new("UIStroke")
-		st.Color = Color3.fromRGB(8, 30, 8)
-		st.Thickness = 2
-		st.Parent = t
+		billFace(b, Enum.NormalId.Top)
+		billFace(b, Enum.NormalId.Bottom)
 		b.Parent = workspace
 		local a = rng:NextNumber(0, math.pi * 2) + i
 		local out = rng:NextNumber(cfg.out * 0.5, cfg.out)
 		table.insert(bills, {
-			p = b, t = t, s = st,
+			p = b,
 			v = Vector3.new(math.cos(a) * out, rng:NextNumber(cfg.up * 0.7, cfg.up), math.sin(a) * out),
 			spin = Vector3.new(rng:NextNumber(-9, 9), rng:NextNumber(-9, 9), rng:NextNumber(-9, 9)),
 			r = CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0),
@@ -663,10 +699,9 @@ function ArenaFx.cashBurst(pos: Vector3, ignore: Instance?)
 					d.r = CFrame.Angles(0, rng:NextNumber(0, 6), 0) -- (it lands flat)
 				end
 			end
+			-- (the drawn faces cannot fade, so the bill shrinks away at the end)
+			d.p.Size = BILL * (1 - fade * 0.98)
 			d.p.CFrame = CFrame.new(d.at) * d.r
-			d.p.Transparency = fade
-			d.t.TextTransparency = fade
-			d.s.Transparency = fade
 		end
 		if age >= life then
 			conn:Disconnect()

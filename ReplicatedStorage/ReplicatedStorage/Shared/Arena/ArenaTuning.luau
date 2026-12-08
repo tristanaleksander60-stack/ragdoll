@@ -1326,6 +1326,9 @@ T.STOMP_UNTIL_GONE = true
 -- (8 Dec, owner) STOMP_CASH_FX: green "$" bills jump out of the head at every stomp (a look only, it pays nothing):
 -- n bills (phone: phone), up / out = launch speed, life = s until gone. nil = none.
 T.STOMP_CASH_FX = table.freeze({ n = 7, phone = 5, up = 22, out = 9, life = 1.6 })
+-- (8 Dec, owner) SAY_STOP_ON_HIT: an NPC's speech bubble goes the moment he is hit, slammed or KO'd, and he says
+-- nothing more until a new body (ArenaClient hush). false = the old way.
+T.SAY_STOP_ON_HIT = true
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was
