@@ -550,6 +550,28 @@ local function start(p: Player)
 end
 
 function ArenaBoneCam.start(extra: { [string]: (Player, any) -> () })
+	-- (8 Dec, owner: "you must see it if you are filmed", T.FILMED_VIEW) the nearest recorder (not the one finished)
+	-- with the body in their shot: { c = their character, n = their name, t = s recorded so far }, or nil
+	(ArenaCombat :: any).filmedBy = function(vic: Fighter): { c: Model, n: string, t: number }?
+		if not (T :: any).FILMED_VIEW then
+			return nil
+		end
+		local pos = vic.root.Position
+		local best: Player?, bestD, bestR: Rec? = nil, math.huge, nil
+		for p, r in recs do
+			if p ~= vic.player and p.Parent == Players and p.Character and inView(p, r, pos) then
+				local head = headOf(p)
+				local d = if head then (head.Position - pos).Magnitude else math.huge
+				if d < bestD then
+					best, bestD, bestR = p, d, r
+				end
+			end
+		end
+		if not best or not bestR then
+			return nil
+		end
+		return { c = (best :: Player).Character :: Model, n = (best :: Player).Name, t = now() - (bestR :: Rec).start }
+	end
 	extra.CamStart = function(p)
 		start(p)
 	end

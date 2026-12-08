@@ -455,6 +455,11 @@ T.FP_GUARD_POSE = table.freeze({
 	toReal = 30,
 	toPose = 8,
 })
+-- (8 Dec, owner) FP_GLOVES_ONLY: in first person no arm shows, only the gloves (ArenaViewmodel). false = the forearms too.
+T.FP_GLOVES_ONLY = true
+-- (8 Dec, owner) FP_GUARD_BOB: in first person the gloves pump forward and back in turn: `fwd` / `up` studs, `rate` rad/s
+-- (less while blocking). nil = still.
+T.FP_GUARD_BOB = table.freeze({ fwd = 0.28, up = 0.06, rate = 4.2 })
 -- (7 Dec, owner: "the gloves must be on the hands") gloves go on again when a hand part is swapped (the avatar's look
 -- loading late) or lost its glove, and the first-person copy is made again when the real gloves' pieces change
 T.GLOVE_GUARD = true
@@ -1332,6 +1337,13 @@ T.SAY_STOP_ON_HIT = true
 -- (8 Dec, owner) FEED_HOLD: the notices at the top right wait while you fight (your swing, stomp or dodge, a hit, slam,
 -- stomp or KO given or taken) and show `calm` s after it; any older than `keep` s are dropped. nil = always at once.
 T.FEED_HOLD = table.freeze({ calm = 3, keep = 30 })
+-- (8 Dec, owner) FILMED_VIEW: finished while someone films you with BONE CAM, you see their footage (from their head,
+-- on your body) for `time` s with REC and FILMED BY <name>, no HUD; then the respawn and PAYBACK as always. It replaces
+-- the REPLAY for that finish; keep `time` under REPLAY_RESPAWN. nil = the replay as before.
+T.FILMED_VIEW = table.freeze({ time = 3.3, fov = 62 })
+-- (8 Dec, owner's picture) REMATCH_LOOK: a rematch invite shows as RUN IT BACK / <NAME> WANTS A REMATCH / [glove] Y
+-- ACCEPT over the street, top middle (Y, pad Y or a tap). false = the old card with ACCEPT / DECLINE.
+T.REMATCH_LOOK = true
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was

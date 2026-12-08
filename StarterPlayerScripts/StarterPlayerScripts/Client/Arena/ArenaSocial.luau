@@ -204,7 +204,130 @@ end
 ------------------------------------------------------------------------------------------------
 -- invites
 
+-- RUN IT BACK (8 Dec, owner's picture, T.REMATCH_LOOK): a rematch invite is no card but words over the street, top
+-- middle: "RUN IT BACK" big in yellow, "<NAME> WANTS A REMATCH" in white, and under it a round glove, the Y key and
+-- ACCEPT in yellow. Y on a computer, Y on a pad, or a tap on the row accepts; it goes by itself after the invite time.
+local REMATCH_ACTION = "ArenaRematchAccept"
+local function rematchInvite(a: { [string]: any })
+	local id = tostring(a.id)
+	local INK = Color3.fromRGB(8, 8, 10)
+	local YELLOW = Color3.fromRGB(255, 205, 64)
+	local f = Instance.new("Frame")
+	f.Name = "Invite" .. id
+	f.AnchorPoint = Vector2.new(0.5, 0)
+	f.BackgroundTransparency = 1
+	f.Size = UDim2.fromOffset(640, 170)
+	local k = fitScale(f, 640, 170, 0.9, 0.3)
+	f.Position = UDim2.new(0.5, 0, 0, math.floor(96 * k))
+	f.ZIndex = 55
+	f.Parent = ArenaMenus.top(gui)
+	invitesShown[id] = f
+	local function words(text: string, y: number, h: number, font: Font, color: Color3, stroke: number, x: number?, w: number?, left: boolean?): TextLabel
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Position = UDim2.fromOffset(x or 0, y)
+		t.Size = UDim2.fromOffset(w or 640, h)
+		t.Text = text
+		t.TextScaled = true
+		t.FontFace = font
+		t.TextColor3 = color
+		t.TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+		t.ZIndex = 56
+		t.Parent = f
+		local st = Instance.new("UIStroke")
+		st.Color = INK
+		st.Thickness = stroke
+		st.LineJoinMode = Enum.LineJoinMode.Round
+		st.Parent = t
+		return t
+	end
+	local heavy = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+	words("RUN IT BACK", 0, 62, Font.new("rbxasset://fonts/families/LuckiestGuy.json", Enum.FontWeight.Regular, Enum.FontStyle.Italic), YELLOW, 4)
+	words(string.upper(tostring(a.from)) .. " WANTS A REMATCH", 64, 36, heavy, Color3.new(1, 1, 1), 3)
+	-- the row: a round glove badge, the key, ACCEPT; one button over all of it (a tap on a phone)
+	local row = Instance.new("TextButton")
+	row.Text = ""
+	row.BackgroundTransparency = 1
+	row.AutoButtonColor = false
+	row.AnchorPoint = Vector2.new(0.5, 0)
+	row.Position = UDim2.new(0.5, 0, 0, 110)
+	row.Size = UDim2.fromOffset(240, 52)
+	row.ZIndex = 57
+	row.Parent = f
+	local badge = Instance.new("ImageLabel")
+	badge.Size = UDim2.fromOffset(50, 50)
+	badge.BackgroundColor3 = Color3.fromRGB(34, 38, 52)
+	badge.Image = "rbxassetid://" .. tostring((T.ART :: any).Red or T.ART.fist)
+	badge.ScaleType = Enum.ScaleType.Fit
+	badge.ZIndex = 58
+	badge.Parent = row
+	local bc = Instance.new("UICorner")
+	bc.CornerRadius = UDim.new(1, 0)
+	bc.Parent = badge
+	local bs = Instance.new("UIStroke")
+	bs.Color = Color3.fromRGB(150, 156, 170)
+	bs.Thickness = 3
+	bs.Parent = badge
+	local cap = Instance.new("TextLabel")
+	cap.Position = UDim2.fromOffset(36, 22)
+	cap.Size = UDim2.fromOffset(32, 30)
+	cap.BackgroundColor3 = Color3.fromRGB(240, 232, 210)
+	cap.TextColor3 = INK
+	cap.Text = "Y"
+	cap.TextScaled = true
+	cap.FontFace = heavy
+	cap.ZIndex = 59
+	cap.Parent = row
+	local cc = Instance.new("UICorner")
+	cc.CornerRadius = UDim.new(0.2, 0)
+	cc.Parent = cap
+	local cs = Instance.new("UIStroke")
+	cs.Color = INK
+	cs.Thickness = 2
+	cs.Parent = cap
+	local acc = words("ACCEPT", 0, 38, heavy, YELLOW, 3, 0, 160, true)
+	acc.Parent = row
+	acc.Position = UDim2.fromOffset(78, 10)
+	acc.ZIndex = 58
+	local answered = false
+	local function gone()
+		invitesShown[id] = nil
+		pcall(function()
+			game:GetService("ContextActionService"):UnbindAction(REMATCH_ACTION)
+		end)
+		f:Destroy()
+	end
+	local function accept()
+		if answered then
+			return
+		end
+		answered = true
+		ArenaSocial.ask("RematchAnswer", id .. "_1")
+		ArenaFx.sound("click", nil, 0.7)
+		gone()
+	end
+	row.Activated:Connect(accept)
+	game:GetService("ContextActionService"):BindActionAtPriority(REMATCH_ACTION, function(_, state)
+		if state == Enum.UserInputState.Begin then
+			accept()
+			return Enum.ContextActionResult.Sink
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, 3000, Enum.KeyCode.Y, Enum.KeyCode.ButtonY)
+	ArenaFx.sound("click", nil, 0.6)
+	local total = tonumber(a.t) or T.INVITE_TIME
+	task.delay(total, function()
+		if f.Parent and not answered then
+			gone()
+		end
+	end)
+end
+
 local function invite(a: { [string]: any })
+	if a.kind == "rematch" and (T :: any).REMATCH_LOOK then
+		rematchInvite(a)
+		return
+	end
 	local id = tostring(a.id)
 	local ui = ArenaMenus.ui
 	local f = Instance.new("Frame")

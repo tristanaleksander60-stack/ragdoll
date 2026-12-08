@@ -216,7 +216,10 @@ local function build(c: Model)
 			d.LocalTransparencyModifier = 0 -- (a copy made while in first person would keep the hidden look)
 			-- (2 Dec night) the 3D gloves (GloveBuilder, tagged GlovePart) show too: before, they were hidden here
 			-- and first person showed only the bare hand's colour
-			if not SHOW[d.Name] and d:GetAttribute("GlovePart") ~= true then
+			-- (8 Dec, owner: "you must not see your arms, only the fists / gloves", T.FP_GLOVES_ONLY) the forearms are
+			-- drawn invisible too (they still carry the hands); only the gloves and the legs show
+			local armOff = (T :: any).FP_GLOVES_ONLY and (d.Name == "LeftLowerArm" or d.Name == "RightLowerArm")
+			if (not SHOW[d.Name] or armOff) and d:GetAttribute("GlovePart") ~= true then
 				d.Transparency = 1
 				for _, x in d:GetChildren() do
 					if x:IsA("Decal") then
@@ -769,6 +772,13 @@ local function step()
 			end
 			fist = fist:Lerp(bs, guard)
 			back = back:Lerp(Vector3.new(-sgn * b.elbow.X, b.elbow.Y, b.elbow.Z), guard)
+			-- (8 Dec, owner: "the gloves must move forward and back as in the screenshots", T.FP_GUARD_BOB) in the guard
+			-- the two gloves pump slowly forward and back in turn (and a touch up and down), less while blocking
+			local bob = (T :: any).FP_GUARD_BOB
+			if bob then
+				local ph = tNow * bob.rate + (if side == "Left" then 0 else math.pi)
+				fist += Vector3.new(0, math.cos(ph) * bob.up, -math.sin(ph) * bob.fwd) * (1 - guard * 0.8)
+			end
 			-- the charged punch: the right fist draws back and down, and trembles when full
 			if side == "Right" and chargeK > 0 then
 				fist += Vector3.new(0.3, -0.2, 0.8) * chargeK

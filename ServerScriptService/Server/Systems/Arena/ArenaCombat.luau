@@ -1813,7 +1813,13 @@ local function finish(att: Fighter, vic: Fighter)
 	vic.state = "Down"
 	vic.model:SetAttribute("Done", true) -- (the clients: nothing left to stomp here)
 	jolt(vic, 1)
-	ArenaCombat.broadcast("Finish", { a = att.model, v = vic.model, an = att.name, vn = vic.name })
+	-- (8 Dec, T.FILMED_VIEW) a player recording with BONE CAM who has this body in the shot: the one finished sees
+	-- their footage before the PAYBACK (ArenaBoneCam sets ArenaCombat.filmedBy)
+	local film = if vic.player and (ArenaCombat :: any).filmedBy then (ArenaCombat :: any).filmedBy(vic) else nil
+	ArenaCombat.broadcast("Finish", {
+		a = att.model, v = vic.model, an = att.name, vn = vic.name,
+		fc = film and film.c, fb = film and film.n, ft = film and film.t,
+	})
 	if att.player and not vic.coachOf then
 		local p = att.player :: Player
 		ArenaData.edit(p, function(r)
