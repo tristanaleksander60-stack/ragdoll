@@ -226,45 +226,97 @@ local function build(c: Model)
 			end
 		end
 	end
-	-- (8 Dec, owner: "no gap, like the screenshot 1:1; when you punch you must see the arm swing", T.FP_GLOVE_SLEEVE;
-	-- replaces FP_GLOVES_ONLY's invisible forearms) each forearm takes its glove's cuff colour and material, so glove
-	-- and arm read as one long glove that swings with the punch; inside the open mesh glove the hidden hand comes back
-	-- in the glove's colour and fills the palm. The shirt goes (it is drawn on the arms; the torso is hidden anyway).
-	if (T :: any).FP_GLOVE_SLEEVE then
-		for _, x in m:GetChildren() do
-			if x:IsA("Shirt") or x:IsA("ShirtGraphic") then
-				x:Destroy()
-			end
-		end
+	-- (8 Dec, owner: "the hands and the forearm must not show: only our own fists, which you make, so boxing gloves
+	-- go on top easily; exactly as on the screenshots", T.FP_FISTS; replaces FP_GLOVE_SLEEVE's glove-coloured forearm
+	-- and FP_GLOVES_ONLY's floating glove) the copy's hands and forearms are drawn invisible and each hand carries
+	-- a big blocky FIST of our own (a palm block, four curled fingers with knuckles, the thumb across them, a short
+	-- wrist that runs out of the picture), in the skin's colour. A glove on the hand is scaled up round that fist
+	-- (every glove piece stays welded to the hand, so its shape and place are kept, only bigger), and the fist then
+	-- takes the glove's colour so the glove's open palm shows no hole. The fist rides the hand, so every punch,
+	-- block and pump moves it.
+	local fcfg = (T :: any).FP_FISTS
+	if fcfg then
 		for _, side in { "Left", "Right" } do
-			local gm = m:FindFirstChild("Glove" .. side .. "Hand")
-			local fa = m:FindFirstChild(side .. "LowerArm")
 			local hand = m:FindFirstChild(side .. "Hand")
-			if not gm or not fa or not fa:IsA("BasePart") then
+			local fa = m:FindFirstChild(side .. "LowerArm")
+			if not hand or not hand:IsA("BasePart") then
 				continue
 			end
-			local mesh = gm:FindFirstChild("Glove")
-			local cuff = gm:FindFirstChild("Cuff") or gm:FindFirstChild("WristWrap") or mesh
-			local function paint(p: BasePart, from: BasePart)
-				p.Transparency = 0
-				p.Color = from.Color
-				p.Material = from.Material
-				if p:IsA("MeshPart") then
-					pcall(function()
-						(p :: MeshPart).TextureID = ""
-					end)
-				end
-				for _, k in p:GetChildren() do
-					if k:IsA("Decal") or k:IsA("SurfaceAppearance") then
-						k:Destroy()
+			for _, p in { hand, fa } do
+				if p and p:IsA("BasePart") then
+					p.Transparency = 1
+					for _, x in p:GetChildren() do
+						if x:IsA("Decal") then
+							x.Transparency = 1
+						end
 					end
 				end
 			end
-			if cuff and cuff:IsA("BasePart") then
-				paint(fa, cuff)
+			local k = fcfg.size
+			local thumbSide = if side == "Left" then 1 else -1
+			local gm = m:FindFirstChild("Glove" .. side .. "Hand")
+			local mesh = gm and gm:FindFirstChild("Glove")
+			local skin = (hand :: BasePart).Color
+			local fistColour, fistMat = skin, Enum.Material.SmoothPlastic
+			if mesh and mesh:IsA("BasePart") then
+				fistColour, fistMat = mesh.Color, mesh.Material
 			end
-			if mesh and mesh:IsA("BasePart") and hand and hand:IsA("BasePart") then
-				paint(hand, mesh)
+			local fist = Instance.new("Model")
+			fist.Name = "Fist" .. side
+			local function block(name: string, size: Vector3, at: CFrame, colour: Color3)
+				local p = Instance.new("Part")
+				p.Name = name
+				p.Size = size * k
+				p.Color = colour
+				p.Material = fistMat
+				p.TopSurface = Enum.SurfaceType.Smooth
+				p.BottomSurface = Enum.SurfaceType.Smooth
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+				p.CastShadow = false
+				p.Massless = true
+				local off = CFrame.new(at.Position * k) * at.Rotation
+				p.CFrame = (hand :: BasePart).CFrame * off
+				local w = Instance.new("Weld")
+				w.Part0 = hand :: BasePart
+				w.Part1 = p
+				w.C0 = off
+				w.Parent = p
+				p.Parent = fist
+			end
+			-- (hand space: +Y toward the wrist, -Y the fingers' end, -Z the knuckles, the thumb on thumbSide X)
+			local dark = fistColour:Lerp(Color3.new(0, 0, 0), 0.12)
+			block("Palm", Vector3.new(1.0, 0.95, 0.85), CFrame.new(0, 0.05, 0.05), fistColour)
+			for i = 0, 3 do
+				local x = (i - 1.5) * 0.25 * -thumbSide
+				-- the curled finger (the fist's front face) and its knuckle bump on the back of the hand
+				block("Finger" .. i, Vector3.new(0.23, 0.5, 0.86), CFrame.new(x, -0.6, -0.02), if i % 2 == 0 then fistColour else dark)
+				block("Knuckle" .. i, Vector3.new(0.21, 0.26, 0.2), CFrame.new(x, -0.42, -0.47), fistColour)
+			end
+			block("Thumb", Vector3.new(0.3, 0.62, 0.3), CFrame.new(thumbSide * 0.42, -0.42, 0.38) * CFrame.Angles(0, 0, math.rad(thumbSide * 62)), dark)
+			local wristColour = skin
+			local cuff = gm and (gm:FindFirstChild("Cuff") or gm:FindFirstChild("WristWrap") or mesh)
+			if cuff and cuff:IsA("BasePart") then
+				wristColour = cuff.Color
+			end
+			block("Wrist", Vector3.new(0.78, fcfg.wrist, 0.7), CFrame.new(0, 0.45 + fcfg.wrist / 2, 0.05), wristColour)
+			fist.Parent = m
+			-- the glove, scaled up round the fist (about the hand, where every piece is welded)
+			if gm then
+				local fit = (T :: any).GLOVE_FIT
+				local HS = (hand :: BasePart).Size
+				local sY = 0.54 * math.clamp(HS.Y / 0.54, 0.75, if fit then fit.maxScale else 1.6)
+				local f = k * fcfg.glove / sY
+				for _, p in gm:GetDescendants() do
+					if p:IsA("BasePart") then
+						p.Size *= f
+						local w = p:FindFirstChildOfClass("Weld")
+						if w and w.Part0 == hand then
+							w.C0 = CFrame.new(w.C0.Position * f) * w.C0.Rotation
+						end
+					end
+				end
 			end
 		end
 	end

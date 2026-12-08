@@ -441,9 +441,10 @@ T.FP_FIT = table.freeze({ depth = 1.6, guard = 0.7, edge = 0.35, max = 3.5, drop
 -- body for ELBOW / SLAM / GRAB / TAUNT and back (per second), `sleeve` = how many times longer the copy's forearms are
 -- (so the sleeve runs out of the picture, never a cut arm in the air). nil = as before
 T.FP_GUARD_POSE = table.freeze({
-	left = { u = 0.24, v = 0.68 },
-	right = { u = 0.77, v = 0.75 },
-	depth = 3.0,
+	-- (8 Dec, T.FP_FISTS: big fists low in the corners like the owner's screenshots; was 0.24/0.68, 0.77/0.75, 3.0)
+	left = { u = 0.14, v = 0.86 },
+	right = { u = 0.84, v = 0.8 },
+	depth = 2.2,
 	elbow = Vector3.new(-0.45, -0.7, 1.2),
 	strike = { u = 0.06, v = 0.52, depth = 4.2, elbow = Vector3.new(-0.35, -0.45, 1.2) },
 	-- (7 Dec, owner: "blocking must be clearer in first person") the gloves come up big in front of the face, you
@@ -455,12 +456,13 @@ T.FP_GUARD_POSE = table.freeze({
 	toReal = 30,
 	toPose = 8,
 })
--- (8 Dec, owner: "no gap, like the screenshot 1:1; when you punch you must see the arm swing") FP_GLOVE_SLEEVE:
--- in first person the forearm is drawn in the glove's cuff colour and material (no skin, no shirt), so glove and arm
--- are one piece that runs out of the picture and swings with every punch, and the hand inside the open mesh glove is
--- filled in the glove's colour (no hole in the palm). Replaces FP_GLOVES_ONLY (forearms invisible: the glove floated
--- with a gap). false = the plain forearm and the hidden hand, as before both.
-T.FP_GLOVE_SLEEVE = true
+-- (8 Dec, owner: "the hands and the forearm must not show: only our own fists, so gloves go on top easily; exactly
+-- as on the screenshots") FP_FISTS: in first person the hands and forearms are invisible and each hand carries a big
+-- blocky fist built by ArenaViewmodel (palm, four curled fingers, knuckles, thumb, a short wrist out of the picture),
+-- skin-coloured; a glove is scaled up round it. `size` = studs per fist unit (the palm is about 1 x 1), `wrist` = the
+-- wrist's length (fist units), `glove` = how big a glove is against the fist. Replaces FP_GLOVE_SLEEVE (forearm in
+-- the glove's colour) and FP_GLOVES_ONLY (floating glove). nil = the avatar's own hands and forearms.
+T.FP_FISTS = table.freeze({ size = 0.62, wrist = 1.6, glove = 1.25 })
 -- (8 Dec, owner) FP_GUARD_BOB: in first person the gloves pump forward and back in turn: `fwd` / `up` studs, `rate` rad/s
 -- (less while blocking). nil = still.
 T.FP_GUARD_BOB = table.freeze({ fwd = 0.28, up = 0.06, rate = 4.2 })
