@@ -1320,6 +1320,9 @@ T.KEY_WORDS = true
 -- (8 Dec, owner) STOMP_HEAD: a stomp turns you to the KO'd body's head and steps you to within `near` studs of it
 -- (a dash of `time` s, at most `speed`); the thud and dust show at the head. nil = the old way.
 T.STOMP_HEAD = table.freeze({ near = 2.2, time = 0.14, speed = 22 })
+-- (8 Dec, owner) STOMP_UNTIL_GONE: a FINISHED body can still be stomped (bounce, thud, dust; no damage, cash or XP)
+-- until it respawns. false = the old way (nothing to stomp once finished).
+T.STOMP_UNTIL_GONE = true
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was

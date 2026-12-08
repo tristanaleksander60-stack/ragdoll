@@ -501,7 +501,7 @@ local function nearOutBody(): boolean
 	end
 	for _, m in fighters() do
 		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; r is checked next)
-		if r and m:GetAttribute("Out") == true and m:GetAttribute("Done") ~= true and (r.Position - root.Position).Magnitude <= T.MOVES.Stomp.range + 1 then
+		if r and m:GetAttribute("Out") == true and (m:GetAttribute("Done") ~= true or (T :: any).STOMP_UNTIL_GONE) and (r.Position - root.Position).Magnitude <= T.MOVES.Stomp.range + 1 then
 			return true
 		end
 	end
@@ -517,7 +517,7 @@ local function nearestOutModel(): Model?
 	local best: Model?, bestD = nil, T.MOVES.Stomp.range + 1
 	for _, m in fighters() do
 		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart? -- lihfolk-ignore: findfirstchild-chain (a cast; r is checked next)
-		if r and m:GetAttribute("Out") == true and m:GetAttribute("Done") ~= true then
+		if r and m:GetAttribute("Out") == true and (m:GetAttribute("Done") ~= true or (T :: any).STOMP_UNTIL_GONE) then
 			local d = (r.Position - root.Position).Magnitude
 			if d <= bestD then
 				best, bestD = m, d

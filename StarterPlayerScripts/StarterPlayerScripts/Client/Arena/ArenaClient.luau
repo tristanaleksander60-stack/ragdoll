@@ -693,6 +693,18 @@ function ArenaClient.start()
 		end
 		local n, need = tonumber(a.n) or 1, tonumber(a.need) or T.STOMPS_TO_FINISH
 		local slammed = need == 0 -- (SLAM STOMP, 3 Dec: a stomp on someone lying from a slam, not a finish count)
+		if a.after then
+			-- (8 Dec, T.STOMP_UNTIL_GONE) a stomp on a finished body: thud and dust, no words, nothing on the one down
+			if r then
+				ArenaFx.sound("heavy", r, 0.8, 0.75)
+				ArenaFx.dustRing(r.Position)
+			end
+			if a.a == player.Character then
+				ArenaFx.shake(0.25, 0.15)
+				ArenaFx.haptic(0.5, 60)
+			end
+			return
+		end
 		if r then
 			ArenaFx.sound("heavy", r, 0.8, 0.75)
 			ArenaFx.dustRing(r.Position)

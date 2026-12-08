@@ -1214,7 +1214,9 @@ local function nearestOut(att: Fighter): Fighter?
 	-- (8 Dec, T.STOMP_HEAD) the nearest one, as the client picks it (was the first in the list)
 	local best: Fighter?, bestD = nil, T.MOVES.Stomp.range + 1
 	for _, f in fighters do
-		if f ~= att and (f.state == "Out" or (f.state == "Down" and f.slamDown == true)) and blockedBy(att, f, "Stomp") == "" then
+		-- (8 Dec, T.STOMP_UNTIL_GONE) a FINISHED body (Done) can still be stomped until it respawns
+		local done = (T :: any).STOMP_UNTIL_GONE and f.state == "Down" and f.model:GetAttribute("Done") == true
+		if f ~= att and (f.state == "Out" or done or (f.state == "Down" and f.slamDown == true)) and (done or blockedBy(att, f, "Stomp") == "") then
 			local d = (f.root.Position - pos).Magnitude
 			if d <= bestD then
 				best, bestD = f, d
@@ -1782,6 +1784,13 @@ local function lieDown(vic: Fighter, seconds: number)
 end
 
 local function finish(att: Fighter, vic: Fighter)
+	-- (8 Dec, owner: "you stomp as long as he is there, until he has respawned", T.STOMP_UNTIL_GONE) a stomp on a body
+	-- already finished: the bounce, the thud and the dust for everyone; no damage, cash, XP or count
+	if (T :: any).STOMP_UNTIL_GONE and vic.state == "Down" and vic.model:GetAttribute("Done") == true then
+		jolt(vic, 0.5)
+		ArenaCombat.broadcast("Stomp", { a = att.model, v = vic.model, an = att.name, n = 0, need = 0, after = true })
+		return
+	end
 	if vic.state == "Down" and vic.slamDown == true then
 		slamStomp(att, vic)
 		return
