@@ -593,6 +593,90 @@ function ArenaFx.dustRing(pos: Vector3)
 	Debris:AddItem(p, 0.5)
 end
 
+-- CASH BURST (8 Dec, owner: "make it clear that dollars fall out for every stomp", T.STOMP_CASH_FX; only a look, it pays
+-- nothing): green bills with a big "$" jump up out of `pos`, spin, fall to the floor and fade. One Heartbeat loop per
+-- burst, no physics, nothing that collides.
+local cashFloorRay = RaycastParams.new()
+cashFloorRay.FilterType = Enum.RaycastFilterType.Exclude
+cashFloorRay.RespectCanCollide = true
+function ArenaFx.cashBurst(pos: Vector3, ignore: Instance?)
+	local cfg = (T :: any).STOMP_CASH_FX
+	if not cfg then
+		return
+	end
+	local n = if UserInputService.TouchEnabled then cfg.phone else cfg.n
+	cashFloorRay.FilterDescendantsInstances = { ignore or workspace.Terrain, player.Character or workspace.Terrain }
+	local hit = workspace:Raycast(pos + Vector3.new(0, 1, 0), Vector3.new(0, -20, 0), cashFloorRay)
+	local floorY = if hit then hit.Position.Y + 0.05 else pos.Y - 2.5
+	local bills: { any } = {}
+	for i = 1, n do
+		local b = Instance.new("Part")
+		b.Anchored = true
+		b.CanCollide = false
+		b.CanQuery = false
+		b.CanTouch = false
+		b.CastShadow = false
+		b.Size = Vector3.new(1.1, 0.06, 0.55)
+		b.Color = Color3.fromRGB(80, 190, 75)
+		b.Material = Enum.Material.SmoothPlastic
+		b.CFrame = CFrame.new(pos)
+		local bg = Instance.new("BillboardGui")
+		bg.Size = UDim2.fromScale(1.3, 1.3)
+		bg.LightInfluence = 0
+		bg.Parent = b
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.Text = "$"
+		t.TextScaled = true
+		t.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+		t.TextColor3 = Color3.fromRGB(120, 255, 110)
+		t.Parent = bg
+		local st = Instance.new("UIStroke")
+		st.Color = Color3.fromRGB(8, 30, 8)
+		st.Thickness = 2
+		st.Parent = t
+		b.Parent = workspace
+		local a = rng:NextNumber(0, math.pi * 2) + i
+		local out = rng:NextNumber(cfg.out * 0.5, cfg.out)
+		table.insert(bills, {
+			p = b, t = t, s = st,
+			v = Vector3.new(math.cos(a) * out, rng:NextNumber(cfg.up * 0.7, cfg.up), math.sin(a) * out),
+			spin = Vector3.new(rng:NextNumber(-9, 9), rng:NextNumber(-9, 9), rng:NextNumber(-9, 9)),
+			r = CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0),
+			at = pos,
+		})
+	end
+	local t0 = os.clock()
+	local life = cfg.life
+	local conn: RBXScriptConnection
+	conn = RunService.Heartbeat:Connect(function(dt)
+		local age = os.clock() - t0
+		local fade = math.clamp((age - (life - 0.4)) / 0.4, 0, 1)
+		for _, d in bills do
+			if d.at.Y > floorY then
+				d.v -= Vector3.new(0, 55 * dt, 0)
+				d.at += d.v * dt
+				d.r = d.r * CFrame.Angles(d.spin.X * dt, d.spin.Y * dt, d.spin.Z * dt)
+				if d.at.Y <= floorY then
+					d.at = Vector3.new(d.at.X, floorY, d.at.Z)
+					d.r = CFrame.Angles(0, rng:NextNumber(0, 6), 0) -- (it lands flat)
+				end
+			end
+			d.p.CFrame = CFrame.new(d.at) * d.r
+			d.p.Transparency = fade
+			d.t.TextTransparency = fade
+			d.s.Transparency = fade
+		end
+		if age >= life then
+			conn:Disconnect()
+			for _, d in bills do
+				d.p:Destroy()
+			end
+		end
+	end)
+end
+
 function ArenaFx.blink(model: Model, seconds: number)
 	local h = Instance.new("Highlight")
 	h.FillColor = Color3.new(1, 1, 1)

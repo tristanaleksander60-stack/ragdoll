@@ -693,6 +693,9 @@ function ArenaClient.start()
 		end
 		local n, need = tonumber(a.n) or 1, tonumber(a.need) or T.STOMPS_TO_FINISH
 		local slammed = need == 0 -- (SLAM STOMP, 3 Dec: a stomp on someone lying from a slam, not a finish count)
+		if r then
+			pcall(ArenaFx.cashBurst, r.Position, a.v) -- (8 Dec, T.STOMP_CASH_FX: dollars fly out of every stomp)
+		end
 		if a.after then
 			-- (8 Dec, T.STOMP_UNTIL_GONE) a stomp on a finished body: thud and dust, no words, nothing on the one down
 			if r then

@@ -1323,6 +1323,9 @@ T.STOMP_HEAD = table.freeze({ near = 2.2, time = 0.14, speed = 22 })
 -- (8 Dec, owner) STOMP_UNTIL_GONE: a FINISHED body can still be stomped (bounce, thud, dust; no damage, cash or XP)
 -- until it respawns. false = the old way (nothing to stomp once finished).
 T.STOMP_UNTIL_GONE = true
+-- (8 Dec, owner) STOMP_CASH_FX: green "$" bills jump out of the head at every stomp (a look only, it pays nothing):
+-- n bills (phone: phone), up / out = launch speed, life = s until gone. nil = none.
+T.STOMP_CASH_FX = table.freeze({ n = 7, phone = 5, up = 22, out = 9, life = 1.6 })
 -- (3 Dec, owner) every bot path treats each fence as a wall NAV_WALL studs thick (ArenaBots navWalls)
 T.NAV_WALL = 3
 -- (3 Dec, owner: "if you hit an NPC it stops following you so long") a bot you hit answers for BOT_AGGRO_TIME s (was
